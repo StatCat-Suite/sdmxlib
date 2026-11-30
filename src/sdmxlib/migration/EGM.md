@@ -37,6 +37,12 @@ and, for an FMR target, the FMR rules
   `agency.omitted` changes leave out what the agencies maintain and,
   repeatedly, what references an artefact left out; a late-bound reference
   names every version it may resolve to.
+- `omit(*urns, reason=)` (`_omit.py`): the same, for the artefacts named
+  by URN, as `artefact.omitted` changes (GH-441).
+- `referrers(msg, urns)` (`_omit.py`): each artefact of the message that
+  references one of `urns`, directly or through another, with the URN it
+  references; what a registry refuses when `urns` are missing. Both rules
+  leave out by it.
 - `Change`, `Question`, `Option` and `Blocked` (`_types.py`): the findings.
   A `Question.key` is `"<rule>@<urn>"`.
 - `Move`, `SetField`, `Omit` and their union `Edit` (`_types.py`): what a
@@ -136,6 +142,8 @@ and, for an FMR target, the FMR rules
   `test_migration_measure_dimension.py`: caller rules and `omit_agencies`,
   the hierarchy associations, and both MeasureDimension remodels written
   and XSD-valid.
+- `tests/unit/test_migration_omit.py`: `omit`, `referrers` and
+  `outbound_refs`, late-bound references included.
 - `tests/unit/test_migration_versions.py` and
   `tests/unit/test_migration_structure.py`: the plan of `sdmx_ml21` fixtures,
   apply's refusals, and for each rule module one message that fires every

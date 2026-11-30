@@ -117,6 +117,16 @@ it does not hold:
 target = sl.migration.Target.fmr("12.5.0", rules=[sl.migration.omit_agencies("TEST", "TRAINING")])
 ```
 
+`omit` does the same for artefacts named by URN, such as ones a person held
+back or the plan blocked, and `referrers` answers what leaving some out takes
+with it, for example the DSDs an FMR `keep` answer brings down with a
+refused codelist:
+
+```python
+target = sl.migration.Target.fmr("12.5.0", rules=[sl.migration.omit(*held_back, reason="held back")])
+taken = sl.migration.referrers(msg, [refused])   # {referrer URN: the URN it references}
+```
+
 A `Rule` of your own yields `Change`, `Question` and `Blocked` findings with
 the same edits, and declares the options its questions take, so a policy
 answers them as it answers the built-in rules.
