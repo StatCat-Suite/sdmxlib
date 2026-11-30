@@ -6,8 +6,9 @@ message of its own, so the replay test (`test_fmr_registry_rules.py`) and the
 migration's FMR rules rest on what FMR did rather than on a note:
 
 - an `Actual` DataConstraint is refused;
-- a later final version that removes codes from the one before is refused,
-  and one that only adds codes is accepted;
+- a later final version that removes codes from the one before is refused
+  short of the next major and accepted at it or past it, and one that only
+  adds codes is accepted;
 - an attribute's related dimensions come back in the DSD's order;
 - a metadata attribute's ``isMultiLingual="false"`` comes back true;
 - a code whose parent is not an NCName (``1``, ``_T``) is accepted in
@@ -141,6 +142,9 @@ def steps() -> list[tuple[str, bytes]]:
         ("codelist-1.0.0", to_xml(_codelist("1.0.0", "AB"), version="3.0")),
         ("codelist-1.1.0-removes", to_xml(_codelist("1.1.0", "A"), version="3.0")),
         ("codelist-1.1.0-adds", to_xml(_codelist("1.1.0", "ABC"), version="3.0")),
+        # Removing codes at the next major, and at a major past it (GH-434).
+        ("codelist-2.0.0-removes", to_xml(_codelist("2.0.0", "A"), version="3.0")),
+        ("codelist-4.0.0-removes", to_xml(_codelist("4.0.0", "Z"), version="3.0")),
         ("codelist-non-ncname-parents", to_xml(_parented(), version="3.0", allow={"non-ncname-parent"})),
         # A lower-case id, then one differing from it only by case, at a
         # legacy version FMR lets a submission replace and at a final

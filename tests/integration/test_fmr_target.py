@@ -88,6 +88,31 @@ def test_the_plan_foresees_the_major_fmr_expected():
     assert str(_refusal("codelist-1.1.0-removes")).endswith(f"expected version of {move.new.version}")
 
 
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        ("codelist-1.1.0-adds.xml", "codelist-2.0.0-removes.xml"),
+        ("codelist-2.0.0-removes.xml", "codelist-4.0.0-removes.xml"),
+    ],
+)
+def test_a_version_at_or_past_the_next_major_asks_nothing_and_fmr_took_it(before: str, after: str):
+    """The removal is at the major FMR expects, or past it (GH-434)."""
+    plan = _plan(before, after)
+    first, later = _merged(before, after).codelists
+    assert set(first.codes.ids()) - set(later.codes.ids())
+    assert [q for q in plan.questions if q.rule == "fmr.next-major"] == []
+    assert [b for b in plan.blocked if b.rule == "fmr.next-major"] == []
+    assert _refusal(after.removesuffix(".xml")) is None
+
+
+def test_a_version_short_of_the_next_major_is_still_asked_when_the_major_is_past_it():
+    """Discrimination: 1.1.0 removing codes asks, though 2.0.0 and 4.0.0 are in the message too."""
+    plan = _plan("codelist-1.0.0.xml", "codelist-1.1.0-removes.xml", "codelist-4.0.0-removes.xml")
+    assert [q.urn for q in plan.questions if q.rule == "fmr.next-major"] == [
+        "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_V(1.1.0)"
+    ]
+
+
 def test_a_version_that_only_adds_codes_asks_nothing_and_fmr_took_it():
     plan = _plan("codelist-1.0.0.xml", "codelist-1.1.0-adds.xml")
     assert [q for q in plan.questions if q.rule == "fmr.next-major"] == []
@@ -109,6 +134,33 @@ def test_the_major_answer_overrides_the_version_rule_move():
     assert [c.after for c in plan.changes if c.rule == "version.semantic"] == ["1.0.0", "1.1.0"]
     migrated = plan.apply({q.key: "major" for q in plan.questions})
     assert sorted(c.version for c in migrated.codelists) == ["1.0.0", "2.0.0"]
+
+
+def _legacy(version: str, codes: str) -> sl.Codelist:
+    return sl.Codelist(
+        id="CL",
+        maintainer="AG",
+        name={"en": "c"},
+        version=version,
+        legacy_is_final=True,
+        codes=[sl.Code(id=c, name={"en": c}) for c in codes],
+    )
+
+
+def test_a_legacy_major_that_removes_codes_asks_nothing():
+    """.Stat's CL_OBS_STATUS: 1.0 and 2.0, which removes codes, become 1.0.0 and 2.0.0 (GH-434)."""
+    plan = sl.migration.plan(sl.StructureMessage(codelists=[_legacy("1.0", "AB"), _legacy("2.0", "A")]), target=_TARGET)
+    assert [f for f in (*plan.questions, *plan.blocked) if f.rule == "fmr.next-major"] == []
+
+
+def test_the_next_major_held_by_another_version_is_blocked():
+    plan = sl.migration.plan(
+        sl.StructureMessage(codelists=[_legacy("1.0", "AB"), _legacy("1.1", "A"), _legacy("2.0", "A")]),
+        target=_TARGET,
+    )
+    (blocked,) = [b for b in plan.blocked if b.rule == "fmr.next-major"]
+    assert blocked.urn.endswith("Codelist=AG:CL(1.1)")
+    assert "FMR expects 2.0.0, which the message already holds" in blocked.reason
 
 
 def test_the_reported_related_dimension_order_is_what_fmr_served():

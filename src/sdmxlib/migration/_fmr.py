@@ -10,10 +10,11 @@ will do before anything is sent:
   'Actual' is not supported"). Left out (recommended), or kept and refused.
 - **fmr.next-major** (question): FMR judges each final version of a codelist
   against the final version before it, and refuses a later one that removes
-  codes unless it is the next major ("Version is lower then the expected
-  version of 2.0.0"). Moved to that major (recommended), which overrides the
-  version rule's move; or the earlier version left out; or kept and refused.
-  Blocked when the next major is a version the message already holds.
+  codes short of the next major ("Version is lower then the expected
+  version of 2.0.0"); it takes one at that major or past it, which asks
+  nothing. Moved to that major (recommended), which overrides the version
+  rule's move; or the earlier version left out; or kept and refused.
+  Blocked when another version the message holds is already that major.
 - **fmr.related-dimensions** (change, no edit): FMR serves an attribute's
   related dimensions in the DSD's order.
 - **fmr.monolingual** (change, no edit): FMR drops a metadata attribute's
@@ -118,16 +119,21 @@ def _next_major(msg: StructureMessage) -> Iterator[Finding]:
         held = {semantic for semantic, _ in ordered}
         for (before_version, before), (version, codelist) in pairwise(ordered):
             removed = sorted(set(before.codes.ids()) - set(codelist.codes.ids()))
-            if not removed:
+            if not removed or version_key(version) >= version_key(_major_after(before_version)):
                 continue
             yield _next_major_finding(before, before_version, codelist, version, removed, held)
+
+
+def _major_after(version: str) -> str:
+    """The next major after the semantic *version*, such as ``2.0.0`` after ``1.4.2``."""
+    return f"{int(version.split('.', 1)[0]) + 1}.0.0"
 
 
 def _next_major_finding(
     before: Codelist, before_version: str, codelist: Codelist, version: str, removed: list[str], held: set[str]
 ) -> Finding:
     urn, earlier = _urn(codelist), _urn(before)
-    major = f"{int(before_version.split('.', 1)[0]) + 1}.0.0"
+    major = _major_after(before_version)
     shown = ", ".join(removed[:3]) + (f" and {len(removed) - 3} more" if len(removed) > 3 else "")
     if major in held:
         return Blocked(

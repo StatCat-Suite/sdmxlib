@@ -64,6 +64,12 @@ def test_a_later_version_that_removes_codes_needs_the_next_major():
     )
 
 
+def test_a_later_version_that_removes_codes_at_or_past_the_next_major_is_taken():
+    """Removing codes at 2.0.0 after 1.1.0, then at 4.0.0 after 2.0.0 (GH-434)."""
+    assert _outcome("codelist-2.0.0-removes")["refusal"] is None
+    assert _outcome("codelist-4.0.0-removes")["refusal"] is None
+
+
 def test_a_later_version_that_only_adds_codes_is_a_minor():
     assert _outcome("codelist-1.1.0-adds")["refusal"] is None
 
