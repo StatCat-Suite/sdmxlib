@@ -39,8 +39,9 @@ through `RestRegistry.query` (structures) and `RestRegistry.obs`
   compare a `DataflowBinding` with what the registry serves.
 - `FmrRegistry` and `BearerToken` (`registry.py`): a `RestRegistry` for FMR.
   `auth=` takes a `BearerToken`, sent as an `Authorization` header, or a
-  `(user, pass)` tuple, passed to httpx2. It always uses `api="2.1"` and
-  forwards only `HttpxTransportOptions`. `FmrRegistry.submit(msg, *, target,
+  `(user, pass)` tuple, passed to httpx2. It uses `api="2.1"` unless given
+  `api="3.0"` (FMR's ``/sdmx/v2``, which reads a migration back as 3.0,
+  GH-442), and forwards only `HttpxTransportOptions`. `FmrRegistry.submit(msg, *, target,
   action, granularity)` loads structures (GH-400): it checks the whole message
   with `check_serialisable` for the `sl.migration.Target`, then posts each
   artefact alone in `submission_order` (or the message whole) to the

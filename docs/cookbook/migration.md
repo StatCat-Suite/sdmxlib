@@ -198,3 +198,13 @@ print(len(report.accepted), len(report.refused))   # 12 0
 
 `verify` is there because a 200 is not proof: FMR 12.4.2 reported success
 on a submission it had truncated.
+
+To compare what FMR serves with what was sent, read it back through FMR's
+SDMX REST 3.0 endpoint, `/sdmx/v2`. Through 2.1 every final artefact comes
+back with `legacy_is_final`, which the 3.0 artefact sent did not carry:
+
+```python
+with sl.FmrRegistry(fmr_v2_url, api="3.0", auth=("user", "password")) as fmr:
+    served = fmr.get(sl.SdmxUrn.parse(urn))
+print(sl.diff(sent, served))   # compare with the plan's fmr.* read-back changes
+```

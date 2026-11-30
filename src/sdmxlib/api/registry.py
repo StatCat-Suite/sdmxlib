@@ -1479,12 +1479,32 @@ class FmrRegistry(RestRegistry):
 
     `submit` loads structures into the registry. Its URL is derived
     from a ``/ws/public/`` endpoint, or given as ``submit_url``.
+
+    FMR serves SDMX REST 2.1 at ``.../sdmxapi/rest`` and 3.0 at
+    ``.../sdmx/v2``. Reading back what a migration sent compares like with
+    like through 3.0: a 2.1 read gives every final artefact
+    `legacy_is_final`, which the 3.0 artefact sent did not carry. So
+    ``FmrRegistry(".../sdmx/v2", api="3.0")`` reads back as 3.0, and
+    `submit` still posts to ``submit_url``.
+
+    Args:
+        endpoint: The REST endpoint, the SDMX Global Registry by default.
+        api: Its SDMX REST version, ``"2.1"`` (default) or ``"3.0"``.
+        auth: A `BearerToken`, sent as an ``Authorization`` header, or a
+            ``(user, password)`` pair.
+        submit_url: Where `submit` posts, when it cannot be derived from a
+            ``/ws/public/`` endpoint.
+        timeout: Seconds to wait for a response.
+        id: Stable identifier for this registry, as `RestRegistry` takes it.
+        store: A `LocalRegistry` to write fetched artefacts through to.
+        kwargs: Transport options for httpx2.
     """
 
     def __init__(
         self,
         endpoint: str = SDMX_GLOBAL_REGISTRY,
         *,
+        api: str = "2.1",
         auth: tuple[str, str] | BearerToken | None = None,
         submit_url: str | None = None,
         timeout: float = 30.0,
@@ -1508,10 +1528,9 @@ class FmrRegistry(RestRegistry):
             auth_option["auth"] = auth
         self._endpoint = endpoint
         self._submit_url = submit_url
-        # The SDMX Global Registry currently serves 2.1 format responses.
         super().__init__(
             endpoint,
-            api="2.1",
+            api=api,
             timeout=timeout,
             headers=headers,
             id=id,
