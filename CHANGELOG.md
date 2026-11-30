@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.91.2] - 2026-11-30
+
+### Bug Fixes
+
+- **migration**: Leave out a measure-dimension option that cannot be built (GH-433)
+- **migration**: Ask nothing of a codelist already at or past the next major (GH-434)
+
 ## [0.91.1] - 2026-11-27
 
 ### Performance
