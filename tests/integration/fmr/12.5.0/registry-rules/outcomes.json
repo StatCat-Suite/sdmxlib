@@ -34,6 +34,20 @@
     "refusal": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_V(1.1.0): Version is lower then the expected version of 2.0.0",
     "status": 400
   },
+  "codelist-2.0.0-removes": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_V(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "codelist-4.0.0-removes": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_V(4.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
   "codelist-case-clash-1.0": {
     "accepted": [
       "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW(1.0)"

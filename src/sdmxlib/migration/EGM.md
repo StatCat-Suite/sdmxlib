@@ -52,14 +52,16 @@ and, for an FMR target, the FMR rules
   options `dimension` and `measures` carry the remodelled DSD, codelist and
   constraints as `Add` edits); `metadataflow.targets` when no target can be
   derived, and `structure.measure-dimension` when its concept scheme is not
-  in the message or the codelist id is taken (blocked).
+  in the message or neither option can be built (blocked; one that cannot
+  is left out of the question, which says why).
 - The hierarchy rule (`_hierarchies.py`): `hierarchy.association` adds a
   `HierarchyAssociation` for each hierarchy an HCL carried, to the one
   dimension its codelist enumerates (change), or to each of several
   (question); unbound when there is none (change, no edit).
 - The FMR rules (`_fmr.py`), for an FMR target: `fmr.actual-constraint`,
   `fmr.next-major` and `fmr.id-case` (questions; the next major blocked when
-  the message holds it), `fmr.id-case-clash` (blocked),
+  another version the message holds is that major), `fmr.id-case-clash`
+  (blocked),
   `fmr.related-dimensions` and `fmr.monolingual` (changes, no edit).
 - The FMR refusals (`_fmr_refusals.py`), for an FMR target: one question per
   artefact and SDMX-ML 3.0 construct FMR 12.5.0 refuses (concept roles,

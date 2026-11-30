@@ -162,7 +162,9 @@ def plan(
         msg: The message to migrate, as read from the source registry.
         target: What it moves to.
         policy: Rule to option id, answering every question of that rule,
-            such as ``{"version.non-final": "draft"}``. An answer passed to
+            such as ``{"version.non-final": "draft"}``. A question that
+            leaves that option out, as ``structure.measure-dimension`` does
+            with one it cannot build, stays open. An answer passed to
             `Plan.apply` overrides it for one question.
         annotation_refs: Annotation types whose `title` is a reference, such
             as ``{"METADATA"}``, .Stat's link from a DSD to its MSD. Such a
@@ -288,8 +290,10 @@ def _answered(
             msg = f"policy for {rule!r}: no option {choice!r}; it takes {list(options)}"
             raise ValueError(msg)
     for question in questions:
+        # A question that leaves the policy's option out stays open.
         choice = policy.get(question.rule)
-        yield question if choice is None else attrs.evolve(question, answer=choice)
+        offered = choice is not None and any(option.id == choice for option in question.options)
+        yield attrs.evolve(question, answer=choice) if offered else question
 
 
 def _without(msg: StructureMessage, omitted: set[str]) -> StructureMessage:

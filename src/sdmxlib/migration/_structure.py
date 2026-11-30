@@ -28,8 +28,11 @@ loses, and `Metadataflow.with_derived_targets` for the MSD remodel.
   `Measure` per concept, with the primary measure's representation, in place
   of the primary measure (``measures``), when the constraints on the DSD and
   its dataflows lose their key values on it and attributes and groups stop
-  naming it. Blocked when the concept scheme is not in the message, or the
-  codelist's id is taken.
+  naming it. An option that cannot be built is left out, and the question
+  says why: ``dimension`` when the codelist's id is taken, ``measures`` when
+  a concept's id is already the id of a dimension, attribute or group the
+  DSD keeps. Blocked when the concept scheme is not in the message, or
+  neither option can be built.
 """
 
 from collections.abc import Generator, Iterator
@@ -208,18 +211,46 @@ def _measure_dimension(
                 "measures"
             ),
         )
-    codelist = _codelist_of(scheme)
-    # Any version: the version rules may move this one onto a held one.
-    taken = {(held.agency_id, held.id) for held in msg.codelists}
-    if (codelist.agency_id, codelist.id) in taken:
+    built = (
+        _as_dimension_option(msg, dsd, scheme, measure_dimension),
+        _as_measures_option(msg, dsd, scheme, measure_dimension),
+    )
+    options = tuple(option for option in built if isinstance(option, Option))
+    unbuilt = [why for why in built if isinstance(why, str)]
+    if not options:
         return Blocked(
             rule="structure.measure-dimension",
             urn=str(urn),
             reason=(
-                f"SDMX 3.x has no MeasureDimension, and remodelling {dsd.id}'s {measure_dimension.id} as a "
-                f"dimension needs a codelist {codelist.agency_id}:{codelist.id}, which the message "
-                "already holds at a version"
+                f"SDMX 3.x has no MeasureDimension, and {dsd.id}'s {measure_dimension.id} can be remodelled "
+                f"neither as a dimension nor as measures: {'; '.join(unbuilt)}"
             ),
+        )
+    return Question(
+        key=f"structure.measure-dimension@{urn}",
+        rule="structure.measure-dimension",
+        urn=str(urn),
+        question=(
+            f"SDMX 3.x has no MeasureDimension, and {dsd.agency_id}:{dsd.id}({dsd.version}) has "
+            f"{measure_dimension.id}, enumerated by {scheme.agency_id}:{scheme.id}({scheme.version}). Remodel it "
+            "as a dimension, or as one measure per concept?" + "".join(f" It cannot become {why}." for why in unbuilt)
+        ),
+        options=options,
+        recommended=options[0].id,
+    )
+
+
+def _as_dimension_option(
+    msg: StructureMessage, dsd: DataStructure, scheme: ConceptScheme, measure_dimension: MeasureDimension
+) -> Option | str:
+    """The ``dimension`` option, or why it cannot be built."""
+    codelist = _codelist_of(scheme)
+    # Any version: the version rules may move this one onto a held one.
+    taken = {(held.agency_id, held.id) for held in msg.codelists}
+    if (codelist.agency_id, codelist.id) in taken:
+        return (
+            f"a dimension, which needs a codelist {codelist.agency_id}:{codelist.id}, "
+            "which the message already holds at a version"
         )
     as_dimension = attrs.evolve(
         dsd,
@@ -235,39 +266,41 @@ def _measure_dimension(
         ],
         measure_dimension=None,
     )
+    return Option(
+        id="dimension",
+        consequence=(
+            f"{measure_dimension.id} becomes a dimension enumerated by the new codelist "
+            f"{codelist.agency_id}:{codelist.id}({codelist.version}), with the codes {', '.join(scheme.concepts.ids())}"
+        ),
+        edits=(
+            Add(artefact=codelist, versioned_as=SdmxUrn.parse(str(artefact_urn(scheme)))),
+            Add(artefact=as_dimension),
+        ),
+    )
+
+
+def _as_measures_option(
+    msg: StructureMessage, dsd: DataStructure, scheme: ConceptScheme, measure_dimension: MeasureDimension
+) -> Option | str:
+    """The ``measures`` option, or why it cannot be built."""
+    kept = [component.id for component in (*dsd.dimensions, *dsd.attributes, *(dsd.groups or ()))]
+    if dsd.time_dimension is not None:
+        kept.append(dsd.time_dimension.id)
+    reused = [concept for concept in scheme.concepts.ids() if concept in kept]
+    if reused:
+        return (
+            f"measures, since the concepts {', '.join(reused)} are already component ids of {dsd.id}, "
+            "and a component id is unique in a DSD"
+        )
     as_measures, constraints = _as_measures(msg, dsd, scheme, measure_dimension.id)
-    concepts = ", ".join(scheme.concepts.ids())
-    return Question(
-        key=f"structure.measure-dimension@{urn}",
-        rule="structure.measure-dimension",
-        urn=str(urn),
-        question=(
-            f"SDMX 3.x has no MeasureDimension, and {dsd.agency_id}:{dsd.id}({dsd.version}) has "
-            f"{measure_dimension.id}, enumerated by {scheme.agency_id}:{scheme.id}({scheme.version}). Remodel it "
-            "as a dimension, or as one measure per concept?"
+    return Option(
+        id="measures",
+        consequence=(
+            f"the measures {', '.join(scheme.concepts.ids())} take the place of "
+            f"{', '.join(dsd.measures.ids()) or 'no measure'}; "
+            f"{len(constraints)} constraint(s) lose their key values on {measure_dimension.id}"
         ),
-        options=(
-            Option(
-                id="dimension",
-                consequence=(
-                    f"{measure_dimension.id} becomes a dimension enumerated by the new codelist "
-                    f"{codelist.agency_id}:{codelist.id}({codelist.version}), with the codes {concepts}"
-                ),
-                edits=(
-                    Add(artefact=codelist, versioned_as=SdmxUrn.parse(str(artefact_urn(scheme)))),
-                    Add(artefact=as_dimension),
-                ),
-            ),
-            Option(
-                id="measures",
-                consequence=(
-                    f"the measures {concepts} take the place of {', '.join(dsd.measures.ids()) or 'no measure'}; "
-                    f"{len(constraints)} constraint(s) lose their key values on {measure_dimension.id}"
-                ),
-                edits=(Add(artefact=as_measures), *(Add(artefact=constraint) for constraint in constraints)),
-            ),
-        ),
-        recommended="dimension",
+        edits=(Add(artefact=as_measures), *(Add(artefact=constraint) for constraint in constraints)),
     )
 
 

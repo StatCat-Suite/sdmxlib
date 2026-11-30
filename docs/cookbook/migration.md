@@ -132,7 +132,8 @@ Three rules remodel what 3.0 has no place for:
   several.
 - `structure.measure-dimension` asks whether a 2.1 MeasureDimension becomes
   a dimension enumerated by a codelist of its concepts, or one measure per
-  concept.
+  concept. It leaves out an option it cannot build, such as measures whose
+  ids a dimension already has, and says why.
 
 ## 4. Apply
 
