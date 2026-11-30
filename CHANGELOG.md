@@ -2,6 +2,32 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.92.0] - 2026-11-30
+
+### Bug Fixes
+
+- **migration**: Check top-level agencies against a held SDMX:AGENCIES (GH-440)
+- **model**: Report every path sl.diff finds differing by the same values (GH-442)
+
+### Documentation
+
+- **migration**: Run the omit and read-back examples against the page's own plan (GH-441, GH-442)
+
+### Features
+
+- **migration**: Omit artefacts by URN with their referrers, and list what an artefact references (GH-441)
+- **migration**: Predict the text formats and measure relationships FMR serves back changed (GH-442)
+- **api**: Let FmrRegistry read through SDMX REST 3.0 (GH-442)
+
+### Miscellaneous
+
+- **deps**: Bump the actions group across 1 directory with 4 updates
+
+### Testing
+
+- **migration**: Name the issue for the unpredicted metadata occurrence bounds (GH-443)
+- **model**: Classify the isPartial FMR 12.4.2 drops, which sl.diff now reports (GH-442)
+
 ## [0.91.2] - 2026-11-30
 
 ### Bug Fixes
