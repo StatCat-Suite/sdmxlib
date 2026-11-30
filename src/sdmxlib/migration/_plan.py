@@ -38,6 +38,8 @@ class _Inputs:
     target: Target
     annotation_refs: frozenset[str]
     agency_names: Mapping[str, InternationalString]
+    #: The URNs the caller's rules leave out, as text.
+    omitted: frozenset[str] = frozenset()
 
 
 #: The rules a plan runs, in order. Each yields findings for one message.
@@ -47,7 +49,7 @@ _RULES: tuple[Callable[[StructureMessage, _Inputs], Iterator[_Finding]], ...] = 
     lambda msg, _given: _hierarchies.findings(msg),
     lambda msg, given: _fmr.findings(msg, given.target),
     lambda msg, given: _fmr_refusals.findings(msg, given.target),
-    lambda msg, given: _agencies.findings(msg, given.agency_names),
+    lambda msg, given: _agencies.findings(msg, given.agency_names, given.omitted),
 )
 
 #: The transform each `Transform` edit names, from every rule module that has one.
@@ -189,14 +191,10 @@ def plan(
     """
     types = frozenset(annotation_refs)
     names = {key: to_istring(value) for key, value in (agency_names or {}).items()}
-    given = _Inputs(target=target, annotation_refs=types, agency_names=names)
     asks = _asks(target)
-    found = _without_omitted(
-        [
-            *(finding for rule in _RULES for finding in rule(msg, given)),
-            *(finding for rule in target.rules for finding in _checked(rule, msg)),
-        ]
-    )
+    callers = [finding for rule in target.rules for finding in _checked(rule, msg)]
+    given = _Inputs(target=target, annotation_refs=types, agency_names=names, omitted=_omits(callers))
+    found = _without_omitted([*(finding for rule in _RULES for finding in rule(msg, given)), *callers])
     questions = tuple(_answered(_of(found, Question), policy or {}, asks))
     return Plan(
         target=target,
@@ -227,9 +225,16 @@ def _composed(moves: Sequence[Move]) -> dict[SdmxUrn[object], SdmxUrn[object]]:
     return composed
 
 
+def _omits(found: Iterable[_Finding]) -> frozenset[str]:
+    """The URN of each artefact a `Change` in *found* leaves out, as text."""
+    return frozenset(
+        str(edit.urn) for f in found if isinstance(f, Change) for edit in f.edits if isinstance(edit, Omit)
+    )
+
+
 def _without_omitted(found: list[_Finding]) -> list[_Finding]:
     """*found* less the findings about an artefact a `Change` leaves out, which nothing else then needs."""
-    omitted = {str(edit.urn) for f in found if isinstance(f, Change) for edit in f.edits if isinstance(edit, Omit)}
+    omitted = _omits(found)
     return [
         f
         for f in found

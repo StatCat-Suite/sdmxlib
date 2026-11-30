@@ -74,9 +74,11 @@ and, for an FMR target, the FMR rules
   edit that puts an artefact in the result, replacing one with its URN; with
   `versioned_as`, its version moves as that artefact's does.
 - The agency rule (`_agencies.py`): `agency.scheme` (change) adds or extends
-  the agency scheme a sub-agency maintainer (`CA1.QOL`) needs, named from
-  `plan(..., agency_names=)`; `agency.unnamed` (blocked) when a name is
-  missing, since the IM requires one and the plan invents none.
+  the agency scheme a sub-agency maintainer (`CA1.QOL`) needs, and extends
+  a held `SDMX:AGENCIES` with each top-level agency (`UNICEF`) it lacks,
+  named from `plan(..., agency_names=)`; `agency.unnamed` (blocked) when a
+  name is missing, since the IM requires one and the plan invents none. A
+  maintainer whose artefacts a caller's rule leaves out needs nothing.
 - `conflicts(migrated, held)` (`_conflicts.py`): each final artefact the
   target holds at the same URN with other content, with `sl.diff`'s paths,
   checked after `apply` and before `submit` against holdings downloaded from

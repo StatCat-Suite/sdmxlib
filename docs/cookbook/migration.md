@@ -102,8 +102,10 @@ Two kinds of input come as arguments rather than answers:
   every move.
 - `agency_names={"CA1.QOL": {...}, "CA1:AGENCIES": {...}}` names the
   sub-agencies a maintainer such as `CA1.QOL` needs declared, and their
-  parent's scheme if the message lacks it. The IM requires both names, and
-  the plan invents none.
+  parent's scheme if the message lacks it. When the message holds
+  `SDMX:AGENCIES`, as a .Stat NSI space does, it also names each top-level
+  agency that scheme lacks, as `{"UNICEF": {...}}`. The IM requires every
+  name, and the plan invents none.
 
 A registry's own conventions go in rules of the caller's own, which the
 target hands to `plan` after the built-in ones. `omit_agencies` is one:

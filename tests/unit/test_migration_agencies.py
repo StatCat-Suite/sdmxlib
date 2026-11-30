@@ -76,3 +76,47 @@ def test_every_sub_agency_of_one_parent_is_declared_in_one_change():
     plan = sl.migration.plan(msg, target=_TARGET, agency_names=names)
     (change,) = [c for c in plan.changes if c.rule == "agency.scheme"]
     assert change.after == "ENV, QOL"
+
+
+def _root(*agencies: str) -> sl.AgencyScheme:
+    """The `SDMX:AGENCIES` a .Stat NSI space serves, declaring *agencies*."""
+    return _scheme("SDMX", *agencies)
+
+
+def test_a_top_level_agency_the_held_root_scheme_lacks_is_blocked_without_a_name():
+    """fdi-design's SDMX:AGENCIES declares 29 agencies, and not UNICEF, which maintains 19 artefacts (GH-440)."""
+    msg = sl.StructureMessage(codelists=[_codelist("UNICEF")], agency_schemes=[_root("ESTAT")])
+    (blocked,) = [b for b in sl.migration.plan(msg, target=_TARGET).blocked if b.rule == "agency.unnamed"]
+    assert blocked.urn.endswith("AgencyScheme=SDMX:AGENCIES(1.0)")
+    assert blocked.reason.endswith("agency_names= has none for UNICEF")
+
+
+def test_a_named_top_level_agency_extends_the_held_root_scheme():
+    msg = sl.StructureMessage(codelists=[_codelist("UNICEF")], agency_schemes=[_root("ESTAT")])
+    plan = sl.migration.plan(msg, target=_TARGET, agency_names={"UNICEF": {"en": "UNICEF"}})
+    (change,) = [c for c in plan.changes if c.rule == "agency.scheme"]
+    assert (change.before, change.after) == ("ESTAT", "ESTAT, UNICEF")
+    migrated = plan.apply()
+    (scheme,) = migrated.agency_schemes
+    assert scheme.agencies.ids() == ["ESTAT", "UNICEF"]
+    assert sl.to_xml(migrated, version="3.0")
+
+
+def test_a_sub_agency_needs_its_top_level_agency_in_the_held_root_scheme():
+    msg = sl.StructureMessage(codelists=[_codelist("CA1.QOL")], agency_schemes=[_root("ESTAT"), _scheme("CA1", "QOL")])
+    (blocked,) = [b for b in sl.migration.plan(msg, target=_TARGET).blocked if b.rule == "agency.unnamed"]
+    assert blocked.urn.endswith("AgencyScheme=SDMX:AGENCIES(1.0)")
+    assert blocked.reason.endswith("agency_names= has none for CA1")
+
+
+def test_a_top_level_agency_the_root_scheme_declares_or_sdmx_itself_asks_nothing():
+    declared = sl.StructureMessage(codelists=[_codelist("UNICEF")], agency_schemes=[_root("UNICEF")])
+    assert _rules(sl.migration.plan(declared, target=_TARGET)) == set()
+    sdmx = sl.StructureMessage(codelists=[_codelist("SDMX")], agency_schemes=[_root("ESTAT")])
+    assert _rules(sl.migration.plan(sdmx, target=_TARGET)) == set()
+
+
+def test_an_agency_whose_artefacts_a_caller_leaves_out_needs_no_declaring():
+    msg = sl.StructureMessage(codelists=[_codelist("UNICEF")], agency_schemes=[_root("ESTAT")])
+    target = Target(version="3.0", rules=[sl.migration.omit_agencies("UNICEF")])
+    assert _rules(sl.migration.plan(msg, target=target)) == {"agency.omitted"}
