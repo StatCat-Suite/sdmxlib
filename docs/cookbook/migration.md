@@ -118,13 +118,14 @@ target = sl.migration.Target.fmr("12.5.0", rules=[sl.migration.omit_agencies("TE
 ```
 
 `omit` does the same for artefacts named by URN, such as ones a person held
-back or the plan blocked, and `referrers` answers what leaving some out takes
-with it, for example the DSDs an FMR `keep` answer brings down with a
-refused codelist:
+back or the plan blocked. `referrers` answers what leaving some out takes
+with it, each referrer with the URN it references, for example the DSDs an
+FMR `keep` answer brings down with a refused codelist:
 
 ```python
-target = sl.migration.Target.fmr("12.5.0", rules=[sl.migration.omit(*held_back, reason="held back")])
-taken = sl.migration.referrers(msg, [refused])   # {referrer URN: the URN it references}
+blocked = [b.urn for b in plan.blocked]
+target = sl.migration.Target.fmr("12.5.0", rules=[sl.migration.omit(*blocked, reason="blocked")])
+taken = sl.migration.referrers(msg, blocked)
 ```
 
 A `Rule` of your own yields `Change`, `Question` and `Blocked` findings with
@@ -204,7 +205,12 @@ SDMX REST 3.0 endpoint, `/sdmx/v2`. Through 2.1 every final artefact comes
 back with `legacy_is_final`, which the 3.0 artefact sent did not carry:
 
 ```python
+fmr_v2_url = "https://fmr.example.org/sdmx/v2"
+sent = migrated.codelists[0]
 with sl.FmrRegistry(fmr_v2_url, api="3.0", auth=("user", "password")) as fmr:
-    served = fmr.get(sl.SdmxUrn.parse(urn))
-print(sl.diff(sent, served))   # compare with the plan's fmr.* read-back changes
+    served = fmr.get(sl.artefact_urn(sent))
+changed = sl.diff(sent, served)
 ```
+
+Each path in `changed` is one of the plan's `fmr.*` read-back changes for
+that artefact, or a change FMR made that no rule predicts.
