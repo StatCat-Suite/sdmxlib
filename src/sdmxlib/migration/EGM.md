@@ -52,7 +52,8 @@ and, for an FMR target, the FMR rules
   options `dimension` and `measures` carry the remodelled DSD, codelist and
   constraints as `Add` edits); `metadataflow.targets` when no target can be
   derived, and `structure.measure-dimension` when its concept scheme is not
-  in the message or the codelist id is taken (blocked).
+  in the message or neither option can be built (blocked; one that cannot
+  is left out of the question, which says why).
 - The hierarchy rule (`_hierarchies.py`): `hierarchy.association` adds a
   `HierarchyAssociation` for each hierarchy an HCL carried, to the one
   dimension its codelist enumerates (change), or to each of several

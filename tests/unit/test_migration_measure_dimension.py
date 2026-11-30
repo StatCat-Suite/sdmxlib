@@ -141,8 +141,7 @@ def test_without_its_concept_scheme_it_is_blocked():
     assert [q for q in plan.questions if q.rule == "structure.measure-dimension"] == []
 
 
-def test_a_codelist_id_already_taken_is_blocked():
-    msg = _message()
+def _with_taken_codelist(msg: sl.StructureMessage) -> sl.StructureMessage:
     taken = sl.Codelist(
         id="CL_CS_MEASURES",
         maintainer="AG",
@@ -150,9 +149,55 @@ def test_a_codelist_id_already_taken_is_blocked():
         name={"en": "t"},
         codes=[sl.Code(id="X", name={"en": "x"})],
     )
-    held = attrs.evolve(msg, header=msg.header, codelists=[*msg.codelists, taken])
-    (blocked,) = [b for b in sl.migration.plan(held, target=_TARGET).blocked if b.rule == "structure.measure-dimension"]
+    return attrs.evolve(msg, header=msg.header, codelists=[*msg.codelists, taken])
+
+
+def _with_reused_ids(msg: sl.StructureMessage, *ids: str) -> sl.StructureMessage:
+    """*msg* whose measure-dimension scheme also holds *ids*, as .Stat's CCEI:GHG_IPCC_TABLE does (GH-433)."""
+    scheme = msg.concept_schemes["AG:CS_MEASURES"]
+    widened = attrs.evolve(scheme, concepts=[*scheme.concepts, *(sl.Concept(id=c, name={"en": c}) for c in ids)])
+    return attrs.evolve(msg, header=msg.header, concept_schemes=[msg.concept_schemes["AG:CS"], widened])
+
+
+def test_a_codelist_id_already_taken_leaves_out_the_dimension_option():
+    question = _question(sl.migration.plan(_with_taken_codelist(_message()), target=_TARGET))
+    assert [o.id for o in question.options] == ["measures"]
+    assert question.recommended == "measures"
+    assert "It cannot become a dimension, which needs a codelist AG:CL_CS_MEASURES" in question.question
+
+
+@pytest.mark.parametrize("reused", ["GEO", "UNIT"], ids=["a dimension", "an attribute"])
+def test_a_concept_id_already_a_component_id_leaves_out_the_measures_option(reused: str):
+    plan = sl.migration.plan(_with_reused_ids(_message(), reused), target=_TARGET, policy=_POLICY)
+    question = _question(plan)
+    assert [o.id for o in question.options] == ["dimension"]
+    assert question.recommended == "dimension"
+    assert f"It cannot become measures, since the concepts {reused} are already component ids of GHG" in (
+        question.question
+    )
+    (dsd,) = plan.apply({question.key: "dimension"}).data_structures
+    assert dsd.dimensions["MEASURE"].code_ids() == ["CO2", "CH4", reused]
+
+
+def test_neither_option_built_is_blocked_with_both_reasons():
+    msg = _with_taken_codelist(_with_reused_ids(_message(), "GEO"))
+    plan = sl.migration.plan(msg, target=_TARGET)
+    (blocked,) = [b for b in plan.blocked if b.rule == "structure.measure-dimension"]
     assert "which the message already holds at a version" in blocked.reason
+    assert "the concepts GEO are already component ids of GHG" in blocked.reason
+    assert [q for q in plan.questions if q.rule == "structure.measure-dimension"] == []
+
+
+def test_a_policy_for_an_option_left_out_leaves_the_question_open():
+    plan = sl.migration.plan(
+        _with_reused_ids(_message(), "GEO"),
+        target=_TARGET,
+        policy={**_POLICY, "structure.measure-dimension": "measures"},
+    )
+    assert _question(plan).answer is None
+    assert _question(sl.migration.plan(_message(), target=_TARGET, policy=_POLICY)).answer is None
+    answered = sl.migration.plan(_message(), target=_TARGET, policy={"structure.measure-dimension": "measures"})
+    assert _question(answered).answer == "measures"
 
 
 def test_an_omitted_dsd_is_not_put_back_by_the_remodel():
