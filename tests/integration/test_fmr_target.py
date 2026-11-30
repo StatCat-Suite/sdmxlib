@@ -172,7 +172,7 @@ def test_the_reported_related_dimension_order_is_what_fmr_served():
     assert change.before != change.after
 
 
-#: What FMR served changed that no rule predicts yet, by artefact and `sl.diff` path.
+#: What FMR served changed that no rule predicts yet, by artefact and `sl.diff` path (GH-443).
 _UNPREDICTED = {
     ("AG:MSD", "MetadataStructure.attributes[].min_occurs"),
     ("AG:MSD", "MetadataStructure.attributes[].max_occurs"),
