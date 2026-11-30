@@ -13,6 +13,8 @@ migration's FMR rules rest on what FMR did rather than on a note:
 - a metadata attribute's ``isMultiLingual="false"`` comes back true;
 - a code whose parent is not an NCName (``1``, ``_T``) is accepted in
   SDMX-ML 3.0.0, which the XSD forbids, and served back with its parent;
+- a facet-only representation on an attribute or a concept, and an
+  observation attribute, served back (GH-442);
 - a maintainable id with lower-case letters, and a second one differing from
   it only by case (GH-426).
 
@@ -30,7 +32,7 @@ from sdmxlib.model.codelist import Code, Codelist
 from sdmxlib.model.concept import Concept, ConceptScheme
 from sdmxlib.model.constraint import ConstraintAttachment, CubeRegion, DataConstraint, KeyValue
 from sdmxlib.model.dataflow import Dataflow
-from sdmxlib.model.datastructure import AttachmentLevel, Attribute, DataStructure, Dimension, Measure
+from sdmxlib.model.datastructure import AttachmentLevel, Attribute, DataStructure, Dimension, Measure, TimeDimension
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.metadatastructure import MetadataAttribute, MetadataStructure
 from sdmxlib.model.ref import Ref
@@ -121,6 +123,62 @@ def _codelist(version: str, codes: str, id_: str = "CL_V") -> StructureMessage:
     )
 
 
+def _read_back() -> StructureMessage:
+    """What fdi-design's DSDs hold that FMR serves back changed (GH-442).
+
+    An observation attribute (2.1's PrimaryMeasure relationship) and a series
+    one, each with a facet-only representation, one the bare String type
+    and one with a length; concepts with the same two core representations;
+    and a dimension with a facet and a time dimension, so every text format
+    a DSD carries is served back once.
+    """
+    concepts = ConceptScheme(
+        id="CS_RB",
+        maintainer=_AGENCY,
+        version="1.0.0",
+        name={"en": "read back"},
+        concepts=[
+            Concept(id="D1", name={"en": "D1"}),
+            Concept(id="D2", name={"en": "D2"}),
+            Concept(id="TIME_PERIOD", name={"en": "TIME_PERIOD"}),
+            Concept(id="OBS", name={"en": "OBS"}),
+            Concept(id="A_STR", name={"en": "A_STR"}, core_representation=Facet(type="String")),
+            Concept(id="A_LEN", name={"en": "A_LEN"}, core_representation=Facet(type="String", max_length=10)),
+        ],
+    )
+    codes = Codelist(
+        id="CL_RB", maintainer=_AGENCY, version="1.0.0", name={"en": "codes"}, codes=[Code(id="X", name={"en": "X"})]
+    )
+    dsd = DataStructure(
+        id="DSD_RB",
+        maintainer=_AGENCY,
+        version="1.0.0",
+        name={"en": "read back"},
+        dimensions=[
+            Dimension(id="D1", concept=concepts.ref_to("D1"), representation=Ref.to(codes)),
+            Dimension(id="D2", concept=concepts.ref_to("D2"), representation=Facet(type="String", max_length=4)),
+        ],
+        time_dimension=TimeDimension(concept=concepts.ref_to("TIME_PERIOD")),
+        attributes=[
+            Attribute(
+                id="A_STR",
+                concept=concepts.ref_to("A_STR"),
+                attachment=AttachmentLevel.OBSERVATION,
+                representation=Facet(type="String"),
+            ),
+            Attribute(
+                id="A_LEN",
+                concept=concepts.ref_to("A_LEN"),
+                attachment=AttachmentLevel.SERIES,
+                related_dimensions=["D1"],
+                representation=Facet(type="String", max_length=10),
+            ),
+        ],
+        measures=[Measure(id="OBS", concept=concepts.ref_to("OBS"), representation=Facet(type="Double"))],
+    )
+    return StructureMessage(concept_schemes=[concepts], codelists=[codes], data_structures=[dsd])
+
+
 def _parented() -> StructureMessage:
     """Codes whose parents are not NCNames, `1` and SDMX's `_T`, which the 3.0.0 XSD cannot name (GH-398)."""
     codes = [
@@ -146,6 +204,7 @@ def steps() -> list[tuple[str, bytes]]:
         ("codelist-2.0.0-removes", to_xml(_codelist("2.0.0", "A"), version="3.0")),
         ("codelist-4.0.0-removes", to_xml(_codelist("4.0.0", "Z"), version="3.0")),
         ("codelist-non-ncname-parents", to_xml(_parented(), version="3.0", allow={"non-ncname-parent"})),
+        ("read-back", to_xml(_read_back(), version="3.0")),
         # A lower-case id, then one differing from it only by case, at a
         # legacy version FMR lets a submission replace and at a final
         # semantic one it does not (GH-426).

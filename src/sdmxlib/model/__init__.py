@@ -137,6 +137,7 @@ from sdmxlib.model.registry import RegistryReader, SupportsGet, artefact_urn
 from sdmxlib.model.representation import DataType, Facet, Representation, SentinelValue
 from sdmxlib.model.rewrite import UrnMap, rewrite
 from sdmxlib.model.diff import diff
+from sdmxlib.model.outbound import outbound_refs
 from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.model.version import version_key
 
@@ -286,6 +287,7 @@ __all__ = [
     "from_dict",
     "item",
     "normalize_tag",
+    "outbound_refs",
     "period_bounds",
     "period_range",
     "rewrite",

@@ -305,3 +305,16 @@ def test_client_forwards_every_cookies_spelling():
     for client in clients:
         assert isinstance(client._client.cookies, httpx2.Cookies)
         client.close()
+
+
+@pytest.mark.parametrize(
+    ("api", "url"),
+    [
+        ("2.1", "https://fmr.example.org/sdmx/v2/codelist/AG/CL/1.0.0"),
+        ("3.0", "https://fmr.example.org/sdmx/v2/structure/codelist/AG/CL/1.0.0"),
+    ],
+)
+def test_fmr_registry_reads_through_the_api_it_is_given(api: str, url: str):
+    """FMR serves 3.0 at /sdmx/v2, which reads a migration back as it was sent (GH-442)."""
+    with sl.FmrRegistry("https://fmr.example.org/sdmx/v2", api=api) as fmr:
+        assert fmr._client._resource_url("Codelist", "AG", "CL", "1.0.0") == url

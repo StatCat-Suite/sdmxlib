@@ -129,6 +129,10 @@ hierarchical roll-ups.
   (`validation.py`): what a message and a target format require before
   writing. `allow` takes `Deviation` names (`DEVIATIONS`), each skipping one
   check; an unknown name raises `ValueError` (GH-398).
+- `outbound_refs(artefact)` (`outbound.py`, `sl.outbound_refs`): the URN of
+  each maintainable an artefact references, one hop, sorted; an item
+  reference names its scheme, and a late-bound version stays as spelled
+  (GH-13).
 - `diff(left, right)` (`diff.py`, `sl.diff`): normalised field path → first
   example where two model objects disagree. A `Ref` is equal by URN, private
   fields are skipped, an `ItemList` is compared by id, and a field marked

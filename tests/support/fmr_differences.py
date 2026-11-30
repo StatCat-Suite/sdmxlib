@@ -232,6 +232,14 @@ RULES: tuple[Rule[Kind], ...] = (
         versions=frozenset({"12.4.2"}),
     ),
     Rule(
+        r"\w+Scheme\.is_partial",
+        r".+-maximal:ml(?:21|30)",
+        "fmr-drops",
+        "FMR 12.4.2 serves an item scheme without isPartial; 12.5.0 keeps it. sl.diff hid this until it stopped "
+        "skipping a second path that differs by the same values (GH-442)",
+        versions=frozenset({"12.4.2"}),
+    ),
+    Rule(
         r"DataStructure\.attributes\[\]\.attachment_groups \(length\)",
         r"2\.1-shape:ml21",
         "fmr-drops",

@@ -117,6 +117,17 @@ it does not hold:
 target = sl.migration.Target.fmr("12.5.0", rules=[sl.migration.omit_agencies("TEST", "TRAINING")])
 ```
 
+`omit` does the same for artefacts named by URN, such as ones a person held
+back or the plan blocked. `referrers` answers what leaving some out takes
+with it, each referrer with the URN it references, for example the DSDs an
+FMR `keep` answer brings down with a refused codelist:
+
+```python
+blocked = [b.urn for b in plan.blocked]
+target = sl.migration.Target.fmr("12.5.0", rules=[sl.migration.omit(*blocked, reason="blocked")])
+taken = sl.migration.referrers(msg, blocked)
+```
+
 A `Rule` of your own yields `Change`, `Question` and `Blocked` findings with
 the same edits, and declares the options its questions take, so a policy
 answers them as it answers the built-in rules.
@@ -167,8 +178,10 @@ print(sl.migration.conflicts(migrated, held))   # ()
 ```
 
 Each conflict names the artefact and `sl.diff`'s paths. A path FMR
-normalises on load is its spelling, not a change: the plan reports those as
-`fmr.related-dimensions` and `fmr.monolingual`.
+normalises on load is its spelling: the plan reports those as
+`fmr.related-dimensions`, `fmr.related-measures`, `fmr.monolingual` and
+`fmr.bare-text-format`. `SDMX:AGENCIES` conflicts on the agencies FMR holds
+of its own, which it keeps beside the ones sent.
 
 ## 6. Submit and verify
 
@@ -186,3 +199,18 @@ print(len(report.accepted), len(report.refused))   # 12 0
 
 `verify` is there because a 200 is not proof: FMR 12.4.2 reported success
 on a submission it had truncated.
+
+To compare what FMR serves with what was sent, read it back through FMR's
+SDMX REST 3.0 endpoint, `/sdmx/v2`. Through 2.1 every final artefact comes
+back with `legacy_is_final`, which the 3.0 artefact sent did not carry:
+
+```python
+fmr_v2_url = "https://fmr.example.org/sdmx/v2"
+sent = migrated.codelists[0]
+with sl.FmrRegistry(fmr_v2_url, api="3.0", auth=("user", "password")) as fmr:
+    served = fmr.get(sl.artefact_urn(sent))
+changed = sl.diff(sent, served)
+```
+
+Each path in `changed` is one of the plan's `fmr.*` read-back changes for
+that artefact, or a change FMR made that no rule predicts.

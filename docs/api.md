@@ -608,6 +608,10 @@ Conforming editions of any shape, deterministic from a seed, for tests and stres
 
 ---
 
+::: sdmxlib.model.outbound.outbound_refs
+
+---
+
 ::: sdmxlib.model.base.AnnotableArtefact
 
 ---
@@ -1564,6 +1568,14 @@ Plan and apply a move of a structure message from SDMX 2.1 to 3.x: what changes 
 ---
 
 ::: sdmxlib.migration.omit_agencies
+
+---
+
+::: sdmxlib.migration.omit
+
+---
+
+::: sdmxlib.migration.referrers
 
 ---
 
