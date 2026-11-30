@@ -13,8 +13,13 @@ resolve. .Stat NSI serves sub-agencies whose scheme it does not serve.
   lacks, has no name in ``agency_names``. The IM requires both names, and the
   plan invents none.
 
-A top-level agency is the target registry's to declare in ``SDMX:AGENCIES``,
-which a message rarely holds, so it is not checked here.
+A top-level agency such as ``CA1`` or ``UNICEF`` is declared in
+``SDMX:AGENCIES``. When the message holds that scheme, as every .Stat NSI
+space serves its own, the top-level agency of each maintainer is checked
+against it the same way, named by ``agency_names["UNICEF"]``. When the
+message does not hold it, the target registry's own scheme declares the
+agency, so nothing is checked. An artefact a caller's rule leaves out needs
+no agency (GH-440).
 
 `omit_agencies` is a rule a caller adds (`Target(rules=...)`):
 
@@ -40,14 +45,30 @@ _SCHEME_ID = "AGENCIES"
 _SCHEME_VERSION = "1.0"
 
 
-def findings(msg: StructureMessage, agency_names: Mapping[str, InternationalString]) -> Iterator[Finding]:
-    """A finding per agency scheme the message's sub-agencies need and it does not hold whole."""
+#: The agency that maintains the scheme declaring the top-level agencies.
+_ROOT = "SDMX"
+
+
+def findings(
+    msg: StructureMessage, agency_names: Mapping[str, InternationalString], omitted: frozenset[str] = frozenset()
+) -> Iterator[Finding]:
+    """A finding per agency scheme the message's maintainers need and it does not hold whole.
+
+    Args:
+        msg: The message planned.
+        agency_names: A name for each agency, and each new scheme, to declare.
+        omitted: The URNs of the artefacts a caller's rule leaves out, whose
+            maintainers need nothing declared.
+    """
     held = {scheme.agency_id: scheme for scheme in msg.agency_schemes if scheme.id == _SCHEME_ID}
+    maintainers = {artefact.agency_id for artefact in msg.all_artefacts() if str(artefact_urn(artefact)) not in omitted}
     needed: dict[str, list[str]] = {}
-    for maintainer in sorted({artefact.agency_id for artefact in msg.all_artefacts()}):
+    for maintainer in sorted(maintainers | {m.partition(".")[0] for m in maintainers if _ROOT in held}):
         parent, dot, child = maintainer.rpartition(".")
         if not dot:
-            continue
+            if maintainer == _ROOT or _ROOT not in held:
+                continue
+            parent = _ROOT
         scheme = held.get(parent)
         if scheme is not None and child in scheme.agencies.ids():
             continue

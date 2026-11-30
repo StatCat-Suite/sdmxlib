@@ -28,7 +28,7 @@ def _read(name: str) -> sl.StructureMessage:
 def _structure(plan: Plan) -> collections.Counter[str]:
     """The plan's findings from the structure rules, by rule."""
     found = (*plan.changes, *plan.questions, *plan.blocked)
-    return collections.Counter(f.rule for f in found if not f.rule.startswith("version."))
+    return collections.Counter(f.rule for f in found if not f.rule.startswith(("version.", "agency.")))
 
 
 def _classes(msg: sl.StructureMessage) -> collections.Counter[str]:
