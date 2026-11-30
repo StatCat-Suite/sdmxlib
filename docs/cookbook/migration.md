@@ -177,8 +177,10 @@ print(sl.migration.conflicts(migrated, held))   # ()
 ```
 
 Each conflict names the artefact and `sl.diff`'s paths. A path FMR
-normalises on load is its spelling, not a change: the plan reports those as
-`fmr.related-dimensions` and `fmr.monolingual`.
+normalises on load is its spelling: the plan reports those as
+`fmr.related-dimensions`, `fmr.related-measures`, `fmr.monolingual` and
+`fmr.bare-text-format`. `SDMX:AGENCIES` conflicts on the agencies FMR holds
+of its own, which it keeps beside the ones sent.
 
 ## 6. Submit and verify
 

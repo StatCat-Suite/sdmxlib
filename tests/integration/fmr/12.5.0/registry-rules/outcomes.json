@@ -80,5 +80,14 @@
     ],
     "refusal": null,
     "status": 200
+  },
+  "read-back": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_RB(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_RB(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_RB(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
   }
 }

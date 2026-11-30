@@ -8,6 +8,7 @@ a change the plan reports is what FMR served.
 """
 
 import json
+import re
 
 import attrs
 import pytest
@@ -171,11 +172,61 @@ def test_the_reported_related_dimension_order_is_what_fmr_served():
     assert change.before != change.after
 
 
-def test_the_reported_monolingual_change_is_what_fmr_served():
-    plan = _plan("base.xml")
-    (change,) = [c for c in plan.changes if c.rule == "fmr.monolingual"]
-    assert change.path == "attributes[MA].representation.is_multilingual"
-    assert _read("back/AG-ml30.xml").metadata_structures["AG:MSD"].attributes["MA"].representation is None
+#: What FMR served changed that no rule predicts yet, by artefact and `sl.diff` path.
+_UNPREDICTED = {
+    ("AG:MSD", "MetadataStructure.attributes[].min_occurs"),
+    ("AG:MSD", "MetadataStructure.attributes[].max_occurs"),
+}
+
+
+def _predicted(plan: Plan, artefact: sl.MaintainableArtefact) -> set[str]:
+    """The `sl.diff` paths the plan's read-back changes on *artefact* name."""
+    urn = str(sl.artefact_urn(artefact))
+    return {
+        f"{type(artefact).__name__}.{re.sub(r'\[[^]]*\]', '[]', change.path)}"
+        for change in plan.changes
+        # sl.diff compares related dimensions as a set, so FMR's reordering is no difference to it.
+        if change.urn == urn
+        and change.rule.startswith("fmr.")
+        and not change.edits
+        and change.rule != "fmr.related-dimensions"
+    }
+
+
+@pytest.mark.parametrize("step", ["base", "read-back"])
+def test_the_read_back_changes_are_every_change_fmr_served(step: str):
+    """Each path FMR served changed is a predicted one, and each predicted one FMR served changed (GH-442)."""
+    sent = _read(f"{step}.xml")
+    served = _read("back/AG-ml30.xml")
+    plan = _plan(f"{step}.xml")
+    compared = 0
+    for artefact in (*sent.data_structures, *sent.metadata_structures, *sent.concept_schemes):
+        key = f"{artefact.agency_id}:{artefact.id}"
+        held = {str(sl.artefact_urn(a)): a for a in served.all_artefacts()}
+        back = held[str(sl.artefact_urn(artefact))]
+        found = {path.removesuffix(" (type)") for path in sl.diff(artefact, back)}
+        unpredicted = {path for held, path in _UNPREDICTED if held == key}
+        assert found - unpredicted == _predicted(plan, artefact), key
+        compared += bool(found)
+    assert compared == {"base": 2, "read-back": 2}[step]
+
+
+def test_a_bare_text_format_is_served_as_no_representation():
+    plan = _plan("read-back.xml")
+    bare = {(c.urn.rsplit("=", 1)[1], c.path) for c in plan.changes if c.rule == "fmr.bare-text-format"}
+    assert bare == {
+        ("AG:DSD_RB(1.0.0)", "attributes[A_STR].representation"),
+        ("AG:CS_RB(1.0.0)", "concepts[A_STR].core_representation"),
+    }
+    served = _read("back/AG-ml30.xml")
+    assert served.data_structures["AG:DSD_RB"].attributes["A_STR"].representation is None
+    assert served.concept_schemes["AG:CS_RB"].concepts["A_STR"].core_representation is None
+
+
+def test_an_observation_attribute_is_served_related_to_every_measure():
+    (change,) = [c for c in _plan("read-back.xml").changes if c.rule == "fmr.related-measures"]
+    served = _read("back/AG-ml30.xml").data_structures["AG:DSD_RB"].attributes["A_STR"].related_measures
+    assert (change.before, change.after) == (None, ", ".join(served or ()))
 
 
 def test_non_ncname_parents_apply_and_fmr_took_them():
@@ -249,13 +300,16 @@ def test_every_fmr_rule_fires_on_the_recordings():
         "codelist-lower-case-1.0.xml",
         "codelist-case-clash-1.0.xml",
         "codelist-lower-case-1.0.0.xml",
+        "read-back.xml",
     )
     fired = {f.rule for f in (*plan.changes, *plan.questions, *plan.blocked) if f.rule.startswith("fmr.")}
     assert fired == {
         "fmr.actual-constraint",
         "fmr.next-major",
         "fmr.related-dimensions",
+        "fmr.related-measures",
         "fmr.monolingual",
+        "fmr.bare-text-format",
         "fmr.id-case",
         "fmr.id-case-clash",
     }

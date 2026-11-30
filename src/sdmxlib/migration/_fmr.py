@@ -17,9 +17,16 @@ will do before anything is sent:
   Blocked when another version the message holds is already that major.
 - **fmr.related-dimensions** (change, no edit): FMR serves an attribute's
   related dimensions in the DSD's order.
-- **fmr.monolingual** (change, no edit): FMR drops a metadata attribute's
-  ``isMultiLingual="false"`` TextFormat, and 3.0 reads one with none as
-  multilingual.
+- **fmr.related-measures** (change, no edit): FMR serves an observation
+  attribute with no measure relationship, as 2.1's PrimaryMeasure
+  relationship reads, as related to every measure of the DSD.
+- **fmr.monolingual** (change, no edit): FMR drops ``isMultiLingual="false"``
+  from the TextFormat of an attribute, a measure, a metadata attribute and a
+  concept's core representation, and 3.0 reads one with none as
+  multilingual. A dimension's TextFormat has no such flag.
+- **fmr.bare-text-format** (change, no edit): a TextFormat with nothing else,
+  a bare String, is dropped with the flag, so the representation is served
+  as none.
 - **fmr.id-case** (question): FMR upper-cases a maintainable id with
   lower-case letters (``CL_low`` is stored as ``CL_LOW``), and SDMX ids are
   case-sensitive, so a reference to the original stops resolving. Renamed to
@@ -40,13 +47,16 @@ import re
 from collections.abc import Iterable, Iterator
 from itertools import pairwise
 
+import attrs
+
 from sdmxlib.migration._types import Blocked, Change, Move, Omit, Option, Question, Target
 from sdmxlib.model.codelist import Codelist
 from sdmxlib.model.constraint import ConstraintType
+from sdmxlib.model.datastructure import AttachmentLevel
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.metadatastructure import MetadataAttribute
 from sdmxlib.model.ref import SupportsUrn, artefact_urn
-from sdmxlib.model.representation import Facet
+from sdmxlib.model.representation import DataType, Facet
 from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.model.version import version_key
 
@@ -69,7 +79,8 @@ def findings(msg: StructureMessage, plan_target: Target) -> Iterator[Finding]:
     yield from _actual_constraints(msg)
     yield from _next_major(msg)
     yield from _related_dimensions(msg)
-    yield from _monolingual(msg)
+    yield from _related_measures(msg)
+    yield from _text_formats(msg)
     yield from _id_case(msg)
 
 
@@ -185,23 +196,80 @@ def _related_dimensions(msg: StructureMessage) -> Iterator[Finding]:
                 )
 
 
-def _monolingual(msg: StructureMessage) -> Iterator[Finding]:
-    for msd in msg.metadata_structures:
-        for attribute in _every_attribute(msd.attributes):
-            representation = attribute.representation
-            if isinstance(representation, Facet) and not representation.is_multilingual:
+def _related_measures(msg: StructureMessage) -> Iterator[Finding]:
+    for dsd in msg.data_structures:
+        measures = dsd.measures.ids()
+        for attribute in dsd.attributes:
+            if attribute.attachment is AttachmentLevel.OBSERVATION and attribute.related_measures is None and measures:
                 yield Change(
-                    rule="fmr.monolingual",
-                    urn=str(_urn(msd)),
-                    path=f"attributes[{attribute.id}].representation.is_multilingual",
-                    before="False",
-                    after="True",
+                    rule="fmr.related-measures",
+                    urn=str(_urn(dsd)),
+                    path=f"attributes[{attribute.id}].related_measures",
+                    before=None,
+                    after=", ".join(measures),
                     reason=(
-                        "FMR drops a metadata attribute's isMultiLingual='false' TextFormat, and 3.0 reads one "
-                        "with none as multilingual"
+                        "FMR serves an observation attribute with no measure relationship as related to every measure"
                     ),
                     edits=(),
                 )
+
+
+def _text_formats(msg: StructureMessage) -> Iterator[Finding]:
+    """`fmr.monolingual` and `fmr.bare-text-format`, for each text format FMR serves changed."""
+    for urn, path, representation in _representations(msg):
+        if not isinstance(representation, Facet) or representation.is_multilingual:
+            continue
+        if _bare(representation):
+            yield Change(
+                rule="fmr.bare-text-format",
+                urn=str(urn),
+                path=path,
+                before="Facet",
+                after=None,
+                reason=(
+                    "FMR drops a TextFormat's isMultiLingual='false', and a TextFormat with nothing else, a bare "
+                    "String, with it, so the representation is served as none"
+                ),
+                edits=(),
+            )
+        else:
+            yield Change(
+                rule="fmr.monolingual",
+                urn=str(urn),
+                path=f"{path}.is_multilingual",
+                before="False",
+                after="True",
+                reason="FMR drops a TextFormat's isMultiLingual='false', and 3.0 reads one with none as multilingual",
+                edits=(),
+            )
+
+
+def _representations(msg: StructureMessage) -> Iterator[tuple[SdmxUrn[object], str, object]]:
+    """Each representation whose TextFormat can say isMultiLingual, with its artefact and path.
+
+    A dimension's and a time dimension's cannot, and FMR serves those as sent.
+    """
+    for dsd in msg.data_structures:
+        urn = _urn(dsd)
+        for attribute in dsd.attributes:
+            yield urn, f"attributes[{attribute.id}].representation", attribute.representation
+        for measure in dsd.measures:
+            yield urn, f"measures[{measure.id}].representation", measure.representation
+    for msd in msg.metadata_structures:
+        urn = _urn(msd)
+        for attribute in _every_attribute(msd.attributes):
+            yield urn, f"attributes[{attribute.id}].representation", attribute.representation
+    for scheme in msg.concept_schemes:
+        urn = _urn(scheme)
+        for concept in scheme.concepts:
+            yield urn, f"concepts[{concept.id}].core_representation", concept.core_representation
+
+
+def _bare(facet: Facet) -> bool:
+    """Whether *facet* writes as a TextFormat with nothing but isMultiLingual: a String with no facets."""
+    return facet.type in {None, DataType.String} and attrs.evolve(facet, type=None) == Facet(
+        is_multilingual=facet.is_multilingual
+    )
 
 
 def _every_attribute(attributes: Iterable[MetadataAttribute]) -> Iterator[MetadataAttribute]:
