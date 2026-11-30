@@ -85,11 +85,29 @@ def _walk(left: object, right: object, path: str, out: Differences, seen: set[tu
         return
     if _identity(left, right, path, out):
         return
+    if not _is_container(left):
+        if left != right:
+            out.note(path, left, right)
+        return
+    # Only a container is remembered: a scalar such as False or 1 is one
+    # object wherever it appears, so remembering its pair would skip every
+    # later path that differs the same way.
     pair = (id(left), id(right))
     if pair in seen:
         return
     seen.add(pair)
     _walk_container(left, right, path, out, seen)
+
+
+def _is_container(value: object) -> bool:
+    """Whether the walk descends into *value*: an attrs object, a mapping, or a sequence that is not text."""
+    match value:
+        case str() | bytes():
+            return False
+        case ItemList() | Mapping() | Sequence():
+            return True
+        case _:
+            return _is_attrs_instance(value)
 
 
 def _identity(left: object, right: object, path: str, out: Differences) -> bool:

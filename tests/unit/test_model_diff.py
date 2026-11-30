@@ -107,3 +107,10 @@ def test_the_example_is_the_first_disagreement_in_left_order():
     """Not a set's order: the same inputs give the same example under any hash seed."""
     renamed = attrs.evolve(_codelist(), codes=[sl.Code(id="B", name={"en": "y"}), sl.Code(id="A", name={"en": "x"})])
     assert sl.diff(_codelist(), renamed)["Codelist.codes[].name (text)"] == "'a' → 'x'"
+
+
+def test_a_second_path_differing_by_the_same_values_is_still_reported():
+    """False and True are one object each, so a remembered pair used to hide every later path they differ on."""
+    left = sl.Facet(type="String", is_sequence=False, is_multilingual=False)
+    right = sl.Facet(type="String", is_sequence=True, is_multilingual=True)
+    assert sl.diff(left, right) == {"Facet.is_sequence": "False → True", "Facet.is_multilingual": "False → True"}
