@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.93.0] - 2026-12-01
+
+### Bug Fixes
+
+- **migration**: Add an artefact once when several answers add it equally (GH-448)
+- **migration**: Predict FMR dropping a multilingual bare String TextFormat (GH-447)
+- **migration**: Rewrite constraints in a form FMR keeps, one key per key set value (GH-452)
+- **formats**: Declare occurrence bounds lost without a representation in SDMX-ML 3.x and SDMX-JSON (GH-453)
+
+### Features
+
+- **migration**: State a metadata attribute's maxOccurs for FMR, and predict fmr.min-occurs (GH-443)
+- **migration**: Predict FMR serving an unbounded component as bounded by one (GH-452)
+- **migration**: Ask about the exclusions FMR inverts, and predict its constraint losses (GH-452)
+- **migration**: Predict what FMR does to links, annotation URLs, uri and isExternalReference (GH-452)
+- **migration**: Predict FMR serving a period as its first second, and keep end times (GH-452)
+- **migration**: Predict the structural details FMR drops or reshapes (GH-452)
+
 ## [0.92.0] - 2026-11-30
 
 ### Bug Fixes
