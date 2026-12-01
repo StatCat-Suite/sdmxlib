@@ -24,13 +24,18 @@ target format cannot carry.
   `lossless=True` it raises `LossyReadError` for a `StructureMessage` with
   `lost` or `assumed` entries, and for a `MetadataMessage` with `lost`
   entries.
-- `serialize(msg, *, version="2.1", pretty_print=False, validate=True, allow=frozenset())`
+- `serialize(msg, *, version="2.1", pretty_print=False, validate=True, allow=frozenset(), stated_defaults=frozenset())`
   (`__init__.py`): writes bytes, picking the writer from the message type.
   For a `StructureMessage` it raises `ValueError` for an unknown version, then
   runs `without_dropped(msg, version)`, then validates. `allow` names
   `Deviation`s `check_serialisable` skips, one check each:
   `"non-ncname-parent"` writes SDMX-ML 3.0.0 code parents that are not
-  NCNames, as .Stat NSI and FMR exchange them (GH-398).
+  NCNames, as .Stat NSI and FMR exchange them (GH-398). `stated_defaults`
+  names `StatedDefault`s written at their schema default too, for a
+  consumer that misreads their absence; output is otherwise minimal (#503).
+  `"MetadataAttribute/@maxOccurs"` writes `maxOccurs="1"`, which FMR 12.5.0
+  reads as unbounded when absent (GH-443). SDMX-ML 3.0 and 3.1 structure
+  messages only: elsewhere, and for a name the type lacks, `ValueError`.
   `to_xml(msg, *, version="2.1", ...)` writes SDMX-ML, and always writes a
   `MetadataMessage` as 3.0. `to_json(msg, ...)` writes SDMX-JSON 2.0.
 - `StructureFormat` and `sniff(head)` (`structure_format.py`): the structure

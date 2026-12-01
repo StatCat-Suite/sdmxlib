@@ -186,6 +186,19 @@ _BASIC: dict[str, frozenset[str]] = {
     "3.x": frozenset({"Concept", "MetadataAttribute", "Attribute", "Measure"}),
 }
 
+#: An SDMX-ML 3.x attribute a writer states at its schema default when asked,
+#: for a consumer that reads its absence wrongly. Output is otherwise minimal
+#: (#503), so each name here is a consumer's misreading, recorded:
+#:
+#: - ``"MetadataAttribute/@maxOccurs"``: FMR 12.5.0 reads a metadata
+#:   attribute with no ``maxOccurs`` as unbounded, where the XSD defaults it
+#:   to 1, and serves ``0..1`` back as ``0..unbounded`` (GH-443).
+type StatedDefault = Literal["MetadataAttribute/@maxOccurs"]
+
+#: Every `StatedDefault`, to refuse a name the type does not have at run time.
+STATED_DEFAULTS: frozenset[StatedDefault] = frozenset({"MetadataAttribute/@maxOccurs"})
+
+
 #: What ``TextFormatType`` defaults ``isMultiLingual`` to: SDMX 3.1 flipped it (#503).
 MULTILINGUAL_DEFAULT: dict[str, bool] = {"2.1": True, "3.0": True, "3.1": False}
 

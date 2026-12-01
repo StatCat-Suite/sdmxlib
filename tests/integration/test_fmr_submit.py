@@ -12,6 +12,7 @@ To re-record against a fresh container:
 from collections.abc import Callable
 
 import attrs
+import httpx2
 import pytest
 
 import sdmxlib as sl
@@ -61,13 +62,30 @@ def _base() -> sl.StructureMessage:
 
 
 @pytest.mark.vcr
-def test_each_artefact_is_accepted_and_read_back():
+def test_each_artefact_is_accepted_and_read_back(monkeypatch: pytest.MonkeyPatch):
     with _fmr() as fmr:
         _with_agency(fmr)
+        bodies = _sent_bodies(fmr, monkeypatch)
         report = fmr.submit(_base(), target=_TARGET)
         assert len(report.accepted) == 5
         assert report.refused == ()
         report.verify(fmr)
+    # The MSD's metadata attribute, 0..1, goes with the maxOccurs FMR reads as unbounded when absent (GH-443).
+    (msd,) = [body for body in bodies if b"<str:MetadataStructure " in body]
+    assert b'<str:MetadataAttribute id="MA" minOccurs="0" maxOccurs="1">' in msd
+
+
+def _sent_bodies(fmr: sl.FmrRegistry, monkeypatch: pytest.MonkeyPatch) -> list[bytes]:
+    """The documents *fmr* posts from now on, collected as they are sent."""
+    bodies: list[bytes] = []
+    post = fmr._client.post_structures
+
+    def recording(url: str, body: bytes, *, action: str) -> httpx2.Response:
+        bodies.append(body)
+        return post(url, body, action=action)
+
+    monkeypatch.setattr(fmr._client, "post_structures", recording)
+    return bodies
 
 
 @pytest.mark.vcr

@@ -15,7 +15,8 @@ migration's FMR rules rest on what FMR did rather than on a note:
   SDMX-ML 3.0.0, which the XSD forbids, and served back with its parent;
 - a facet-only representation on an attribute or a concept, and an
   observation attribute, served back (GH-442), and each text format sent
-  multilingual as well (GH-447);
+  multilingual as well (GH-447), and a metadata attribute's occurrence
+  bounds (GH-443);
 - a maintainable id with lower-case letters, and a second one differing from
   it only by case (GH-426).
 
@@ -24,11 +25,13 @@ document sent, FMR's outcome for it, and what FMR then serves.
 """
 
 import json
+from collections.abc import Collection
 from pathlib import Path
 
 from bench.fmr import documents
 from bench.fmr.record import FORMATS, RECORDINGS, Fmr, outcome
 from sdmxlib.formats import to_xml
+from sdmxlib.migration import Target
 from sdmxlib.model.codelist import Code, Codelist
 from sdmxlib.model.concept import Concept, ConceptScheme
 from sdmxlib.model.constraint import ConstraintAttachment, CubeRegion, DataConstraint, KeyValue
@@ -38,8 +41,11 @@ from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.metadatastructure import MetadataAttribute, MetadataStructure
 from sdmxlib.model.ref import Ref
 from sdmxlib.model.representation import Facet
+from sdmxlib.model.validation import Deviation
 
 _AGENCY = "AG"
+#: The target the documents are written for, as a migration loads them.
+_TARGET = Target.fmr("12.5.0")
 
 
 def base() -> StructureMessage:
@@ -245,6 +251,47 @@ def _multilingual() -> StructureMessage:
     )
 
 
+#: The occurrence bounds `_occurrences` sends, as (min, max); None is unbounded.
+OCCURRENCES: tuple[tuple[int, int | None], ...] = ((0, 1), (1, 1), (0, 3), (2, 5), (0, None), (1, None))
+
+
+def _occurrences(suffix: str = "OCC") -> StructureMessage:
+    """Metadata attributes at each of `OCCURRENCES`, with a representation and without one (GH-443).
+
+    The representation, a String with a length, is one FMR serves as sent
+    (GH-447). Each attribute is named for its bounds and whether it has one:
+    ``R0_1`` is ``0..1`` with a representation, ``N0_U`` ``0..unbounded``
+    without. The artefacts are ``CS_<suffix>`` and ``MSD_<suffix>``.
+    """
+    cases = [
+        (f"{kind}{low}_{'U' if high is None else high}", kind == "R", low, high)
+        for kind in ("R", "N")
+        for low, high in OCCURRENCES
+    ]
+    concepts = ConceptScheme(
+        id=f"CS_{suffix}",
+        maintainer=_AGENCY,
+        version="1.0.0",
+        name={"en": "occurrences"},
+        concepts=[Concept(id=id_, name={"en": id_}) for id_, *_ in cases],
+    )
+    with_length = Facet(type="String", max_length=10)
+    attributes = [
+        MetadataAttribute(
+            id=id_,
+            concept=concepts.ref_to(id_),
+            representation=with_length if represented else None,
+            min_occurs=low,
+            max_occurs=high,
+        )
+        for id_, represented, low, high in cases
+    ]
+    msd = MetadataStructure(
+        id=f"MSD_{suffix}", maintainer=_AGENCY, version="1.0.0", name={"en": "occurrences"}, attributes=attributes
+    )
+    return StructureMessage(concept_schemes=[concepts], metadata_structures=[msd])
+
+
 def _parented() -> StructureMessage:
     """Codes whose parents are not NCNames, `1` and SDMX's `_T`, which the 3.0.0 XSD cannot name (GH-398)."""
     codes = [
@@ -257,28 +304,37 @@ def _parented() -> StructureMessage:
     )
 
 
+def _sent(msg: StructureMessage, *, validate: bool = True, allow: Collection[Deviation] = frozenset()) -> bytes:
+    """*msg* in SDMX-ML 3.0 as `FmrRegistry.submit` writes it for `Target.fmr`, the defaults FMR misreads stated."""
+    return to_xml(msg, version="3.0", validate=validate, allow=allow, stated_defaults=_TARGET.stated_defaults)
+
+
 def steps() -> list[tuple[str, bytes]]:
     """Each step's name and the document it submits, in order."""
     built = base()
     return [
-        ("base", to_xml(built, version="3.0")),
-        ("actual", to_xml(actual(built), version="3.0", validate=False)),
-        ("codelist-1.0.0", to_xml(_codelist("1.0.0", "AB"), version="3.0")),
-        ("codelist-1.1.0-removes", to_xml(_codelist("1.1.0", "A"), version="3.0")),
-        ("codelist-1.1.0-adds", to_xml(_codelist("1.1.0", "ABC"), version="3.0")),
+        ("base", _sent(built)),
+        ("actual", _sent(actual(built), validate=False)),
+        ("codelist-1.0.0", _sent(_codelist("1.0.0", "AB"))),
+        ("codelist-1.1.0-removes", _sent(_codelist("1.1.0", "A"))),
+        ("codelist-1.1.0-adds", _sent(_codelist("1.1.0", "ABC"))),
         # Removing codes at the next major, and at a major past it (GH-434).
-        ("codelist-2.0.0-removes", to_xml(_codelist("2.0.0", "A"), version="3.0")),
-        ("codelist-4.0.0-removes", to_xml(_codelist("4.0.0", "Z"), version="3.0")),
-        ("codelist-non-ncname-parents", to_xml(_parented(), version="3.0", allow={"non-ncname-parent"})),
-        ("read-back", to_xml(_read_back(), version="3.0")),
-        ("read-back-multilingual", to_xml(_multilingual(), version="3.0")),
+        ("codelist-2.0.0-removes", _sent(_codelist("2.0.0", "A"))),
+        ("codelist-4.0.0-removes", _sent(_codelist("4.0.0", "Z"))),
+        ("codelist-non-ncname-parents", _sent(_parented(), allow={"non-ncname-parent"})),
+        ("read-back", _sent(_read_back())),
+        ("read-back-multilingual", _sent(_multilingual())),
+        ("read-back-occurrences", _sent(_occurrences())),
+        # The same bounds as `to_xml` writes them by default, minimal: FMR
+        # reads an absent maxOccurs as unbounded.
+        ("read-back-occurrences-minimal", to_xml(_occurrences("OCC_MIN"), version="3.0")),
         # A lower-case id, then one differing from it only by case, at a
         # legacy version FMR lets a submission replace and at a final
         # semantic one it does not (GH-426).
-        ("codelist-lower-case-1.0", to_xml(_codelist("1.0", "AB", "CL_low"), version="3.0")),
-        ("codelist-case-clash-1.0", to_xml(_codelist("1.0", "XY", "CL_LOW"), version="3.0")),
-        ("codelist-lower-case-1.0.0", to_xml(_codelist("1.0.0", "AB", "CL_sem"), version="3.0")),
-        ("codelist-case-clash-1.0.0", to_xml(_codelist("1.0.0", "XY", "CL_SEM"), version="3.0")),
+        ("codelist-lower-case-1.0", _sent(_codelist("1.0", "AB", "CL_low"))),
+        ("codelist-case-clash-1.0", _sent(_codelist("1.0", "XY", "CL_LOW"))),
+        ("codelist-lower-case-1.0.0", _sent(_codelist("1.0.0", "AB", "CL_sem"))),
+        ("codelist-case-clash-1.0.0", _sent(_codelist("1.0.0", "XY", "CL_SEM"))),
     ]
 
 

@@ -41,6 +41,7 @@ from sdmxlib.formats.gaps import without_dropped
 from sdmxlib.formats.sdmx_json._dto import _camel_rename
 from sdmxlib.formats.sdmx_json.reader import read as _read_json
 from sdmxlib.formats.sdmx_json.writer import write_kept as _write_json_kept
+from sdmxlib.formats.sdmx_ml._common import STATED_DEFAULTS, StatedDefault
 from sdmxlib.formats.sdmx_ml21.namespaces import MES as _MES_21
 from sdmxlib.formats.sdmx_ml21.reader import read as _read_21
 from sdmxlib.formats.sdmx_ml21.writer import write_kept as _write_21_kept
@@ -250,6 +251,7 @@ def serialize(
     pretty_print: bool = False,
     validate: bool = True,
     allow: Collection[Deviation] = frozenset(),
+    stated_defaults: Collection[StatedDefault] = frozenset(),
 ) -> bytes:
     """Serialise a Structure or Metadata message to bytes.
 
@@ -290,7 +292,18 @@ def serialize(
             check while the rest still run: ``{"non-ncname-parent"}`` writes
             SDMX-ML 3.0.0 code parents that are not NCNames, as .Stat NSI and
             FMR exchange them. Applies to a ``StructureMessage``.
+        stated_defaults: Attributes written at their schema default too, for
+            a consumer that misreads their absence (`StatedDefault`):
+            ``{"MetadataAttribute/@maxOccurs"}`` writes ``maxOccurs="1"``,
+            which FMR 12.5.0 otherwise reads as unbounded. SDMX-ML 3.0 and
+            3.1 structure messages only.
+
+    Raises:
+        ValueError: If *version* is not a format sdmxlib writes, or
+            *stated_defaults* names an attribute `StatedDefault` lacks or is
+            given for another format than a 3.x structure message.
     """
+    _check_stated_defaults(stated_defaults, msg, version)
     if isinstance(msg, MetadataMessage):
         if validate:
             # The metadata side used to return here unchecked, so a payload
@@ -325,7 +338,21 @@ def serialize(
 
     # The writer's step after the drop, which happened above: through its
     # `write`, the drop would run again (#464).
+    if version in {"3.0", "3.1"}:
+        return writers[version](msg, pretty_print=pretty_print, stated_defaults=stated_defaults)
     return writers[version](msg, pretty_print=pretty_print)
+
+
+def _check_stated_defaults(
+    stated_defaults: Collection[StatedDefault], msg: StructureMessage | MetadataMessage, version: str
+) -> None:
+    unknown = sorted(set(stated_defaults) - STATED_DEFAULTS)
+    if unknown:
+        err = f"stated_defaults: no such attribute {unknown}; it takes {sorted(STATED_DEFAULTS)}"
+        raise ValueError(err)
+    if stated_defaults and (isinstance(msg, MetadataMessage) or version not in {"3.0", "3.1"}):
+        err = f"stated_defaults applies to an SDMX-ML 3.0 or 3.1 structure message, not {version!r}"
+        raise ValueError(err)
 
 
 def to_xml(
@@ -335,16 +362,24 @@ def to_xml(
     pretty_print: bool = False,
     validate: bool = True,
     allow: Collection[Deviation] = frozenset(),
+    stated_defaults: Collection[StatedDefault] = frozenset(),
 ) -> bytes:
     """Serialise a Structure or Metadata message to SDMX-ML XML bytes.
 
     MetadataMessage requires ``version="3.0"`` (SDMX-ML 2.1 GenericMetadata
-    is intentionally not supported). See `serialize` for ``validate`` and
-    ``allow``.
+    is intentionally not supported). See `serialize` for ``validate``,
+    ``allow`` and ``stated_defaults``.
     """
     if isinstance(msg, MetadataMessage) and version != "3.0":
         version = "3.0"
-    return serialize(msg, version=version, pretty_print=pretty_print, validate=validate, allow=allow)
+    return serialize(
+        msg,
+        version=version,
+        pretty_print=pretty_print,
+        validate=validate,
+        allow=allow,
+        stated_defaults=stated_defaults,
+    )
 
 
 def to_json(msg: StructureMessage | MetadataMessage, *, pretty_print: bool = False, validate: bool = True) -> bytes:

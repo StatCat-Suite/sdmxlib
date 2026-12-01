@@ -172,15 +172,6 @@ def test_the_reported_related_dimension_order_is_what_fmr_served():
     assert change.before != change.after
 
 
-#: What FMR served changed that no rule predicts yet, by artefact and `sl.diff` path (GH-443).
-_UNPREDICTED = {
-    ("AG:MSD", "MetadataStructure.attributes[].min_occurs"),
-    ("AG:MSD", "MetadataStructure.attributes[].max_occurs"),
-    ("AG:MSD_ML", "MetadataStructure.attributes[].min_occurs"),
-    ("AG:MSD_ML", "MetadataStructure.attributes[].max_occurs"),
-}
-
-
 def _predicted(plan: Plan, artefact: sl.MaintainableArtefact) -> set[str]:
     """The `sl.diff` paths the plan's read-back changes on *artefact* name."""
     urn = str(sl.artefact_urn(artefact))
@@ -195,7 +186,7 @@ def _predicted(plan: Plan, artefact: sl.MaintainableArtefact) -> set[str]:
     }
 
 
-@pytest.mark.parametrize("step", ["base", "read-back", "read-back-multilingual"])
+@pytest.mark.parametrize("step", ["base", "read-back", "read-back-multilingual", "read-back-occurrences"])
 def test_the_read_back_changes_are_every_change_fmr_served(step: str):
     """Each path FMR served changed is a predicted one, and each predicted one FMR served changed (GH-442)."""
     sent = _read(f"{step}.xml")
@@ -203,14 +194,12 @@ def test_the_read_back_changes_are_every_change_fmr_served(step: str):
     plan = _plan(f"{step}.xml")
     compared = 0
     for artefact in (*sent.data_structures, *sent.metadata_structures, *sent.concept_schemes):
-        key = f"{artefact.agency_id}:{artefact.id}"
         held = {str(sl.artefact_urn(a)): a for a in served.all_artefacts()}
         back = held[str(sl.artefact_urn(artefact))]
         found = {path.removesuffix(" (type)") for path in sl.diff(artefact, back)}
-        unpredicted = {path for held, path in _UNPREDICTED if held == key}
-        assert found - unpredicted == _predicted(plan, artefact), key
+        assert found == _predicted(plan, artefact), f"{artefact.agency_id}:{artefact.id}"
         compared += bool(found)
-    assert compared == {"base": 2, "read-back": 2, "read-back-multilingual": 3}[step]
+    assert compared == {"base": 2, "read-back": 2, "read-back-multilingual": 3, "read-back-occurrences": 1}[step]
 
 
 def test_a_bare_text_format_is_served_as_no_representation():
@@ -246,6 +235,33 @@ def test_a_multilingual_bare_text_format_is_served_as_no_representation():
     assert dsd.attributes["M_LEN"].representation == sent_dsd.attributes["M_LEN"].representation
     assert dsd.measures["N_LEN"].representation == sent_dsd.measures["N_LEN"].representation
     assert isinstance(concepts["M_LEN"].core_representation, sl.Facet)
+
+
+def test_fmr_serves_each_metadata_attribute_bound_as_sent_but_one():
+    """With maxOccurs written out, FMR keeps every bound but 0..unbounded with no representation (GH-443)."""
+    sent = _read("read-back-occurrences.xml").metadata_structures["AG:MSD_OCC"]
+    served = _read("back/AG-ml30.xml").metadata_structures["AG:MSD_OCC"]
+    changed = {
+        a.id: (a.min_occurs, a.max_occurs, served.attributes[a.id].min_occurs, served.attributes[a.id].max_occurs)
+        for a in sent.attributes
+        if (a.min_occurs, a.max_occurs) != (served.attributes[a.id].min_occurs, served.attributes[a.id].max_occurs)
+    }
+    assert changed == {"N0_U": (0, None, 1, None)}
+    assert len(sent.attributes) == 12
+    plan = _plan("read-back-occurrences.xml")
+    assert [c.path for c in plan.changes if c.rule == "fmr.min-occurs"] == ["attributes[N0_U].min_occurs"]
+    assert b'id="R0_1" minOccurs="0" maxOccurs="1"' in (_CASE / "read-back-occurrences.xml").read_bytes()
+
+
+def test_fmr_reads_an_absent_max_occurs_as_unbounded():
+    """Why `Target.fmr` states maxOccurs: written minimal, every bound of 1 comes back unbounded (GH-443)."""
+    sent = _read("read-back-occurrences-minimal.xml").metadata_structures["AG:MSD_OCC_MIN"]
+    served = _read("back/AG-ml30.xml").metadata_structures["AG:MSD_OCC_MIN"]
+    assert b'maxOccurs="1"' not in (_CASE / "read-back-occurrences-minimal.xml").read_bytes()
+    assert {a.id: served.attributes[a.id].max_occurs for a in sent.attributes if a.max_occurs == 1} == dict.fromkeys(
+        ("R0_1", "R1_1", "N0_1", "N1_1")
+    )
+    assert _TARGET.stated_defaults == {"MetadataAttribute/@maxOccurs"}
 
 
 def test_an_observation_attribute_is_served_related_to_every_measure():
@@ -326,6 +342,7 @@ def test_every_fmr_rule_fires_on_the_recordings():
         "codelist-case-clash-1.0.xml",
         "codelist-lower-case-1.0.0.xml",
         "read-back.xml",
+        "read-back-occurrences.xml",
     )
     fired = {f.rule for f in (*plan.changes, *plan.questions, *plan.blocked) if f.rule.startswith("fmr.")}
     assert fired == {
@@ -335,6 +352,7 @@ def test_every_fmr_rule_fires_on_the_recordings():
         "fmr.related-measures",
         "fmr.monolingual",
         "fmr.bare-text-format",
+        "fmr.min-occurs",
         "fmr.id-case",
         "fmr.id-case-clash",
     }

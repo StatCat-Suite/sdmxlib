@@ -82,13 +82,13 @@ def test_related_dimensions_come_back_in_the_dsd_order():
 
 
 def test_a_monolingual_metadata_attribute_comes_back_with_no_text_format():
-    """3.0 reads a metadata attribute with no TextFormat as multilingual, so false becomes true."""
+    """FMR drops a bare monolingual String; the bounds, maxOccurs written out, come back as sent (GH-443)."""
     sent = _message("base.xml").metadata_structures["AG:MSD"].attributes["MA"]
     served = _message("back/AG-ml30.xml").metadata_structures["AG:MSD"].attributes["MA"]
     assert sent.representation == Facet(type="String", is_multilingual=False)
     assert served.representation is None
     assert (sent.min_occurs, sent.max_occurs) == (0, 1)
-    assert (served.min_occurs, served.max_occurs) == (1, None)
+    assert (served.min_occurs, served.max_occurs) == (0, 1)
 
 
 def test_a_non_ncname_parent_is_accepted_and_served():

@@ -23,12 +23,14 @@ and, for an FMR target, the FMR rules
   answered. `Plan.apply(answers=None, *, partial=False)` returns the migrated
   message; `answers` maps a question key to an option id and overrides the
   policy.
-- `Target(version, allow=frozenset(), registry=None, rules=())`
-  (`_types.py`): `version` is `"3.0"`, `"3.1"` or `"json"`; `allow` holds
-  the `Deviation`s the result may carry; `registry` names the registry whose
-  rules the plan adds; `rules` are the caller's own, run after the built-in
-  ones. `Target.fmr(release, *, rules=())` is SDMX-ML 3.0 with
-  `non-ncname-parent` and FMR's rules, for a release in `FMR_RELEASES`
+- `Target(version, allow=frozenset(), registry=None, rules=(),
+  stated_defaults=frozenset())` (`_types.py`): `version` is `"3.0"`, `"3.1"`
+  or `"json"`; `allow` holds the `Deviation`s the result may carry;
+  `registry` names the registry whose rules the plan adds; `rules` are the
+  caller's own, run after the built-in ones; `stated_defaults` are the
+  `StatedDefault`s `FmrRegistry.submit` writes with. `Target.fmr(release, *,
+  rules=())` is SDMX-ML 3.0 with `non-ncname-parent`, a metadata attribute's
+  `maxOccurs` stated, and FMR's rules, for a release in `FMR_RELEASES`
   (`"12.5.0"`).
 - `Rule(find, questions={})` (`_types.py`): a caller's rule. `find(msg)`
   yields findings; `questions` maps each rule id its questions carry to the
@@ -68,8 +70,8 @@ and, for an FMR target, the FMR rules
   `fmr.next-major` and `fmr.id-case` (questions; the next major blocked when
   another version the message holds is that major), `fmr.id-case-clash`
   (blocked),
-  `fmr.related-dimensions`, `fmr.related-measures`, `fmr.monolingual` and
-  `fmr.bare-text-format` (changes, no edit: what FMR serves back changed,
+  `fmr.related-dimensions`, `fmr.related-measures`, `fmr.monolingual`,
+  `fmr.bare-text-format` and `fmr.min-occurs` (changes, no edit: what FMR serves back changed,
   checked path for path against the recording).
 - The FMR refusals (`_fmr_refusals.py`), for an FMR target: one question per
   artefact and SDMX-ML 3.0 construct FMR 12.5.0 refuses (concept roles,
