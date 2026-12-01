@@ -186,7 +186,10 @@ def _predicted(plan: Plan, artefact: sl.MaintainableArtefact) -> set[str]:
     }
 
 
-@pytest.mark.parametrize("step", ["base", "read-back", "read-back-multilingual", "read-back-occurrences"])
+@pytest.mark.parametrize(
+    "step",
+    ["base", "read-back", "read-back-multilingual", "read-back-occurrences", "read-back-component-occurrences"],
+)
 def test_the_read_back_changes_are_every_change_fmr_served(step: str):
     """Each path FMR served changed is a predicted one, and each predicted one FMR served changed (GH-442)."""
     sent = _read(f"{step}.xml")
@@ -199,7 +202,16 @@ def test_the_read_back_changes_are_every_change_fmr_served(step: str):
         found = {path.removesuffix(" (type)") for path in sl.diff(artefact, back)}
         assert found == _predicted(plan, artefact), f"{artefact.agency_id}:{artefact.id}"
         compared += bool(found)
-    assert compared == {"base": 2, "read-back": 2, "read-back-multilingual": 3, "read-back-occurrences": 1}[step]
+    assert (
+        compared
+        == {
+            "base": 2,
+            "read-back": 2,
+            "read-back-multilingual": 3,
+            "read-back-occurrences": 1,
+            "read-back-component-occurrences": 2,
+        }[step]
+    )
 
 
 def test_a_bare_text_format_is_served_as_no_representation():
@@ -262,6 +274,31 @@ def test_fmr_reads_an_absent_max_occurs_as_unbounded():
         ("R0_1", "R1_1", "N0_1", "N1_1")
     )
     assert _TARGET.stated_defaults == {"MetadataAttribute/@maxOccurs"}
+
+
+def test_fmr_serves_an_unbounded_component_as_bounded_by_one():
+    """FMR keeps every finite bound and serves maxOccurs='unbounded' as 1 (GH-452)."""
+    sent = _read("read-back-component-occurrences.xml")
+    served = _read("back/AG-ml30.xml")
+    dsd, back = sent.data_structures["AG:DSD_COMP"], served.data_structures["AG:DSD_COMP"]
+    concepts, held = sent.concept_schemes["AG:CS_COMP"].concepts, served.concept_schemes["AG:CS_COMP"].concepts
+    pairs = [
+        *((c.id, c.min_occurs, c.max_occurs, back.attributes[c.id]) for c in dsd.attributes),
+        *((c.id, c.min_occurs, c.max_occurs, back.measures[c.id]) for c in dsd.measures),
+        *((c.id, c.min_occurs, c.max_occurs, held[c.id]) for c in concepts if c.id.startswith("C")),
+    ]
+    assert len(pairs) == 24
+    changed = {
+        id_: (low, high, b.min_occurs, b.max_occurs)
+        for id_, low, high, b in pairs
+        if (low, high) != (b.min_occurs, b.max_occurs)
+    }
+    unbounded = {id_ for id_, _, high, _ in pairs if high is None}
+    assert set(changed) == unbounded
+    assert all((b_low, b_high) == (low, 1) for low, _, b_low, b_high in changed.values())
+    plan = _plan("read-back-component-occurrences.xml")
+    predicted = {c.path for c in plan.changes if c.rule == "fmr.unbounded-occurs"}
+    assert {re.sub(r"^\w+\[(\w+)\]\.max_occurs$", r"\1", path) for path in predicted} == unbounded
 
 
 def test_an_observation_attribute_is_served_related_to_every_measure():
@@ -343,6 +380,7 @@ def test_every_fmr_rule_fires_on_the_recordings():
         "codelist-lower-case-1.0.0.xml",
         "read-back.xml",
         "read-back-occurrences.xml",
+        "read-back-component-occurrences.xml",
     )
     fired = {f.rule for f in (*plan.changes, *plan.questions, *plan.blocked) if f.rule.startswith("fmr.")}
     assert fired == {
@@ -353,6 +391,7 @@ def test_every_fmr_rule_fires_on_the_recordings():
         "fmr.monolingual",
         "fmr.bare-text-format",
         "fmr.min-occurs",
+        "fmr.unbounded-occurs",
         "fmr.id-case",
         "fmr.id-case-clash",
     }

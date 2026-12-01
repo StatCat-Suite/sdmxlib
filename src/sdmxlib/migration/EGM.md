@@ -71,7 +71,7 @@ and, for an FMR target, the FMR rules
   another version the message holds is that major), `fmr.id-case-clash`
   (blocked),
   `fmr.related-dimensions`, `fmr.related-measures`, `fmr.monolingual`,
-  `fmr.bare-text-format` and `fmr.min-occurs` (changes, no edit: what FMR serves back changed,
+  `fmr.bare-text-format`, `fmr.min-occurs` and `fmr.unbounded-occurs` (changes, no edit: what FMR serves back changed,
   checked path for path against the recording).
 - The FMR refusals (`_fmr_refusals.py`), for an FMR target: one question per
   artefact and SDMX-ML 3.0 construct FMR 12.5.0 refuses (concept roles,

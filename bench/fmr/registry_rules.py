@@ -15,8 +15,8 @@ migration's FMR rules rest on what FMR did rather than on a note:
   SDMX-ML 3.0.0, which the XSD forbids, and served back with its parent;
 - a facet-only representation on an attribute or a concept, and an
   observation attribute, served back (GH-442), and each text format sent
-  multilingual as well (GH-447), and a metadata attribute's occurrence
-  bounds (GH-443);
+  multilingual as well (GH-447), a metadata attribute's occurrence bounds
+  (GH-443), and a component's and a concept's (GH-452);
 - a maintainable id with lower-case letters, and a second one differing from
   it only by case (GH-426).
 
@@ -292,6 +292,73 @@ def _occurrences(suffix: str = "OCC") -> StructureMessage:
     return StructureMessage(concept_schemes=[concepts], metadata_structures=[msd])
 
 
+def _component_occurrences() -> StructureMessage:
+    """DSD attributes, measures and concepts at each of `OCCURRENCES` (GH-452).
+
+    A component's bounds sit on its representation, so each has one: an
+    attribute a String with a length (``F``) or a codelist (``E``), a measure
+    a Double, a concept a String with a length. Each is named for its kind
+    and bounds: ``AF0_1`` is a text-format attribute at ``0..1``, ``M1_U`` a
+    measure at ``1..unbounded``.
+    """
+    bounds = [(f"{low}_{'U' if high is None else high}", low, high) for low, high in OCCURRENCES]
+    ids = [f"{kind}{name}" for kind in ("AF", "AE", "M", "C") for name, _, _ in bounds]
+    with_length = Facet(type="String", max_length=10)
+    concepts = ConceptScheme(
+        id="CS_COMP",
+        maintainer=_AGENCY,
+        version="1.0.0",
+        name={"en": "component occurrences"},
+        concepts=[
+            Concept(id="D1", name={"en": "D1"}),
+            *(
+                Concept(
+                    id=id_,
+                    name={"en": id_},
+                    core_representation=with_length if id_.startswith("C") else None,
+                    min_occurs=low if id_.startswith("C") else 1,
+                    max_occurs=high if id_.startswith("C") else 1,
+                )
+                for id_, (_, low, high) in zip(ids, bounds * 4, strict=True)
+            ),
+        ],
+    )
+    codes = Codelist(
+        id="CL_COMP", maintainer=_AGENCY, version="1.0.0", name={"en": "codes"}, codes=[Code(id="X", name={"en": "X"})]
+    )
+    dsd = DataStructure(
+        id="DSD_COMP",
+        maintainer=_AGENCY,
+        version="1.0.0",
+        name={"en": "component occurrences"},
+        dimensions=[Dimension(id="D1", concept=concepts.ref_to("D1"), representation=Ref.to(codes))],
+        attributes=[
+            Attribute(
+                id=f"{kind}{name}",
+                concept=concepts.ref_to(f"{kind}{name}"),
+                attachment=AttachmentLevel.SERIES,
+                related_dimensions=["D1"],
+                representation=with_length if kind == "AF" else Ref.to(codes),
+                min_occurs=low,
+                max_occurs=high,
+            )
+            for kind in ("AF", "AE")
+            for name, low, high in bounds
+        ],
+        measures=[
+            Measure(
+                id=f"M{name}",
+                concept=concepts.ref_to(f"M{name}"),
+                representation=Facet(type="Double"),
+                min_occurs=low,
+                max_occurs=high,
+            )
+            for name, low, high in bounds
+        ],
+    )
+    return StructureMessage(concept_schemes=[concepts], codelists=[codes], data_structures=[dsd])
+
+
 def _parented() -> StructureMessage:
     """Codes whose parents are not NCNames, `1` and SDMX's `_T`, which the 3.0.0 XSD cannot name (GH-398)."""
     codes = [
@@ -328,6 +395,7 @@ def steps() -> list[tuple[str, bytes]]:
         # The same bounds as `to_xml` writes them by default, minimal: FMR
         # reads an absent maxOccurs as unbounded.
         ("read-back-occurrences-minimal", to_xml(_occurrences("OCC_MIN"), version="3.0")),
+        ("read-back-component-occurrences", _sent(_component_occurrences())),
         # A lower-case id, then one differing from it only by case, at a
         # legacy version FMR lets a submission replace and at a final
         # semantic one it does not (GH-426).
