@@ -28,6 +28,11 @@ will do before anything is sent:
   says nothing but its multilinguality, a bare String, whether multilingual
   or not, from each of those four places, so the representation is served
   as none. A String with a facet, such as a length, is served as sent.
+- **fmr.min-occurs** (change, no edit): FMR serves a metadata attribute it
+  holds with no representation, sent so or by ``fmr.bare-text-format``, at
+  ``0..unbounded`` as ``1..unbounded``. Every other recorded bound, ``0..1``
+  to ``2..5``, is served as sent when written as `Target.fmr` writes it,
+  with ``maxOccurs`` stated: FMR reads an absent one as unbounded.
 - **fmr.id-case** (question): FMR upper-cases a maintainable id with
   lower-case letters (``CL_low`` is stored as ``CL_LOW``), and SDMX ids are
   case-sensitive, so a reference to the original stops resolving. Renamed to
@@ -82,6 +87,7 @@ def findings(msg: StructureMessage, plan_target: Target) -> Iterator[Finding]:
     yield from _related_dimensions(msg)
     yield from _related_measures(msg)
     yield from _text_formats(msg)
+    yield from _min_occurs(msg)
     yield from _id_case(msg)
 
 
@@ -261,6 +267,24 @@ def _representations(msg: StructureMessage) -> Iterator[tuple[SdmxUrn[object], s
         urn = _urn(scheme)
         for concept in scheme.concepts:
             yield urn, f"concepts[{concept.id}].core_representation", concept.core_representation
+
+
+def _min_occurs(msg: StructureMessage) -> Iterator[Finding]:
+    """`fmr.min-occurs`, for each metadata attribute FMR serves with a minimum of 1 for 0."""
+    for msd in msg.metadata_structures:
+        for attribute in _every_attribute(msd.attributes):
+            representation = attribute.representation
+            served_bare = representation is None or (isinstance(representation, Facet) and _bare(representation))
+            if served_bare and attribute.min_occurs == 0 and attribute.max_occurs is None:
+                yield Change(
+                    rule="fmr.min-occurs",
+                    urn=str(_urn(msd)),
+                    path=f"attributes[{attribute.id}].min_occurs",
+                    before="0",
+                    after="1",
+                    reason="FMR serves a metadata attribute with no representation at 0..unbounded as 1..unbounded",
+                    edits=(),
+                )
 
 
 def _bare(facet: Facet) -> bool:

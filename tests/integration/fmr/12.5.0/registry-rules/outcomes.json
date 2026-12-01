@@ -99,5 +99,21 @@
     ],
     "refusal": null,
     "status": 200
+  },
+  "read-back-occurrences": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_OCC(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_OCC(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "read-back-occurrences-minimal": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_OCC_MIN(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_OCC_MIN(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
   }
 }

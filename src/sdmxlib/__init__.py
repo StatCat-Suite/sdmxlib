@@ -48,7 +48,7 @@ from sdmxlib.query.query import CrossSourceError, Select, Grouped, Page, Query, 
 from sdmxlib.query._joins import PathError
 from sdmxlib.query._pushdown import PushdownError
 from sdmxlib.sql import SqlRelation
-from sdmxlib.formats import parse, read, serialize, to_json, to_xml
+from sdmxlib.formats import StatedDefault, parse, read, serialize, to_json, to_xml
 from sdmxlib.local import (
     EditionEngine,
     EditionRegistry,
@@ -444,6 +444,7 @@ __all__ = [
     "SliceError",
     "SourceValue",
     "SqlRelation",
+    "StatedDefault",
     "StoreFormatError",
     "StoreSchemaError",
     "StoreSecret",

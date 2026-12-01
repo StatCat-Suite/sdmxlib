@@ -1559,9 +1559,10 @@ class FmrRegistry(RestRegistry):
 
         Args:
             msg: The structures to load.
-            target: The format and deviations to write
+            target: The format, deviations and stated defaults to write
                 (`sl.migration.Target`); SDMX-ML 3.0 by default.
-                `Target.fmr("12.5.0")` writes what FMR accepts beyond the XSD.
+                `Target.fmr("12.5.0")` writes what FMR accepts beyond the XSD,
+                and the defaults it misreads when absent.
             action: ``"replace"``, ``"append"`` or ``"delete"``.
             granularity: ``"artefact"``, one POST each, or ``"message"``.
 
@@ -1584,14 +1585,19 @@ class FmrRegistry(RestRegistry):
         if granularity == "message":
             gone = {drop.urn for drop in dropped(msg, chosen.version)}
             sent = [str(artefact_urn(a)) for a in msg.all_artefacts() if str(artefact_urn(a)) not in gone]
-            body = serialize(msg, version=chosen.version, validate=False)
+            body = serialize(msg, version=chosen.version, validate=False, stated_defaults=chosen.stated_defaults)
             return SubmissionReport(results_of(self._client.post_structures(url, body, action=action), sent))
         gone = {drop.urn for drop in dropped(msg, chosen.version)}
         results: list[SubmissionResult] = []
         for artefact in submission_order(msg):
             if str(artefact_urn(artefact)) in gone:
                 continue
-            body = serialize(StructureMessage.containing(artefact), version=chosen.version, validate=False)
+            body = serialize(
+                StructureMessage.containing(artefact),
+                version=chosen.version,
+                validate=False,
+                stated_defaults=chosen.stated_defaults,
+            )
             response = self._client.post_structures(url, body, action=action)
             results.extend(results_of(response, [str(artefact_urn(artefact))]))
         return SubmissionReport(tuple(results))

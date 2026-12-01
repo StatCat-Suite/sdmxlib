@@ -30,6 +30,7 @@ A class rather than a closure factory, per #209 — see `_v3_reader` for the
 same decision and the measurement behind it.
 """
 
+from collections.abc import Collection
 from datetime import datetime
 
 import attrs
@@ -38,6 +39,7 @@ from lxml import etree
 from sdmxlib.formats.gaps import with_derived_targets, without_dropped
 from sdmxlib.formats.sdmx_ml._common import (
     SectionEntry,
+    StatedDefault,
     WriterHelpers,
     coding_format_attrs,
     core_enumeration_format,
@@ -1514,12 +1516,14 @@ class V3Writer:
         pretty_print: bool = False,
         metadata_links: dict[str, list[str]] | None = None,
         base_url: str | None = None,
+        stated_defaults: Collection[StatedDefault] = frozenset(),
     ) -> bytes:
         """`write` for a message `without_dropped` has already narrowed to its SDMX-ML generation.
 
         `serialize` leaves out what the format cannot hold before it validates,
         then calls this: through `write`, the same walk ran twice, and it was half
-        the cost of an SDMX-ML 2.1 DSD write (#464). Arguments as `write`.
+        the cost of an SDMX-ML 2.1 DSD write (#464). Arguments as `write`, and
+        *stated_defaults*, the attributes written at their default too.
 
         Raises:
             ValueError: If ``metadata_links`` is given without ``base_url``.
@@ -1553,4 +1557,12 @@ class V3Writer:
                         if set_urns:
                             self._insert_metadata_links(container[-1], set_urns, link_base)
 
+        self._state_defaults(root, stated_defaults)
         return etree.tostring(root, xml_declaration=True, encoding="UTF-8", pretty_print=pretty_print)
+
+    def _state_defaults(self, root: etree._Element, stated_defaults: Collection[StatedDefault]) -> None:
+        """Write each attribute *stated_defaults* names at its default where the writer left it out."""
+        if "MetadataAttribute/@maxOccurs" in stated_defaults:
+            for element in root.iter(self._s("MetadataAttribute")):
+                if element.get("maxOccurs") is None:
+                    element.set("maxOccurs", "1")

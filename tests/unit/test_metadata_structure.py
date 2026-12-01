@@ -5,8 +5,12 @@ the populated payload travels in a different message envelope (GenericMetadata)
 and shouldn't share fixtures with the structures tests.
 """
 
+from collections.abc import Collection
+from typing import Literal, cast
+
 import pytest
 
+from sdmxlib.formats import StatedDefault, parse, serialize, to_xml
 from sdmxlib.formats.sdmx_json.reader import read as read_json
 from sdmxlib.formats.sdmx_json.writer import write as write_json
 from sdmxlib.model.concept import Concept, ConceptScheme
@@ -269,3 +273,48 @@ def test_msd_json_round_trip_preserves_hierarchy_and_cardinality() -> None:
     quality = out.metadata_structures[0].attributes["QUALITY"]
     assert quality.is_presentational
     assert quality.children["TAG"].max_occurs is None
+
+
+def _msd(low: int, high: int | None) -> StructureMessage:
+    attribute = MetadataAttribute(id="MA", concept=concept_ref("MA"), min_occurs=low, max_occurs=high)
+    msd = MetadataStructure(id="MSD", maintainer="AG", version="1.0", name={"en": "msd"}, attributes=[attribute])
+    return StructureMessage(metadata_structures=[msd])
+
+
+_MAX_OCCURS: frozenset[StatedDefault] = frozenset({"MetadataAttribute/@maxOccurs"})
+
+
+@pytest.mark.parametrize("version", ["3.0", "3.1"])
+@pytest.mark.parametrize(
+    ("bounds", "minimal", "stated"),
+    [
+        ((0, 1), 'minOccurs="0"', 'minOccurs="0" maxOccurs="1"'),
+        ((1, 1), "", 'maxOccurs="1"'),
+        ((0, None), 'minOccurs="0" maxOccurs="unbounded"', 'minOccurs="0" maxOccurs="unbounded"'),
+    ],
+)
+def test_max_occurs_is_stated_at_its_default_only_when_asked(
+    version: Literal["3.0", "3.1"], bounds: tuple[int, int | None], minimal: str, stated: str
+) -> None:
+    """FMR 12.5.0 reads an absent maxOccurs as unbounded, where the XSD defaults it to 1 (GH-443)."""
+    msg = _msd(*bounds)
+    written = to_xml(msg, version=version).decode()
+    asked = to_xml(msg, version=version, stated_defaults=_MAX_OCCURS)
+    assert f'<str:MetadataAttribute id="MA"{" " if minimal else ""}{minimal}>' in written
+    assert f'<str:MetadataAttribute id="MA" {stated}>' in asked.decode()
+    message = parse(asked)
+    assert isinstance(message, StructureMessage)
+    (read,) = message.metadata_structures
+    assert (read.attributes["MA"].min_occurs, read.attributes["MA"].max_occurs) == bounds
+
+
+@pytest.mark.parametrize("version", ["2.1", "json"])
+def test_stated_defaults_are_refused_outside_sdmx_ml_3x(version: str) -> None:
+    with pytest.raises(ValueError, match=r"SDMX-ML 3\.0 or 3\.1"):
+        serialize(_msd(0, 1), version=version, stated_defaults=_MAX_OCCURS)
+
+
+def test_a_stated_default_the_type_lacks_is_refused() -> None:
+    unknown: Collection[StatedDefault] = cast("frozenset[StatedDefault]", frozenset({"Code/@id"}))
+    with pytest.raises(ValueError, match="no such attribute"):
+        to_xml(_msd(0, 1), version="3.0", stated_defaults=unknown)

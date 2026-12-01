@@ -12,6 +12,7 @@ from typing import Self
 
 from attrs import field, frozen
 
+from sdmxlib.formats.sdmx_ml._common import StatedDefault
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.urn import SdmxUrn
@@ -225,12 +226,16 @@ class Target:
         registry: The registry the result is loaded into, such as
             ``"fmr-12.5.0"``, whose own rules the plan adds; None for none.
         rules: The caller's own rules, which the plan runs after its own.
+        stated_defaults: The attributes written at their schema default for
+            this target (`sl.StatedDefault`), for a registry that misreads
+            their absence; `FmrRegistry.submit` writes with them.
     """
 
     version: str
     allow: frozenset[Deviation] = field(default=frozenset(), converter=frozenset)
     registry: str | None = None
     rules: tuple[Rule, ...] = field(default=(), converter=tuple)
+    stated_defaults: frozenset[StatedDefault] = field(default=frozenset(), converter=frozenset)
 
     def __attrs_post_init__(self) -> None:
         """Refuse a version no migration targets."""
@@ -242,9 +247,10 @@ class Target:
     def fmr(cls, release: str, *, rules: Iterable[Rule] = ()) -> Self:
         """The target for loading into Fusion Metadata Registry `release`.
 
-        SDMX-ML 3.0, with the non-NCName code parents FMR accepts, and the
-        rules FMR enforces beyond the XSD (`migration._fmr`), followed by
-        the caller's own `rules`.
+        SDMX-ML 3.0, with the non-NCName code parents FMR accepts, written
+        with ``maxOccurs="1"`` on a metadata attribute, which FMR reads as
+        unbounded when absent, and the rules FMR enforces beyond the XSD
+        (`migration._fmr`), followed by the caller's own `rules`.
 
         Raises:
             ValueError: If `release` is not one whose rules were recorded.
@@ -252,4 +258,10 @@ class Target:
         if release not in FMR_RELEASES:
             msg = f"no recorded FMR rules for {release!r}; the releases recorded are {list(FMR_RELEASES)}"
             raise ValueError(msg)
-        return cls(version="3.0", allow=frozenset({"non-ncname-parent"}), registry=f"fmr-{release}", rules=tuple(rules))
+        return cls(
+            version="3.0",
+            allow=frozenset({"non-ncname-parent"}),
+            registry=f"fmr-{release}",
+            rules=tuple(rules),
+            stated_defaults=frozenset({"MetadataAttribute/@maxOccurs"}),
+        )
