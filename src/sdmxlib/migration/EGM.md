@@ -88,6 +88,13 @@ and, for an FMR target, the FMR rules
   false) as changes, no edit; `fmr.external-without-url` (question: FMR
   refuses an external artefact with no structure or service URL;
   `internal`, `omit` or `keep`, none recommended).
+- The FMR time-facet rules (`_fmr_time.py`), for an FMR target: FMR serves
+  a period as its first second. `fmr.start-time` (change, no edit: the same
+  start) and `fmr.end-time` (question, one per artefact: `instant`,
+  recommended, rewrites each period end as its last second through the
+  `fmr.end-time` transform; `keep`). A period is read by `period_bounds`.
+- `_walk.py`: `fields`, the walk over an artefact's fields at every depth
+  that the metadata and time-facet rules read, items keyed by id.
 - The FMR refusals (`_fmr_refusals.py`), for an FMR target: one question per
   artefact and SDMX-ML 3.0 construct FMR 12.5.0 refuses (concept roles,
   sentinel values, links in components, partial codelists, empty

@@ -11,6 +11,7 @@ from sdmxlib.migration import (
     _fmr_constraints,
     _fmr_metadata,
     _fmr_refusals,
+    _fmr_time,
     _hierarchies,
     _structure,
     _versions,
@@ -63,7 +64,7 @@ _RULES: tuple[Callable[[StructureMessage, _Inputs], Iterator[_Finding]], ...] = 
 )
 
 #: The transform each `Transform` edit names, from every rule module that has one.
-TRANSFORMS: Mapping[str, Callable[[SupportsUrn], SupportsUrn]] = {**_fmr_refusals.TRANSFORMS}
+TRANSFORMS: Mapping[str, Callable[[SupportsUrn], SupportsUrn]] = {**_fmr_refusals.TRANSFORMS, **_fmr_time.TRANSFORMS}
 
 #: `attrs.evolve` for an artefact whose class the checker cannot see here.
 _evolve: Callable[..., object] = attrs.evolve
@@ -270,6 +271,7 @@ QUESTIONS: dict[str, tuple[str, ...]] = {
     **_fmr_refusals.QUESTIONS,
     **_fmr_constraints.QUESTIONS,
     **_fmr_metadata.QUESTIONS,
+    **_fmr_time.QUESTIONS,
 }
 
 

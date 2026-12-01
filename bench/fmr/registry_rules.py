@@ -20,6 +20,7 @@ migration's FMR rules rest on what FMR did rather than on a note:
 - each feature of a cube region and a key set, one per constraint (GH-452);
 - links, annotation URLs, a uri and isExternalReference, one variant per
   codelist (GH-452);
+- a text format's start and end time in each spelling (GH-452);
 - a maintainable id with lower-case letters, and a second one differing from
   it only by case (GH-426).
 
@@ -576,6 +577,60 @@ def _external_without_uri() -> StructureMessage:
     )
 
 
+#: The time facets `_time_facets` sends: each spelling ``startTime`` and
+#: ``endTime`` take, with the ``timeInterval`` a sequence of them steps by.
+TIME_FACETS: dict[str, tuple[str, str, str]] = {
+    "T_YEAR": ("2020", "2030", "P1Y"),
+    "T_QUARTER": ("2020-Q1", "2030-Q4", "P3M"),
+    "T_MONTH": ("2020-01", "2030-12", "P1M"),
+    "T_DATE": ("2020-01-01", "2030-12-31", "P1D"),
+    "T_DATETIME": ("2020-01-01T00:00:00", "2030-12-31T23:59:59", "PT1H"),
+}
+
+
+def _time_facets() -> StructureMessage:
+    """Attributes whose text format has a start and an end time in each of `TIME_FACETS`' spellings (GH-452).
+
+    The time dimension carries the month spelling too, where the oracle saw
+    FMR serve an end month as its first day.
+    """
+    ids = ["D1", "TIME_PERIOD", "OBS", *TIME_FACETS]
+    concepts = ConceptScheme(
+        id="CS_TF",
+        maintainer=_AGENCY,
+        version="1.0.0",
+        name={"en": "time facets"},
+        concepts=[Concept(id=c, name={"en": c}) for c in ids],
+    )
+    codes = Codelist(
+        id="CL_TF", maintainer=_AGENCY, version="1.0.0", name={"en": "codes"}, codes=[Code(id="X", name={"en": "X"})]
+    )
+    start, end, _ = TIME_FACETS["T_MONTH"]
+    dsd = DataStructure(
+        id="DSD_TF",
+        maintainer=_AGENCY,
+        version="1.0.0",
+        name={"en": "time facets"},
+        dimensions=[Dimension(id="D1", concept=concepts.ref_to("D1"), representation=Ref.to(codes))],
+        time_dimension=TimeDimension(
+            concept=concepts.ref_to("TIME_PERIOD"),
+            representation=Facet(type="ObservationalTimePeriod", start_time=start, end_time=end),
+        ),
+        attributes=[
+            Attribute(
+                id=id_,
+                concept=concepts.ref_to(id_),
+                attachment=AttachmentLevel.SERIES,
+                related_dimensions=["D1"],
+                representation=Facet(start_time=first, end_time=last, is_sequence=True, time_interval=step),
+            )
+            for id_, (first, last, step) in TIME_FACETS.items()
+        ],
+        measures=[Measure(id="OBS", concept=concepts.ref_to("OBS"), representation=Facet(type="Double"))],
+    )
+    return StructureMessage(concept_schemes=[concepts], codelists=[codes], data_structures=[dsd])
+
+
 def _parented() -> StructureMessage:
     """Codes whose parents are not NCNames, `1` and SDMX's `_T`, which the 3.0.0 XSD cannot name (GH-398)."""
     codes = [
@@ -617,6 +672,7 @@ def steps() -> list[tuple[str, bytes]]:
         ("read-back-constraints-complemented", _sent(_complemented())),
         ("read-back-metadata", _sent(_metadata())),
         ("external-without-uri", _sent(_external_without_uri())),
+        ("read-back-time-facets", _sent(_time_facets())),
         # A lower-case id, then one differing from it only by case, at a
         # legacy version FMR lets a submission replace and at a final
         # semantic one it does not (GH-426).

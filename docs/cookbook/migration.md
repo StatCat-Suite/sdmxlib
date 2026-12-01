@@ -182,7 +182,8 @@ normalises on load is its spelling: the plan reports those as
 `fmr.related-dimensions`, `fmr.related-measures`, `fmr.monolingual`,
 `fmr.bare-text-format`, `fmr.min-occurs`, `fmr.unbounded-occurs`,
 `fmr.time-range`, `fmr.key-validity`, `fmr.metadata-link`,
-`fmr.annotation-urls`, `fmr.uri` and `fmr.external-reference`. `SDMX:AGENCIES` conflicts on the agencies FMR holds
+`fmr.annotation-urls`, `fmr.uri`, `fmr.external-reference` and
+`fmr.start-time`. `SDMX:AGENCIES` conflicts on the agencies FMR holds
 of its own, which it keeps beside the ones sent.
 
 ## 6. Submit and verify
