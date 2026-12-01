@@ -14,7 +14,8 @@ migration's FMR rules rest on what FMR did rather than on a note:
 - a code whose parent is not an NCName (``1``, ``_T``) is accepted in
   SDMX-ML 3.0.0, which the XSD forbids, and served back with its parent;
 - a facet-only representation on an attribute or a concept, and an
-  observation attribute, served back (GH-442);
+  observation attribute, served back (GH-442), and each text format sent
+  multilingual as well (GH-447);
 - a maintainable id with lower-case letters, and a second one differing from
   it only by case (GH-426).
 
@@ -179,6 +180,71 @@ def _read_back() -> StructureMessage:
     return StructureMessage(concept_schemes=[concepts], codelists=[codes], data_structures=[dsd])
 
 
+def _multilingual() -> StructureMessage:
+    """Each text format `_read_back` sends monolingual, sent multilingual (GH-447).
+
+    A multilingual `Facet` writes no ``isMultiLingual``, the 3.0 default, so
+    each place that can carry the flag (an attribute, a measure, a metadata
+    attribute and a concept's core representation) gets a bare String and a
+    String with a length.
+    """
+    multilingual = Facet(type="String", is_multilingual=True)
+    with_length = Facet(type="String", max_length=10, is_multilingual=True)
+    ids = ("D1", "OBS", "M_STR", "M_LEN", "N_STR", "N_LEN")
+    concepts = ConceptScheme(
+        id="CS_ML",
+        maintainer=_AGENCY,
+        version="1.0.0",
+        name={"en": "multilingual"},
+        concepts=[
+            Concept(
+                id=c,
+                name={"en": c},
+                core_representation={"M_STR": multilingual, "M_LEN": with_length}.get(c),
+            )
+            for c in ids
+        ],
+    )
+    codes = Codelist(
+        id="CL_ML", maintainer=_AGENCY, version="1.0.0", name={"en": "codes"}, codes=[Code(id="X", name={"en": "X"})]
+    )
+    dsd = DataStructure(
+        id="DSD_ML",
+        maintainer=_AGENCY,
+        version="1.0.0",
+        name={"en": "multilingual"},
+        dimensions=[Dimension(id="D1", concept=concepts.ref_to("D1"), representation=Ref.to(codes))],
+        attributes=[
+            Attribute(
+                id=a,
+                concept=concepts.ref_to(a),
+                attachment=AttachmentLevel.SERIES,
+                related_dimensions=["D1"],
+                representation=representation,
+            )
+            for a, representation in (("M_STR", multilingual), ("M_LEN", with_length))
+        ],
+        measures=[
+            Measure(id="OBS", concept=concepts.ref_to("OBS"), representation=Facet(type="Double")),
+            Measure(id="N_STR", concept=concepts.ref_to("N_STR"), representation=multilingual),
+            Measure(id="N_LEN", concept=concepts.ref_to("N_LEN"), representation=with_length),
+        ],
+    )
+    msd = MetadataStructure(
+        id="MSD_ML",
+        maintainer=_AGENCY,
+        version="1.0.0",
+        name={"en": "multilingual"},
+        attributes=[
+            MetadataAttribute(id=a, concept=concepts.ref_to(a), representation=representation)
+            for a, representation in (("M_STR", multilingual), ("M_LEN", with_length))
+        ],
+    )
+    return StructureMessage(
+        concept_schemes=[concepts], codelists=[codes], data_structures=[dsd], metadata_structures=[msd]
+    )
+
+
 def _parented() -> StructureMessage:
     """Codes whose parents are not NCNames, `1` and SDMX's `_T`, which the 3.0.0 XSD cannot name (GH-398)."""
     codes = [
@@ -205,6 +271,7 @@ def steps() -> list[tuple[str, bytes]]:
         ("codelist-4.0.0-removes", to_xml(_codelist("4.0.0", "Z"), version="3.0")),
         ("codelist-non-ncname-parents", to_xml(_parented(), version="3.0", allow={"non-ncname-parent"})),
         ("read-back", to_xml(_read_back(), version="3.0")),
+        ("read-back-multilingual", to_xml(_multilingual(), version="3.0")),
         # A lower-case id, then one differing from it only by case, at a
         # legacy version FMR lets a submission replace and at a final
         # semantic one it does not (GH-426).

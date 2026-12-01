@@ -176,6 +176,8 @@ def test_the_reported_related_dimension_order_is_what_fmr_served():
 _UNPREDICTED = {
     ("AG:MSD", "MetadataStructure.attributes[].min_occurs"),
     ("AG:MSD", "MetadataStructure.attributes[].max_occurs"),
+    ("AG:MSD_ML", "MetadataStructure.attributes[].min_occurs"),
+    ("AG:MSD_ML", "MetadataStructure.attributes[].max_occurs"),
 }
 
 
@@ -193,7 +195,7 @@ def _predicted(plan: Plan, artefact: sl.MaintainableArtefact) -> set[str]:
     }
 
 
-@pytest.mark.parametrize("step", ["base", "read-back"])
+@pytest.mark.parametrize("step", ["base", "read-back", "read-back-multilingual"])
 def test_the_read_back_changes_are_every_change_fmr_served(step: str):
     """Each path FMR served changed is a predicted one, and each predicted one FMR served changed (GH-442)."""
     sent = _read(f"{step}.xml")
@@ -208,7 +210,7 @@ def test_the_read_back_changes_are_every_change_fmr_served(step: str):
         unpredicted = {path for held, path in _UNPREDICTED if held == key}
         assert found - unpredicted == _predicted(plan, artefact), key
         compared += bool(found)
-    assert compared == {"base": 2, "read-back": 2}[step]
+    assert compared == {"base": 2, "read-back": 2, "read-back-multilingual": 3}[step]
 
 
 def test_a_bare_text_format_is_served_as_no_representation():
@@ -221,6 +223,29 @@ def test_a_bare_text_format_is_served_as_no_representation():
     served = _read("back/AG-ml30.xml")
     assert served.data_structures["AG:DSD_RB"].attributes["A_STR"].representation is None
     assert served.concept_schemes["AG:CS_RB"].concepts["A_STR"].core_representation is None
+
+
+def test_a_multilingual_bare_text_format_is_served_as_no_representation():
+    """FMR drops a bare String whatever its multilinguality; one with a length it serves as sent (GH-447)."""
+    plan = _plan("read-back-multilingual.xml")
+    bare = {(c.urn.rsplit("=", 1)[1], c.path) for c in plan.changes if c.rule == "fmr.bare-text-format"}
+    assert bare == {
+        ("AG:DSD_ML(1.0.0)", "attributes[M_STR].representation"),
+        ("AG:DSD_ML(1.0.0)", "measures[N_STR].representation"),
+        ("AG:MSD_ML(1.0.0)", "attributes[M_STR].representation"),
+        ("AG:CS_ML(1.0.0)", "concepts[M_STR].core_representation"),
+    }
+    sent = _read("read-back-multilingual.xml")
+    served = _read("back/AG-ml30.xml")
+    dsd, msd = served.data_structures["AG:DSD_ML"], served.metadata_structures["AG:MSD_ML"]
+    concepts = served.concept_schemes["AG:CS_ML"].concepts
+    assert [dsd.attributes["M_STR"].representation, dsd.measures["N_STR"].representation] == [None, None]
+    assert [msd.attributes["M_STR"].representation, concepts["M_STR"].core_representation] == [None, None]
+    # The discrimination: the same places with a length keep their text format.
+    sent_dsd = sent.data_structures["AG:DSD_ML"]
+    assert dsd.attributes["M_LEN"].representation == sent_dsd.attributes["M_LEN"].representation
+    assert dsd.measures["N_LEN"].representation == sent_dsd.measures["N_LEN"].representation
+    assert isinstance(concepts["M_LEN"].core_representation, sl.Facet)
 
 
 def test_an_observation_attribute_is_served_related_to_every_measure():
