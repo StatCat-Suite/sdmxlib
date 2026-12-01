@@ -219,6 +219,7 @@ def _excludes_at(constraint: sl.DataConstraint, path: str) -> bool:
         "read-back-component-occurrences",
         "read-back-constraints",
         "read-back-constraints-complemented",
+        "read-back-metadata",
     ],
 )
 def test_the_read_back_changes_are_every_change_fmr_served(step: str):
@@ -227,7 +228,13 @@ def test_the_read_back_changes_are_every_change_fmr_served(step: str):
     served = _read("back/AG-ml30.xml")
     plan = _plan(f"{step}.xml")
     compared = 0
-    for artefact in (*sent.data_structures, *sent.metadata_structures, *sent.concept_schemes, *sent.constraints):
+    for artefact in (
+        *sent.data_structures,
+        *sent.metadata_structures,
+        *sent.concept_schemes,
+        *sent.constraints,
+        *sent.codelists,
+    ):
         held = {str(sl.artefact_urn(a)): a for a in served.all_artefacts()}
         back = held[str(sl.artefact_urn(artefact))]
         found = {re.sub(r" \((?:type|length)\)$", "", path) for path in sl.diff(artefact, back)}
@@ -243,6 +250,7 @@ def test_the_read_back_changes_are_every_change_fmr_served(step: str):
             "read-back-component-occurrences": 2,
             "read-back-constraints": 7,
             "read-back-constraints-complemented": 0,
+            "read-back-metadata": 10,
         }[step]
     )
 
@@ -366,6 +374,63 @@ def test_fmr_drops_a_key_values_time_range_and_validity():
     }
 
 
+_METADATA_RULES = frozenset({"fmr.metadata-link", "fmr.annotation-urls", "fmr.uri", "fmr.external-reference"})
+_METADATA_PATH = re.compile(r".*(?:\.links|\.urls|\.urls\[\]\.lang|uri|\.is_external_reference)")
+
+#: Paths the metadata rules predict on the maximal load that `sl.diff` cannot
+#: see, since FMR changes what holds them whole: it drops a structure map's
+#: frequency format mappings, a hierarchical code's level and an MSD attribute
+#: list's annotations, and moves a fixed value map's annotation onto its map.
+_MASKED = {
+    "StructureMap.annotations[].urls",
+    "StructureMap.fixed_value_maps[].annotations[].urls",
+    "StructureMap.frequency_format_mappings[].annotations[].urls",
+    "StructureMap.frequency_format_mappings[].links",
+    "Hierarchy.tree[].level.annotations[].urls",
+    "Hierarchy.tree[].children[].level.annotations[].urls",
+    "MetadataStructure.attribute_list_annotations[].urls",
+}
+
+
+def test_the_metadata_rules_predict_the_maximal_load():
+    """At every depth of the oracle's 3.0-maximal load, what FMR served changed is what the rules predict (GH-452)."""
+    case = recordings("12.5.0") / "3.0-maximal"
+    sent = sl.parse((case / "sent.xml").read_bytes(), strict=False)
+    assert isinstance(sent, sl.StructureMessage)
+    served = sl.parse((case / "back" / "AG-ml30.xml").read_bytes(), strict=False)
+    plan = sl.migration.plan(sent, target=_TARGET)
+    held = {str(sl.artefact_urn(a)): a for a in served.all_artefacts()}
+    found: set[str] = set()
+    predicted: set[str] = set()
+    for artefact in sent.all_artefacts():
+        urn = str(sl.artefact_urn(artefact))
+        if urn not in held:
+            continue
+        paths = (re.sub(r" \((?:type|length)\)$", "", path) for path in sl.diff(artefact, held[urn]))
+        found |= {path for path in paths if _METADATA_PATH.fullmatch(path)}
+        predicted |= {
+            f"{type(artefact).__name__}.{re.sub(r'\[[^]]*\]', '[]', c.path)}"
+            for c in plan.changes
+            if c.urn == urn and c.rule in _METADATA_RULES
+        }
+    assert found - predicted == set()
+    assert predicted - found == _MASKED
+    assert len(found) == 120
+
+
+def test_fmr_refuses_an_external_artefact_with_no_url():
+    refusal = _refusal("external-without-uri")
+    assert "externally referenced but does not supply a URI" in str(refusal)
+    plan = _plan("external-without-uri.xml")
+    (question,) = [q for q in plan.questions if q.rule == "fmr.external-without-url"]
+    assert ([o.id for o in question.options], question.recommended) == (["internal", "omit", "keep"], None)
+    (codelist,) = plan.apply({question.key: "internal"}, partial=True).codelists
+    assert codelist.is_external_reference is False
+    # The discrimination: one with a structure URL is taken, and served as not external.
+    served = _read("back/AG-ml30.xml").codelists["AG:CL_EXTERNAL"]
+    assert (served.is_external_reference, served.structure_url) == (False, "https://example.org/structure.xml")
+
+
 def test_an_observation_attribute_is_served_related_to_every_measure():
     (change,) = [c for c in _plan("read-back.xml").changes if c.rule == "fmr.related-measures"]
     served = _read("back/AG-ml30.xml").data_structures["AG:DSD_RB"].attributes["A_STR"].related_measures
@@ -447,6 +512,8 @@ def test_every_fmr_rule_fires_on_the_recordings():
         "read-back-occurrences.xml",
         "read-back-component-occurrences.xml",
         "read-back-constraints.xml",
+        "read-back-metadata.xml",
+        "external-without-uri.xml",
     )
     fired = {f.rule for f in (*plan.changes, *plan.questions, *plan.blocked) if f.rule.startswith("fmr.")}
     assert fired == {
@@ -461,6 +528,11 @@ def test_every_fmr_rule_fires_on_the_recordings():
         "fmr.excluded-values",
         "fmr.time-range",
         "fmr.key-validity",
+        "fmr.metadata-link",
+        "fmr.annotation-urls",
+        "fmr.uri",
+        "fmr.external-reference",
+        "fmr.external-without-url",
         "fmr.id-case",
         "fmr.id-case-clash",
     }

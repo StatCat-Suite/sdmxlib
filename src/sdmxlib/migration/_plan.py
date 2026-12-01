@@ -5,7 +5,16 @@ from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, S
 import attrs
 from attrs import field, frozen
 
-from sdmxlib.migration import _agencies, _fmr, _fmr_constraints, _fmr_refusals, _hierarchies, _structure, _versions
+from sdmxlib.migration import (
+    _agencies,
+    _fmr,
+    _fmr_constraints,
+    _fmr_metadata,
+    _fmr_refusals,
+    _hierarchies,
+    _structure,
+    _versions,
+)
 from sdmxlib.migration._types import (
     Add,
     Blocked,
@@ -260,6 +269,7 @@ QUESTIONS: dict[str, tuple[str, ...]] = {
     **_fmr.QUESTIONS,
     **_fmr_refusals.QUESTIONS,
     **_fmr_constraints.QUESTIONS,
+    **_fmr_metadata.QUESTIONS,
 }
 
 

@@ -18,6 +18,8 @@ migration's FMR rules rest on what FMR did rather than on a note:
   multilingual as well (GH-447), a metadata attribute's occurrence bounds
   (GH-443), and a component's and a concept's (GH-452);
 - each feature of a cube region and a key set, one per constraint (GH-452);
+- links, annotation URLs, a uri and isExternalReference, one variant per
+  codelist (GH-452);
 - a maintainable id with lower-case letters, and a second one differing from
   it only by case (GH-426).
 
@@ -35,6 +37,7 @@ from bench.fmr import documents
 from bench.fmr.record import FORMATS, RECORDINGS, Fmr, outcome
 from sdmxlib.formats import to_xml
 from sdmxlib.migration import Target, plan
+from sdmxlib.model.annotations import Annotation, Annotations, AnnotationURL
 from sdmxlib.model.codelist import CascadeSelection, Code, Codelist
 from sdmxlib.model.concept import Concept, ConceptScheme
 from sdmxlib.model.constraint import (
@@ -51,6 +54,7 @@ from sdmxlib.model.constraint import (
 )
 from sdmxlib.model.dataflow import Dataflow
 from sdmxlib.model.datastructure import AttachmentLevel, Attribute, DataStructure, Dimension, Measure, TimeDimension
+from sdmxlib.model.link import Link
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.metadatastructure import MetadataAttribute, MetadataStructure
 from sdmxlib.model.ref import Ref, artefact_urn
@@ -492,6 +496,86 @@ def _complemented() -> StructureMessage:
     )
 
 
+def _metadata() -> StructureMessage:
+    """Codelists that each carry one variant of a link, an annotation URL, a uri or isExternalReference (GH-452).
+
+    The variants separate the rules one case cannot: whether FMR keeps the
+    last link or drops one by its ``rel``, the last annotation URL or the
+    one with no language, and whether it keeps a URL's language at all. A
+    code carries two annotation URLs too, for an item's annotations.
+    """
+    meta = Link(rel="metadata", url="https://example.org/metadata")
+    alternate = Link(rel="alternate", url="https://example.org/alternate")
+    other = Link(rel="alternate", url="https://example.org/other")
+    plain = AnnotationURL(url="https://example.org/plain")
+    french = AnnotationURL(url="https://example.org/fr", lang="fr")
+    english = AnnotationURL(url="https://example.org/en", lang="en")
+
+    def urls(*listed: AnnotationURL) -> Annotations:
+        return Annotations([Annotation(id="A", title="t", urls=listed)])
+
+    def codelist(
+        id_: str,
+        *,
+        links: tuple[Link, ...] = (),
+        annotations: Annotations | None = None,
+        code_annotations: Annotations | None = None,
+        uri: str | None = None,
+        is_external_reference: bool = False,
+        structure_url: str | None = None,
+        service_url: str | None = None,
+    ) -> Codelist:
+        return Codelist(
+            id=id_,
+            maintainer=_AGENCY,
+            version="1.0.0",
+            name={"en": id_},
+            codes=[Code(id="X", name={"en": "X"}, annotations=code_annotations or Annotations())],
+            links=links,
+            annotations=annotations or Annotations(),
+            uri=uri,
+            is_external_reference=is_external_reference,
+            structure_url=structure_url,
+            service_url=service_url,
+        )
+
+    return StructureMessage(
+        codelists=[
+            codelist("CL_LINK_MA", links=(meta, alternate)),
+            codelist("CL_LINK_AM", links=(alternate, meta)),
+            codelist("CL_LINK_M", links=(meta,)),
+            codelist("CL_LINK_A", links=(alternate,)),
+            codelist("CL_LINK_AA", links=(alternate, other)),
+            codelist("CL_URL_P", annotations=urls(plain)),
+            codelist("CL_URL_F", annotations=urls(french)),
+            codelist("CL_URL_PF", annotations=urls(plain, french)),
+            codelist("CL_URL_FP", annotations=urls(french, plain)),
+            codelist("CL_URL_FE", annotations=urls(french, english)),
+            codelist("CL_URL_ITEM", code_annotations=urls(plain, french)),
+            codelist("CL_URI", uri="https://example.org/uri"),
+            codelist("CL_STRUCTURE_URL", structure_url="https://example.org/structure.xml"),
+            codelist("CL_SERVICE_URL", service_url="https://example.org/registry"),
+            codelist("CL_EXTERNAL", is_external_reference=True, structure_url="https://example.org/structure.xml"),
+        ]
+    )
+
+
+def _external_without_uri() -> StructureMessage:
+    """A codelist that says it is external and gives no structure or service URL, which FMR refuses (GH-452)."""
+    return StructureMessage(
+        codelists=[
+            Codelist(
+                id="CL_EXTERNAL_BARE",
+                maintainer=_AGENCY,
+                version="1.0.0",
+                name={"en": "external"},
+                codes=[Code(id="X", name={"en": "X"})],
+                is_external_reference=True,
+            )
+        ]
+    )
+
+
 def _parented() -> StructureMessage:
     """Codes whose parents are not NCNames, `1` and SDMX's `_T`, which the 3.0.0 XSD cannot name (GH-398)."""
     codes = [
@@ -531,6 +615,8 @@ def steps() -> list[tuple[str, bytes]]:
         ("read-back-component-occurrences", _sent(_component_occurrences())),
         ("read-back-constraints", _sent(_constraints())),
         ("read-back-constraints-complemented", _sent(_complemented())),
+        ("read-back-metadata", _sent(_metadata())),
+        ("external-without-uri", _sent(_external_without_uri())),
         # A lower-case id, then one differing from it only by case, at a
         # legacy version FMR lets a submission replace and at a final
         # semantic one it does not (GH-426).
