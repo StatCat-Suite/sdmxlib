@@ -33,6 +33,11 @@ will do before anything is sent:
   ``0..unbounded`` as ``1..unbounded``. Every other recorded bound, ``0..1``
   to ``2..5``, is served as sent when written as `Target.fmr` writes it,
   with ``maxOccurs`` stated: FMR reads an absent one as unbounded.
+- **fmr.unbounded-occurs** (change, no edit): FMR serves a DSD attribute's,
+  a measure's and a concept's ``maxOccurs="unbounded"`` as absent, which
+  reads as 1, and spells a bound of 1 the same way in SDMX-JSON 2.0: a
+  repeatable component stops being repeatable. A finite bound, ``0..3`` or
+  ``2..5``, is served as sent; a metadata attribute's unbounded one is too.
 - **fmr.id-case** (question): FMR upper-cases a maintainable id with
   lower-case letters (``CL_low`` is stored as ``CL_LOW``), and SDMX ids are
   case-sensitive, so a reference to the original stops resolving. Renamed to
@@ -88,6 +93,7 @@ def findings(msg: StructureMessage, plan_target: Target) -> Iterator[Finding]:
     yield from _related_measures(msg)
     yield from _text_formats(msg)
     yield from _min_occurs(msg)
+    yield from _unbounded_occurs(msg)
     yield from _id_case(msg)
 
 
@@ -285,6 +291,42 @@ def _min_occurs(msg: StructureMessage) -> Iterator[Finding]:
                     reason="FMR serves a metadata attribute with no representation at 0..unbounded as 1..unbounded",
                     edits=(),
                 )
+
+
+def _unbounded_occurs(msg: StructureMessage) -> Iterator[Finding]:
+    """`fmr.unbounded-occurs`, for each component and concept whose unbounded maximum FMR serves as 1.
+
+    The bounds are written on the representation, so one with none carries no
+    bounds to lose.
+    """
+    for urn, path, representation, max_occurs in _bounded(msg):
+        if max_occurs is None and representation is not None:
+            yield Change(
+                rule="fmr.unbounded-occurs",
+                urn=str(urn),
+                path=f"{path}.max_occurs",
+                before=None,
+                after="1",
+                reason=(
+                    "FMR serves a component's or a concept's maxOccurs='unbounded' as absent, which reads as 1: "
+                    "the component stops being repeatable"
+                ),
+                edits=(),
+            )
+
+
+def _bounded(msg: StructureMessage) -> Iterator[tuple[SdmxUrn[object], str, object, int | None]]:
+    """Each DSD attribute, measure and concept, with its artefact, path, representation and maximum."""
+    for dsd in msg.data_structures:
+        urn = _urn(dsd)
+        for attribute in dsd.attributes:
+            yield urn, f"attributes[{attribute.id}]", attribute.representation, attribute.max_occurs
+        for measure in dsd.measures:
+            yield urn, f"measures[{measure.id}]", measure.representation, measure.max_occurs
+    for scheme in msg.concept_schemes:
+        urn = _urn(scheme)
+        for concept in scheme.concepts:
+            yield urn, f"concepts[{concept.id}]", concept.core_representation, concept.max_occurs
 
 
 def _bare(facet: Facet) -> bool:
