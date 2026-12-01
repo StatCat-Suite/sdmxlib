@@ -49,6 +49,9 @@ will do before anything is sent:
   final semantic version FMR refuses the second ("Semantically versioned
   structure can not be modified").
 
+The constraint rules, ``fmr.excluded-values``, ``fmr.time-range`` and
+``fmr.key-validity``, are in `migration._fmr_constraints`, and run here.
+
 `Target.fmr` also allows the deviation FMR shares with .Stat NSI: a code whose
 parent is not an NCName (``non-ncname-parent``), which FMR accepts and serves
 in SDMX-ML 3.0.0 though the XSD forbids it.
@@ -60,6 +63,7 @@ from itertools import pairwise
 
 import attrs
 
+from sdmxlib.migration import _fmr_constraints
 from sdmxlib.migration._types import Blocked, Change, Move, Omit, Option, Question, Target
 from sdmxlib.model.codelist import Codelist
 from sdmxlib.model.constraint import ConstraintType
@@ -94,6 +98,7 @@ def findings(msg: StructureMessage, plan_target: Target) -> Iterator[Finding]:
     yield from _text_formats(msg)
     yield from _min_occurs(msg)
     yield from _unbounded_occurs(msg)
+    yield from _fmr_constraints.findings(msg)
     yield from _id_case(msg)
 
 
