@@ -24,9 +24,10 @@ will do before anything is sent:
   from the TextFormat of an attribute, a measure, a metadata attribute and a
   concept's core representation, and 3.0 reads one with none as
   multilingual. A dimension's TextFormat has no such flag.
-- **fmr.bare-text-format** (change, no edit): a TextFormat with nothing else,
-  a bare String, is dropped with the flag, so the representation is served
-  as none.
+- **fmr.bare-text-format** (change, no edit): FMR drops a TextFormat that
+  says nothing but its multilinguality, a bare String, whether multilingual
+  or not, from each of those four places, so the representation is served
+  as none. A String with a facet, such as a length, is served as sent.
 - **fmr.id-case** (question): FMR upper-cases a maintainable id with
   lower-case letters (``CL_low`` is stored as ``CL_LOW``), and SDMX ids are
   case-sensitive, so a reference to the original stops resolving. Renamed to
@@ -217,7 +218,7 @@ def _related_measures(msg: StructureMessage) -> Iterator[Finding]:
 def _text_formats(msg: StructureMessage) -> Iterator[Finding]:
     """`fmr.monolingual` and `fmr.bare-text-format`, for each text format FMR serves changed."""
     for urn, path, representation in _representations(msg):
-        if not isinstance(representation, Facet) or representation.is_multilingual:
+        if not isinstance(representation, Facet):
             continue
         if _bare(representation):
             yield Change(
@@ -226,13 +227,10 @@ def _text_formats(msg: StructureMessage) -> Iterator[Finding]:
                 path=path,
                 before="Facet",
                 after=None,
-                reason=(
-                    "FMR drops a TextFormat's isMultiLingual='false', and a TextFormat with nothing else, a bare "
-                    "String, with it, so the representation is served as none"
-                ),
+                reason="FMR drops a bare String TextFormat, multilingual or not, and serves no representation",
                 edits=(),
             )
-        else:
+        elif not representation.is_multilingual:
             yield Change(
                 rule="fmr.monolingual",
                 urn=str(urn),
