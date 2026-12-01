@@ -21,6 +21,7 @@ from sdmxlib.migration._types import (
 )
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.collections import ArtefactList
+from sdmxlib.model.diff import diff
 from sdmxlib.model.istring import InternationalString, to_istring
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.ref import SupportsUrn, artefact_urn
@@ -89,7 +90,8 @@ class Plan:
 
         An answer overrides the policy's for its question. Edits are made in
         one order: leave out, add, set fields, run transforms, then move identities with
-        `sl.rewrite`, so every reference follows. Two moves of one artefact
+        `sl.rewrite`, so every reference follows. Equal adds of one artefact
+        make one. Two moves of one artefact
         compose: a rename and a version move make one move. The result is checked as
         writable in the target format.
 
@@ -104,14 +106,16 @@ class Plan:
         Raises:
             ValueError: If an answer names a question the plan has not got,
                 or an option its question does not take, or a question is left
-                open and *partial* is False.
+                open and *partial* is False, or two findings add one
+                artefact with different content.
             ValidationError: If the result cannot be written in the target
                 format, or the moves collide (`sl.rewrite`).
         """
-        edits = [edit for change in self.changes for edit in change.edits]
-        edits.extend(self._chosen(answers or {}, partial=partial))
+        sourced = [(f"{change.rule}@{change.urn}", edit) for change in self.changes for edit in change.edits]
+        sourced.extend(self._chosen(answers or {}, partial=partial))
+        edits = [edit for _, edit in sourced]
         omitted = {str(edit.urn) for edit in edits if isinstance(edit, Omit)}
-        added = [edit.artefact for edit in edits if isinstance(edit, Add) and str(edit.urn) not in omitted]
+        added = [add.artefact for add in _distinct_adds(sourced, omitted)]
         kept = _with_added(_without(self._msg, omitted), added)
         fields: dict[str, dict[str, object]] = {}
         for edit in edits:
@@ -131,7 +135,8 @@ class Plan:
         check_serialisable(migrated, version=self.target.version, allow=self.target.allow)
         return migrated
 
-    def _chosen(self, answers: Mapping[str, str], *, partial: bool) -> Iterator[Edit]:
+    def _chosen(self, answers: Mapping[str, str], *, partial: bool) -> Iterator[tuple[str, Edit]]:
+        """Each edit of each chosen option, with the key of the question that chose it."""
         by_key = {question.key: question for question in self.questions}
         unknown = sorted(set(answers) - set(by_key))
         if unknown:
@@ -143,7 +148,8 @@ class Plan:
             if choice is None:
                 unanswered.append(question.key)
                 continue
-            yield from question.option(choice).edits
+            for edit in question.option(choice).edits:
+                yield question.key, edit
         if unanswered and not partial:
             shown = ", ".join(unanswered[:3]) + (f" and {len(unanswered) - 3} more" if len(unanswered) > 3 else "")
             msg = f"{len(unanswered)} question(s) open: {shown}; answer them, or apply with partial=True"
@@ -299,6 +305,37 @@ def _answered(
         choice = policy.get(question.rule)
         offered = choice is not None and any(option.id == choice for option in question.options)
         yield attrs.evolve(question, answer=choice) if offered else question
+
+
+def _distinct_adds(sourced: Iterable[tuple[str, Edit]], omitted: Collection[str]) -> list[Add]:
+    """Each `Add` of *sourced* once per URN, less those of an artefact *omitted* leaves out.
+
+    Two findings may add the same artefact: each DSD remodelled over one
+    concept scheme adds that scheme's codelist. Equal adds make one
+    artefact, which every DSD that chose it references.
+
+    Raises:
+        ValueError: If two adds of one URN carry different content or follow
+            different versions, naming the findings that made them and
+            `sl.diff`'s paths.
+    """
+    first: dict[str, tuple[str, Add]] = {}
+    for source, edit in sourced:
+        if not isinstance(edit, Add) or str(edit.urn) in omitted:
+            continue
+        urn = str(edit.urn)
+        held_source, held_add = first.setdefault(urn, (source, edit))
+        if held_add is edit or (held_add.artefact == edit.artefact and held_add.versioned_as == edit.versioned_as):
+            continue
+        paths = sorted(diff(held_add.artefact, edit.artefact)) or [
+            f"versioned_as: {held_add.versioned_as} / {edit.versioned_as}"
+        ]
+        msg = (
+            f"{held_source} and {source} add {urn} with different content ({', '.join(paths)}); "
+            "at most one of them may add it"
+        )
+        raise ValueError(msg)
+    return [add for _, add in first.values()]
 
 
 def _without(msg: StructureMessage, omitted: set[str]) -> StructureMessage:

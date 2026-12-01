@@ -102,7 +102,9 @@ and, for an FMR target, the FMR rules
   planned twice asks the same keys, and an answer recorded once applies again.
 - `apply` makes its edits in one order: omit, add, set fields, run transforms, then move
   identities with `sl.rewrite`. An `Add` of an artefact an `Omit` leaves out
-  is not made. Moves of one artefact compose part by part, so
+  is not made. Equal `Add`s of one URN make one artefact, as when two DSDs
+  remodelled over one concept scheme each add its codelist; two that differ
+  are refused, naming both findings. Moves of one artefact compose part by part, so
   `fmr.id-case`'s rename and the version rule's `1.0.0` make one move;
   where two change the same part, a chosen option's overrides a change's,
   so `fmr.next-major`'s `2.0.0` wins over the version rule's `1.1.0`. Through `sl.rewrite`, every reference, item reference and

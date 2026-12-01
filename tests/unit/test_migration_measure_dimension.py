@@ -206,3 +206,40 @@ def test_an_omitted_dsd_is_not_put_back_by_the_remodel():
     dsd_key = next(q.key for q in plan.questions if q.rule == "version.non-final" and "DataStructure=" in q.urn)
     answers[dsd_key] = "omit"
     assert list(plan.apply(answers, partial=True).data_structures) == []
+
+
+def _with_second_version(msg: sl.StructureMessage) -> sl.StructureMessage:
+    (dsd,) = msg.data_structures
+    return attrs.evolve(msg, header=msg.header, data_structures=[dsd, attrs.evolve(dsd, version="1.1")])
+
+
+def _answers(plan: Plan, *choices: str) -> dict[str, str]:
+    """The policy answers, else the recommendations; the remodel questions answered in DSD-version order."""
+    answers = {q.key: choice for q in plan.questions if (choice := q.answer or q.recommended) is not None}
+    remodels = sorted((q for q in plan.questions if q.rule == "structure.measure-dimension"), key=lambda q: q.urn)
+    assert len(remodels) == len(choices)
+    answers.update({q.key: choice for q, choice in zip(remodels, choices, strict=True)})
+    return answers
+
+
+def test_two_dsds_remodelled_as_dimensions_share_one_codelist():
+    # GH-448: each DSD's option adds the scheme's codelist; apply makes it once.
+    plan = sl.migration.plan(_with_second_version(_message()), target=_TARGET, policy=_POLICY)
+    migrated = plan.apply(_answers(plan, "dimension", "dimension"), partial=True)
+    assert [str(c.urn) for c in migrated.codelists if c.id == "CL_CS_MEASURES"] == [
+        "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_CS_MEASURES(1.0.0)"
+    ]
+    assert [str(d.dimensions["MEASURE"].codelist.urn) for d in migrated.data_structures] == [
+        "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_CS_MEASURES(1.0.0)"
+    ] * 2
+    assert_valid_sdmx_ml(sl.to_xml(migrated, version="3.0"), structure_schema("3.0"))
+
+
+def test_the_codelist_is_added_for_the_one_dsd_that_chooses_a_dimension():
+    plan = sl.migration.plan(_with_second_version(_message()), target=_TARGET, policy=_POLICY)
+    migrated = plan.apply(_answers(plan, "measures", "dimension"), partial=True)
+    assert [c.id for c in migrated.codelists] == ["CL_GEO", "CL_CS_MEASURES"]
+    assert [d.measure_dimension is None for d in migrated.data_structures] == [True, True]
+    assert [d.dimensions.ids() for d in migrated.data_structures] == [["GEO"], ["GEO", "MEASURE"]]
+    neither = plan.apply(_answers(plan, "measures", "measures"), partial=True)
+    assert [c.id for c in neither.codelists] == ["CL_GEO"]
