@@ -99,6 +99,36 @@
     "refusal": null,
     "status": 200
   },
+  "read-back-constraints": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_CC(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_CC(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_CC(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF_CC(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.registry.DataConstraint=AG:CC_COMPONENT(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.registry.DataConstraint=AG:CC_KEYSET_COMPONENT_EXCL(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.registry.DataConstraint=AG:CC_KEYSET_EXCL(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.registry.DataConstraint=AG:CC_KEYSET_VALID(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.registry.DataConstraint=AG:CC_KEY_EXCL(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.registry.DataConstraint=AG:CC_KEY_VALID(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.registry.DataConstraint=AG:CC_REGION_EXCL(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.registry.DataConstraint=AG:CC_TIME(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.registry.DataConstraint=AG:CC_TIME_KEY(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.registry.DataConstraint=AG:CC_TIME_VALID(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.registry.DataConstraint=AG:CC_VALUE_CASCADE(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.registry.DataConstraint=AG:CC_VALUE_VALID(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "read-back-constraints-complemented": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.registry.DataConstraint=AG:CC_KEYSET_COMPONENT_EXCL_LISTED(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.registry.DataConstraint=AG:CC_KEY_EXCL_LISTED(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
   "read-back-multilingual": {
     "accepted": [
       "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_ML(1.0.0)",

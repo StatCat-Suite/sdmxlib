@@ -73,6 +73,13 @@ and, for an FMR target, the FMR rules
   `fmr.related-dimensions`, `fmr.related-measures`, `fmr.monolingual`,
   `fmr.bare-text-format`, `fmr.min-occurs` and `fmr.unbounded-occurs` (changes, no edit: what FMR serves back changed,
   checked path for path against the recording).
+- The FMR constraint rules (`_fmr_constraints.py`), for an FMR target:
+  `fmr.excluded-values` (question: FMR drops `include="false"`, so excluded
+  values come back as the only ones allowed; `complement`, recommended,
+  lists the codes the exclusion leaves, `omit`, or `keep`; `complement` is
+  left out, and the question says why, when the codelist is not held, the
+  values carry a cascade, a language or validity, or no code is left),
+  `fmr.time-range` and `fmr.key-validity` (changes, no edit).
 - The FMR refusals (`_fmr_refusals.py`), for an FMR target: one question per
   artefact and SDMX-ML 3.0 construct FMR 12.5.0 refuses (concept roles,
   sentinel values, links in components, partial codelists, empty
@@ -141,6 +148,8 @@ and, for an FMR target, the FMR rules
 - `tests/integration/test_fmr_refusals.py`: the refusal table equal to the
   ledger's 3.0 adjustments for 12.5.0, each fixture matching exactly its
   ledger adjustments, and nothing the ledger removed left once stripped.
+- `tests/unit/test_migration_fmr_constraints.py`: when `fmr.excluded-values`
+  offers `complement`, and the codes it lists.
 - `tests/integration/test_fmr_target.py`: the FMR rules' predictions held
   against FMR 12.5.0's recorded answers to the same messages
   (`tests/integration/fmr/12.5.0/registry-rules/`).

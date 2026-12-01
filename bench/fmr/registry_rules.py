@@ -17,6 +17,7 @@ migration's FMR rules rest on what FMR did rather than on a note:
   observation attribute, served back (GH-442), and each text format sent
   multilingual as well (GH-447), a metadata attribute's occurrence bounds
   (GH-443), and a component's and a concept's (GH-452);
+- each feature of a cube region and a key set, one per constraint (GH-452);
 - a maintainable id with lower-case letters, and a second one differing from
   it only by case (GH-426).
 
@@ -28,18 +29,31 @@ import json
 from collections.abc import Collection
 from pathlib import Path
 
+import attrs
+
 from bench.fmr import documents
 from bench.fmr.record import FORMATS, RECORDINGS, Fmr, outcome
 from sdmxlib.formats import to_xml
-from sdmxlib.migration import Target
-from sdmxlib.model.codelist import Code, Codelist
+from sdmxlib.migration import Target, plan
+from sdmxlib.model.codelist import CascadeSelection, Code, Codelist
 from sdmxlib.model.concept import Concept, ConceptScheme
-from sdmxlib.model.constraint import ConstraintAttachment, CubeRegion, DataConstraint, KeyValue
+from sdmxlib.model.constraint import (
+    ComponentValueSet,
+    ConstraintAttachment,
+    CubeRegion,
+    DataConstraint,
+    DataKey,
+    DataKeySet,
+    KeyValue,
+    RegionValue,
+    TimeBound,
+    TimeRange,
+)
 from sdmxlib.model.dataflow import Dataflow
 from sdmxlib.model.datastructure import AttachmentLevel, Attribute, DataStructure, Dimension, Measure, TimeDimension
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.metadatastructure import MetadataAttribute, MetadataStructure
-from sdmxlib.model.ref import Ref
+from sdmxlib.model.ref import Ref, artefact_urn
 from sdmxlib.model.representation import Facet
 from sdmxlib.model.validation import Deviation
 
@@ -359,6 +373,125 @@ def _component_occurrences() -> StructureMessage:
     return StructureMessage(concept_schemes=[concepts], codelists=[codes], data_structures=[dsd])
 
 
+def _constraints() -> StructureMessage:
+    """Allowed constraints that each carry one feature of a cube region or a key set (GH-452).
+
+    One feature per constraint, beside a plain ``D1=X`` selection that keeps
+    the region from being empty, so a dropped feature shows as itself:
+
+    - ``CC_TIME``: a time range on TIME_PERIOD, alone in its region;
+    - ``CC_TIME_KEY``: a time range on TIME_PERIOD beside ``D1=X``;
+    - ``CC_TIME_VALID``: a time range with validity;
+    - ``CC_REGION_EXCL``: an excluding cube region;
+    - ``CC_KEY_EXCL``: an excluding key value;
+    - ``CC_KEY_VALID``: a key value with validity;
+    - ``CC_VALUE_CASCADE``: a value with descendants;
+    - ``CC_VALUE_VALID``: a value with validity;
+    - ``CC_COMPONENT``: an attribute's values;
+    - ``CC_KEYSET_VALID``: a data key with validity;
+    - ``CC_KEYSET_EXCL``: an excluding key set;
+    - ``CC_KEYSET_COMPONENT_EXCL``: a data key's excluding attribute values.
+
+    The constructs FMR refuses (`migration._fmr_refusals`), annotations on a
+    region or a key and a time range on a key's component, are left out.
+    """
+    concepts = ConceptScheme(
+        id="CS_CC",
+        maintainer=_AGENCY,
+        version="1.0.0",
+        name={"en": "constraints"},
+        concepts=[Concept(id=c, name={"en": c}) for c in ("D1", "TIME_PERIOD", "A1", "OBS")],
+    )
+    codes = Codelist(
+        id="CL_CC",
+        maintainer=_AGENCY,
+        version="1.0.0",
+        name={"en": "codes"},
+        codes=[Code(id="X", name={"en": "X"}), Code(id="Y", name={"en": "Y"}, parent_id="X")],
+    )
+    dsd = DataStructure(
+        id="DSD_CC",
+        maintainer=_AGENCY,
+        version="1.0.0",
+        name={"en": "constraints"},
+        dimensions=[Dimension(id="D1", concept=concepts.ref_to("D1"), representation=Ref.to(codes))],
+        time_dimension=TimeDimension(concept=concepts.ref_to("TIME_PERIOD")),
+        attributes=[
+            Attribute(
+                id="A1",
+                concept=concepts.ref_to("A1"),
+                attachment=AttachmentLevel.SERIES,
+                related_dimensions=["D1"],
+                representation=Ref.to(codes),
+            )
+        ],
+        measures=[Measure(id="OBS", concept=concepts.ref_to("OBS"), representation=Facet(type="Double"))],
+    )
+    flow = Dataflow(id="DF_CC", maintainer=_AGENCY, version="1.0.0", name={"en": "constraints"}, structure=Ref.to(dsd))
+    x = KeyValue(dimension_id="D1", values=["X"])
+    span = TimeRange(start=TimeBound("2000"), end=TimeBound("2010"))
+    valid = {"valid_from": "2020-01-01", "valid_to": "2030-12-31"}
+    regions: dict[str, CubeRegion] = {
+        "CC_TIME": CubeRegion(keys=[KeyValue(dimension_id="TIME_PERIOD", time_range=span)]),
+        "CC_TIME_KEY": CubeRegion(keys=[x, KeyValue(dimension_id="TIME_PERIOD", time_range=span)]),
+        "CC_TIME_VALID": CubeRegion(
+            keys=[x, KeyValue(dimension_id="TIME_PERIOD", time_range=attrs.evolve(span, **valid))]
+        ),
+        "CC_REGION_EXCL": CubeRegion(include=False, keys=[x]),
+        "CC_KEY_EXCL": CubeRegion(keys=[KeyValue(dimension_id="D1", values=["X"], include=False)]),
+        "CC_KEY_VALID": CubeRegion(keys=[KeyValue(dimension_id="D1", values=["X"], **valid)]),
+        "CC_VALUE_CASCADE": CubeRegion(
+            keys=[KeyValue(dimension_id="D1", values=[RegionValue("X", cascade=CascadeSelection.INCLUDE_DESCENDANTS)])]
+        ),
+        "CC_VALUE_VALID": CubeRegion(keys=[KeyValue(dimension_id="D1", values=[RegionValue("X", **valid)])]),
+        "CC_COMPONENT": CubeRegion(keys=[x], components=[ComponentValueSet(component_id="A1", values=["Y"])]),
+    }
+    key = DataKey(values=[("D1", "X")])
+    key_sets: dict[str, DataKeySet] = {
+        "CC_KEYSET_VALID": DataKeySet(keys=[attrs.evolve(key, **valid)]),
+        "CC_KEYSET_EXCL": DataKeySet(is_included=False, keys=[key]),
+        "CC_KEYSET_COMPONENT_EXCL": DataKeySet(
+            keys=[attrs.evolve(key, components=[ComponentValueSet(component_id="A1", values=["Y"], include=False)])]
+        ),
+    }
+
+    def constraint(id_: str, regions: list[CubeRegion], key_sets: list[DataKeySet]) -> DataConstraint:
+        return DataConstraint(
+            id=id_,
+            maintainer=_AGENCY,
+            version="1.0.0",
+            name={"en": id_},
+            attachment=ConstraintAttachment(dataflows=[Ref.to(flow)]),
+            regions=regions,
+            data_key_sets=key_sets,
+        )
+
+    constraints = [
+        *(constraint(id_, [region], []) for id_, region in regions.items()),
+        *(constraint(id_, [], [key_set]) for id_, key_set in key_sets.items()),
+    ]
+    return StructureMessage(
+        concept_schemes=[concepts], codelists=[codes], data_structures=[dsd], dataflows=[flow], constraints=constraints
+    )
+
+
+def _complemented() -> StructureMessage:
+    """`_constraints`' exclusions as `Plan.apply` lists them for ``fmr.excluded-values``' ``complement``.
+
+    Under ids of their own (``CC_KEY_EXCL_LISTED``), so the recording keeps
+    what FMR made of the exclusions beside what it makes of the lists.
+    """
+    planned = plan(_constraints(), target=_TARGET)
+    answers = {q.key: "complement" for q in planned.questions if q.rule == "fmr.excluded-values"}
+    migrated = planned.apply(answers, partial=True)
+    chosen = {q.urn for q in planned.questions if q.rule == "fmr.excluded-values"}
+    return StructureMessage(
+        constraints=[
+            attrs.evolve(c, id=f"{c.id}_LISTED") for c in migrated.constraints if str(artefact_urn(c)) in chosen
+        ]
+    )
+
+
 def _parented() -> StructureMessage:
     """Codes whose parents are not NCNames, `1` and SDMX's `_T`, which the 3.0.0 XSD cannot name (GH-398)."""
     codes = [
@@ -396,6 +529,8 @@ def steps() -> list[tuple[str, bytes]]:
         # reads an absent maxOccurs as unbounded.
         ("read-back-occurrences-minimal", to_xml(_occurrences("OCC_MIN"), version="3.0")),
         ("read-back-component-occurrences", _sent(_component_occurrences())),
+        ("read-back-constraints", _sent(_constraints())),
+        ("read-back-constraints-complemented", _sent(_complemented())),
         # A lower-case id, then one differing from it only by case, at a
         # legacy version FMR lets a submission replace and at a final
         # semantic one it does not (GH-426).

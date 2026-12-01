@@ -172,10 +172,17 @@ def test_the_reported_related_dimension_order_is_what_fmr_served():
     assert change.before != change.after
 
 
+#: What FMR serves for an exclusion `fmr.excluded-values`' ``keep`` sends: the ``include`` it drops.
+_EXCLUSION_PATHS = {
+    "DataConstraint.regions[].keys[].include",
+    "DataConstraint.data_key_sets[].keys[].components[].include",
+}
+
+
 def _predicted(plan: Plan, artefact: sl.MaintainableArtefact) -> set[str]:
-    """The `sl.diff` paths the plan's read-back changes on *artefact* name."""
+    """The `sl.diff` paths the plan's read-back changes on *artefact* name, and its ``keep`` answers'."""
     urn = str(sl.artefact_urn(artefact))
-    return {
+    changed = {
         f"{type(artefact).__name__}.{re.sub(r'\[[^]]*\]', '[]', change.path)}"
         for change in plan.changes
         # sl.diff compares related dimensions as a set, so FMR's reordering is no difference to it.
@@ -184,11 +191,35 @@ def _predicted(plan: Plan, artefact: sl.MaintainableArtefact) -> set[str]:
         and not change.edits
         and change.rule != "fmr.related-dimensions"
     }
+    if isinstance(artefact, sl.DataConstraint) and any(
+        q.urn == urn and q.rule == "fmr.excluded-values" for q in plan.questions
+    ):
+        changed |= {path for path in _EXCLUSION_PATHS if _excludes_at(artefact, path)}
+    return changed
+
+
+def _excludes_at(constraint: sl.DataConstraint, path: str) -> bool:
+    if path.startswith("DataConstraint.regions"):
+        return any(not key.include and key.values for region in constraint.regions for key in region.keys)
+    return any(
+        not component.include and component.values
+        for key_set in constraint.data_key_sets
+        for key in key_set.keys
+        for component in key.components
+    )
 
 
 @pytest.mark.parametrize(
     "step",
-    ["base", "read-back", "read-back-multilingual", "read-back-occurrences", "read-back-component-occurrences"],
+    [
+        "base",
+        "read-back",
+        "read-back-multilingual",
+        "read-back-occurrences",
+        "read-back-component-occurrences",
+        "read-back-constraints",
+        "read-back-constraints-complemented",
+    ],
 )
 def test_the_read_back_changes_are_every_change_fmr_served(step: str):
     """Each path FMR served changed is a predicted one, and each predicted one FMR served changed (GH-442)."""
@@ -196,10 +227,10 @@ def test_the_read_back_changes_are_every_change_fmr_served(step: str):
     served = _read("back/AG-ml30.xml")
     plan = _plan(f"{step}.xml")
     compared = 0
-    for artefact in (*sent.data_structures, *sent.metadata_structures, *sent.concept_schemes):
+    for artefact in (*sent.data_structures, *sent.metadata_structures, *sent.concept_schemes, *sent.constraints):
         held = {str(sl.artefact_urn(a)): a for a in served.all_artefacts()}
         back = held[str(sl.artefact_urn(artefact))]
-        found = {path.removesuffix(" (type)") for path in sl.diff(artefact, back)}
+        found = {re.sub(r" \((?:type|length)\)$", "", path) for path in sl.diff(artefact, back)}
         assert found == _predicted(plan, artefact), f"{artefact.agency_id}:{artefact.id}"
         compared += bool(found)
     assert (
@@ -210,6 +241,8 @@ def test_the_read_back_changes_are_every_change_fmr_served(step: str):
             "read-back-multilingual": 3,
             "read-back-occurrences": 1,
             "read-back-component-occurrences": 2,
+            "read-back-constraints": 7,
+            "read-back-constraints-complemented": 0,
         }[step]
     )
 
@@ -301,6 +334,38 @@ def test_fmr_serves_an_unbounded_component_as_bounded_by_one():
     assert {re.sub(r"^\w+\[(\w+)\]\.max_occurs$", r"\1", path) for path in predicted} == unbounded
 
 
+def test_fmr_includes_what_a_constraint_excluded_and_keeps_the_complement():
+    """FMR drops include='false'; `complement` lists the codes left, which FMR serves as sent (GH-452)."""
+    served = _read("back/AG-ml30.xml").constraints
+    region_key = served["AG:CC_KEY_EXCL"].regions[0].keys[0]
+    assert (region_key.include, {v.value for v in region_key.values}) == (True, {"X"})
+    (component,) = served["AG:CC_KEYSET_COMPONENT_EXCL"].data_key_sets[0].keys[0].components
+    assert (component.include, {v.value for v in component.values}) == (True, {"Y"})
+    plan = _plan("read-back-constraints.xml")
+    asked = {q.urn.rsplit(":", 1)[1]: q for q in plan.questions if q.rule == "fmr.excluded-values"}
+    assert sorted(asked) == ["CC_KEYSET_COMPONENT_EXCL(1.0.0)", "CC_KEY_EXCL(1.0.0)"]
+    assert {q.recommended for q in asked.values()} == {"complement"}
+    listed = _read("read-back-constraints-complemented.xml").constraints
+    key = listed["AG:CC_KEY_EXCL_LISTED"].regions[0].keys[0]
+    assert (key.include, {v.value for v in key.values}) == (True, {"Y"})
+    assert served["AG:CC_KEY_EXCL_LISTED"] == listed["AG:CC_KEY_EXCL_LISTED"]
+
+
+def test_fmr_drops_a_key_values_time_range_and_validity():
+    served = _read("back/AG-ml30.xml").constraints
+    assert served["AG:CC_TIME"].regions[0].keys == ()
+    assert [k.dimension_id for k in served["AG:CC_TIME_KEY"].regions[0].keys] == ["D1"]
+    (key,) = served["AG:CC_KEY_VALID"].regions[0].keys
+    assert (key.valid_from, key.valid_to) == (None, None)
+    rules = {(c.rule, c.urn.rsplit(":", 1)[1]) for c in _plan("read-back-constraints.xml").changes}
+    assert {r for r in rules if r[0] in {"fmr.time-range", "fmr.key-validity"}} == {
+        ("fmr.time-range", "CC_TIME(1.0.0)"),
+        ("fmr.time-range", "CC_TIME_KEY(1.0.0)"),
+        ("fmr.time-range", "CC_TIME_VALID(1.0.0)"),
+        ("fmr.key-validity", "CC_KEY_VALID(1.0.0)"),
+    }
+
+
 def test_an_observation_attribute_is_served_related_to_every_measure():
     (change,) = [c for c in _plan("read-back.xml").changes if c.rule == "fmr.related-measures"]
     served = _read("back/AG-ml30.xml").data_structures["AG:DSD_RB"].attributes["A_STR"].related_measures
@@ -381,6 +446,7 @@ def test_every_fmr_rule_fires_on_the_recordings():
         "read-back.xml",
         "read-back-occurrences.xml",
         "read-back-component-occurrences.xml",
+        "read-back-constraints.xml",
     )
     fired = {f.rule for f in (*plan.changes, *plan.questions, *plan.blocked) if f.rule.startswith("fmr.")}
     assert fired == {
@@ -392,8 +458,12 @@ def test_every_fmr_rule_fires_on_the_recordings():
         "fmr.bare-text-format",
         "fmr.min-occurs",
         "fmr.unbounded-occurs",
+        "fmr.excluded-values",
+        "fmr.time-range",
+        "fmr.key-validity",
         "fmr.id-case",
         "fmr.id-case-clash",
     }
     assert set(_fmr.QUESTIONS) == {"fmr.actual-constraint", "fmr.next-major", "fmr.id-case"}
     assert set(_fmr.QUESTIONS) <= set(QUESTIONS)
+    assert QUESTIONS["fmr.excluded-values"] == ("complement", "omit", "keep")
