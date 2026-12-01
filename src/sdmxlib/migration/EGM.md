@@ -95,6 +95,12 @@ and, for an FMR target, the FMR rules
   start) and `fmr.end-time` (question, one per artefact: `instant`,
   recommended, rewrites each period end as its last second through the
   `fmr.end-time` transform; `keep`). A period is read by `period_bounds`.
+- The FMR structural-detail rules (`_fmr_details.py`), for an FMR target,
+  from the oracle's `3.0-maximal` load: `fmr.optional-dimensions`,
+  `fmr.hierarchy-level`, `fmr.frequency-format-mapping`,
+  `fmr.fixed-value-map-values` (FMR joins several values into one with
+  commas), `fmr.fixed-value-map-annotation` (moved onto the structure map)
+  and `fmr.attribute-list-annotations` (changes, no edit).
 - `_walk.py`: `fields`, the walk over an artefact's fields at every depth
   that the metadata and time-facet rules read, items keyed by id.
 - The FMR refusals (`_fmr_refusals.py`), for an FMR target: one question per
@@ -167,6 +173,9 @@ and, for an FMR target, the FMR rules
   ledger adjustments, and nothing the ledger removed left once stripped.
 - `tests/unit/test_migration_fmr_constraints.py`: when
   `fmr.constraint-content` offers `rewrite`, and what it rewrites to.
+- `tests/integration/test_fmr_target.py`: every change FMR made to the
+  oracle's `3.0-maximal` load is predicted, asked about, or named with its
+  reason.
 - `tests/integration/test_fmr_target.py`: the FMR rules' predictions held
   against FMR 12.5.0's recorded answers to the same messages
   (`tests/integration/fmr/12.5.0/registry-rules/`).
