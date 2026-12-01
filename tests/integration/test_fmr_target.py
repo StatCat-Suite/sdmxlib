@@ -514,6 +514,97 @@ def test_the_time_rules_predict_the_maximal_load():
     assert (len(starts), len(ended)) == (7, 3)
 
 
+#: What FMR did not serve back of the maximal load, and why no plan rule covers it here.
+_MAXIMAL_UNSERVED = {
+    # FMR upper-cases a lower-case id, which fmr.id-case asks about.
+    "AG:CC_data_provider(1.0)",
+    "AG:CC_data_structures(1.0)",
+    "AG:CC_provision_agreements(1.0)",
+    # FMR serves a 3.0 organisation unit scheme with the @version the schema
+    # prohibits, which the reader refuses: the oracle's fmr-invalid.
+    "AG:UNITS(1.0)",
+}
+
+#: Changes on the maximal load from the minimal maxOccurs spelling it was sent
+#: in, which Target.fmr's stated maxOccurs avoids (GH-443).
+_MINIMAL_SPELLING = {
+    "MetadataStructure.attributes[].children[].max_occurs",
+    "MetadataStructure.attributes[].children[].min_occurs",
+    "MetadataStructure.attributes[].max_occurs",
+}
+
+#: Predicted paths `sl.diff` cannot see, since FMR drops or moves what holds
+#: them whole: a time-range key and component (taking a key's validity, and a
+#: value's language and an exclusion in the same component list, with them), frequency format mappings, a hierarchical
+#: code's level, an MSD attribute list's annotations, and a fixed value map's
+#: annotation, moved onto its structure map.
+_MAXIMAL_MASKED = {
+    "DataConstraint.regions[].keys[].valid_from",
+    "DataConstraint.regions[].keys[].valid_to",
+    "DataConstraint.regions[].components[].values",
+    "DataConstraint.regions[].components[].include",
+    "StructureMap.annotations[].urls",
+    "StructureMap.fixed_value_maps[].annotations[].urls",
+    "StructureMap.frequency_format_mappings[].annotations[].urls",
+    "StructureMap.frequency_format_mappings[].links",
+    "Hierarchy.tree[].level.annotations[].urls",
+    "Hierarchy.tree[].children[].level.annotations[].urls",
+    "MetadataStructure.attribute_list_annotations[].urls",
+}
+
+
+def test_every_change_fmr_made_to_the_maximal_load_is_accounted_for():
+    """Each path FMR changed on the oracle's 3.0-maximal load is predicted, asked, or named here (GH-452).
+
+    Asked: a constraint `fmr.constraint-content` asks about changes as its
+    ``keep`` sends it, and an artefact `fmr.end-time` asks about loses its
+    period ends.
+    """
+    case = recordings("12.5.0") / "3.0-maximal"
+    sent = sl.parse((case / "sent.xml").read_bytes(), strict=False)
+    assert isinstance(sent, sl.StructureMessage)
+    held: dict[str, sl.MaintainableArtefact] = {}
+    for agency in ("AG", "AG_MD"):
+        served = sl.parse((case / "back" / f"{agency}-ml30.xml").read_bytes(), strict=False)
+        held |= {str(sl.artefact_urn(a)): a for a in served.all_artefacts()}
+    plan = sl.migration.plan(sent, target=_TARGET)
+    asked = {(q.urn, q.rule) for q in plan.questions}
+    unserved: set[str] = set()
+    unexplained: set[str] = set()
+    masked: set[str] = set()
+    found = 0
+    for artefact in sent.all_artefacts():
+        urn = str(sl.artefact_urn(artefact))
+        if urn not in held:
+            unserved.add(urn.rsplit("=", 1)[1])
+            continue
+        paths = {re.sub(r" \((?:type|length)\)$", "", path) for path in sl.diff(artefact, held[urn])}
+        found += len(paths)
+        predicted = _predicted(plan, artefact)
+        for path in paths - predicted - _MINIMAL_SPELLING:
+            content = (urn, "fmr.constraint-content") in asked and re.search(r"\.(include|values)$", path)
+            ended = (urn, "fmr.end-time") in asked and path.endswith(".end_time")
+            if not (content or ended):
+                unexplained.add(path)
+        masked |= predicted - paths
+    assert unserved == _MAXIMAL_UNSERVED
+    assert unexplained == set()
+    assert masked == _MAXIMAL_MASKED
+    assert found == 173
+    details = {c.rule for c in plan.changes if c.rule in _DETAIL_RULES}
+    assert details == _DETAIL_RULES
+
+
+_DETAIL_RULES = {
+    "fmr.optional-dimensions",
+    "fmr.hierarchy-level",
+    "fmr.frequency-format-mapping",
+    "fmr.fixed-value-map-values",
+    "fmr.fixed-value-map-annotation",
+    "fmr.attribute-list-annotations",
+}
+
+
 def test_an_observation_attribute_is_served_related_to_every_measure():
     (change,) = [c for c in _plan("read-back.xml").changes if c.rule == "fmr.related-measures"]
     served = _read("back/AG-ml30.xml").data_structures["AG:DSD_RB"].attributes["A_STR"].related_measures

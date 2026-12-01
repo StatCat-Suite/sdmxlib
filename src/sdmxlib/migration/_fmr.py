@@ -54,7 +54,11 @@ The constraint rules, ``fmr.constraint-content``, ``fmr.time-range``,
 rules, ``fmr.metadata-link``, ``fmr.annotation-urls``, ``fmr.uri``,
 ``fmr.external-reference`` and ``fmr.external-without-url``, in
 `migration._fmr_metadata`, and the time-facet rules, ``fmr.start-time`` and
-``fmr.end-time``, in `migration._fmr_time`; all run here.
+``fmr.end-time``, in `migration._fmr_time`, and the structural details,
+``fmr.optional-dimensions``, ``fmr.hierarchy-level``,
+``fmr.frequency-format-mapping``, ``fmr.fixed-value-map-values``,
+``fmr.fixed-value-map-annotation`` and ``fmr.attribute-list-annotations``,
+in `migration._fmr_details`; all run here.
 
 `Target.fmr` also allows the deviation FMR shares with .Stat NSI: a code whose
 parent is not an NCName (``non-ncname-parent``), which FMR accepts and serves
@@ -67,7 +71,7 @@ from itertools import pairwise
 
 import attrs
 
-from sdmxlib.migration import _fmr_constraints, _fmr_metadata, _fmr_time
+from sdmxlib.migration import _fmr_constraints, _fmr_details, _fmr_metadata, _fmr_time
 from sdmxlib.migration._types import Blocked, Change, Move, Omit, Option, Question, Target
 from sdmxlib.model.codelist import Codelist
 from sdmxlib.model.constraint import ConstraintType
@@ -105,6 +109,7 @@ def findings(msg: StructureMessage, plan_target: Target) -> Iterator[Finding]:
     yield from _fmr_constraints.findings(msg)
     yield from _fmr_metadata.findings(msg)
     yield from _fmr_time.findings(msg)
+    yield from _fmr_details.findings(msg)
     yield from _id_case(msg)
 
 

@@ -183,7 +183,10 @@ normalises on load is its spelling: the plan reports those as
 `fmr.bare-text-format`, `fmr.min-occurs`, `fmr.unbounded-occurs`,
 `fmr.time-range`, `fmr.key-validity`, `fmr.metadata-link`,
 `fmr.annotation-urls`, `fmr.uri`, `fmr.external-reference`,
-`fmr.start-time` and `fmr.value-language`. `SDMX:AGENCIES` conflicts on the agencies FMR holds
+`fmr.start-time`, `fmr.value-language` and the structural details
+`fmr.optional-dimensions`, `fmr.hierarchy-level`,
+`fmr.frequency-format-mapping`, `fmr.fixed-value-map-values`,
+`fmr.fixed-value-map-annotation` and `fmr.attribute-list-annotations`. `SDMX:AGENCIES` conflicts on the agencies FMR holds
 of its own, which it keeps beside the ones sent.
 
 ## 6. Submit and verify
