@@ -17,6 +17,7 @@ import sdmxlib as sl
 from sdmxlib.migration import Plan, Target, _fmr
 from sdmxlib.migration._plan import QUESTIONS
 from tests.support.fmr_oracle import recordings
+from tests.support.narrow import present
 
 pytestmark = pytest.mark.integration
 
@@ -191,11 +192,31 @@ def _predicted(plan: Plan, artefact: sl.MaintainableArtefact) -> set[str]:
         and not change.edits
         and change.rule != "fmr.related-dimensions"
     }
+    if any(q.urn == urn and q.rule == "fmr.end-time" for q in plan.questions):
+        changed |= _period_ends(artefact)
     if isinstance(artefact, sl.DataConstraint) and any(
         q.urn == urn and q.rule == "fmr.excluded-values" for q in plan.questions
     ):
         changed |= {path for path in _EXCLUSION_PATHS if _excludes_at(artefact, path)}
     return changed
+
+
+def _period_ends(artefact: sl.MaintainableArtefact) -> set[str]:
+    """The end times `fmr.end-time`'s ``keep`` leaves for FMR to shorten: each that is no date-time."""
+    if not isinstance(artefact, sl.DataStructure):
+        return set()
+    components = {
+        "time_dimension": [artefact.time_dimension] if artefact.time_dimension is not None else [],
+        "attributes[]": list(artefact.attributes),
+    }
+    return {
+        f"DataStructure.{name}.representation.end_time"
+        for name, held in components.items()
+        for component in held
+        if isinstance(component.representation, sl.Facet)
+        and component.representation.end_time is not None
+        and "T" not in component.representation.end_time
+    }
 
 
 def _excludes_at(constraint: sl.DataConstraint, path: str) -> bool:
@@ -220,6 +241,7 @@ def _excludes_at(constraint: sl.DataConstraint, path: str) -> bool:
         "read-back-constraints",
         "read-back-constraints-complemented",
         "read-back-metadata",
+        "read-back-time-facets",
     ],
 )
 def test_the_read_back_changes_are_every_change_fmr_served(step: str):
@@ -251,6 +273,7 @@ def test_the_read_back_changes_are_every_change_fmr_served(step: str):
             "read-back-constraints": 7,
             "read-back-constraints-complemented": 0,
             "read-back-metadata": 10,
+            "read-back-time-facets": 1,
         }[step]
     )
 
@@ -431,6 +454,64 @@ def test_fmr_refuses_an_external_artefact_with_no_url():
     assert (served.is_external_reference, served.structure_url) == (False, "https://example.org/structure.xml")
 
 
+def test_fmr_serves_a_period_as_its_first_second_and_instant_keeps_the_end():
+    """Start and end alike come back as the period's first second; a date-time end as sent (GH-452)."""
+    sent = _read("read-back-time-facets.xml").data_structures["AG:DSD_TF"]
+    served = _read("back/AG-ml30.xml").data_structures["AG:DSD_TF"]
+    pairs = {
+        a.id: (a.representation, served.attributes[a.id].representation)
+        for a in sent.attributes
+        if isinstance(a.representation, sl.Facet)
+    }
+    ends = {id_: (s.end_time, b.end_time) for id_, (s, b) in pairs.items() if isinstance(b, sl.Facet)}
+    assert ends == {
+        "T_YEAR": ("2030", "2030-01-01T00:00:00"),
+        "T_QUARTER": ("2030-Q4", "2030-10-01T00:00:00"),
+        "T_MONTH": ("2030-12", "2030-12-01T00:00:00"),
+        "T_DATE": ("2030-12-31", "2030-12-31T00:00:00"),
+        "T_DATETIME": ("2030-12-31T23:59:59", "2030-12-31T23:59:59"),
+    }
+    plan = _plan("read-back-time-facets.xml")
+    (question,) = [q for q in plan.questions if q.rule == "fmr.end-time"]
+    assert question.recommended == "instant"
+    applied = plan.apply({question.key: "instant"}, partial=True).data_structures["AG:DSD_TF"]
+    rewritten = [present(applied.time_dimension), *applied.attributes]
+    assert {c.id: c.representation.end_time for c in rewritten if isinstance(c.representation, sl.Facet)} == {
+        "TIME_PERIOD": "2030-12-31T23:59:59",
+        **dict.fromkeys(("T_YEAR", "T_QUARTER", "T_MONTH", "T_DATE", "T_DATETIME"), "2030-12-31T23:59:59"),
+    }
+
+
+def test_the_time_rules_predict_the_maximal_load():
+    """On the oracle's 3.0-maximal load, each start FMR changed is predicted, each end FMR changed is asked (GH-452)."""
+    case = recordings("12.5.0") / "3.0-maximal"
+    sent = sl.parse((case / "sent.xml").read_bytes(), strict=False)
+    assert isinstance(sent, sl.StructureMessage)
+    served = sl.parse((case / "back" / "AG-ml30.xml").read_bytes(), strict=False)
+    plan = sl.migration.plan(sent, target=_TARGET)
+    held = {str(sl.artefact_urn(a)): a for a in served.all_artefacts()}
+    asked = {q.urn for q in plan.questions if q.rule == "fmr.end-time"}
+    starts: set[str] = set()
+    predicted: set[str] = set()
+    ended: set[str] = set()
+    for artefact in sent.all_artefacts():
+        urn = str(sl.artefact_urn(artefact))
+        if urn not in held:
+            continue
+        paths = {re.sub(r" \((?:type|length)\)$", "", path) for path in sl.diff(artefact, held[urn])}
+        starts |= {f"{urn} {path}" for path in paths if path.endswith(".start_time")}
+        if any(path.endswith(".end_time") for path in paths):
+            ended.add(urn)
+        predicted |= {
+            f"{urn} {type(artefact).__name__}.{re.sub(r'\[[^]]*\]', '[]', c.path)}"
+            for c in plan.changes
+            if c.urn == urn and c.rule == "fmr.start-time"
+        }
+    assert starts == predicted
+    assert ended <= asked
+    assert (len(starts), len(ended)) == (7, 3)
+
+
 def test_an_observation_attribute_is_served_related_to_every_measure():
     (change,) = [c for c in _plan("read-back.xml").changes if c.rule == "fmr.related-measures"]
     served = _read("back/AG-ml30.xml").data_structures["AG:DSD_RB"].attributes["A_STR"].related_measures
@@ -514,6 +595,7 @@ def test_every_fmr_rule_fires_on_the_recordings():
         "read-back-constraints.xml",
         "read-back-metadata.xml",
         "external-without-uri.xml",
+        "read-back-time-facets.xml",
     )
     fired = {f.rule for f in (*plan.changes, *plan.questions, *plan.blocked) if f.rule.startswith("fmr.")}
     assert fired == {
@@ -533,6 +615,8 @@ def test_every_fmr_rule_fires_on_the_recordings():
         "fmr.uri",
         "fmr.external-reference",
         "fmr.external-without-url",
+        "fmr.start-time",
+        "fmr.end-time",
         "fmr.id-case",
         "fmr.id-case-clash",
     }

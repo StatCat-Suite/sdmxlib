@@ -27,19 +27,15 @@ appear:
 """
 
 import re
-from collections.abc import Iterator, Sequence
-from typing import TypeIs
-
-import attrs
+from collections.abc import Iterator
 
 from sdmxlib.migration._types import Blocked, Change, Omit, Option, Question, SetField
+from sdmxlib.migration._walk import fields
 from sdmxlib.model.annotations import Annotations
 from sdmxlib.model.base import MaintainableArtefact
-from sdmxlib.model.collections import ItemList
-from sdmxlib.model.istring import InternationalString
 from sdmxlib.model.link import Link
 from sdmxlib.model.message import StructureMessage
-from sdmxlib.model.ref import Ref, artefact_urn
+from sdmxlib.model.ref import artefact_urn
 from sdmxlib.model.urn import SdmxUrn
 
 type Finding = Change | Question | Blocked
@@ -51,7 +47,7 @@ QUESTIONS: dict[str, tuple[str, ...]] = {"fmr.external-without-url": ("internal"
 #: The uris FMR drops: an artefact's own, an MSD attribute list's and a DSD's
 #: metadata attribute usage's. It keeps an item's, any other component's and
 #: a DSD component list's.
-_DROPPED_URI = re.compile(r"uri|attribute_list_uri|metadata_attributes\[\d+\]\.uri")
+_DROPPED_URI = re.compile(r"uri|attribute_list_uri|metadata_attributes\[[^]]+\]\.uri")
 
 
 def findings(msg: StructureMessage) -> Iterator[Finding]:
@@ -59,7 +55,7 @@ def findings(msg: StructureMessage) -> Iterator[Finding]:
     for artefact in msg.all_artefacts():
         urn = SdmxUrn.parse(str(artefact_urn(artefact)))
         yield from _external(artefact, urn)
-        for path, name, value in _fields(artefact, ""):
+        for path, name, value in fields(artefact, ""):
             yield from _field(urn, path, name, value)
 
 
@@ -131,44 +127,3 @@ def _links(value: object) -> tuple[Link, ...]:
     if isinstance(value, tuple):
         return tuple(link for link in value if isinstance(link, Link))
     return ()
-
-
-def _is_attrs(value: object) -> TypeIs[attrs.AttrsInstance]:
-    """`attrs.has(type(value))`, narrowing `value` rather than the discarded `type(value)`."""
-    return not isinstance(value, type) and attrs.has(type(value))
-
-
-def _fields(value: object, path: str) -> Iterator[tuple[str, str, object]]:
-    """Each public field of *value* and of what it holds, depth first, with the path to its owner.
-
-    A reference, a URN and a string are leaves; an item list's items and a
-    tuple's members are entered with their index, as ``codes[0]``.
-    """
-    if not _is_attrs(value) or _is_leaf(value):
-        return
-    for field in attrs.fields(type(value)):
-        if field.name.startswith("_"):
-            continue
-        member: object = getattr(value, field.name)
-        yield path, field.name, member
-        where = f"{path}.{field.name}"
-        items = _members(member)
-        if items is None:
-            yield from _fields(member, where)
-            continue
-        for index, item in enumerate(items):
-            yield from _fields(item, f"{where}[{index}]")
-
-
-def _is_leaf(value: object) -> bool:
-    """Whether the walk stops at *value*: a reference, a URN, a text, or the annotations `_field` reads."""
-    return isinstance(value, (Ref, SdmxUrn, InternationalString, Annotations))
-
-
-def _members(value: object) -> Sequence[object] | None:
-    """The members of an item list or a tuple, or None for anything else."""
-    if isinstance(value, ItemList):
-        return list(value)
-    if isinstance(value, tuple):
-        return value
-    return None
