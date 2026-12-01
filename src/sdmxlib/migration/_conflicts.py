@@ -13,7 +13,7 @@ normalises on load, which `Target.fmr`'s read-back changes report
 ``fmr.bare-text-format``, ``fmr.min-occurs``, ``fmr.unbounded-occurs``,
 ``fmr.time-range``, ``fmr.key-validity``, ``fmr.metadata-link``,
 ``fmr.annotation-urls``, ``fmr.uri``, ``fmr.external-reference``,
-``fmr.start-time``). Such a path in a conflict is the registry's
+``fmr.start-time``, ``fmr.value-language``). Such a path in a conflict is the registry's
 spelling; the rest is content the target would refuse to replace. FMR also
 keeps agencies of its own in ``SDMX:AGENCIES``, so a migrated copy of that
 scheme conflicts with ``AgencyScheme.agencies[]`` held only by FMR; FMR adds

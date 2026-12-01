@@ -1,4 +1,4 @@
-"""`fmr.excluded-values`: when the exclusion can be listed as the codes it leaves (GH-452)."""
+"""`fmr.constraint-content`: when a constraint can be rewritten in a form FMR keeps, and to what (GH-452)."""
 
 import attrs
 import pytest
@@ -11,17 +11,22 @@ pytestmark = pytest.mark.unit
 _TARGET = Target.fmr("12.5.0")
 
 
-def _codes() -> sl.Codelist:
+def _codes(*, parented: bool = False) -> sl.Codelist:
+    """X, Y and Z; with *parented*, Y and Z are X's children."""
+    parent = "X" if parented else None
     return sl.Codelist(
         id="CL",
         maintainer="AG",
         version="1.0.0",
         name={"en": "codes"},
-        codes=[sl.Code(id=c, name={"en": c}) for c in ("X", "Y", "Z")],
+        codes=[
+            sl.Code(id="X", name={"en": "X"}),
+            *(sl.Code(id=c, name={"en": c}, parent_id=parent) for c in ("Y", "Z")),
+        ],
     )
 
 
-def _message(*values: sl.RegionValue | str, with_codelist: bool = True) -> sl.StructureMessage:
+def _message(*values: sl.RegionValue | str, with_codelist: bool = True, parented: bool = False) -> sl.StructureMessage:
     concepts = sl.ConceptScheme(
         id="CS",
         maintainer="AG",
@@ -48,7 +53,7 @@ def _message(*values: sl.RegionValue | str, with_codelist: bool = True) -> sl.St
     )
     return sl.StructureMessage(
         concept_schemes=[concepts],
-        codelists=[_codes()] if with_codelist else [],
+        codelists=[_codes(parented=parented)] if with_codelist else [],
         data_structures=[dsd],
         dataflows=[flow],
         constraints=[constraint],
@@ -56,18 +61,54 @@ def _message(*values: sl.RegionValue | str, with_codelist: bool = True) -> sl.St
 
 
 def _question(plan: Plan) -> Question:
-    (question,) = [q for q in plan.questions if q.rule == "fmr.excluded-values"]
+    (question,) = [q for q in plan.questions if q.rule == "fmr.constraint-content"]
     return question
 
 
-def test_an_exclusion_is_listed_as_the_codes_it_leaves():
+def _with_key_set(msg: sl.StructureMessage, *values: sl.RegionValue | str) -> sl.StructureMessage:
+    """*msg* with its constraint holding one data key, D1 with *values*, and no region."""
+    (constraint,) = msg.constraints
+    key = sl.DataKey(components=[sl.ComponentValueSet(component_id="D1", values=list(values))])
+    keyed = attrs.evolve(constraint, regions=[], data_key_sets=[sl.DataKeySet(keys=[key])])
+    return attrs.evolve(msg, header=msg.header, constraints=[keyed])
+
+
+def _key_values(msg: sl.StructureMessage) -> list[list[str]]:
+    (constraint,) = msg.constraints
+    return [
+        sorted(v.value for c in key.components for v in c.values)
+        for key_set in constraint.data_key_sets
+        for key in key_set.keys
+    ]
+
+
+def test_an_exclusion_is_rewritten_as_the_codes_it_leaves():
     plan = sl.migration.plan(_message("X"), target=_TARGET)
     question = _question(plan)
-    assert [o.id for o in question.options] == ["complement", "omit", "keep"]
-    assert question.recommended == "complement"
-    (constraint,) = plan.apply({question.key: "complement"}, partial=True).constraints
+    assert [o.id for o in question.options] == ["rewrite", "omit", "keep"]
+    assert question.recommended == "rewrite"
+    (constraint,) = plan.apply({question.key: "rewrite"}, partial=True).constraints
     (key,) = constraint.regions[0].keys
     assert (key.include, sorted(v.value for v in key.values)) == (True, ["Y", "Z"])
+
+
+@pytest.mark.parametrize(
+    ("values", "keys"),
+    [
+        (("X", "Y"), [["X"], ["Y"]]),
+        ((sl.RegionValue("X", cascade=sl.CascadeSelection.INCLUDE_DESCENDANTS),), [["X"], ["Y"], ["Z"]]),
+        ((sl.RegionValue("X", cascade=sl.CascadeSelection.EXCLUDE_ROOT),), [["Y"], ["Z"]]),
+    ],
+)
+def test_a_key_set_component_is_rewritten_one_value_per_key(
+    values: tuple[sl.RegionValue | str, ...], keys: list[list[str]]
+):
+    """Several values, or a cascade, become one key per code: X's descendants here are Y and Z."""
+    msg = _with_key_set(_message("X", parented=True), *values)
+    plan = sl.migration.plan(msg, target=_TARGET)
+    question = _question(plan)
+    assert question.recommended == "rewrite"
+    assert _key_values(plan.apply({question.key: "rewrite"}, partial=True)) == keys
 
 
 @pytest.mark.parametrize(
@@ -79,18 +120,27 @@ def test_an_exclusion_is_listed_as_the_codes_it_leaves():
         (_message("X", "Y", "Z"), "excludes every code"),
     ],
 )
-def test_an_exclusion_that_cannot_be_listed_recommends_leaving_it_out(message: sl.StructureMessage, reason: str):
+def test_an_exclusion_that_cannot_be_rewritten_recommends_leaving_it_out(message: sl.StructureMessage, reason: str):
     question = _question(sl.migration.plan(message, target=_TARGET))
     assert [o.id for o in question.options] == ["omit", "keep"]
     assert question.recommended == "omit"
     assert reason in question.question
 
 
-def test_an_including_key_value_asks_nothing():
+def test_a_cascade_that_cannot_be_listed_recommends_nothing():
+    """Without its codelist a cascade cannot be listed; nothing comes back inverted, so nothing is recommended."""
+    cascade = sl.RegionValue("X", cascade=sl.CascadeSelection.INCLUDE_DESCENDANTS)
+    question = _question(sl.migration.plan(_with_key_set(_message("X", with_codelist=False), cascade), target=_TARGET))
+    assert ([o.id for o in question.options], question.recommended) == (["omit", "keep"], None)
+
+
+def test_a_constraint_fmr_keeps_asks_nothing():
     msg = _message("X")
     (constraint,) = msg.constraints
     including = attrs.evolve(constraint, regions=[sl.CubeRegion(keys=[sl.KeyValue(dimension_id="D1", values=["X"])])])
     plan = sl.migration.plan(attrs.evolve(msg, header=msg.header, constraints=[including]), target=_TARGET)
-    assert [q for q in plan.questions if q.rule == "fmr.excluded-values"] == []
+    assert [q for q in plan.questions if q.rule == "fmr.constraint-content"] == []
+    single = sl.migration.plan(_with_key_set(msg, "X"), target=_TARGET)
+    assert [q for q in single.questions if q.rule == "fmr.constraint-content"] == []
     # The discrimination: the same constraint excluding X asks.
     assert _question(sl.migration.plan(msg, target=_TARGET)).key.endswith("DataConstraint=AG:CC(1.0.0)")

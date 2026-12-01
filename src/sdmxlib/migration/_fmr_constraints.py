@@ -1,23 +1,38 @@
 """The FMR rules for a constraint's content: what FMR 12.5.0 serves back changed (GH-452).
 
-Recorded by `bench/fmr/registry_rules.py` (``read-back-constraints``), one
-feature per constraint. FMR keeps an excluding cube region, a value's cascade
-and validity, an attribute's values, a data key's validity and an excluding
-key set. It changes three things:
+Recorded by `bench/fmr/registry_rules.py` (``read-back-constraints`` and
+``read-back-constraint-details``), one feature per constraint. FMR keeps an
+excluding cube region, a region key value's cascade and validity, an
+attribute's values, a data key's validity and an excluding key set. It
+changes these:
 
-- **fmr.excluded-values** (question): FMR drops ``include="false"`` on a cube
-  region's key value and on a data key's component values, so values the
-  constraint excluded come back as the only ones it allows. ``complement``
-  (recommended) lists every other code of the codelist instead, which means
-  the same and which FMR keeps; ``omit`` leaves the constraint out; ``keep``
-  sends it for FMR to invert. ``complement`` is left out, and the question
-  says why, when a codelist is not in the message, the constraint's
-  structures enumerate the component differently, a value carries a cascade,
-  a language or validity, or nothing would be left.
+- **fmr.constraint-content** (question, one per constraint): three things
+  FMR changes in what a constraint selects, each of which a rewrite keeps:
+
+  - it drops ``include="false"`` on a cube region's key value and component
+    and on a data key's component, so values the constraint excluded come
+    back as the only ones it allows; the rewrite lists every other code of
+    the codelist instead;
+  - it drops a key set component value's cascade, so ``X`` with its
+    descendants comes back as ``X`` alone; the rewrite lists the codes the
+    cascade selects, ``X`` and its descendants or, for ``excluderoot``, the
+    descendants alone;
+  - it keeps one value of a key set component that holds several; the
+    rewrite gives the data key one key per value, which selects the same.
+
+  ``rewrite`` makes every one of them in one `Add`; ``omit`` leaves the
+  constraint out; ``keep`` sends it for FMR to change. ``rewrite`` is left
+  out, and the question says why, when a codelist it needs is not held, an
+  excluded value carries a cascade, a language or validity, or nothing would
+  be left. ``rewrite`` is recommended where offered, else ``omit`` when an
+  exclusion would come back inverted, else nothing.
 - **fmr.time-range** (change, no edit): FMR drops a time range on a cube
-  region's key value, leaving a region that held only it empty.
+  region's key value, leaving a region that held only it empty, and drops a
+  region component that carries one.
 - **fmr.key-validity** (change, no edit): FMR drops a cube region's key
   value validity.
+- **fmr.value-language** (change, no edit): FMR drops a component value's
+  language, in a region and in a key set.
 """
 
 from collections.abc import Iterator
@@ -26,7 +41,7 @@ import attrs
 
 from sdmxlib.migration._types import Add, Blocked, Change, Omit, Option, Question
 from sdmxlib.model.codelist import CascadeSelection, Codelist
-from sdmxlib.model.constraint import ComponentValueSet, DataConstraint, KeyValue, RegionValue
+from sdmxlib.model.constraint import ComponentValueSet, DataConstraint, DataKey, KeyValue, RegionValue
 from sdmxlib.model.datastructure import DataStructure
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.ref import Ref, artefact_urn
@@ -35,7 +50,7 @@ from sdmxlib.model.urn import SdmxUrn
 type Finding = Change | Question | Blocked
 
 #: Each rule here that asks, and the option ids its questions take.
-QUESTIONS: dict[str, tuple[str, ...]] = {"fmr.excluded-values": ("complement", "omit", "keep")}
+QUESTIONS: dict[str, tuple[str, ...]] = {"fmr.constraint-content": ("rewrite", "omit", "keep")}
 
 
 def findings(msg: StructureMessage) -> Iterator[Finding]:
@@ -43,114 +58,151 @@ def findings(msg: StructureMessage) -> Iterator[Finding]:
     for constraint in msg.constraints:
         urn = SdmxUrn.parse(str(artefact_urn(constraint)))
         yield from _read_back(constraint, urn)
-        question = _excluded(msg, constraint, urn)
+        question = _content(msg, constraint, urn)
         if question is not None:
             yield question
 
 
 def _read_back(constraint: DataConstraint, urn: SdmxUrn[object]) -> Iterator[Finding]:
-    """`fmr.time-range` and `fmr.key-validity` for each key value of *constraint* that carries them."""
+    """`fmr.time-range`, `fmr.key-validity` and `fmr.value-language` for what *constraint* carries."""
     for index, region in enumerate(constraint.regions):
-        for key in region.keys:
-            path = f"regions[{index}].keys[{key.dimension_id}]"
-            if key.time_range is not None:
-                yield Change(
-                    rule="fmr.time-range",
-                    urn=str(urn),
-                    path=f"regions[{index}].keys",
-                    before=key.dimension_id,
-                    after=None,
-                    reason="FMR drops a time range on a cube region's key value",
-                    edits=(),
-                )
-            for name in ("valid_from", "valid_to"):
-                value = getattr(key, name)
-                if value is not None:
-                    yield Change(
-                        rule="fmr.key-validity",
-                        urn=str(urn),
-                        path=f"{path}.{name}",
-                        before=str(value),
-                        after=None,
-                        reason="FMR drops a cube region's key value validity",
-                        edits=(),
-                    )
+        yield from _region_keys(urn, index, region.keys)
+        yield from _region_components(urn, index, region.components)
+    for set_index, key_set in enumerate(constraint.data_key_sets):
+        for key_index, key in enumerate(key_set.keys):
+            for component in key.components:
+                if any(value.lang for value in component.values):
+                    where = f"data_key_sets[{set_index}].keys[{key_index}].components[{component.component_id}].values"
+                    yield _change(urn, "fmr.value-language", where, _LANGUAGE)
 
 
-def _excluded(msg: StructureMessage, constraint: DataConstraint, urn: SdmxUrn[object]) -> Question | None:
-    """`fmr.excluded-values` for *constraint*, or None when it excludes no values FMR would include."""
-    excluded = [key.dimension_id for region in constraint.regions for key in region.keys if _excludes(key)]
-    excluded += [
-        component.component_id
-        for key_set in constraint.data_key_sets
-        for key in key_set.keys
-        for component in key.components
-        if _excludes(component)
-    ]
-    if not excluded:
+def _region_keys(urn: SdmxUrn[object], index: int, keys: tuple[KeyValue, ...]) -> Iterator[Change]:
+    for key in keys:
+        if key.time_range is not None:
+            yield _change(urn, "fmr.time-range", f"regions[{index}].keys", _KEY_TIME)
+        for name in ("valid_from", "valid_to"):
+            if getattr(key, name) is not None:
+                where = f"regions[{index}].keys[{key.dimension_id}].{name}"
+                yield _change(urn, "fmr.key-validity", where, "FMR drops a cube region's key value validity")
+
+
+def _region_components(urn: SdmxUrn[object], index: int, components: tuple[ComponentValueSet, ...]) -> Iterator[Change]:
+    for component in components:
+        if component.time_range is not None:
+            yield _change(urn, "fmr.time-range", f"regions[{index}].components", _COMPONENT_TIME)
+        elif any(value.lang for value in component.values):
+            where = f"regions[{index}].components[{component.component_id}].values"
+            yield _change(urn, "fmr.value-language", where, _LANGUAGE)
+
+
+_KEY_TIME = "FMR drops a time range on a cube region's key value"
+_COMPONENT_TIME = "FMR drops a cube region component that carries a time range"
+_LANGUAGE = "FMR drops a component value's language"
+
+
+def _change(urn: SdmxUrn[object], rule: str, path: str, reason: str) -> Change:
+    return Change(rule=rule, urn=str(urn), path=path, before=None, after=None, reason=reason, edits=())
+
+
+def _content(msg: StructureMessage, constraint: DataConstraint, urn: SdmxUrn[object]) -> Question | None:
+    """`fmr.constraint-content` for *constraint*, or None when FMR would change nothing it selects."""
+    found = _changed(constraint)
+    if not found:
         return None
-    named = ", ".join(sorted(set(excluded)))
-    complement = _complemented(msg, constraint)
+    listed = "; ".join(found)
+    rewritten = _rewritten(msg, constraint)
+    inverted = any(text.startswith("excluded values") for text in found)
     options = [
         Option(id="omit", consequence="left out of the result", edits=(Omit(urn=urn),)),
-        Option(
-            id="keep",
-            consequence=f"sent; FMR serves the values it excluded on {named} as the only ones allowed",
-            edits=(),
-        ),
+        Option(id="keep", consequence=f"sent; FMR changes what it selects ({listed})", edits=()),
     ]
-    question = (
-        f"FMR drops include='false', so {urn.agency}:{urn.id}'s excluded values on {named} come back as the only "
-        "values it allows."
-    )
-    if isinstance(complement, DataConstraint):
-        options.insert(
-            0,
-            Option(
-                id="complement",
-                consequence=f"each exclusion on {named} listed as the codes it leaves, which FMR keeps",
-                edits=(Add(artefact=complement),),
-            ),
+    question = f"FMR changes what {urn.agency}:{urn.id} selects: {listed}."
+    if isinstance(rewritten, DataConstraint):
+        rewrite = Option(
+            id="rewrite",
+            consequence="rewritten to select the same in a form FMR keeps",
+            edits=(Add(artefact=rewritten),),
         )
-        question += " List the codes each exclusion leaves instead?"
+        options.insert(0, rewrite)
+        question += " Rewrite it to select the same in a form FMR keeps?"
+        recommended: str | None = "rewrite"
     else:
-        question += f" They cannot be listed as the codes left, since {complement}. Leave it out?"
+        question += f" It cannot be rewritten, since {rewritten}."
+        recommended = "omit" if inverted else None
     return Question(
-        key=f"fmr.excluded-values@{urn}",
-        rule="fmr.excluded-values",
+        key=f"fmr.constraint-content@{urn}",
+        rule="fmr.constraint-content",
         urn=str(urn),
         question=question,
         options=tuple(options),
-        recommended="complement" if isinstance(complement, DataConstraint) else "omit",
+        recommended=recommended,
     )
+
+
+def _changed(constraint: DataConstraint) -> list[str]:
+    """What FMR changes in what *constraint* selects, one phrase per kind, each naming its components."""
+    excluded = {key.dimension_id for region in constraint.regions for key in region.keys if _excludes(key)}
+    excluded |= {c.component_id for region in constraint.regions for c in region.components if _excludes(c)}
+    components = [c for key_set in constraint.data_key_sets for key in key_set.keys for c in key.components]
+    excluded |= {c.component_id for c in components if _excludes(c)}
+    cascading = {
+        c.component_id for c in components if any(v.cascade is not CascadeSelection.SELF_ONLY for v in c.values)
+    }
+    several = {c.component_id for c in components if c.include and len(c.values) > 1}
+    phrases = [
+        (excluded, "excluded values on {} come back as the only ones allowed"),
+        (cascading, "key set values on {} come back without their descendants"),
+        (several, "a key set component on {} keeps one of its values"),
+    ]
+    return [text.format(", ".join(sorted(ids))) for ids, text in phrases if ids]
 
 
 def _excludes(selection: KeyValue | ComponentValueSet) -> bool:
     return not selection.include and bool(selection.values)
 
 
-def _complemented(msg: StructureMessage, constraint: DataConstraint) -> DataConstraint | str:
-    """*constraint* with each exclusion listed as the codes it leaves, or why it cannot be."""
+def _rewritten(msg: StructureMessage, constraint: DataConstraint) -> DataConstraint | str:
+    """*constraint* selecting the same in a form FMR keeps, or why it cannot be.
+
+    Each exclusion is listed as the codes it leaves, each key set cascade as
+    the codes it selects, and each data key with a component of several
+    values becomes one key per value.
+    """
     structures = _structures(msg, constraint)
     if not structures:
         return "the message holds none of the structures it constrains"
     reasons: list[str] = []
 
-    def listed[S: (KeyValue, ComponentValueSet)](selection: S) -> S:
-        if not _excludes(selection):
-            return selection
+    def kept[S: (KeyValue, ComponentValueSet)](selection: S) -> S:
         component_id = selection.dimension_id if isinstance(selection, KeyValue) else selection.component_id
-        left = _left(msg, structures, component_id, selection.values)
-        if isinstance(left, str):
-            reasons.append(left)
-            return selection
-        return attrs.evolve(selection, include=True, values=left)
+        if _excludes(selection):
+            left = _left(msg, structures, component_id, selection.values)
+            if isinstance(left, str):
+                reasons.append(left)
+                return selection
+            return attrs.evolve(selection, include=True, values=left)
+        if isinstance(selection, ComponentValueSet) and any(
+            v.cascade is not CascadeSelection.SELF_ONLY for v in selection.values
+        ):
+            listed = _listed(msg, structures, component_id, selection.values)
+            if isinstance(listed, str):
+                reasons.append(listed)
+                return selection
+            return attrs.evolve(selection, values=listed)
+        return selection
 
-    regions = [attrs.evolve(region, keys=[listed(key) for key in region.keys]) for region in constraint.regions]
+    regions = [
+        attrs.evolve(region, keys=[kept(key) for key in region.keys], components=[kept(c) for c in region.components])
+        for region in constraint.regions
+    ]
     key_sets = [
         attrs.evolve(
             key_set,
-            keys=[attrs.evolve(key, components=[listed(c) for c in key.components]) for key in key_set.keys],
+            keys=[
+                split
+                for key in key_set.keys
+                for split in _one_value_each(attrs.evolve(key, components=[kept(c) for c in key.components]))
+            ],
         )
         for key_set in constraint.data_key_sets
     ]
@@ -159,12 +211,51 @@ def _complemented(msg: StructureMessage, constraint: DataConstraint) -> DataCons
     return attrs.evolve(constraint, regions=regions, data_key_sets=key_sets)
 
 
-def _left(
+def _listed(
     msg: StructureMessage, structures: list[DataStructure], component_id: str, values: frozenset[RegionValue]
-) -> list[str] | str:
-    """The codes of *component_id*'s codelist that *values* leave, or why they cannot be listed."""
-    if any(v.cascade is not CascadeSelection.SELF_ONLY or v.lang or v.valid_from or v.valid_to for v in values):
-        return f"a value excluded on {component_id} carries a cascade, a language or validity"
+) -> list[RegionValue] | str:
+    """*values* with each cascade replaced by the codes it selects, or why they cannot be listed."""
+    codelist = _codelist(msg, structures, component_id)
+    if isinstance(codelist, str):
+        return codelist
+    below = codelist.descendants_map()
+    listed: list[RegionValue] = []
+    for value in values:
+        codes = {
+            CascadeSelection.SELF_ONLY: [value.value],
+            CascadeSelection.INCLUDE_DESCENDANTS: [value.value, *below.get(value.value, ())],
+            CascadeSelection.EXCLUDE_ROOT: list(below.get(value.value, ())),
+        }[value.cascade]
+        listed += [attrs.evolve(value, value=code, cascade=CascadeSelection.SELF_ONLY) for code in codes]
+    if not listed:
+        return f"a cascade on {component_id} selects no code"
+    return listed
+
+
+def _one_value_each(key: DataKey) -> list[DataKey]:
+    """*key* as one key per combination of its components' values: the same selection, one value each."""
+    keys = [key]
+    for index, component in enumerate(key.components):
+        if not component.include or len(component.values) < 2:
+            continue
+        ordered = sorted(component.values, key=lambda v: v.value)
+        keys = [
+            attrs.evolve(
+                each,
+                components=[
+                    *each.components[:index],
+                    attrs.evolve(component, values=[value]),
+                    *each.components[index + 1 :],
+                ],
+            )
+            for each in keys
+            for value in ordered
+        ]
+    return keys
+
+
+def _codelist(msg: StructureMessage, structures: list[DataStructure], component_id: str) -> Codelist | str:
+    """The one codelist *structures* enumerate *component_id* by, or why there is none to read."""
     codelists = {_codelist_urn(dsd, component_id) for dsd in structures}
     if len(codelists) != 1 or None in codelists:
         return f"its structures do not enumerate {component_id} by one codelist"
@@ -173,6 +264,18 @@ def _left(
     codelist = held.get(str(wanted))
     if not isinstance(codelist, Codelist):
         return f"the codelist enumerating {component_id} is not in the message"
+    return codelist
+
+
+def _left(
+    msg: StructureMessage, structures: list[DataStructure], component_id: str, values: frozenset[RegionValue]
+) -> list[str] | str:
+    """The codes of *component_id*'s codelist that *values* leave, or why they cannot be listed."""
+    if any(v.cascade is not CascadeSelection.SELF_ONLY or v.lang or v.valid_from or v.valid_to for v in values):
+        return f"a value excluded on {component_id} carries a cascade, a language or validity"
+    codelist = _codelist(msg, structures, component_id)
+    if isinstance(codelist, str):
+        return codelist
     dropped = {v.value for v in values}
     left = [code for code in codelist.code_ids() if code not in dropped]
     if not left:

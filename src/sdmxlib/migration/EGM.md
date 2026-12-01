@@ -74,12 +74,14 @@ and, for an FMR target, the FMR rules
   `fmr.bare-text-format`, `fmr.min-occurs` and `fmr.unbounded-occurs` (changes, no edit: what FMR serves back changed,
   checked path for path against the recording).
 - The FMR constraint rules (`_fmr_constraints.py`), for an FMR target:
-  `fmr.excluded-values` (question: FMR drops `include="false"`, so excluded
-  values come back as the only ones allowed; `complement`, recommended,
-  lists the codes the exclusion leaves, `omit`, or `keep`; `complement` is
-  left out, and the question says why, when the codelist is not held, the
-  values carry a cascade, a language or validity, or no code is left),
-  `fmr.time-range` and `fmr.key-validity` (changes, no edit).
+  `fmr.constraint-content` (question, one per constraint: FMR inverts an
+  exclusion, drops a key set value's cascade and keeps one value of a key
+  set component; `rewrite`, recommended, lists each exclusion's remaining
+  codes and each cascade's codes, and gives a data key one key per value,
+  in one `Add`; `omit`; `keep`; `rewrite` is left out, saying why, when a
+  codelist is not held, an excluded value carries a cascade, a language or
+  validity, or nothing is left), `fmr.time-range`, `fmr.key-validity` and
+  `fmr.value-language` (changes, no edit).
 - The FMR metadata rules (`_fmr_metadata.py`), for an FMR target, at every
   depth of an artefact: `fmr.metadata-link` (FMR drops a link whose `rel` is
   `metadata`), `fmr.annotation-urls` (it keeps an annotation's last URL,
@@ -163,8 +165,8 @@ and, for an FMR target, the FMR rules
 - `tests/integration/test_fmr_refusals.py`: the refusal table equal to the
   ledger's 3.0 adjustments for 12.5.0, each fixture matching exactly its
   ledger adjustments, and nothing the ledger removed left once stripped.
-- `tests/unit/test_migration_fmr_constraints.py`: when `fmr.excluded-values`
-  offers `complement`, and the codes it lists.
+- `tests/unit/test_migration_fmr_constraints.py`: when
+  `fmr.constraint-content` offers `rewrite`, and what it rewrites to.
 - `tests/integration/test_fmr_target.py`: the FMR rules' predictions held
   against FMR 12.5.0's recorded answers to the same messages
   (`tests/integration/fmr/12.5.0/registry-rules/`).
