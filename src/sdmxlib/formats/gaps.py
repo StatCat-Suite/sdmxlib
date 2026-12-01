@@ -210,6 +210,16 @@ def _any_item_differs(collection: str, attribute: str, default: object) -> Calla
     return check
 
 
+def _unrepresented_bound(collection: str, representation: str, bound: str) -> Callable[[object], bool]:
+    """True when an item with no representation has *bound* other than 1, which 3.x writes on the representation."""
+
+    def check(obj: object) -> bool:
+        items: Iterable[object] = getattr(obj, collection, ())
+        return any(getattr(item, representation, None) is None and getattr(item, bound, 1) != 1 for item in items)
+
+    return check
+
+
 def _holds_code(kind: type[Code], *, unless: type[Codelist] | None) -> Callable[[object], bool]:
     """True when a codelist holds a `kind` of code and is not the `unless` kind that can carry it."""
 
@@ -653,6 +663,28 @@ _ENTRIES: tuple[_Entry, ...] = (
             carried=_any_item_differs(collection, bound, 1),
         )
         for collection in ("attributes", "measures")
+        for bound in ("min_occurs", "max_occurs")
+    ),
+    # SDMX-ML 3.x and SDMX-JSON 2.0 carry the bounds on the representation
+    # (`RepresentationType`'s minOccurs and maxOccurs), whose content is a
+    # required choice of a text format or an enumeration. A component or
+    # concept with no representation has nowhere to put them (GH-453).
+    *(
+        _Entry(
+            targets=("3.0", "3.1", "json"),
+            applies_to=applies_to,
+            field=f"{collection}[].{bound}",
+            reason=(
+                "the bounds are written on the representation, which holds a text format or an "
+                "enumeration; a component with neither has no representation to carry them"
+            ),
+            carried=_unrepresented_bound(collection, representation, bound),
+        )
+        for applies_to, collection, representation in (
+            (DataStructure, "attributes", "representation"),
+            (DataStructure, "measures", "representation"),
+            (ConceptScheme, "concepts", "core_representation"),
+        )
         for bound in ("min_occurs", "max_occurs")
     ),
     _Entry(
