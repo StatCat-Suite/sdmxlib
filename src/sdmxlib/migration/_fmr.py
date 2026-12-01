@@ -49,8 +49,8 @@ will do before anything is sent:
   final semantic version FMR refuses the second ("Semantically versioned
   structure can not be modified").
 
-The constraint rules, ``fmr.excluded-values``, ``fmr.time-range`` and
-``fmr.key-validity``, are in `migration._fmr_constraints`, and the metadata
+The constraint rules, ``fmr.constraint-content``, ``fmr.time-range``,
+``fmr.key-validity`` and ``fmr.value-language``, are in `migration._fmr_constraints`, and the metadata
 rules, ``fmr.metadata-link``, ``fmr.annotation-urls``, ``fmr.uri``,
 ``fmr.external-reference`` and ``fmr.external-without-url``, in
 `migration._fmr_metadata`, and the time-facet rules, ``fmr.start-time`` and

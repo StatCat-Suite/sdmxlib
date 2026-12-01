@@ -173,13 +173,6 @@ def test_the_reported_related_dimension_order_is_what_fmr_served():
     assert change.before != change.after
 
 
-#: What FMR serves for an exclusion `fmr.excluded-values`' ``keep`` sends: the ``include`` it drops.
-_EXCLUSION_PATHS = {
-    "DataConstraint.regions[].keys[].include",
-    "DataConstraint.data_key_sets[].keys[].components[].include",
-}
-
-
 def _predicted(plan: Plan, artefact: sl.MaintainableArtefact) -> set[str]:
     """The `sl.diff` paths the plan's read-back changes on *artefact* name, and its ``keep`` answers'."""
     urn = str(sl.artefact_urn(artefact))
@@ -195,9 +188,9 @@ def _predicted(plan: Plan, artefact: sl.MaintainableArtefact) -> set[str]:
     if any(q.urn == urn and q.rule == "fmr.end-time" for q in plan.questions):
         changed |= _period_ends(artefact)
     if isinstance(artefact, sl.DataConstraint) and any(
-        q.urn == urn and q.rule == "fmr.excluded-values" for q in plan.questions
+        q.urn == urn and q.rule == "fmr.constraint-content" for q in plan.questions
     ):
-        changed |= {path for path in _EXCLUSION_PATHS if _excludes_at(artefact, path)}
+        changed |= _content_paths(artefact)
     return changed
 
 
@@ -219,15 +212,24 @@ def _period_ends(artefact: sl.MaintainableArtefact) -> set[str]:
     }
 
 
-def _excludes_at(constraint: sl.DataConstraint, path: str) -> bool:
-    if path.startswith("DataConstraint.regions"):
-        return any(not key.include and key.values for region in constraint.regions for key in region.keys)
-    return any(
-        not component.include and component.values
-        for key_set in constraint.data_key_sets
-        for key in key_set.keys
-        for component in key.components
-    )
+def _content_paths(constraint: sl.DataConstraint) -> set[str]:
+    """What `fmr.constraint-content`'s ``keep`` leaves FMR to change: an exclusion's include, a key set value set."""
+    regions = constraint.regions
+    components = [c for key_set in constraint.data_key_sets for key in key_set.keys for c in key.components]
+    flat = sl.CascadeSelection.SELF_ONLY
+    found = {
+        "DataConstraint.regions[].keys[].include": any(not k.include and k.values for r in regions for k in r.keys),
+        "DataConstraint.regions[].components[].include": any(
+            not c.include and c.values for r in regions for c in r.components
+        ),
+        "DataConstraint.data_key_sets[].keys[].components[].include": any(
+            not c.include and c.values for c in components
+        ),
+        "DataConstraint.data_key_sets[].keys[].components[].values": any(
+            c.include and (len(c.values) > 1 or any(v.cascade is not flat for v in c.values)) for c in components
+        ),
+    }
+    return {path for path, hit in found.items() if hit}
 
 
 @pytest.mark.parametrize(
@@ -239,7 +241,7 @@ def _excludes_at(constraint: sl.DataConstraint, path: str) -> bool:
         "read-back-occurrences",
         "read-back-component-occurrences",
         "read-back-constraints",
-        "read-back-constraints-complemented",
+        "read-back-constraints-rewritten",
         "read-back-metadata",
         "read-back-time-facets",
     ],
@@ -271,7 +273,7 @@ def test_the_read_back_changes_are_every_change_fmr_served(step: str):
             "read-back-occurrences": 1,
             "read-back-component-occurrences": 2,
             "read-back-constraints": 7,
-            "read-back-constraints-complemented": 0,
+            "read-back-constraints-rewritten": 0,
             "read-back-metadata": 10,
             "read-back-time-facets": 1,
         }[step]
@@ -365,18 +367,18 @@ def test_fmr_serves_an_unbounded_component_as_bounded_by_one():
     assert {re.sub(r"^\w+\[(\w+)\]\.max_occurs$", r"\1", path) for path in predicted} == unbounded
 
 
-def test_fmr_includes_what_a_constraint_excluded_and_keeps_the_complement():
-    """FMR drops include='false'; `complement` lists the codes left, which FMR serves as sent (GH-452)."""
+def test_fmr_includes_what_a_constraint_excluded_and_keeps_the_rewrite():
+    """FMR drops include='false'; `rewrite` lists the codes left, which FMR serves as sent (GH-452)."""
     served = _read("back/AG-ml30.xml").constraints
     region_key = served["AG:CC_KEY_EXCL"].regions[0].keys[0]
     assert (region_key.include, {v.value for v in region_key.values}) == (True, {"X"})
     (component,) = served["AG:CC_KEYSET_COMPONENT_EXCL"].data_key_sets[0].keys[0].components
     assert (component.include, {v.value for v in component.values}) == (True, {"Y"})
     plan = _plan("read-back-constraints.xml")
-    asked = {q.urn.rsplit(":", 1)[1]: q for q in plan.questions if q.rule == "fmr.excluded-values"}
+    asked = {q.urn.rsplit(":", 1)[1]: q for q in plan.questions if q.rule == "fmr.constraint-content"}
     assert sorted(asked) == ["CC_KEYSET_COMPONENT_EXCL(1.0.0)", "CC_KEY_EXCL(1.0.0)"]
-    assert {q.recommended for q in asked.values()} == {"complement"}
-    listed = _read("read-back-constraints-complemented.xml").constraints
+    assert {q.recommended for q in asked.values()} == {"rewrite"}
+    listed = _read("read-back-constraints-rewritten.xml").constraints
     key = listed["AG:CC_KEY_EXCL_LISTED"].regions[0].keys[0]
     assert (key.include, {v.value for v in key.values}) == (True, {"Y"})
     assert served["AG:CC_KEY_EXCL_LISTED"] == listed["AG:CC_KEY_EXCL_LISTED"]
@@ -593,6 +595,7 @@ def test_every_fmr_rule_fires_on_the_recordings():
         "read-back-occurrences.xml",
         "read-back-component-occurrences.xml",
         "read-back-constraints.xml",
+        "read-back-constraint-details.xml",
         "read-back-metadata.xml",
         "external-without-uri.xml",
         "read-back-time-facets.xml",
@@ -607,7 +610,8 @@ def test_every_fmr_rule_fires_on_the_recordings():
         "fmr.bare-text-format",
         "fmr.min-occurs",
         "fmr.unbounded-occurs",
-        "fmr.excluded-values",
+        "fmr.constraint-content",
+        "fmr.value-language",
         "fmr.time-range",
         "fmr.key-validity",
         "fmr.metadata-link",
@@ -622,4 +626,4 @@ def test_every_fmr_rule_fires_on_the_recordings():
     }
     assert set(_fmr.QUESTIONS) == {"fmr.actual-constraint", "fmr.next-major", "fmr.id-case"}
     assert set(_fmr.QUESTIONS) <= set(QUESTIONS)
-    assert QUESTIONS["fmr.excluded-values"] == ("complement", "omit", "keep")
+    assert QUESTIONS["fmr.constraint-content"] == ("rewrite", "omit", "keep")

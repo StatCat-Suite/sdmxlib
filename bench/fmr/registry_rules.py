@@ -17,7 +17,8 @@ migration's FMR rules rest on what FMR did rather than on a note:
   observation attribute, served back (GH-442), and each text format sent
   multilingual as well (GH-447), a metadata attribute's occurrence bounds
   (GH-443), and a component's and a concept's (GH-452);
-- each feature of a cube region and a key set, one per constraint (GH-452);
+- each feature of a cube region and a key set, one per constraint, and a
+  region component's and each value's cascade and language (GH-452);
 - links, annotation URLs, a uri and isExternalReference, one variant per
   codelist (GH-452);
 - a text format's start and end time in each spelling (GH-452);
@@ -480,16 +481,91 @@ def _constraints() -> StructureMessage:
     )
 
 
-def _complemented() -> StructureMessage:
-    """`_constraints`' exclusions as `Plan.apply` lists them for ``fmr.excluded-values``' ``complement``.
+def _constraint_details() -> StructureMessage:
+    """`_constraints`' structures, with a region's component and each value's cascade and language (GH-452).
+
+    The oracle's maximal load showed FMR inverting a region component's
+    exclusion, dropping one with a time range, and dropping a key set value's
+    ``excluderoot`` cascade and language. One feature per constraint, beside
+    ``D1=X``, separates the cascades and the places a value sits:
+
+    - ``CC_RCOMP_EXCL``: an excluding region component;
+    - ``CC_RCOMP_TIME``: a region component with a time range;
+    - ``CC_RVALUE_ROOT``: a region key value with ``excluderoot``;
+    - ``CC_RVALUE_LANG``: a region component value with a language;
+    - ``CC_KVALUE_TRUE``: a key set component value with ``true``;
+    - ``CC_KVALUE_ROOT``: a key set component value with ``excluderoot``;
+    - ``CC_KVALUE_LANG``: a key set component value with a language;
+    - ``CC_KVALUE_MULTI``: a key set component with two values;
+    - ``CC_KVALUE_SPLIT``: the same selection as two keys of one value each.
+    """
+    base = _constraints()
+    (flow,) = base.dataflows
+    x = KeyValue(dimension_id="D1", values=["X"])
+    span = TimeRange(start=TimeBound("2000"), end=TimeBound("2010"))
+
+    def a1(*values: RegionValue | str, include: bool = True, time_range: TimeRange | None = None) -> ComponentValueSet:
+        return ComponentValueSet(component_id="A1", values=list(values), include=include, time_range=time_range)
+
+    def value(cascade: CascadeSelection = CascadeSelection.SELF_ONLY, lang: str | None = None) -> RegionValue:
+        return RegionValue("X", cascade=cascade, lang=lang)
+
+    regions: dict[str, CubeRegion] = {
+        "CC_RCOMP_EXCL": CubeRegion(keys=[x], components=[a1("Y", include=False)]),
+        "CC_RCOMP_TIME": CubeRegion(keys=[x], components=[a1(time_range=span)]),
+        "CC_RVALUE_ROOT": CubeRegion(keys=[KeyValue(dimension_id="D1", values=[value(CascadeSelection.EXCLUDE_ROOT)])]),
+        "CC_RVALUE_LANG": CubeRegion(keys=[x], components=[a1(value(lang="en"))]),
+    }
+    key = DataKey(values=[("D1", "X")])
+    key_sets: dict[str, DataKeySet] = {
+        "CC_KVALUE_TRUE": DataKeySet(
+            keys=[attrs.evolve(key, components=[a1(value(CascadeSelection.INCLUDE_DESCENDANTS))])]
+        ),
+        "CC_KVALUE_ROOT": DataKeySet(keys=[attrs.evolve(key, components=[a1(value(CascadeSelection.EXCLUDE_ROOT))])]),
+        "CC_KVALUE_LANG": DataKeySet(keys=[attrs.evolve(key, components=[a1(value(lang="en"))])]),
+        "CC_KVALUE_MULTI": DataKeySet(keys=[attrs.evolve(key, components=[a1("X", "Y")])]),
+        "CC_KVALUE_SPLIT": DataKeySet(
+            keys=[attrs.evolve(key, components=[a1("X")]), attrs.evolve(key, components=[a1("Y")])]
+        ),
+    }
+
+    def constraint(id_: str, regions: list[CubeRegion], key_sets: list[DataKeySet]) -> DataConstraint:
+        return DataConstraint(
+            id=id_,
+            maintainer=_AGENCY,
+            version="1.0.0",
+            name={"en": id_},
+            attachment=ConstraintAttachment(dataflows=[Ref.to(flow)]),
+            regions=regions,
+            data_key_sets=key_sets,
+        )
+
+    return StructureMessage(
+        constraints=[
+            *(constraint(id_, [region], []) for id_, region in regions.items()),
+            *(constraint(id_, [], [key_set]) for id_, key_set in key_sets.items()),
+        ]
+    )
+
+
+#: The constraint rules' rewriting options, each a question's rule and the option recorded.
+_REWRITES = {"fmr.constraint-content": "rewrite"}
+
+
+def _rewritten() -> StructureMessage:
+    """The constraints `Plan.apply` rewrites for `_REWRITES`' options, from both constraint steps.
 
     Under ids of their own (``CC_KEY_EXCL_LISTED``), so the recording keeps
-    what FMR made of the exclusions beside what it makes of the lists.
+    what FMR made of each original beside what it makes of the rewrite: an
+    exclusion listed as the codes it leaves, a key set cascade as its codes,
+    and a key set component of several values as one key per value.
     """
-    planned = plan(_constraints(), target=_TARGET)
-    answers = {q.key: "complement" for q in planned.questions if q.rule == "fmr.excluded-values"}
-    migrated = planned.apply(answers, partial=True)
-    chosen = {q.urn for q in planned.questions if q.rule == "fmr.excluded-values"}
+    sent = _constraints()
+    msg = attrs.evolve(sent, header=sent.header, constraints=[*sent.constraints, *_constraint_details().constraints])
+    planned = plan(msg, target=_TARGET)
+    asked = [q for q in planned.questions if q.rule in _REWRITES]
+    migrated = planned.apply({q.key: _REWRITES[q.rule] for q in asked}, partial=True)
+    chosen = {q.urn for q in asked}
     return StructureMessage(
         constraints=[
             attrs.evolve(c, id=f"{c.id}_LISTED") for c in migrated.constraints if str(artefact_urn(c)) in chosen
@@ -669,7 +745,8 @@ def steps() -> list[tuple[str, bytes]]:
         ("read-back-occurrences-minimal", to_xml(_occurrences("OCC_MIN"), version="3.0")),
         ("read-back-component-occurrences", _sent(_component_occurrences())),
         ("read-back-constraints", _sent(_constraints())),
-        ("read-back-constraints-complemented", _sent(_complemented())),
+        ("read-back-constraint-details", _sent(_constraint_details())),
+        ("read-back-constraints-rewritten", _sent(_rewritten())),
         ("read-back-metadata", _sent(_metadata())),
         ("external-without-uri", _sent(_external_without_uri())),
         ("read-back-time-facets", _sent(_time_facets())),
