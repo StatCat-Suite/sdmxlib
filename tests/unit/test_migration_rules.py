@@ -1,7 +1,9 @@
 """A caller's own migration rules, and `omit_agencies` (GH-427)."""
 
+import re
 from collections.abc import Callable, Iterator
 
+import attrs
 import pytest
 
 import sdmxlib as sl
@@ -147,3 +149,39 @@ def test_a_callers_change_is_applied():
     msg = sl.StructureMessage(codelists=[_codelist("OK")])
     migrated = sl.migration.plan(msg, target=Target(version="3.0", rules=[Rule(find=find)])).apply()
     assert migrated.codelists.ids() == ["CL2"]
+
+
+def _adding(*codelists: sl.Codelist) -> Rule:
+    """A caller's rule with one change per codelist, each adding it."""
+
+    def find(_msg: sl.StructureMessage) -> Iterator[Change]:
+        for n, codelist in enumerate(codelists):
+            yield Change(
+                rule=f"local.add{n}",
+                urn=str(codelist.urn),
+                path="codelists",
+                before=None,
+                after=str(codelist.urn),
+                reason="local",
+                edits=(sl.migration.Add(artefact=codelist),),
+            )
+
+    return Rule(find=find)
+
+
+def test_two_equal_adds_of_one_urn_make_one_artefact():
+    target = Target(version="3.0", rules=[_adding(_codelist("OK"), _codelist("OK"))])
+    migrated = sl.migration.plan(sl.StructureMessage(), target=target).apply()
+    assert [str(c.urn) for c in migrated.codelists] == ["urn:sdmx:org.sdmx.infomodel.codelist.Codelist=OK:CL(1.0.0)"]
+
+
+def test_two_adds_of_one_urn_with_other_content_are_refused_naming_both():
+    other = attrs.evolve(_codelist("OK"), name={"en": "other"})
+    assert other != _codelist("OK")
+    target = Target(version="3.0", rules=[_adding(_codelist("OK"), other)])
+    plan = sl.migration.plan(sl.StructureMessage(), target=target)
+    urn = "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=OK:CL(1.0.0)"
+    with pytest.raises(
+        ValueError, match=rf"local\.add0@{re.escape(urn)} and local\.add1@{re.escape(urn)} add .*name.*at most one"
+    ):
+        plan.apply()
