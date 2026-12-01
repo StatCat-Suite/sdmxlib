@@ -80,6 +80,14 @@ and, for an FMR target, the FMR rules
   left out, and the question says why, when the codelist is not held, the
   values carry a cascade, a language or validity, or no code is left),
   `fmr.time-range` and `fmr.key-validity` (changes, no edit).
+- The FMR metadata rules (`_fmr_metadata.py`), for an FMR target, at every
+  depth of an artefact: `fmr.metadata-link` (FMR drops a link whose `rel` is
+  `metadata`), `fmr.annotation-urls` (it keeps an annotation's last URL,
+  without its language), `fmr.uri` (an artefact's, an MSD attribute list's
+  and a metadata attribute usage's) and `fmr.external-reference` (served
+  false) as changes, no edit; `fmr.external-without-url` (question: FMR
+  refuses an external artefact with no structure or service URL;
+  `internal`, `omit` or `keep`, none recommended).
 - The FMR refusals (`_fmr_refusals.py`), for an FMR target: one question per
   artefact and SDMX-ML 3.0 construct FMR 12.5.0 refuses (concept roles,
   sentinel values, links in components, partial codelists, empty

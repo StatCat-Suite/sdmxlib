@@ -81,6 +81,11 @@
     "refusal": null,
     "status": 200
   },
+  "external-without-uri": {
+    "accepted": [],
+    "refusal": "Structure declares itself as being externally referenced but does not supply a URI. Structure: urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_EXTERNAL_BARE(1.0.0)",
+    "status": 400
+  },
   "read-back": {
     "accepted": [
       "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_RB(1.0.0)",
@@ -125,6 +130,27 @@
     "accepted": [
       "urn:sdmx:org.sdmx.infomodel.registry.DataConstraint=AG:CC_KEYSET_COMPONENT_EXCL_LISTED(1.0.0)",
       "urn:sdmx:org.sdmx.infomodel.registry.DataConstraint=AG:CC_KEY_EXCL_LISTED(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "read-back-metadata": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_EXTERNAL(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LINK_A(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LINK_AA(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LINK_AM(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LINK_M(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LINK_MA(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_SERVICE_URL(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STRUCTURE_URL(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_URI(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_URL_F(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_URL_FE(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_URL_FP(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_URL_ITEM(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_URL_P(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_URL_PF(1.0.0)"
     ],
     "refusal": null,
     "status": 200
