@@ -8,7 +8,9 @@ migration's FMR rules rest on what FMR did rather than on a note:
 - an `Actual` DataConstraint is refused;
 - a later final version that removes codes from the one before is refused
   short of the next major and accepted at it or past it, and one that only
-  adds codes is accepted;
+  adds codes is accepted; a version below the latest is judged against the
+  final version numbered before it (GH-468); and a concept scheme, a category
+  scheme and a value list are versioned the same way (GH-467);
 - an attribute's related dimensions come back in the DSD's order;
 - a metadata attribute's ``isMultiLingual="false"`` comes back true;
 - a code whose parent is not an NCName (``1``, ``_T``) is accepted in
@@ -40,6 +42,7 @@ from bench.fmr.record import FORMATS, RECORDINGS, Fmr, outcome
 from sdmxlib.formats import to_xml
 from sdmxlib.migration import Target, plan
 from sdmxlib.model.annotations import Annotation, Annotations, AnnotationURL
+from sdmxlib.model.category import Category, CategoryScheme
 from sdmxlib.model.codelist import CascadeSelection, Code, Codelist
 from sdmxlib.model.concept import Concept, ConceptScheme
 from sdmxlib.model.constraint import (
@@ -62,6 +65,7 @@ from sdmxlib.model.metadatastructure import MetadataAttribute, MetadataStructure
 from sdmxlib.model.ref import Ref, artefact_urn
 from sdmxlib.model.representation import Facet
 from sdmxlib.model.validation import Deviation
+from sdmxlib.model.valuelist import ValueItem, ValueList
 
 _AGENCY = "AG"
 #: The target the documents are written for, as a migration loads them.
@@ -148,6 +152,40 @@ def _codelist(version: str, codes: str, id_: str = "CL_V") -> StructureMessage:
             )
         ]
     )
+
+
+#: The versioned item schemes other than a codelist, each recorded removing
+#: items short of the next major (GH-467). 3.x fixes the organisation schemes
+#: at version 1.0, so none of them has a later version.
+SCHEMES = ("conceptscheme", "categoryscheme", "valuelist")
+
+
+def _scheme(kind: str, version: str, items: str) -> StructureMessage:
+    """One *kind* of item scheme at *version*, holding an item per letter of *items*."""
+    name = {"en": "versioned"}
+    match kind:
+        case "conceptscheme":
+            concepts = [Concept(id=i, name={"en": i}) for i in items]
+            return StructureMessage(
+                concept_schemes=[
+                    ConceptScheme(id="CS_V", maintainer=_AGENCY, version=version, name=name, concepts=concepts)
+                ]
+            )
+        case "categoryscheme":
+            categories = [Category(id=i, name={"en": i}) for i in items]
+            return StructureMessage(
+                category_schemes=[
+                    CategoryScheme(id="CAT_V", maintainer=_AGENCY, version=version, name=name, categories=categories)
+                ]
+            )
+        case "valuelist":
+            values = [ValueItem(id=i, name={"en": i}) for i in items]
+            return StructureMessage(
+                value_lists=[ValueList(id="VL_V", maintainer=_AGENCY, version=version, name=name, items=values)]
+            )
+        case _:
+            msg = f"no item scheme {kind!r}; the ones recorded are {SCHEMES}"
+            raise ValueError(msg)
 
 
 def _read_back() -> StructureMessage:
@@ -736,6 +774,17 @@ def steps() -> list[tuple[str, bytes]]:
         # Removing codes at the next major, and at a major past it (GH-434).
         ("codelist-2.0.0-removes", _sent(_codelist("2.0.0", "A"))),
         ("codelist-4.0.0-removes", _sent(_codelist("4.0.0", "Z"))),
+        # A version below the latest that adds codes to the final version
+        # numbered just before it, 1.1.0: whether FMR judges a version
+        # against that one or against the latest (GH-468).
+        ("codelist-1.2.0-adds", _sent(_codelist("1.2.0", "ABCD"))),
+        # Each other versionable item scheme removing items short of the
+        # next major, then at it (GH-467).
+        *(
+            (f"{kind}-{step}", _sent(_scheme(kind, step.split("-")[0], items)))
+            for kind in SCHEMES
+            for step, items in (("1.0.0", "AB"), ("1.1.0-removes", "A"), ("2.0.0-removes", "B"))
+        ),
         ("codelist-non-ncname-parents", _sent(_parented(), allow={"non-ncname-parent"})),
         ("read-back", _sent(_read_back())),
         ("read-back-multilingual", _sent(_multilingual())),

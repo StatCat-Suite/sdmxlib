@@ -67,8 +67,10 @@ and, for an FMR target, the FMR rules
   dimension its codelist enumerates (change), or to each of several
   (question); unbound when there is none (change, no edit).
 - The FMR rules (`_fmr.py`), for an FMR target: `fmr.actual-constraint`,
-  `fmr.next-major` and `fmr.id-case` (questions; the next major blocked when
-  another version the message holds is that major), `fmr.id-case-clash`
+  `fmr.next-major` and `fmr.id-case` (questions; `fmr.next-major` asks once
+  per codelist, concept scheme, category scheme or value list and renumbers all its final versions, and is
+  blocked when a renumbered version is one the message holds as non-final),
+  `fmr.id-case-clash`
   (blocked),
   `fmr.related-dimensions`, `fmr.related-measures`, `fmr.monolingual`,
   `fmr.bare-text-format`, `fmr.min-occurs` and `fmr.unbounded-occurs` (changes, no edit: what FMR serves back changed,

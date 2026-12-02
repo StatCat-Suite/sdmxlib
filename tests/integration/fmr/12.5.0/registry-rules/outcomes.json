@@ -15,6 +15,25 @@
     "refusal": null,
     "status": 200
   },
+  "categoryscheme-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.categoryscheme.CategoryScheme=AG:CAT_V(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "categoryscheme-1.1.0-removes": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.categoryscheme.CategoryScheme=AG:CAT_V(1.1.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "categoryscheme-2.0.0-removes": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.categoryscheme.CategoryScheme=AG:CAT_V(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
   "codelist-1.0.0": {
     "accepted": [
       "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_V(1.0.0)"
@@ -33,6 +52,13 @@
     "accepted": [],
     "refusal": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_V(1.1.0): Version is lower then the expected version of 2.0.0",
     "status": 400
+  },
+  "codelist-1.2.0-adds": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_V(1.2.0)"
+    ],
+    "refusal": null,
+    "status": 200
   },
   "codelist-2.0.0-removes": {
     "accepted": [
@@ -77,6 +103,25 @@
   "codelist-non-ncname-parents": {
     "accepted": [
       "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_P(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "conceptscheme-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_V(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "conceptscheme-1.1.0-removes": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_V(1.1.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "conceptscheme-2.0.0-removes": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_V(2.0.0)"
     ],
     "refusal": null,
     "status": 200
@@ -205,6 +250,25 @@
       "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_TF(1.0.0)",
       "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_TF(1.0.0)",
       "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_TF(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "valuelist-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.ValueList=AG:VL_V(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "valuelist-1.1.0-removes": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.codelist.ValueList=AG:VL_V(1.1.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "valuelist-2.0.0-removes": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.ValueList=AG:VL_V(2.0.0)"
     ],
     "refusal": null,
     "status": 200
