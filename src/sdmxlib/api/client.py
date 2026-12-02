@@ -118,20 +118,13 @@ class HttpxOptions(_HttpxTransportFields, _HttpxAuthField, total=False, closed=T
     """
 
 
-# SDMX REST resource path segments (lowercase endpoint name)
-_RESOURCE_PATH: dict[str, str] = {
-    "DataStructure": "datastructure",
-    "Codelist": "codelist",
-    "Dataflow": "dataflow",
-    "ConceptScheme": "conceptscheme",
-    "ProvisionAgreement": "provisionagreement",
-    "CategoryScheme": "categoryscheme",
-    "Categorisation": "categorisation",
-    "DataConstraint": "dataconstraint",
-    "AgencyScheme": "agencyscheme",
-    "DataProviderScheme": "dataproviderorganisationscheme",
-    "Hierarchy": "hierarchy",
-    "StructureSet": "structureset",
+#: The 2.1 REST resources whose name is not the class name in lowercase. Every
+#: other resource, on both APIs, is the class name in lowercase; a data
+#: constraint is a `contentconstraint` in 2.1, which has no `dataconstraint`.
+#: `tests/unit/test_rest_registry.py` checks each modelled class's path against
+#: `api.resources`.
+_RESOURCE_PATH_21: dict[str, str] = {
+    "DataConstraint": "contentconstraint",
 }
 
 #: Response codes the SDMX-REST standard defines for a request the service
@@ -454,6 +447,12 @@ class SdmxClient:
                     handle.write(chunk)
         return None
 
+    def _resource_path(self, resource: str) -> str:
+        """The REST resource segment that serves artefact class `resource`."""
+        if self._v3:
+            return resource.lower()
+        return _RESOURCE_PATH_21.get(resource, resource.lower())
+
     def _resource_url(
         self,
         resource: str,
@@ -462,7 +461,7 @@ class SdmxClient:
         version: str,
     ) -> str:
         """Build the resource URL for the given API version."""
-        path = _RESOURCE_PATH.get(resource, resource.lower())
+        path = self._resource_path(resource)
         if self._v3:
             # v2.x: /structure/{resource}/{agency}/{id}/{version}
             # "latest" sentinel becomes "~" on the wire
@@ -473,7 +472,7 @@ class SdmxClient:
 
     def _collection_url(self, resource: str, agency: str | None) -> str:
         """Build the collection URL (all artefacts of a type)."""
-        path = _RESOURCE_PATH.get(resource, resource.lower())
+        path = self._resource_path(resource)
         agency_seg = agency or ("*" if self._v3 else "all")
         if self._v3:
             return f"{self._endpoint}/structure/{path}/{agency_seg}"
