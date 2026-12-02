@@ -62,6 +62,10 @@ through `RestRegistry.query` (structures) and `RestRegistry.obs`
   assumptions; an artefact in two files raises `ValueError`.
 - `RESOURCES_21`, `RESOURCES_30` and `resources(api)` (`resources.py`): every
   structure resource each SDMX-REST API names; the registry sweep reads them.
+  `SdmxClient` requests a class at its name in lowercase, except a
+  `DataConstraint` on the 2.1 API, which is a `contentconstraint` there;
+  `tests/unit/test_rest_registry.py` checks each modelled class against these
+  lists (GH-465).
 - `SubmissionReport`, `SubmissionResult`, `SubmissionNotHeldError`,
   `submission_order`, `results_of` and `submit_url` (`submit.py`): a verdict per
   artefact (`accepted`, `unchanged` for a 200 with no result, `refused` with
