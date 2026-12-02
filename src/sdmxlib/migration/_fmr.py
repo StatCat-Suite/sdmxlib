@@ -8,13 +8,18 @@ will do before anything is sent:
 - **fmr.actual-constraint** (question): FMR refuses every `Actual`
   DataConstraint ("Submission of DataConstraints with Role specified as
   'Actual' is not supported"). Left out (recommended), or kept and refused.
-- **fmr.next-major** (question): FMR judges each final version of a codelist
-  against the final version before it, and refuses a later one that removes
-  codes short of the next major ("Version is lower then the expected
-  version of 2.0.0"); it takes one at that major or past it, which asks
-  nothing. Moved to that major (recommended), which overrides the version
-  rule's move; or the earlier version left out; or kept and refused.
-  Blocked when another version the message holds is already that major.
+- **fmr.next-major** (question): FMR judges each final version of a codelist,
+  a concept scheme, a category scheme or a value list against the accepted final version numbered just
+  before it, and refuses one that removes items short of the next major
+  ("Version is lower then the expected version of 2.0.0"); it takes one at
+  that major or past it, which asks nothing. One question per artefact,
+  keyed on its first such version. Its final versions renumbered
+  (recommended): each removal moves to the next major and every other
+  version keeps its step from the one before, so ``1.5``, ``1.6`` (removes),
+  ``1.7`` become ``1.5.0``, ``2.0.0``, ``2.1.0``, overriding the version
+  rule's moves; or every final version before the last removal left out; or
+  kept, naming each version FMR refuses. Blocked when a renumbered version
+  is one the message holds as a non-final version.
 - **fmr.related-dimensions** (change, no edit): FMR serves an attribute's
   related dimensions in the DSD's order.
 - **fmr.related-measures** (change, no edit): FMR serves an observation
@@ -70,10 +75,12 @@ from collections.abc import Iterable, Iterator
 from itertools import pairwise
 
 import attrs
+from attrs import frozen
 
 from sdmxlib.migration import _fmr_constraints, _fmr_details, _fmr_metadata, _fmr_time
 from sdmxlib.migration._types import Blocked, Change, Move, Omit, Option, Question, Target
-from sdmxlib.model.codelist import Codelist
+from sdmxlib.model.base import MaintainableArtefact
+from sdmxlib.model.category import Category
 from sdmxlib.model.constraint import ConstraintType
 from sdmxlib.model.datastructure import AttachmentLevel
 from sdmxlib.model.message import StructureMessage
@@ -135,33 +142,71 @@ def _actual_constraints(msg: StructureMessage) -> Iterator[Finding]:
         )
 
 
-def _final_semantic(codelist: Codelist) -> str | None:
-    """The 3.x version a codelist moves to as a final one, or None when it is not final."""
-    version = codelist.version
+def _final_semantic(artefact: MaintainableArtefact) -> str | None:
+    """The 3.x version *artefact* moves to as a final one, or None when it is not final."""
+    version = artefact.version
+    flag: bool | None = getattr(artefact, "legacy_is_final", None)
     if _LEGACY.match(version):
-        if not codelist.legacy_is_final:
+        if not flag:
             return None
         parts = version.split(".")
         return ".".join([*parts, *["0"] * (3 - len(parts))])
-    if "-" in version or codelist.legacy_is_final is False:
+    if "-" in version or flag is False:
         return None
     return version
 
 
-def _next_major(msg: StructureMessage) -> Iterator[Finding]:
-    by_identity: dict[tuple[str, str], list[tuple[str, Codelist]]] = {}
+def _versioned(msg: StructureMessage) -> Iterator[tuple[MaintainableArtefact, frozenset[str]]]:
+    """Each artefact whose versions FMR judges by the items they remove, with its item ids."""
     for codelist in msg.codelists:
-        semantic = _final_semantic(codelist)
-        if semantic is not None:
-            by_identity.setdefault((codelist.agency_id, codelist.id), []).append((semantic, codelist))
-    for finals in by_identity.values():
-        ordered = sorted(finals, key=lambda pair: version_key(pair[0]))
-        held = {semantic for semantic, _ in ordered}
-        for (before_version, before), (version, codelist) in pairwise(ordered):
-            removed = sorted(set(before.codes.ids()) - set(codelist.codes.ids()))
-            if not removed or version_key(version) >= version_key(_major_after(before_version)):
-                continue
-            yield _next_major_finding(before, before_version, codelist, version, removed, held)
+        yield codelist, frozenset(codelist.codes.ids())
+    for scheme in msg.concept_schemes:
+        yield scheme, frozenset(scheme.concepts.ids())
+    for scheme in msg.category_schemes:
+        yield scheme, frozenset(_category_paths(scheme.categories, ""))
+    for value_list in msg.value_lists:
+        yield value_list, frozenset(value.id for value in value_list.items)
+
+
+def _category_paths(categories: Iterable[Category], prefix: str) -> Iterator[str]:
+    """Each category's path from the scheme, depth first: a category's id is unique only among its siblings."""
+    for category in categories:
+        path = f"{prefix}{category.id}"
+        yield path
+        yield from _category_paths(category.categories, f"{path}.")
+
+
+@frozen
+class _Final:
+    """One final version in a run: the artefact, its 3.x version and its item ids."""
+
+    artefact: MaintainableArtefact
+    version: str
+    items: frozenset[str]
+
+
+def _next_major(msg: StructureMessage) -> Iterator[Finding]:
+    runs: dict[tuple[str, str, str], list[_Final]] = {}
+    held: dict[tuple[str, str, str], set[str]] = {}
+    for artefact, items in _versioned(msg):
+        identity = (artefact.sdmx_class, artefact.agency_id, artefact.id)
+        semantic = _final_semantic(artefact)
+        if semantic is None:
+            held.setdefault(identity, set()).add(artefact.version)
+        else:
+            runs.setdefault(identity, []).append(_Final(artefact, semantic, items))
+    for identity, finals in runs.items():
+        run = sorted(finals, key=lambda final: version_key(final.version))
+        finding = _next_major_run(run, held.get(identity, set()))
+        if finding is not None:
+            yield finding
+
+
+def _short(before: _Final, after: _Final) -> list[str]:
+    """The items *after* removes from *before* short of the next major, which FMR refuses; empty when none."""
+    if version_key(after.version) >= version_key(_major_after(before.version)):
+        return []
+    return sorted(before.items - after.items)
 
 
 def _major_after(version: str) -> str:
@@ -169,37 +214,121 @@ def _major_after(version: str) -> str:
     return f"{int(version.split('.', 1)[0]) + 1}.0.0"
 
 
-def _next_major_finding(
-    before: Codelist, before_version: str, codelist: Codelist, version: str, removed: list[str], held: set[str]
-) -> Finding:
-    urn, earlier = _urn(codelist), _urn(before)
-    major = _major_after(before_version)
-    shown = ", ".join(removed[:3]) + (f" and {len(removed) - 3} more" if len(removed) > 3 else "")
-    if major in held:
+def _parts(version: str) -> tuple[int, int, int]:
+    major, minor, patch = (int(part) for part in version.split("."))
+    return major, minor, patch
+
+
+def _renumbered(run: list[_Final]) -> list[str]:
+    """Each version of *run* once every removal short of the next major moves to it.
+
+    A moved version takes the next major after the one before it, as
+    renumbered; every other version keeps its step from the one before it, so
+    ``1.5``, ``1.6`` (removes), ``1.7`` become ``1.5.0``, ``2.0.0``, ``2.1.0``.
+    Versions before the first removal keep their numbers.
+    """
+    versions = [run[0].version]
+    for before, after in pairwise(run):
+        previous = _parts(versions[-1])
+        if _short(before, after):
+            versions.append(f"{previous[0] + 1}.0.0")
+            continue
+        old, new = _parts(before.version), _parts(after.version)
+        if new[0] != old[0]:
+            versions.append(f"{previous[0] + new[0] - old[0]}.{new[1]}.{new[2]}")
+        elif new[1] != old[1]:
+            versions.append(f"{previous[0]}.{previous[1] + new[1] - old[1]}.{new[2]}")
+        else:
+            versions.append(f"{previous[0]}.{previous[1]}.{previous[2] + new[2] - old[2]}")
+    return versions
+
+
+def _refused_as_sent(run: list[_Final]) -> list[_Final]:
+    """The versions of *run* FMR refuses when sent as they are.
+
+    FMR judges each version against the accepted final version numbered just
+    before it, so one sent after a refused version is judged against the
+    version before that.
+    """
+    accepted: list[_Final] = [run[0]]
+    refused: list[_Final] = []
+    for final in run[1:]:
+        if _short(accepted[-1], final):
+            refused.append(final)
+        else:
+            accepted.append(final)
+    return refused
+
+
+def _shown(values: list[str]) -> str:
+    return ", ".join(values[:3]) + (f" and {len(values) - 3} more" if len(values) > 3 else "")
+
+
+def _next_major_run(run: list[_Final], held: set[str]) -> Finding | None:
+    """The `fmr.next-major` finding for *run*, one artefact's final versions in order; None when FMR takes them."""
+    removals = [(before, after) for before, after in pairwise(run) if _short(before, after)]
+    if not removals:
+        return None
+    first_before, first = removals[0]
+    urn = _urn(first.artefact)
+    name = f"{urn.agency}:{urn.id}"
+    renumbered = _renumbered(run)
+    moved = [(final, new) for final, new in zip(run, renumbered, strict=True) if new != final.version]
+    clashes = sorted(new for _, new in moved if new in held)
+    if clashes:
         return Blocked(
             rule="fmr.next-major",
             urn=str(urn),
             reason=(
-                f"{codelist.id} {version} removes {shown} from {before_version}, so FMR expects {major}, "
-                f"which the message already holds; renumber the versions with sl.rewrite"
+                f"{name} {first.artefact.version} removes {_shown(_short(first_before, first))} from "
+                f"{first_before.artefact.version}, and renumbering its final versions for FMR makes "
+                f"{', '.join(clashes)}, which the message holds as a non-final version; "
+                "renumber the versions with sl.rewrite"
             ),
         )
+    others = len(removals) - 1
+    also = ""
+    if others == 1:
+        also = ", and 1 later version removes items too"
+    elif others > 1:
+        also = f", and {others} later versions remove items too"
+    last_before, _ = removals[-1]
+    earlier = run[: run.index(last_before) + 1]
+    refused = _refused_as_sent(run)
     return Question(
         key=f"fmr.next-major@{urn}",
         rule="fmr.next-major",
         urn=str(urn),
         question=(
-            f"{urn.agency}:{codelist.id} {version} removes {shown} from the final {before_version} before it, "
-            f"and FMR refuses that short of the next major, {major}. What should it be?"
+            f"{name} {first.artefact.version} removes {_shown(_short(first_before, first))} from the final "
+            f"{first_before.artefact.version} before it{also}, and FMR refuses a version that removes items "
+            f"short of the next major. What should its versions be?"
         ),
         options=(
             Option(
                 id="major",
-                consequence=f"moves to {major}; references follow",
-                edits=(Move(old=urn, new=SdmxUrn[object](urn.package, urn.artefact_class, urn.agency, urn.id, major)),),
+                consequence=(
+                    "moves "
+                    + ", ".join(f"{final.artefact.version} to {new}" for final, new in moved)
+                    + "; references follow"
+                ),
+                edits=tuple(
+                    Move(old=old, new=attrs.evolve(old, version=new))
+                    for old, new in ((_urn(final.artefact), new) for final, new in moved)
+                ),
             ),
-            Option(id="omit-earlier", consequence=f"{before_version} is left out", edits=(Omit(urn=earlier),)),
-            Option(id="keep", consequence=f"stays {version}, and FMR refuses it", edits=()),
+            Option(
+                id="omit-earlier",
+                consequence=f"{_shown([final.artefact.version for final in earlier])} left out",
+                edits=tuple(Omit(urn=_urn(final.artefact)) for final in earlier),
+            ),
+            Option(
+                id="keep",
+                consequence=(
+                    f"sent as they are, and FMR refuses {_shown([final.artefact.version for final in refused])}"
+                ),
+                edits=(),
+            ),
         ),
         recommended="major",
     )

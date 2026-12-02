@@ -74,6 +74,24 @@ def test_a_later_version_that_only_adds_codes_is_a_minor():
     assert _outcome("codelist-1.1.0-adds")["refusal"] is None
 
 
+def test_a_version_is_judged_against_the_final_version_numbered_before_it():
+    """1.2.0 adds to 1.1.0 and is taken after 4.0.0, which it removes codes from (GH-468)."""
+    sent = _message("codelist-1.2.0-adds.xml").codelists["AG:CL_V"].codes.ids()
+    assert set(_message("codelist-1.1.0-adds.xml").codelists["AG:CL_V"].codes.ids()) < set(sent)
+    assert set(_message("codelist-4.0.0-removes.xml").codelists["AG:CL_V"].codes.ids()) - set(sent)
+    assert _outcome("codelist-1.2.0-adds")["refusal"] is None
+
+
+@pytest.mark.parametrize("kind", registry_rules.SCHEMES)
+def test_an_item_scheme_that_removes_items_needs_the_next_major(kind: str):
+    """GH-467: FMR versions a concept scheme, a category scheme and a value list as it does a codelist."""
+    assert _outcome(f"{kind}-1.0.0")["refusal"] is None
+    refusal = _outcome(f"{kind}-1.1.0-removes")["refusal"]
+    assert isinstance(refusal, str)
+    assert refusal.endswith("(1.1.0): Version is lower then the expected version of 2.0.0")
+    assert _outcome(f"{kind}-2.0.0-removes")["refusal"] is None
+
+
 def test_related_dimensions_come_back_in_the_dsd_order():
     sent = _message("base.xml").data_structures["AG:DSD"].attributes["A1"].related_dimensions
     served = _message("back/AG-ml30.xml").data_structures["AG:DSD"].attributes["A1"].related_dimensions
