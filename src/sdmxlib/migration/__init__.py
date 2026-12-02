@@ -15,8 +15,9 @@ result is writable in the target format.
 The rules are listed in `migration._versions` (versions),
 `migration._structure` (what the target format cannot carry),
 `migration._hierarchies` (the associations a 2.1 hierarchy needs) and
-`migration._fmr` and `migration._fmr_refusals` (what FMR does beyond the XSD,
-and the 3.0 constructs it refuses, for `Target.fmr("12.5.0")`). A caller adds
+`migration._fmr`, `migration._fmr_refusals` and `migration._fmr_stability`
+(what FMR does beyond the XSD, the 3.0 constructs it refuses, and the
+references from a final artefact it refuses, for `Target.fmr("12.5.0")`). A caller adds
 rules of their own with `Target(rules=...)`, such as `omit` and
 `omit_agencies`; `referrers` finds what leaving an artefact out takes with it.
 """

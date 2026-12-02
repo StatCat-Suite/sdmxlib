@@ -51,7 +51,7 @@ like `1` or `_T`, which the 3.0.0 XSD cannot name), plus the rules FMR
 ```python
 target = sl.migration.Target.fmr("12.5.0")
 plan = sl.migration.plan(msg, target=target)
-print(len(plan.questions))   # 10
+print(len(plan.questions))   # 11
 ```
 
 - `plan.changes` are made with no input: a final `1.0` becomes `1.0.0`, a
@@ -74,13 +74,24 @@ error:
 plan = sl.migration.plan(
     msg,
     target=target,
-    policy={"version.non-final": "draft", "format.loss": "accept", "fmr.actual-constraint": "omit"},
+    policy={
+        "version.non-final": "draft",
+        "format.loss": "accept",
+        "fmr.actual-constraint": "omit",
+        "fmr.unstable-reference": "draft-referrer",
+    },
 )
 print([q.rule for q in plan.open])   # ['fmr.release-calendar']
 ```
 
-The last policy entry is FMR's: it refuses every Actual data constraint, so
-this policy leaves them out of the load. One question is left: FMR refuses a
+The last two policy entries are FMR's. It refuses every Actual data
+constraint, so this policy leaves them out of the load. It also refuses a
+final artefact that references a draft or a `0.x` version, which the
+`draft` answer makes of a final DSD over a non-final codelist, so this
+policy drafts the DSD too, with every final artefact that references it.
+`fmr.unstable-reference` judges the versions the other answers make; if
+answers given to `apply` make a reference it did not ask about, `apply`
+raises and asks for a new plan. One question is left: FMR refuses a
 constraint with both a release calendar and cube regions, and the rule
 recommends nothing, since stripping the calendar loses it. Answer it, and
 override the policy for one artefact:

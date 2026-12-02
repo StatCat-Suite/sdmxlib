@@ -75,6 +75,11 @@ and, for an FMR target, the FMR rules
   `fmr.related-dimensions`, `fmr.related-measures`, `fmr.monolingual`,
   `fmr.bare-text-format`, `fmr.min-occurs` and `fmr.unbounded-occurs` (changes, no edit: what FMR serves back changed,
   checked path for path against the recording).
+- The FMR stability rule (`_fmr_stability.py`), for an FMR target:
+  `fmr.unstable-reference` (question), one per stable artefact (major 1 or
+  more, no suffix) that references a draft or a major-0 one. `plan` runs it
+  last, on the versions the other findings make: a change's move, else the
+  policy's answer, else the recommended option.
 - The FMR constraint rules (`_fmr_constraints.py`), for an FMR target:
   `fmr.constraint-content` (question, one per constraint: FMR inverts an
   exclusion, drops a key set value's cascade and keeps one value of a key
@@ -151,6 +156,10 @@ and, for an FMR target, the FMR rules
   caller's rule that claims a built-in rule id, or asks a question it did
   not declare with the options it declared. A rule that asks nothing of one message is not refused,
   so one policy serves a whole registry.
+- For an FMR target, `apply` refuses a migrated message in which a stable
+  artefact references an unstable one, unless that artefact's
+  `fmr.unstable-reference` question is kept or left open: answers that differ
+  from the ones the plan judged with raise rather than reach FMR.
 - A finding about an artefact a `Change` leaves out is dropped from the plan:
   a `StructureSet` asks no version question.
 - The structure rules state nothing the writer would not do: they read

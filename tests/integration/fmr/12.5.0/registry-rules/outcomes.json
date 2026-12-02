@@ -254,6 +254,101 @@
     "refusal": null,
     "status": 200
   },
+  "reference-draft-to-draft": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_DRAFT_TO_DRAFT(1.0.0-draft)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "reference-draft-to-legacy": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_DRAFT_TO_LEGACY(1.0.0-draft): Semantically versioned structure can not reference 2 part versioned structure 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_REFERENCED_LEGACY(1.0)'",
+    "status": 400
+  },
+  "reference-draft-to-zero": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_DRAFT_TO_ZERO(1.0.0-draft)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "reference-final-to-draft": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_FINAL_TO_DRAFT(1.0.0): Illegal reference from semantic structure 'urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=AG:CS_FINAL_TO_DRAFT(1.0.0).C' to unstable structure 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_REFERENCED_DRAFT(1.0.0-draft)'. Semantically versioned structures must reference semantically versioned stable structures (no suffix)",
+    "status": 400
+  },
+  "reference-final-to-legacy": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_FINAL_TO_LEGACY(1.0.0): Semantically versioned structure can not reference 2 part versioned structure 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_REFERENCED_LEGACY(1.0)'",
+    "status": 400
+  },
+  "reference-final-to-zero": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_FINAL_TO_ZERO(1.0.0): Illegal reference from semantic structure 'urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=AG:CS_FINAL_TO_ZERO(1.0.0).C' to unstable structure 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_REFERENCED_ZERO(0.2.0)'. Semantically versioned structures must reference semantically versioned stable structures (no suffix)",
+    "status": 400
+  },
+  "reference-legacy-to-draft": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_LEGACY_TO_DRAFT(1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "reference-legacy-to-legacy": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_LEGACY_TO_LEGACY(1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "reference-legacy-to-zero": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_LEGACY_TO_ZERO(1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "reference-zero-to-draft": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_ZERO_TO_DRAFT(0.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "reference-zero-to-legacy": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_ZERO_TO_LEGACY(0.1.0): Semantically versioned structure can not reference 2 part versioned structure 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_REFERENCED_LEGACY(1.0)'",
+    "status": 400
+  },
+  "reference-zero-to-zero": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_ZERO_TO_ZERO(0.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "referenced-draft": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_REFERENCED_DRAFT(1.0.0-draft)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "referenced-legacy": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_REFERENCED_LEGACY(1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "referenced-zero": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_REFERENCED_ZERO(0.2.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
   "valuelist-1.0.0": {
     "accepted": [
       "urn:sdmx:org.sdmx.infomodel.codelist.ValueList=AG:VL_V(1.0.0)"

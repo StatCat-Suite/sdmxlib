@@ -63,7 +63,9 @@ rules, ``fmr.metadata-link``, ``fmr.annotation-urls``, ``fmr.uri``,
 ``fmr.optional-dimensions``, ``fmr.hierarchy-level``,
 ``fmr.frequency-format-mapping``, ``fmr.fixed-value-map-values``,
 ``fmr.fixed-value-map-annotation`` and ``fmr.attribute-list-annotations``,
-in `migration._fmr_details`; all run here.
+in `migration._fmr_details`; all run here. ``fmr.unstable-reference`` is in
+`migration._fmr_stability`, which `plan` runs after the other rules, since it
+judges the versions their answers make.
 
 `Target.fmr` also allows the deviation FMR shares with .Stat NSI: a code whose
 parent is not an NCName (``non-ncname-parent``), which FMR accepts and serves
