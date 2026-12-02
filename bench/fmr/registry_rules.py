@@ -11,6 +11,8 @@ migration's FMR rules rest on what FMR did rather than on a note:
   adds codes is accepted; a version below the latest is judged against the
   final version numbered before it (GH-468); and a concept scheme, a category
   scheme and a value list are versioned the same way (GH-467);
+- a concept scheme at a final, a draft, a major-0 and a legacy version
+  referencing a draft, a major-0 and a legacy codelist (GH-466);
 - an attribute's related dimensions come back in the DSD's order;
 - a metadata attribute's ``isMultiLingual="false"`` comes back true;
 - a code whose parent is not an NCName (``1``, ``_T``) is accepted in
@@ -186,6 +188,36 @@ def _scheme(kind: str, version: str, items: str) -> StructureMessage:
         case _:
             msg = f"no item scheme {kind!r}; the ones recorded are {SCHEMES}"
             raise ValueError(msg)
+
+
+#: The referrers recorded against a codelist at each kind of version (GH-466): a concept
+#: scheme at each kind of version, whose concept's core representation is
+#: the codelist.
+REFERRERS = {"final": "1.0.0", "draft": "1.0.0-draft", "zero": "0.1.0", "legacy": "1.0"}
+
+#: The codelists they reference: a draft, a major-0 version and a legacy one.
+REFERENCED = {"draft": "1.0.0-draft", "zero": "0.2.0", "legacy": "1.0"}
+
+
+def _referenced(kind: str) -> StructureMessage:
+    """The codelist *kind* names in `REFERENCED`."""
+    return _codelist(REFERENCED[kind], "AB", f"CL_REFERENCED_{kind.upper()}")
+
+
+def _referrer(referrer: str, referenced: str) -> StructureMessage:
+    """A concept scheme at the *referrer* version, referencing the *referenced* codelist."""
+    codelist = _referenced(referenced).codelists[0]
+    return StructureMessage(
+        concept_schemes=[
+            ConceptScheme(
+                id=f"CS_{referrer.upper()}_TO_{referenced.upper()}",
+                maintainer=_AGENCY,
+                version=REFERRERS[referrer],
+                name={"en": "referrer"},
+                concepts=[Concept(id="C", name={"en": "C"}, core_representation=Ref.to(codelist))],
+            )
+        ]
+    )
 
 
 def _read_back() -> StructureMessage:
@@ -786,6 +818,14 @@ def steps() -> list[tuple[str, bytes]]:
             for step, items in (("1.0.0", "AB"), ("1.1.0-removes", "A"), ("2.0.0-removes", "B"))
         ),
         ("codelist-non-ncname-parents", _sent(_parented(), allow={"non-ncname-parent"})),
+        # A draft, a major-0 and a legacy codelist, then a concept scheme at
+        # each kind of version referencing each of them (GH-466).
+        *((f"referenced-{kind}", _sent(_referenced(kind))) for kind in REFERENCED),
+        *(
+            (f"reference-{referrer}-to-{referenced}", _sent(_referrer(referrer, referenced)))
+            for referrer in REFERRERS
+            for referenced in REFERENCED
+        ),
         ("read-back", _sent(_read_back())),
         ("read-back-multilingual", _sent(_multilingual())),
         ("read-back-occurrences", _sent(_occurrences())),

@@ -11,6 +11,7 @@ from sdmxlib.migration import (
     _fmr_constraints,
     _fmr_metadata,
     _fmr_refusals,
+    _fmr_stability,
     _fmr_time,
     _hierarchies,
     _structure,
@@ -120,6 +121,10 @@ class Plan:
                 artefact with different content.
             ValidationError: If the result cannot be written in the target
                 format, or the moves collide (`sl.rewrite`).
+
+        For an FMR target it also raises `ValueError` when the answers leave a
+        final artefact referencing a draft or a major-0 version that no
+        ``fmr.unstable-reference`` question was left open or kept for.
         """
         sourced = [(f"{change.rule}@{change.urn}", edit) for change in self.changes for edit in change.edits]
         sourced.extend(self._chosen(answers or {}, partial=partial))
@@ -142,6 +147,17 @@ class Plan:
             if source is not None and source in moves and add.urn not in moves:
                 moves[add.urn] = attrs.evolve(add.urn, version=moves[source].version)
         migrated = rewrite(updated, moves, annotation_refs=self.annotation_refs)
+        if _is_fmr(self.target):
+            given = answers or {}
+            _check_stability(
+                migrated,
+                moves,
+                (
+                    q.urn
+                    for q in self.questions
+                    if q.rule == "fmr.unstable-reference" and given.get(q.key, q.answer) in {None, "keep"}
+                ),
+            )
         check_serialisable(migrated, version=self.target.version, allow=self.target.allow)
         return migrated
 
@@ -211,15 +227,68 @@ def plan(
     callers = [finding for rule in target.rules for finding in _checked(rule, msg)]
     given = _Inputs(target=target, annotation_refs=types, agency_names=names, omitted=_omits(callers))
     found = _without_omitted([*(finding for rule in _RULES for finding in rule(msg, given)), *callers])
-    questions = tuple(_answered(_of(found, Question), policy or {}, asks))
+    changes = tuple(_of(found, Change))
+    questions = list(_answered(_of(found, Question), policy or {}, asks))
+    if _is_fmr(target):
+        # Stability is judged on the versions the other findings make, so it
+        # runs once they are answered.
+        versions, omitted = _projection(changes, questions)
+        stability = _fmr_stability.findings(msg, versions, omitted)
+        questions.extend(_answered(stability, policy or {}, asks))
     return Plan(
         target=target,
-        changes=tuple(_of(found, Change)),
-        questions=questions,
+        changes=changes,
+        questions=tuple(questions),
         blocked=tuple(_of(found, Blocked)),
         annotation_refs=types,
         msg=msg,
     )
+
+
+def _is_fmr(target: Target) -> bool:
+    return target.registry is not None and target.registry.startswith("fmr-")
+
+
+def _projection(changes: Iterable[Change], questions: Iterable[Question]) -> tuple[dict[str, str], frozenset[str]]:
+    """Each moved artefact's version, and the artefacts left out, as the plan stands.
+
+    A question counts at its answer, else at its recommended option; one with
+    neither makes no edit, as `apply` with ``partial=True`` makes none.
+    """
+    edits: list[Edit] = [edit for change in changes for edit in change.edits]
+    for question in questions:
+        choice = question.answer or question.recommended
+        if choice is not None:
+            edits.extend(question.option(choice).edits)
+    omitted = frozenset(str(edit.urn) for edit in edits if isinstance(edit, Omit))
+    moves = _composed([edit for edit in edits if isinstance(edit, Move)])
+    return {str(old): new.version for old, new in moves.items()}, omitted
+
+
+def _check_stability(
+    migrated: StructureMessage, moves: Mapping[SdmxUrn[object], SdmxUrn[object]], open_or_kept: Iterable[str]
+) -> None:
+    """Refuse a stable artefact referencing an unstable one that no question left as it is.
+
+    Raises:
+        ValueError: Naming each such reference, when answers given to `apply`
+            make one the plan did not ask about.
+    """
+    allowed = set()
+    for urn in open_or_kept:
+        parsed = SdmxUrn.parse(urn)
+        allowed.add(str(moves.get(parsed, parsed)))
+    refused = [(r, t) for r, t in _fmr_stability.refusals(migrated) if str(r) not in allowed]
+    if refused:
+        shown = "; ".join(
+            f"{r.agency}:{r.id}({r.version}) references {t.agency}:{t.id}({t.version})" for r, t in refused[:3]
+        )
+        more = f" and {len(refused) - 3} more" if len(refused) > 3 else ""
+        msg = (
+            f"FMR refuses a final artefact that references a draft or a major-0 version: {shown}{more}. "
+            "The answers make references the plan did not ask about; plan again with them as the policy"
+        )
+        raise ValueError(msg)
 
 
 def _composed(moves: Sequence[Move]) -> dict[SdmxUrn[object], SdmxUrn[object]]:
@@ -269,6 +338,7 @@ QUESTIONS: dict[str, tuple[str, ...]] = {
     **_hierarchies.QUESTIONS,
     **_fmr.QUESTIONS,
     **_fmr_refusals.QUESTIONS,
+    **_fmr_stability.QUESTIONS,
     **_fmr_constraints.QUESTIONS,
     **_fmr_metadata.QUESTIONS,
     **_fmr_time.QUESTIONS,

@@ -92,6 +92,16 @@ def test_an_item_scheme_that_removes_items_needs_the_next_major(kind: str):
     assert _outcome(f"{kind}-2.0.0-removes")["refusal"] is None
 
 
+@pytest.mark.parametrize(("referrer", "refused"), [("final", True), ("draft", True), ("zero", True), ("legacy", False)])
+def test_a_semantic_version_cannot_reference_a_legacy_one(referrer: str, *, refused: bool):
+    """A semantic referrer, stable or not, cannot reference a two-part version; a legacy one can (GH-466)."""
+    refusal = _outcome(f"reference-{referrer}-to-legacy")["refusal"]
+    assert (refusal is not None) == refused
+    if refusal is not None:
+        assert isinstance(refusal, str)
+        assert "Semantically versioned structure can not reference 2 part versioned structure" in refusal
+
+
 def test_related_dimensions_come_back_in_the_dsd_order():
     sent = _message("base.xml").data_structures["AG:DSD"].attributes["A1"].related_dimensions
     served = _message("back/AG-ml30.xml").data_structures["AG:DSD"].attributes["A1"].related_dimensions
