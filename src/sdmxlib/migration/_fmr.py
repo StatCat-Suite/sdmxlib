@@ -19,7 +19,15 @@ will do before anything is sent:
   ``1.7`` become ``1.5.0``, ``2.0.0``, ``2.1.0``, overriding the version
   rule's moves; or every final version before the last removal left out; or
   kept, naming each version FMR refuses. Blocked when a renumbered version
-  is one the message holds as a non-final version.
+  is one the message holds as a non-final version. FMR judges a DSD and an
+  MSD the same way by whether a version's change is compatible
+  (`structure_findings`): a DSD short of the next major may add an optional
+  attribute or measure, and an MSD any attribute, but neither may remove a
+  component or change one's concept or representation, and a DSD may not
+  change its dimensions or an attribute's usage or attachment. A reference
+  counts by its major, so `plan` judges them once the item-scheme questions
+  are answered, as a codelist the answers move to its next major changes the
+  representations that reference it.
 - **fmr.related-dimensions** (change, no edit): FMR serves an attribute's
   related dimensions in the DSD's order.
 - **fmr.related-measures** (change, no edit): FMR serves an observation
@@ -73,7 +81,7 @@ in SDMX-ML 3.0.0 though the XSD forbids it.
 """
 
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Collection, Iterable, Iterator, Mapping
 from itertools import pairwise
 
 import attrs
@@ -84,10 +92,10 @@ from sdmxlib.migration._types import Blocked, Change, Move, Omit, Option, Questi
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.category import Category
 from sdmxlib.model.constraint import ConstraintType
-from sdmxlib.model.datastructure import AttachmentLevel
+from sdmxlib.model.datastructure import AttachmentLevel, AttributeUsage, DataStructure
 from sdmxlib.model.message import StructureMessage
-from sdmxlib.model.metadatastructure import MetadataAttribute
-from sdmxlib.model.ref import SupportsUrn, artefact_urn
+from sdmxlib.model.metadatastructure import MetadataAttribute, MetadataStructure
+from sdmxlib.model.ref import Ref, SupportsUrn, artefact_urn
 from sdmxlib.model.representation import DataType, Facet
 from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.model.version import version_key
@@ -180,23 +188,35 @@ def _category_paths(categories: Iterable[Category], prefix: str) -> Iterator[str
 
 @frozen
 class _Final:
-    """One final version in a run: the artefact, its 3.x version and its item ids."""
+    """One final version in a run: the artefact, its 3.x version and its shape.
+
+    The shape maps each fact FMR judges a later version by to its value. A
+    later version short of the next major must keep every fact of the one
+    before with the same value: for an item scheme each fact is an item, so
+    one it drops is an item removed; for a structure a fact is a component or
+    a list of them (`structure_findings`).
+    """
 
     artefact: MaintainableArtefact
     version: str
-    items: frozenset[str]
+    shape: Mapping[str, str]
 
 
 def _next_major(msg: StructureMessage) -> Iterator[Finding]:
+    yield from _judged((artefact, dict.fromkeys(items, "")) for artefact, items in _versioned(msg))
+
+
+def _judged(shaped: Iterable[tuple[MaintainableArtefact, Mapping[str, str]]]) -> Iterator[Finding]:
+    """An `fmr.next-major` finding per artefact whose final versions FMR refuses as they are."""
     runs: dict[tuple[str, str, str], list[_Final]] = {}
     held: dict[tuple[str, str, str], set[str]] = {}
-    for artefact, items in _versioned(msg):
+    for artefact, shape in shaped:
         identity = (artefact.sdmx_class, artefact.agency_id, artefact.id)
         semantic = _final_semantic(artefact)
         if semantic is None:
             held.setdefault(identity, set()).add(artefact.version)
         else:
-            runs.setdefault(identity, []).append(_Final(artefact, semantic, items))
+            runs.setdefault(identity, []).append(_Final(artefact, semantic, shape))
     for identity, finals in runs.items():
         run = sorted(finals, key=lambda final: version_key(final.version))
         finding = _next_major_run(run, held.get(identity, set()))
@@ -205,10 +225,101 @@ def _next_major(msg: StructureMessage) -> Iterator[Finding]:
 
 
 def _short(before: _Final, after: _Final) -> list[str]:
-    """The items *after* removes from *before* short of the next major, which FMR refuses; empty when none."""
+    """The facts of *before* that *after* drops or changes short of the next major, which FMR refuses."""
     if version_key(after.version) >= version_key(_major_after(before.version)):
         return []
-    return sorted(before.items - after.items)
+    return sorted(fact for fact, value in before.shape.items() if after.shape.get(fact) != value)
+
+
+def _wording(artefact: MaintainableArtefact) -> tuple[str, str, str]:
+    """How a question names what a version does to the one before, and the change FMR refuses, for one and many."""
+    if isinstance(artefact, DataStructure | MetadataStructure):
+        return "changes", "changes its components incompatibly", "change their components incompatibly"
+    return "removes", "removes items", "remove items"
+
+
+def structure_findings(
+    msg: StructureMessage, versions: Mapping[str, str], omitted: Collection[str]
+) -> Iterator[Finding]:
+    """`fmr.next-major` for each DSD and MSD, judged on the versions the plan's other findings make.
+
+    FMR 12.5.0 refuses a later final version of a DSD that, short of the next
+    major, adds, removes or reorders dimensions; adds a mandatory attribute or
+    measure; removes an attribute or a measure; or changes a component's
+    concept, its representation, or an attribute's usage or attachment. It
+    takes one that adds an optional attribute or measure, or changes only
+    names and annotations. A reference counts by its major: a codelist moved
+    from 1.0.0 to 1.1.0 changes nothing, and one moved to 2.0.0, as the
+    item-scheme answers can move it, changes the representation. An MSD
+    needs the next major to remove an attribute or change its representation;
+    any attribute it adds is taken. `bench/fmr/registry_rules.py` records each
+    case (GH-474).
+
+    Args:
+        msg: The message the plan reads.
+        versions: Each moved artefact's URN, as text, to its planned version.
+        omitted: The URNs, as text, the plan leaves out.
+    """
+    dsds = ((dsd, _dsd_shape(dsd, versions)) for dsd in msg.data_structures if str(_urn(dsd)) not in omitted)
+    msds = (
+        (msd, dict(_msd_facts(msd.attributes, "", versions)))
+        for msd in msg.metadata_structures
+        if str(_urn(msd)) not in omitted
+    )
+    yield from _judged([*dsds, *msds])
+
+
+def _major(version: str) -> str:
+    return version.split("-", 1)[0].split(".", 1)[0]
+
+
+def _referenced(value: object, versions: Mapping[str, str]) -> str:
+    """A concept or representation as FMR compares it: a reference at its planned major, else the value."""
+    if not isinstance(value, Ref):
+        return repr(value)
+    urn = SdmxUrn.parse(str(value.urn))
+    owner = str(urn.owner())
+    item = f".{urn.item_id}" if urn.item_id else ""
+    return f"{urn.artefact_class}={urn.agency}:{urn.id}({_major(versions.get(owner, urn.version))}){item}"
+
+
+def _dsd_shape(dsd: DataStructure, versions: Mapping[str, str]) -> dict[str, str]:
+    dimensions = [*dsd.dimensions, *([dsd.time_dimension] if dsd.time_dimension is not None else [])]
+    shape = {"dimensions": ", ".join(dimension.id for dimension in dimensions)}
+    for dimension in dimensions:
+        shape[f"dimension {dimension.id}"] = (
+            f"{_referenced(dimension.concept, versions)} {_referenced(dimension.representation, versions)}"
+        )
+    for attribute in dsd.attributes:
+        shape[f"attribute {attribute.id}"] = " ".join(
+            (
+                _referenced(attribute.concept, versions),
+                _referenced(attribute.representation, versions),
+                attribute.usage.value,
+                str(attribute.attachment),
+                ",".join(sorted(attribute.related_dimensions or ())),
+                str(attribute.related_group),
+            )
+        )
+    for measure in dsd.measures:
+        shape[f"measure {measure.id}"] = (
+            f"{_referenced(measure.concept, versions)} {_referenced(measure.representation, versions)}"
+        )
+    for kind, components in (("attributes", dsd.attributes), ("measures", dsd.measures)):
+        mandatory = sorted(c.id for c in components if c.usage is AttributeUsage.MANDATORY)
+        shape[f"mandatory {kind}"] = ", ".join(mandatory)
+    return shape
+
+
+def _msd_facts(
+    attributes: Iterable[MetadataAttribute], prefix: str, versions: Mapping[str, str]
+) -> Iterator[tuple[str, str]]:
+    """Each metadata attribute's path and its concept and representation, depth first."""
+    for attribute in attributes:
+        path = f"{prefix}{attribute.id}"
+        concept = _referenced(attribute.concept, versions)
+        yield f"attribute {path}", f"{concept} {_referenced(attribute.representation, versions)}"
+        yield from _msd_facts(attribute.children, f"{path}.", versions)
 
 
 def _major_after(version: str) -> str:
@@ -274,6 +385,7 @@ def _next_major_run(run: list[_Final], held: set[str]) -> Finding | None:
     first_before, first = removals[0]
     urn = _urn(first.artefact)
     name = f"{urn.agency}:{urn.id}"
+    verb, change, changes = _wording(first.artefact)
     renumbered = _renumbered(run)
     moved = [(final, new) for final, new in zip(run, renumbered, strict=True) if new != final.version]
     clashes = sorted(new for _, new in moved if new in held)
@@ -282,7 +394,7 @@ def _next_major_run(run: list[_Final], held: set[str]) -> Finding | None:
             rule="fmr.next-major",
             urn=str(urn),
             reason=(
-                f"{name} {first.artefact.version} removes {_shown(_short(first_before, first))} from "
+                f"{name} {first.artefact.version} {verb} {_shown(_short(first_before, first))} from "
                 f"{first_before.artefact.version}, and renumbering its final versions for FMR makes "
                 f"{', '.join(clashes)}, which the message holds as a non-final version; "
                 "renumber the versions with sl.rewrite"
@@ -291,9 +403,9 @@ def _next_major_run(run: list[_Final], held: set[str]) -> Finding | None:
     others = len(removals) - 1
     also = ""
     if others == 1:
-        also = ", and 1 later version removes items too"
+        also = f", and 1 later version {change} too"
     elif others > 1:
-        also = f", and {others} later versions remove items too"
+        also = f", and {others} later versions {changes} too"
     last_before, _ = removals[-1]
     earlier = run[: run.index(last_before) + 1]
     refused = _refused_as_sent(run)
@@ -302,8 +414,8 @@ def _next_major_run(run: list[_Final], held: set[str]) -> Finding | None:
         rule="fmr.next-major",
         urn=str(urn),
         question=(
-            f"{name} {first.artefact.version} removes {_shown(_short(first_before, first))} from the final "
-            f"{first_before.artefact.version} before it{also}, and FMR refuses a version that removes items "
+            f"{name} {first.artefact.version} {verb} {_shown(_short(first_before, first))} from the final "
+            f"{first_before.artefact.version} before it{also}, and FMR refuses a version that {change} "
             f"short of the next major. What should its versions be?"
         ),
         options=(

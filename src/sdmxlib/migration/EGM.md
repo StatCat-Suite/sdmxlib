@@ -69,7 +69,10 @@ and, for an FMR target, the FMR rules
 - The FMR rules (`_fmr.py`), for an FMR target: `fmr.actual-constraint`,
   `fmr.next-major` and `fmr.id-case` (questions; `fmr.next-major` asks once
   per codelist, concept scheme, category scheme or value list and renumbers all its final versions, and is
-  blocked when a renumbered version is one the message holds as non-final),
+  blocked when a renumbered version is one the message holds as non-final;
+  `structure_findings` asks the same of a DSD or an MSD whose later version
+  changes its components incompatibly, judged on the versions the other
+  answers make, so `plan` runs it after them),
   `fmr.id-case-clash`
   (blocked),
   `fmr.related-dimensions`, `fmr.related-measures`, `fmr.monolingual`,

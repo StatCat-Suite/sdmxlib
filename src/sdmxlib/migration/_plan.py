@@ -229,9 +229,15 @@ def plan(
     found = _without_omitted([*(finding for rule in _RULES for finding in rule(msg, given)), *callers])
     changes = tuple(_of(found, Change))
     questions = list(_answered(_of(found, Question), policy or {}, asks))
+    blocked = list(_of(found, Blocked))
     if _is_fmr(target):
-        # Stability is judged on the versions the other findings make, so it
-        # runs once they are answered.
+        # A DSD or MSD is judged on the versions of what it references, which
+        # the item-scheme answers can move, and stability on every version
+        # the other findings make, so each runs once those are answered.
+        versions, omitted = _projection(changes, questions)
+        structures = list(_fmr.structure_findings(msg, versions, omitted))
+        questions.extend(_answered(_of(structures, Question), policy or {}, asks))
+        blocked.extend(_of(structures, Blocked))
         versions, omitted = _projection(changes, questions)
         stability = _fmr_stability.findings(msg, versions, omitted)
         questions.extend(_answered(stability, policy or {}, asks))
@@ -239,7 +245,7 @@ def plan(
         target=target,
         changes=changes,
         questions=tuple(questions),
-        blocked=tuple(_of(found, Blocked)),
+        blocked=tuple(blocked),
         annotation_refs=types,
         msg=msg,
     )
