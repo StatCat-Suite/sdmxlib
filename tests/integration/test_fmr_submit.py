@@ -24,6 +24,7 @@ from sdmxlib.api.submit import (
     submit_url,
 )
 from sdmxlib.migration import Target
+from sdmxlib.migration._agencies import FMR_ROOT_AGENCIES
 from tests.support.narrow import present
 
 pytestmark = pytest.mark.integration
@@ -51,6 +52,7 @@ def _with_agency(fmr: sl.FmrRegistry) -> None:
     # A local first: pyrefly does not solve `present(fmr.get(...))` through the generic call.
     held = fmr.get(sl.AgencyScheme.urn_for(agency="SDMX", id="AGENCIES", version="1.0"))
     agencies = present(held)
+    assert set(agencies.agencies.ids()) - {"AG"} == FMR_ROOT_AGENCIES["fmr-12.5.0"]
     if "AG" not in agencies.agencies.ids():
         agencies = agencies.add(sl.Agency(id="AG", name={"en": "test agency"}))
     report = fmr.submit(sl.StructureMessage(agency_schemes=[agencies]), target=_TARGET)
