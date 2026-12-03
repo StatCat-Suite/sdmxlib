@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.94.0] - 2026-12-03
+
+### Bug Fixes
+
+- **migration**: Renumber an artefact's later final versions with fmr.next-major, and judge concept schemes, category schemes and value lists (GH-467, GH-468)
+- **api**: Request a DataProviderScheme as dataproviderscheme, and a 2.1 DataConstraint as contentconstraint (GH-465)
+- **migration**: Check top-level agencies against FMR's own SDMX:AGENCIES (GH-464)
+
+### Documentation
+
+- **migration**: Answer fmr.unstable-reference in the cookbook's policy (GH-466)
+
+### Features
+
+- **migration**: Ask about a final artefact that references a draft or major-0 version on an FMR target (GH-466)
+
 ## [0.93.0] - 2026-12-01
 
 ### Bug Fixes
