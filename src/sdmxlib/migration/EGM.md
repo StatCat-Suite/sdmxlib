@@ -124,8 +124,11 @@ and, for an FMR target, the FMR rules
   the agency scheme a sub-agency maintainer (`CA1.QOL`) needs, and extends
   a held `SDMX:AGENCIES` with each top-level agency (`UNICEF`) it lacks,
   named from `plan(..., agency_names=)`; `agency.unnamed` (blocked) when a
-  name is missing, since the IM requires one and the plan invents none. A
-  maintainer whose artefacts a caller's rule leaves out needs nothing.
+  name is missing, since the IM requires one and the plan invents none. On
+  `Target.fmr`, the 19 agencies an empty FMR 12.5.0 declares
+  (`FMR_ROOT_AGENCIES`) count as declared, and with no `SDMX:AGENCIES` in the
+  message the others go in a new one under FMR's name, which FMR adds to its
+  own. A maintainer whose artefacts a caller's rule leaves out needs nothing.
 - `conflicts(migrated, held)` (`_conflicts.py`): each final artefact the
   target holds at the same URN with other content, with `sl.diff`'s paths,
   checked after `apply` and before `submit` against holdings downloaded from

@@ -120,3 +120,50 @@ def test_an_agency_whose_artefacts_a_caller_leaves_out_needs_no_declaring():
     msg = sl.StructureMessage(codelists=[_codelist("UNICEF")], agency_schemes=[_root("ESTAT")])
     target = Target(version="3.0", rules=[sl.migration.omit_agencies("UNICEF")])
     assert _rules(sl.migration.plan(msg, target=target)) == {"agency.omitted"}
+
+
+_FMR = Target.fmr("12.5.0")
+
+
+def test_on_fmr_a_top_level_agency_it_does_not_declare_is_blocked_without_a_name():
+    """design-dev serves no SDMX:AGENCIES, and an empty FMR refuses `STC`'s artefacts (GH-464)."""
+    plan = sl.migration.plan(sl.StructureMessage(codelists=[_codelist("STC")]), target=_FMR)
+    (blocked,) = [b for b in plan.blocked if b.rule == "agency.unnamed"]
+    assert blocked.urn.endswith("AgencyScheme=SDMX:AGENCIES(1.0)")
+    assert blocked.reason.endswith("agency_names= has none for STC")
+
+
+def test_on_fmr_a_named_top_level_agency_is_sent_in_a_scheme_under_fmrs_name():
+    plan = sl.migration.plan(
+        sl.StructureMessage(codelists=[_codelist("STC")]), target=_FMR, agency_names={"STC": {"en": "Statistics"}}
+    )
+    (change,) = [c for c in plan.changes if c.rule == "agency.scheme"]
+    assert (change.before, change.after) == (None, "STC")
+    assert "fmr-12.5.0 declares 19 of its own" in change.reason
+    migrated = plan.apply()
+    (scheme,) = migrated.agency_schemes
+    assert (scheme.agency_id, scheme.id, scheme.name["en"].text) == ("SDMX", "AGENCIES", "SDMX Agency Scheme")
+    assert scheme.agencies.ids() == ["STC"]
+    assert sl.to_xml(migrated, version="3.0")
+
+
+def test_on_fmr_an_agency_it_declares_asks_nothing():
+    assert _rules(sl.migration.plan(sl.StructureMessage(codelists=[_codelist("ECB")]), target=_FMR)) == set()
+
+
+def test_on_fmr_a_sub_agency_needs_its_top_level_agency_declared_too():
+    """`CA1:AGENCIES` is refused while FMR cannot resolve its maintainer `CA1` (GH-464)."""
+    plan = sl.migration.plan(sl.StructureMessage(codelists=[_codelist("CA1.QOL")]), target=_FMR)
+    blocked = {b.urn.rpartition("=")[2]: b.reason for b in plan.blocked if b.rule == "agency.unnamed"}
+    assert set(blocked) == {"CA1:AGENCIES(1.0)", "SDMX:AGENCIES(1.0)"}
+    assert blocked["SDMX:AGENCIES(1.0)"].endswith("agency_names= has none for CA1")
+
+
+def test_on_fmr_a_held_root_scheme_is_extended_only_with_what_fmr_lacks():
+    msg = sl.StructureMessage(
+        codelists=[_codelist("ECB"), attrs.evolve(_codelist("STC"), id="CL2")], agency_schemes=[_root("UNICEF")]
+    )
+    plan = sl.migration.plan(msg, target=_FMR, agency_names={"STC": {"en": "Statistics"}})
+    (change,) = [c for c in plan.changes if c.rule == "agency.scheme"]
+    assert (change.before, change.after) == ("UNICEF", "UNICEF, STC")
+    assert not [b for b in plan.blocked if b.rule == "agency.unnamed"]

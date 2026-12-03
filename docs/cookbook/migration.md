@@ -115,8 +115,11 @@ Two kinds of input come as arguments rather than answers:
   sub-agencies a maintainer such as `CA1.QOL` needs declared, and their
   parent's scheme if the message lacks it. When the message holds
   `SDMX:AGENCIES`, as a .Stat NSI space does, it also names each top-level
-  agency that scheme lacks, as `{"UNICEF": {...}}`. The IM requires every
-  name, and the plan invents none.
+  agency that scheme lacks, as `{"UNICEF": {...}}`. On `Target.fmr`, every
+  top-level agency an empty FMR does not declare needs a name, as
+  `{"STC": {...}}`, whether the message holds `SDMX:AGENCIES` or not; FMR
+  adds the agencies sent to its own. The IM requires every name, and the
+  plan invents none.
 
 A registry's own conventions go in rules of the caller's own, which the
 target hands to `plan` after the built-in ones. `omit_agencies` is one:

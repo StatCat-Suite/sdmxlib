@@ -61,7 +61,7 @@ _RULES: tuple[Callable[[StructureMessage, _Inputs], Iterator[_Finding]], ...] = 
     lambda msg, _given: _hierarchies.findings(msg),
     lambda msg, given: _fmr.findings(msg, given.target),
     lambda msg, given: _fmr_refusals.findings(msg, given.target),
-    lambda msg, given: _agencies.findings(msg, given.agency_names, given.omitted),
+    lambda msg, given: _agencies.findings(msg, given.agency_names, given.omitted, given.target.registry),
 )
 
 #: The transform each `Transform` edit names, from every rule module that has one.
