@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.95.0] - 2026-12-03
+
+### Features
+
+- **migration**: Judge DSD and MSD versions in fmr.next-major (GH-474)
+
 ## [0.94.0] - 2026-12-03
 
 ### Bug Fixes
