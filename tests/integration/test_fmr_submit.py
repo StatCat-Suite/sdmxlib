@@ -20,10 +20,14 @@ from sdmxlib.api.submit import (
     SubmissionNotHeldError,
     SubmissionReport,
     SubmissionResult,
+    results_of,
     submission_order,
     submit_url,
+    with_follows,
+    with_held,
 )
 from sdmxlib.migration import Target
+from sdmxlib.model.urn import SdmxUrn
 from tests.support.narrow import present
 
 pytestmark = pytest.mark.integration
@@ -124,7 +128,145 @@ def test_a_message_submission_refuses_everything_for_one_problem():
     assert any("Actual" in (result.reason or "") for result in report.refused)
 
 
+def _unresolvable() -> sl.StructureMessage:
+    """A concept scheme of an agency FMR does not declare, and a DSD and flow built on it."""
+    concepts = sl.ConceptScheme(
+        id="CS_NOPE",
+        maintainer="NOPE",
+        version="1.0.0",
+        name={"en": "c"},
+        concepts=[sl.Concept(id=c, name={"en": c}) for c in ("D1", "OBS")],
+    )
+    dsd = sl.DataStructure(
+        id="DSD_NOPE",
+        maintainer="AG",
+        version="1.0.0",
+        name={"en": "d"},
+        dimensions=[sl.Dimension(id="D1", concept=concepts.ref_to("D1"), representation=sl.Facet(type="String"))],
+        measures=[sl.Measure(id="OBS", concept=concepts.ref_to("OBS"), representation=sl.Facet(type="Double"))],
+    )
+    flow = sl.Dataflow(id="DF_NOPE", maintainer="AG", version="1.0.0", name={"en": "f"}, structure=sl.Ref.to(dsd))
+    return sl.StructureMessage(concept_schemes=[concepts], data_structures=[dsd], dataflows=[flow])
+
+
+@pytest.mark.vcr
+def test_a_refusal_names_the_refusal_it_follows():
+    """GH-481: the DSD quotes a Concept of the refused scheme, the flow quotes the refused DSD."""
+    msg = _unresolvable()
+    with _fmr() as fmr:
+        _with_agency(fmr)
+        report = fmr.submit(msg, target=_TARGET)
+    by_id = {SdmxUrn.parse(result.urn).id: result for result in report.refused}
+    assert set(by_id) == {"CS_NOPE", "DSD_NOPE", "DF_NOPE"}
+    assert by_id["CS_NOPE"].follows is None
+    assert by_id["DSD_NOPE"].follows == by_id["CS_NOPE"].urn
+    assert by_id["DF_NOPE"].follows == by_id["DSD_NOPE"].urn
+
+
+@pytest.mark.vcr
+def test_an_upper_cased_id_names_the_urn_fmr_holds():
+    """GH-481: FMR holds ``cl_held`` as ``CL_HELD``, whether the submission creates it or finds it unchanged."""
+    codes = sl.Codelist(
+        id="cl_held", maintainer="AG", version="1.0.0", name={"en": "c"}, codes=[sl.Code(id="X", name={"en": "x"})]
+    )
+    msg = sl.StructureMessage(codelists=[codes])
+    with _fmr() as fmr:
+        _with_agency(fmr)
+        first = fmr.submit(msg, target=_TARGET)
+        again = fmr.submit(msg, target=_TARGET)
+        first.verify(fmr)
+    upper = "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_HELD(1.0.0)"
+    (result,) = first.results
+    assert result.urn == str(sl.artefact_urn(codes))
+    assert result.held == upper
+    (unchanged,) = again.results
+    assert (unchanged.status, unchanged.held) == ("unchanged", upper)
+
+
 # ── Offline ────────────────────────────────────────────────────────────────
+
+
+def _interface(*results: tuple[str, str, str | None]) -> httpx2.Response:
+    """A ``RegistryInterface`` holding one SubmissionResult per (urn, status, text)."""
+    parts = []
+    for urn, status, text in results:
+        message = f"<reg:MessageText><com:Text>{text}</com:Text></reg:MessageText>" if text else ""
+        parts.append(
+            "<reg:SubmissionResult><reg:SubmittedStructure><reg:MaintainableObject>"
+            f"<URN>{urn}</URN></reg:MaintainableObject></reg:SubmittedStructure>"
+            f'<reg:StatusMessage status="{status}">{message}</reg:StatusMessage></reg:SubmissionResult>'
+        )
+    body = (
+        '<message:RegistryInterface xmlns:message="http://www.sdmx.org/resources/sdmxml/schemas/v2_1/message" '
+        'xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v2_1/common" '
+        'xmlns:reg="http://www.sdmx.org/resources/sdmxml/schemas/v2_1/registry">'
+        f"<message:SubmitStructureResponse>{''.join(parts)}</message:SubmitStructureResponse></message:RegistryInterface>"
+    )
+    return httpx2.Response(200, content=body.encode())
+
+
+_CL = "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:{}(1.0.0)"
+_CS = "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS(1.0.0)"
+_DSD = "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD(1.0.0)"
+_QUOTING_CONCEPT = (
+    "Could not resolve reference from structure Measure 'AG:DSD(1.0.0).OBS' to structure Concept "
+    "'urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=AG:CS(1.0.0).OBS'"
+)
+
+
+def test_a_result_fmr_names_by_its_upper_cased_id_is_matched_to_the_urn_sent():
+    """FMR 12.5.0's answer to ``AG:cl_low``, as recorded: a Success naming ``AG:CL_LOW``."""
+    (result,) = results_of(_interface((_CL.format("CL_LOW"), "Success", None)), [_CL.format("cl_low")])
+    assert result == SubmissionResult(urn=_CL.format("cl_low"), status="accepted", held=_CL.format("CL_LOW"))
+
+
+def test_a_result_under_the_urn_sent_holds_no_other():
+    """Discrimination for the case-insensitive match: an id already upper-case has no held URN."""
+    (result,) = results_of(_interface((_CL.format("CL"), "Success", None)), [_CL.format("CL")])
+    assert result == SubmissionResult(urn=_CL.format("CL"), status="accepted")
+
+
+def test_a_refusal_quoting_an_item_follows_the_refused_scheme_that_owns_it():
+    results = results_of(
+        _interface((_CS, "Failure", "Concept Scheme refused"), (_DSD, "Failure", _QUOTING_CONCEPT)), [_CS, _DSD]
+    )
+    cs, dsd = with_follows(results)
+    assert cs.follows is None
+    assert dsd.follows == _CS
+
+
+def test_a_refusal_quoting_an_artefact_not_refused_here_is_its_own():
+    """Sabotage: the scheme the DSD quotes was accepted, so the DSD's refusal follows nothing."""
+    results = results_of(_interface((_CS, "Success", None), (_DSD, "Failure", _QUOTING_CONCEPT)), [_CS, _DSD])
+    assert [result.follows for result in with_follows(results)] == [None, None]
+
+
+def test_a_refusal_quoting_its_own_urn_follows_nothing():
+    own = f"Semantically versioned structure can not be modified: '{_DSD}'"
+    (result,) = with_follows(results_of(_interface((_DSD, "Failure", own)), [_DSD]))
+    assert result.follows is None
+
+
+def test_an_unchanged_lower_case_id_is_read_back_upper_cased():
+    held = sl.Codelist(id="CL_LOW", maintainer="AG", version="1.0.0", name={"en": "c"})
+    registry = sl.InMemoryRegistry()
+    registry.add(held)
+    sent = [
+        SubmissionResult(urn=_CL.format("cl_low"), status="unchanged"),
+        SubmissionResult(urn=_CL.format("cl_gone"), status="unchanged"),
+        SubmissionResult(urn=_CL.format("CL_LOW"), status="unchanged"),
+    ]
+    assert [result.held for result in with_held(sent, registry)] == [_CL.format("CL_LOW"), None, None]
+
+
+def test_verify_reads_an_artefact_back_under_the_urn_held():
+    held = sl.Codelist(id="CL_LOW", maintainer="AG", version="1.0.0", name={"en": "c"})
+    registry = sl.InMemoryRegistry()
+    registry.add(held)
+    accepted = SubmissionResult(urn=_CL.format("cl_low"), status="accepted", held=_CL.format("CL_LOW"))
+    SubmissionReport((accepted,)).verify(registry)
+    with pytest.raises(SubmissionNotHeldError, match="cl_low"):
+        SubmissionReport((SubmissionResult(urn=_CL.format("cl_low"), status="accepted"),)).verify(registry)
 
 
 def test_the_submission_url_is_derived_from_a_public_endpoint():

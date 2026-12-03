@@ -25,6 +25,8 @@ from sdmxlib.api.submit import (
     results_of,
     submission_order,
     submit_url,
+    with_follows,
+    with_held,
 )
 from sdmxlib.formats import parse as _parse
 from sdmxlib.formats import serialize
@@ -1567,8 +1569,11 @@ class FmrRegistry(RestRegistry):
             granularity: ``"artefact"``, one POST each, or ``"message"``.
 
         Returns:
-            A verdict per artefact sent. `SubmissionReport.verify` reads the
-            accepted ones back.
+            A verdict per artefact sent. A refusal that only follows another
+            names it (`SubmissionResult.follows`), and an artefact FMR holds
+            under its upper-cased id names that URN (`SubmissionResult.held`;
+            one read back for each unchanged one). `SubmissionReport.verify`
+            reads the accepted ones back.
 
         Raises:
             ValidationError: If the message cannot be written for *target*.
@@ -1586,7 +1591,8 @@ class FmrRegistry(RestRegistry):
             gone = {drop.urn for drop in dropped(msg, chosen.version)}
             sent = [str(artefact_urn(a)) for a in msg.all_artefacts() if str(artefact_urn(a)) not in gone]
             body = serialize(msg, version=chosen.version, validate=False, stated_defaults=chosen.stated_defaults)
-            return SubmissionReport(results_of(self._client.post_structures(url, body, action=action), sent))
+            response = self._client.post_structures(url, body, action=action)
+            return SubmissionReport(with_follows(with_held(results_of(response, sent), self)))
         gone = {drop.urn for drop in dropped(msg, chosen.version)}
         results: list[SubmissionResult] = []
         for artefact in submission_order(msg):
@@ -1600,4 +1606,4 @@ class FmrRegistry(RestRegistry):
             )
             response = self._client.post_structures(url, body, action=action)
             results.extend(results_of(response, [str(artefact_urn(artefact))]))
-        return SubmissionReport(tuple(results))
+        return SubmissionReport(with_follows(with_held(results, self)))

@@ -69,8 +69,13 @@ through `RestRegistry.query` (structures) and `RestRegistry.obs`
 - `SubmissionReport`, `SubmissionResult`, `SubmissionNotHeldError`,
   `submission_order`, `results_of` and `submit_url` (`submit.py`): a verdict per
   artefact (`accepted`, `unchanged` for a 200 with no result, `refused` with
-  FMR's text); `verify(registry)` reads each accepted artefact back and raises
-  naming any not served.
+  FMR's text); `verify(registry)` reads each accepted artefact back, under
+  the URN held, and raises naming any not served. A result is matched to its
+  sent URN ignoring case, since FMR names the upper-cased id it holds, which
+  becomes `held`; `with_held` reads an unchanged lower-case id back
+  upper-cased (one `get` each). `with_follows` names, on a refusal whose
+  reason quotes another artefact refused in the same submission (or an item
+  of one), that artefact's URN in `follows`.
 - `FederatedRegistry` (`federated.py`): read-only router built from a
   `routing` map (agency id to `RegistryReader`) and an optional `default`.
   Provides `get`, `source_for`, `__contains__` and binding checks. `get`

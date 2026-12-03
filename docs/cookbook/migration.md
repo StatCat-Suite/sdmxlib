@@ -217,6 +217,20 @@ print(len(report.accepted), len(report.refused))   # 12 0
 `verify` is there because a 200 is not proof: FMR 12.4.2 reported success
 on a submission it had truncated.
 
+FMR refuses an artefact that references one it refused earlier in the same
+load: a dataflow whose DSD it refused, or a DSD using a concept of a refused
+scheme. Such a refusal names the one it follows in `follows`, so the refusals
+to act on are the ones with no `follows`:
+
+```python
+own = [result for result in report.refused if result.follows is None]
+print(f"{len(own)} refused, and {len(report.refused) - len(own)} more because of them")
+```
+
+An artefact sent with a lower-case id and answered `accept` to
+`fmr.id-case` is held, and served, under the upper-cased id. Its result
+names that URN in `held`, and `verify` reads it back from there.
+
 To compare what FMR serves with what was sent, read it back through FMR's
 SDMX REST 3.0 endpoint, `/sdmx/v2`. Through 2.1 every final artefact comes
 back with `legacy_is_final`, which the 3.0 artefact sent did not carry:
