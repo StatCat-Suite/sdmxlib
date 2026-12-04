@@ -88,7 +88,18 @@ import attrs
 from attrs import frozen
 
 from sdmxlib.migration import _fmr_constraints, _fmr_details, _fmr_metadata, _fmr_time
-from sdmxlib.migration._types import Blocked, Change, Move, Omit, Option, Question, Target
+from sdmxlib.migration._types import (
+    Blocked,
+    Change,
+    Move,
+    Omit,
+    Option,
+    Question,
+    RuleEntry,
+    Target,
+    asked,
+    registry_change,
+)
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.category import Category
 from sdmxlib.model.constraint import ConstraintType
@@ -102,12 +113,105 @@ from sdmxlib.model.version import version_key
 
 type Finding = Change | Question | Blocked
 
+#: Where the FMR rules' behaviour was recorded.
+EVIDENCE = "bench/fmr/registry_rules.py"
+
+
+#: The rules here, for `rules`.
+CATALOGUE: tuple[RuleEntry, ...] = (
+    RuleEntry(
+        id="fmr.actual-constraint",
+        title="Actual data constraint",
+        explanation="FMR refuses every data constraint whose role is Actual.",
+        produces=("question",),
+        source="registry",
+        options={"omit": "left out of the result", "keep": "sent, and refused by FMR"},
+        evidence=EVIDENCE,
+    ),
+    RuleEntry(
+        id="fmr.next-major",
+        title="Change short of the next major version",
+        explanation=(
+            "FMR refuses a final version that removes items, or changes a structure in a way users of the "
+            "previous version cannot follow, unless its number moves to the next major version."
+        ),
+        produces=("question", "blocked"),
+        source="registry",
+        options={
+            "major": "final versions renumbered so each such change starts a new major version; references follow",
+            "omit-earlier": "every final version before the last such change left out",
+            "keep": "sent as numbered, and FMR refuses each version short of its next major",
+        },
+        evidence=EVIDENCE,
+    ),
+    registry_change(
+        "fmr.related-dimensions",
+        "Related dimensions reordered",
+        "FMR serves an attribute's related dimensions in the order of the data structure's dimensions.",
+        EVIDENCE,
+    ),
+    registry_change(
+        "fmr.related-measures",
+        "Attribute related to every measure",
+        "FMR serves an observation attribute with no measure relationship as related to every measure.",
+        EVIDENCE,
+    ),
+    registry_change(
+        "fmr.monolingual",
+        "Single-language text served as multilingual",
+        "FMR drops the flag that marks a text format as one language, so the text is served as multilingual.",
+        EVIDENCE,
+    ),
+    registry_change(
+        "fmr.bare-text-format",
+        "Plain string format dropped",
+        "FMR drops a text format that says only that the value is a string, so it is served with no representation.",
+        EVIDENCE,
+    ),
+    registry_change(
+        "fmr.min-occurs",
+        "Optional metadata attribute served as required",
+        "FMR serves a metadata attribute with no representation that may occur zero times as occurring at least once.",
+        EVIDENCE,
+    ),
+    registry_change(
+        "fmr.unbounded-occurs",
+        "Repeatable component served as single",
+        "FMR serves an attribute, a measure or a concept that may repeat without limit as occurring at most once.",
+        EVIDENCE,
+    ),
+    RuleEntry(
+        id="fmr.id-case",
+        title="Lower-case letters in an id",
+        explanation=(
+            "FMR upper-cases an artefact id that has lower-case letters, so references to the original id stop "
+            "resolving unless the artefact is renamed first."
+        ),
+        produces=("question",),
+        source="registry",
+        options={
+            "rename": "renamed to the upper-cased id; references follow",
+            "accept": (
+                "sent as it is; FMR holds it under the upper-cased id, and references to the original stop resolving"
+            ),
+        },
+        evidence=EVIDENCE,
+    ),
+    RuleEntry(
+        id="fmr.id-case-clash",
+        title="Ids that differ only by case",
+        explanation=(
+            "FMR holds two artefacts whose ids differ only by case under one id, so the second replaces the first "
+            "or is refused."
+        ),
+        produces=("blocked",),
+        source="registry",
+        evidence=EVIDENCE,
+    ),
+)
+
 #: Each rule here that asks, and the option ids its questions take.
-QUESTIONS: dict[str, tuple[str, ...]] = {
-    "fmr.actual-constraint": ("omit", "keep"),
-    "fmr.next-major": ("major", "omit-earlier", "keep"),
-    "fmr.id-case": ("rename", "accept"),
-}
+QUESTIONS: dict[str, tuple[str, ...]] = asked(CATALOGUE)
 
 _LEGACY = re.compile(r"^(0|[1-9]\d*)(\.(0|[1-9]\d*))?$")
 

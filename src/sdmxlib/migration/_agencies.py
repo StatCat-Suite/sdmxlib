@@ -42,7 +42,7 @@ from collections.abc import Iterable, Iterator, Mapping
 from attrs import frozen
 
 from sdmxlib.migration import _omit
-from sdmxlib.migration._types import Add, Blocked, Change, Rule
+from sdmxlib.migration._types import Add, Blocked, Change, Rule, RuleEntry
 from sdmxlib.model.istring import InternationalString, to_istring
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.organisation import Agency, AgencyScheme
@@ -216,6 +216,30 @@ class _Scheme:
 #: The rule id of an agency or scheme with no name.
 UNNAMED_RULE = "agency.unnamed"
 
+#: The agency rules `plan` runs, for `rules`.
+CATALOGUE: tuple[RuleEntry, ...] = (
+    RuleEntry(
+        id="agency.scheme",
+        title="Sub-agencies declared",
+        explanation=(
+            "A registry finds an artefact's maintainer in its parent's agency scheme, so each agency that "
+            "maintains artefacts and has a name in agency_names= is declared there, adding the scheme if needed."
+        ),
+        produces=("change",),
+        source="im",
+    ),
+    RuleEntry(
+        id=UNNAMED_RULE,
+        title="Agency with no name",
+        explanation=(
+            "An agency the load must declare has no name in agency_names=, and SDMX requires one, so what it "
+            'maintains is blocked, or left out of a plan made with unnamed="omit".'
+        ),
+        produces=("blocked", "change"),
+        source="im",
+    ),
+)
+
 
 def unnamed_omissions(
     msg: StructureMessage,
@@ -259,6 +283,18 @@ def _maintained(msg: StructureMessage, maintainers: Iterable[str], omitted: froz
 #: The rule id of `omit_agencies`'s changes.
 OMIT_RULE = "agency.omitted"
 
+#: `omit_agencies`'s rule, for `rules`.
+OMIT_ENTRY = RuleEntry(
+    id=OMIT_RULE,
+    title="Agency left out",
+    explanation=(
+        "An artefact an agency the caller names maintains, such as a test agency's, is left out, with every "
+        "artefact that references it."
+    ),
+    produces=("change",),
+    source="caller",
+)
+
 
 def omit_agencies(*agencies: str) -> Rule:
     """A rule that leaves out what *agencies* maintain, and what references it.
@@ -287,4 +323,4 @@ def omit_agencies(*agencies: str) -> Rule:
         }
         return _omit.omitted(msg, why, OMIT_RULE)
 
-    return Rule(find=find)
+    return Rule(find=find, catalogue=[OMIT_ENTRY])

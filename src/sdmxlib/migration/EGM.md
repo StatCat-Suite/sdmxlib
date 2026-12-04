@@ -46,9 +46,18 @@ and, for an FMR target, the FMR rules
   rules=())` is SDMX-ML 3.0 with `non-ncname-parent`, a metadata attribute's
   `maxOccurs` stated, and FMR's rules, for a release in `FMR_RELEASES`
   (`"12.5.0"`).
-- `Rule(find, questions={})` (`_types.py`): a caller's rule. `find(msg)`
-  yields findings; `questions` maps each rule id its questions carry to the
-  option ids they take.
+- `Rule(find, catalogue=())` (`_types.py`): a caller's rule. `find(msg)`
+  yields findings; `catalogue` holds a `RuleEntry` for each rule id they
+  carry, and `Rule.questions` maps each one that asks to its option ids.
+- `rules(target)` (`_plan.py`): the catalogue, a `RuleEntry` per rule a plan
+  against `target` can produce: the built-in rules, the FMR ones only for an
+  FMR target, then the caller's rules' entries, each id once (GH-477). An
+  entry holds the id, a title and a one-sentence explanation for a data
+  owner, the kinds of finding it makes (`FindingKind`), each option id it can
+  offer with its consequence, its `RuleSource` (`im`, `format`, `registry`
+  or `caller`) and, for a registry rule, where the behaviour was recorded.
+  Each rule module declares its entries as `CATALOGUE`, and its `QUESTIONS`
+  is derived from them by `asked`.
 - `omit_agencies(*agencies)` (`_agencies.py`): a `Rule` whose
   `agency.omitted` changes leave out what the agencies maintain and,
   repeatedly, what references an artefact left out; a late-bound reference
@@ -156,7 +165,8 @@ and, for an FMR target, the FMR rules
   checked after `apply` and before `submit` against holdings downloaded from
   the target. A path a registry normalises on load (`fmr.*` read-back
   changes) is its spelling, not a change.
-- `QUESTIONS` (`_plan.py`): every rule that asks, and its option ids.
+- `QUESTIONS` (`_plan.py`): every built-in rule that asks, and its option
+  ids, derived from the catalogue.
 
 ## Invariants
 
@@ -178,8 +188,13 @@ and, for an FMR target, the FMR rules
   question does not take, and an open question unless `partial=True`; `plan`
   refuses a policy for a rule no rule asks (`QUESTIONS` and the caller's
   rules' `questions`), and an option the rule does not take. It refuses a
-  caller's rule that claims a built-in rule id, or asks a question it did
-  not declare with the options it declared. A rule that asks nothing of one message is not refused,
+  caller's rule that claims a built-in rule id, asks a question it did
+  not declare with the options it declared, or makes a finding of a kind its
+  entry does not list.
+- Every finding a built-in rule makes has a catalogue entry that lists its
+  kind and every option it offers; `plan` raises `RuntimeError` otherwise, so
+  every test that plans a message checks the catalogue. A question may offer
+  fewer options than its entry lists. A rule that asks nothing of one message is not refused,
   so one policy serves a whole registry.
 - For an FMR target, `apply` refuses a migrated message in which a stable
   artefact references an unstable one, unless that artefact's
@@ -219,6 +234,9 @@ and, for an FMR target, the FMR rules
   `test_migration_measure_dimension.py`: caller rules and `omit_agencies`,
   the hierarchy associations, and both MeasureDimension remodels written
   and XSD-valid.
+- `tests/unit/test_migration_catalogue.py`: the rule ids in the migration
+  code are exactly the catalogued ones, the catalogue's counts per target,
+  and `plan` refusing a finding its catalogue lacks.
 - `tests/unit/test_migration_omit.py`: `omit`, `referrers` and
   `outbound_refs`, late-bound references included.
 - `tests/unit/test_migration_versions.py` and

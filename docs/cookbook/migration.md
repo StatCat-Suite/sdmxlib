@@ -61,8 +61,16 @@ print(len(plan.questions))   # 11
   `1.0.0-draft`, `1.0.0`, or is left out.
 - `plan.blocked` cannot move, and each says what would let it.
 
-The rules are listed in the API reference under
-[Migration](../api.md#migration).
+`sl.migration.rules(target)` lists every rule a plan against the target can
+produce, with a title and a one-sentence explanation for a data owner, the
+kinds of finding it makes, what each of its options does, and whether the
+SDMX 3.0 information model, the target format or the target registry drives
+it:
+
+```python
+for entry in sl.migration.rules(target):
+    print(entry.id, entry.title, entry.produces, list(entry.options))
+```
 
 ## 3. Decide
 

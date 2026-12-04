@@ -19,6 +19,30 @@ Names that left the public API entirely: `Registry`, `FederatedCatalog`,
 
 ---
 
+## `Rule` declares a catalogue
+
+From 0.96.0, a caller's `sl.migration.Rule` declares a `RuleEntry` for each
+rule id its findings carry, in `catalogue=`, in place of `questions=`
+([GH-477](https://github.com/StatCat-Suite/sdmxlib/issues/477)). The entry's
+`options` name the option ids and what each does, and
+`sl.migration.rules(target)` lists it after the built-in rules:
+
+```python
+entry = sl.migration.RuleEntry(
+    id="local.keep",
+    title="Keep or leave out",
+    explanation="A person decides whether a local codelist is loaded.",
+    produces=("question",),
+    source="caller",
+    options={"keep": "sent as it is", "omit": "left out of the result"},
+)
+rule = sl.migration.Rule(find=lambda msg: iter(()), catalogue=[entry])
+```
+
+`Rule.questions` is now read from the catalogue.
+
+---
+
 ## `agency.unnamed` blocks each agency
 
 From 0.96.0, a migration plan blocks each agency with no name in

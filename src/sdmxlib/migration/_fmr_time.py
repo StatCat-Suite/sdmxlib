@@ -25,7 +25,7 @@ from collections.abc import Callable, Iterator
 from lxml import etree
 
 from sdmxlib.formats import parse, to_xml
-from sdmxlib.migration._types import Blocked, Change, Option, Question, Transform
+from sdmxlib.migration._types import Blocked, Change, Option, Question, RuleEntry, Transform, asked, registry_change
 from sdmxlib.migration._walk import fields
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.message import StructureMessage
@@ -36,8 +36,36 @@ from sdmxlib.model.urn import SdmxUrn
 
 type Finding = Change | Question | Blocked
 
+#: Where the time-facet rules' behaviour was recorded.
+_EVIDENCE = "bench/fmr/registry_rules.py (read-back-time-facets)"
+
+#: The time-facet rules, for `rules`.
+CATALOGUE: tuple[RuleEntry, ...] = (
+    registry_change(
+        "fmr.start-time",
+        "Start time served as a date-time",
+        "FMR serves a text format's start time as the first second of its period, so the range starts where it did.",
+        _EVIDENCE,
+    ),
+    RuleEntry(
+        id="fmr.end-time",
+        title="End time shortened",
+        explanation=(
+            "FMR serves a text format's end time as the first second of its period, so the range loses the rest "
+            "of its last period."
+        ),
+        produces=("question",),
+        source="registry",
+        options={
+            "instant": "each end sent as its period's last second, which FMR serves as sent",
+            "keep": "sent; FMR serves each end as its period's first second",
+        },
+        evidence=_EVIDENCE,
+    ),
+)
+
 #: Each rule here that asks, and the option ids its questions take.
-QUESTIONS: dict[str, tuple[str, ...]] = {"fmr.end-time": ("instant", "keep")}
+QUESTIONS: dict[str, tuple[str, ...]] = asked(CATALOGUE)
 
 
 def findings(msg: StructureMessage) -> Iterator[Finding]:

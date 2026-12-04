@@ -25,7 +25,7 @@ with the rest of the message, so they follow the version moves.
 
 from collections.abc import Iterable, Iterator
 
-from sdmxlib.migration._types import Add, Blocked, Change, Option, Question
+from sdmxlib.migration._types import Add, Blocked, Change, Option, Question, RuleEntry, asked
 from sdmxlib.model.datastructure import DataStructure, Dimension
 from sdmxlib.model.hierarchy import HierarchicalCode, Hierarchy, HierarchyAssociation
 from sdmxlib.model.message import StructureMessage
@@ -38,7 +38,26 @@ type Finding = Change | Question | Blocked
 RULE = "hierarchy.association"
 
 #: Each rule here that asks, and the option ids its questions take.
-QUESTIONS: dict[str, tuple[str, ...]] = {RULE: ("each", "none")}
+#: The hierarchy rule, for `rules`.
+CATALOGUE: tuple[RuleEntry, ...] = (
+    RuleEntry(
+        id=RULE,
+        title="Hierarchy bound to a dimension",
+        explanation=(
+            "SDMX 3.0 applies a hierarchy to a dimension only through a hierarchy association, so each hierarchy "
+            "a 2.1 hierarchical codelist carried is bound to the dimension its codelist enumerates, or a person "
+            "decides when there are several."
+        ),
+        produces=("change", "question"),
+        source="im",
+        options={
+            "each": "bound to each dimension its codelist enumerates, by an association each",
+            "none": "written unbound, so no consumer finds it for a dimension",
+        },
+    ),
+)
+
+QUESTIONS: dict[str, tuple[str, ...]] = asked(CATALOGUE)
 
 
 def findings(msg: StructureMessage) -> Iterator[Finding]:

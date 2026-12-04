@@ -15,7 +15,10 @@ the old to new URN map, `Applied.moves`.
     applied = plan.apply({"version.external@urn:...": "final"})
     migrated, renamed = applied.message, applied.moves
 
-The rules are listed in `migration._versions` (versions),
+`rules(target)` lists the rules a plan against a target can produce, each
+with a title and an explanation for a data owner, the kinds of finding it
+makes and, for a rule that asks, what each option does. Their code is in
+`migration._versions` (versions),
 `migration._structure` (what the target format cannot carry),
 `migration._hierarchies` (the associations a 2.1 hierarchy needs) and
 `migration._fmr`, `migration._fmr_refusals` and `migration._fmr_stability`
@@ -28,7 +31,7 @@ rules of their own with `Target(rules=...)`, such as `omit` and
 from sdmxlib.migration._agencies import omit_agencies
 from sdmxlib.migration._conflicts import Conflict, conflicts
 from sdmxlib.migration._omit import omit, referrers
-from sdmxlib.migration._plan import Plan, plan
+from sdmxlib.migration._plan import Plan, plan, rules
 from sdmxlib.migration._types import (
     Add,
     Applied,
@@ -37,11 +40,14 @@ from sdmxlib.migration._types import (
     Edit,
     Fate,
     FateKind,
+    FindingKind,
     Move,
     Omit,
     Option,
     Question,
     Rule,
+    RuleEntry,
+    RuleSource,
     SetField,
     Target,
     Transform,
@@ -56,12 +62,15 @@ __all__ = [
     "Edit",
     "Fate",
     "FateKind",
+    "FindingKind",
     "Move",
     "Omit",
     "Option",
     "Plan",
     "Question",
     "Rule",
+    "RuleEntry",
+    "RuleSource",
     "SetField",
     "Target",
     "Transform",
@@ -70,4 +79,5 @@ __all__ = [
     "omit_agencies",
     "plan",
     "referrers",
+    "rules",
 ]

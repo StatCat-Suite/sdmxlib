@@ -24,16 +24,34 @@ from collections.abc import Collection, Iterator, Mapping
 
 import attrs
 
-from sdmxlib.migration._types import Move, Omit, Option, Question
+from sdmxlib.migration._types import Move, Omit, Option, Question, RuleEntry, asked
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.ref import SupportsUrn, artefact_urn
 from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.model.validation import _collect_refs
 
+#: The stability rule, for `rules`.
+CATALOGUE: tuple[RuleEntry, ...] = (
+    RuleEntry(
+        id="fmr.unstable-reference",
+        title="Final artefact referencing a draft",
+        explanation="FMR refuses a final artefact that references a draft or a 0.x version.",
+        produces=("question",),
+        source="registry",
+        options={
+            "draft-referrer": (
+                "the referrer made a draft, with every final artefact that references it; references follow"
+            ),
+            "stabilise": "each draft or 0.x version it references made final; references follow",
+            "omit-referrer": "the referrer left out of the result",
+            "keep": "sent, and refused by FMR",
+        },
+        evidence="bench/fmr/registry_rules.py",
+    ),
+)
+
 #: The rule here that asks, and the option ids its questions take.
-QUESTIONS: dict[str, tuple[str, ...]] = {
-    "fmr.unstable-reference": ("draft-referrer", "stabilise", "omit-referrer", "keep"),
-}
+QUESTIONS: dict[str, tuple[str, ...]] = asked(CATALOGUE)
 
 _SEMANTIC = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-.+)?$")
 
