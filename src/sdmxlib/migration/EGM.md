@@ -13,11 +13,14 @@ and, for an FMR target, the FMR rules
 
 ## Interface
 
-- `plan(msg, *, target, policy=None, annotation_refs=())` (`_plan.py`):
-  returns a `Plan`. `policy` maps a rule id to an option id and answers every
-  question of that rule. `annotation_refs` names annotation types whose
-  `title` is a reference (.Stat's `METADATA`): such a title follows moves, and
-  an artefact only it names gets a `version.external` question.
+- `plan(msg, *, target, policy=None, annotation_refs=(), agency_names=None,
+  unnamed="block")` (`_plan.py`): returns a `Plan`. `policy` maps a rule id
+  to an option id and answers every question of that rule. `annotation_refs`
+  names annotation types whose `title` is a reference (.Stat's `METADATA`):
+  such a title follows moves, and an artefact only it names gets a
+  `version.external` question. `unnamed="omit"` turns each `agency.unnamed`
+  block into changes leaving out what it holds back, run with the caller's
+  rules so every other rule sees them left out.
 - `Plan` (`_plan.py`): `target`, `changes`, `questions` (policy answers set
   on `Question.answer`), `blocked`, and `open`, the questions no policy
   answered. `Plan.apply(answers=None, *, partial=False)` returns an
@@ -57,7 +60,8 @@ and, for an FMR target, the FMR rules
   references; what a registry refuses when `urns` are missing. Both rules
   leave out by it.
 - `Change`, `Question`, `Option` and `Blocked` (`_types.py`): the findings.
-  A `Question.key` is `"<rule>@<urn>"`.
+  A `Question.key` is `"<rule>@<urn>"`. `Blocked.holds` lists the source
+  artefacts a block holds back beside its own URN.
 - `Move`, `SetField`, `Omit` and their union `Edit` (`_types.py`): what a
   `Change` or `Option` does when applied.
 - The version rules (`_versions.py`): `version.semantic`,
@@ -138,7 +142,11 @@ and, for an FMR target, the FMR rules
   the agency scheme a sub-agency maintainer (`CA1.QOL`) needs, and extends
   a held `SDMX:AGENCIES` with each top-level agency (`UNICEF`) it lacks,
   named from `plan(..., agency_names=)`; `agency.unnamed` (blocked) when a
-  name is missing, since the IM requires one and the plan invents none. On
+  name is missing, since the IM requires one and the plan invents none: one
+  block per agency at its URN in the declaring scheme (`Agency=CA1:AGENCIES(1.0).QOL`),
+  holding what it and its sub-agencies maintain, and one at a new scheme
+  with no name; the scheme still declares the named agencies. With
+  `unnamed="omit"`, `agency.unnamed` changes leave that out instead. On
   `Target.fmr`, the 19 agencies an empty FMR 12.5.0 declares
   (`FMR_ROOT_AGENCIES`) count as declared, and with no `SDMX:AGENCIES` in the
   message the others go in a new one under FMR's name, which FMR adds to its

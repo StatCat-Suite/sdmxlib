@@ -11,7 +11,14 @@ resolve. .Stat NSI serves sub-agencies whose scheme it does not serve.
   extended. A new scheme's own name is ``agency_names["CA1:AGENCIES"]``.
 - **agency.unnamed** (blocked): such a sub-agency, or a scheme the message
   lacks, has no name in ``agency_names``. The IM requires both names, and the
-  plan invents none.
+  plan invents none. One `Blocked` per agency, at its URN in the scheme that
+  must declare it, holding back what it maintains and what its sub-agencies
+  do; the scheme still declares the agencies that have names. A new scheme
+  with no name is one `Blocked` at the scheme, holding back what every
+  agency it must declare maintains.
+- **agency.unnamed** (change), with ``plan(..., unnamed="omit")``, for a plan
+  made to test or preview: what each such block would hold back is left
+  out instead, with what references it, as `omit_agencies` leaves it out.
 
 A top-level agency such as ``CA1`` or ``UNICEF`` is declared in
 ``SDMX:AGENCIES``. When the message holds that scheme, as every .Stat NSI
@@ -30,14 +37,17 @@ nothing is checked. An artefact a caller's rule leaves out needs no agency (GH-4
   that references an artefact left out, is left out.
 """
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 
-from sdmxlib.migration._omit import omitted
+from attrs import frozen
+
+from sdmxlib.migration import _omit
 from sdmxlib.migration._types import Add, Blocked, Change, Rule
 from sdmxlib.model.istring import InternationalString, to_istring
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.organisation import Agency, AgencyScheme
 from sdmxlib.model.ref import artefact_urn
+from sdmxlib.model.urn import SdmxUrn
 
 type Finding = Change | Blocked
 
@@ -99,11 +109,27 @@ def findings(
             message's.
     """
     held = {scheme.agency_id: scheme for scheme in msg.agency_schemes if scheme.id == _SCHEME_ID}
-    root_key = f"{_ROOT}:{_SCHEME_ID}"
     declared_by_registry = FMR_ROOT_AGENCIES.get(registry or "", frozenset())
     if declared_by_registry and _ROOT not in held:
         # The registry holds the scheme, so a new one keeps its name.
-        agency_names = {root_key: to_istring({"en": _FMR_ROOT_NAME}), **agency_names}
+        agency_names = {f"{_ROOT}:{_SCHEME_ID}": to_istring({"en": _FMR_ROOT_NAME}), **agency_names}
+    note = (
+        f"; {registry} declares {len(declared_by_registry)} of its own and adds the agencies sent to them"
+        if declared_by_registry
+        else ""
+    )
+    for parent, maintainers in _needed(msg, held, omitted, declared_by_registry).items():
+        context = _Scheme(msg, parent, held.get(parent), agency_names, omitted)
+        yield from context.findings(maintainers, note if parent == _ROOT else "")
+
+
+def _needed(
+    msg: StructureMessage,
+    held: Mapping[str, AgencyScheme],
+    omitted: frozenset[str],
+    declared_by_registry: frozenset[str],
+) -> dict[str, list[str]]:
+    """Each agency's parent, to the agencies the message's maintainers need it to declare and it does not."""
     root_known = _ROOT in held or bool(declared_by_registry)
     maintainers = {artefact.agency_id for artefact in msg.all_artefacts() if str(artefact_urn(artefact)) not in omitted}
     needed: dict[str, list[str]] = {}
@@ -117,49 +143,117 @@ def findings(
         if scheme is not None and child in scheme.agencies.ids():
             continue
         needed.setdefault(parent, []).append(maintainer)
-    for parent, maintainers in needed.items():
-        scheme_key = f"{parent}:{_SCHEME_ID}"
-        unnamed = [maintainer for maintainer in maintainers if maintainer not in agency_names]
-        if parent not in held and scheme_key not in agency_names:
-            unnamed.append(scheme_key)
-        urn = str(AgencyScheme.urn_for(agency=parent, id=_SCHEME_ID, version=_SCHEME_VERSION))
-        if unnamed:
+    return needed
+
+
+@frozen
+class _Scheme:
+    """One parent's agency scheme, which must declare agencies it does not."""
+
+    msg: StructureMessage
+    parent: str
+    existing: AgencyScheme | None
+    agency_names: Mapping[str, InternationalString]
+    omitted: frozenset[str]
+
+    @property
+    def key(self) -> str:
+        return f"{self.parent}:{_SCHEME_ID}"
+
+    def findings(self, maintainers: list[str], note: str) -> Iterator[Finding]:
+        """A block per agency with no name, a block for a new scheme with none, and the scheme with the rest."""
+        for maintainer in maintainers:
+            if maintainer not in self.agency_names:
+                yield Blocked(
+                    rule=UNNAMED_RULE,
+                    urn=str(_agency_urn(self.parent, maintainer)),
+                    reason=(
+                        f"{self.key} must declare {maintainer}, and the IM requires a name for each agency; "
+                        f"agency_names= has none for {maintainer}"
+                    ),
+                    holds=_maintained(self.msg, [maintainer], self.omitted),
+                )
+        if self.existing is None and self.key not in self.agency_names:
             yield Blocked(
-                rule="agency.unnamed",
-                urn=urn,
+                rule=UNNAMED_RULE,
+                urn=str(AgencyScheme.urn_for(agency=self.parent, id=_SCHEME_ID, version=_SCHEME_VERSION)),
                 reason=(
-                    f"{scheme_key} must declare {', '.join(maintainers)}, and the IM requires a name for each "
-                    f"agency and for a new scheme; agency_names= has none for {', '.join(unnamed)}"
+                    f"{self.key} must declare {', '.join(maintainers)}, and the IM requires a name for a new "
+                    f"scheme; agency_names= has none for {self.key}"
                 ),
+                holds=_maintained(self.msg, maintainers, self.omitted),
             )
-            continue
-        agencies = [
-            Agency(id=maintainer.rpartition(".")[2], name=agency_names[maintainer]) for maintainer in maintainers
-        ]
-        existing = held.get(parent)
+            return
+        named = [maintainer for maintainer in maintainers if maintainer in self.agency_names]
+        if named:
+            yield self._declaring(named, note)
+
+    def _declaring(self, named: list[str], note: str) -> Change:
+        agencies = [Agency(id=m.rpartition(".")[2], name=self.agency_names[m]) for m in named]
+        existing = self.existing
         scheme = (
             existing.add(agencies)
             if existing is not None
             else AgencyScheme(
                 id=_SCHEME_ID,
-                maintainer=parent,
+                maintainer=self.parent,
                 version=_SCHEME_VERSION,
-                name=agency_names[scheme_key],
+                name=self.agency_names[self.key],
                 agencies=agencies,
             )
         )
-        reason = f"{', '.join(maintainers)} maintain artefacts, which needs {parent}:{_SCHEME_ID} to declare them"
-        if parent == _ROOT and declared_by_registry:
-            reason += f"; {registry} declares {len(declared_by_registry)} of its own and adds the agencies sent to them"
-        yield Change(
+        return Change(
             rule="agency.scheme",
             urn=str(artefact_urn(scheme)),
             path="agencies",
             before=", ".join(existing.agencies.ids()) if existing is not None else None,
             after=", ".join(scheme.agencies.ids()),
-            reason=reason,
+            reason=f"{', '.join(named)} maintain artefacts, which needs {self.key} to declare them{note}",
             edits=(Add(artefact=scheme),),
         )
+
+
+#: The rule id of an agency or scheme with no name.
+UNNAMED_RULE = "agency.unnamed"
+
+
+def unnamed_omissions(
+    msg: StructureMessage,
+    agency_names: Mapping[str, InternationalString],
+    omitted: frozenset[str] = frozenset(),
+    registry: str | None = None,
+) -> Iterator[Change]:
+    """An ``agency.unnamed`` `Change` leaving out each artefact an ``agency.unnamed`` block would hold back.
+
+    Each artefact that references one left out is left out too, as
+    `omit_agencies` does, so the result never names an artefact it does not
+    hold. The arguments are `findings`'s.
+    """
+    why: dict[str, str] = {}
+    for finding in findings(msg, agency_names, omitted, registry):
+        if isinstance(finding, Blocked) and finding.rule == UNNAMED_RULE:
+            missing = SdmxUrn.parse(finding.urn)
+            named = f"{missing.agency}:{missing.id}" if missing.item_id is None else missing.item_id
+            for urn in finding.holds:
+                why.setdefault(urn, f"{named} has no name in agency_names=, and the plan leaves out what it holds back")
+    return _omit.omitted(msg, why, UNNAMED_RULE)
+
+
+def _agency_urn(parent: str, maintainer: str) -> SdmxUrn[Agency]:
+    """The URN of *maintainer* as *parent*'s agency scheme declares it."""
+    return SdmxUrn[Agency]("base", "Agency", parent, _SCHEME_ID, _SCHEME_VERSION, item_id=maintainer.rpartition(".")[2])
+
+
+def _maintained(msg: StructureMessage, maintainers: Iterable[str], omitted: frozenset[str]) -> tuple[str, ...]:
+    """The URN of each artefact of *msg* that *maintainers* or their sub-agencies maintain, in message order."""
+    prefixes = tuple(f"{maintainer}." for maintainer in maintainers)
+    exact = frozenset(maintainers)
+    return tuple(
+        urn
+        for artefact in msg.all_artefacts()
+        if (urn := str(artefact_urn(artefact))) not in omitted
+        and (artefact.agency_id in exact or artefact.agency_id.startswith(prefixes))
+    )
 
 
 #: The rule id of `omit_agencies`'s changes.
@@ -191,6 +285,6 @@ def omit_agencies(*agencies: str) -> Rule:
             for artefact in msg.all_artefacts()
             if artefact.agency_id in left_out
         }
-        return omitted(msg, why, OMIT_RULE)
+        return _omit.omitted(msg, why, OMIT_RULE)
 
     return Rule(find=find)

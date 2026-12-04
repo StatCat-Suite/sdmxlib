@@ -121,6 +121,17 @@ Two kinds of input come as arguments rather than answers:
   adds the agencies sent to its own. The IM requires every name, and the
   plan invents none.
 
+An agency with no name is an `agency.unnamed` block at that agency, such as
+`Agency=CA1:AGENCIES(1.0).QOL`, and a new scheme with no name is one at the
+scheme. Each block's `holds` lists the artefacts it holds back: what the
+agency and its sub-agencies maintain. The scheme still declares the agencies
+that have names. A plan made only to test or preview a load can leave those
+artefacts out instead, with what references them:
+
+```python
+preview = sl.migration.plan(msg, target=target, agency_names={"CA1.QOL": {"en": "Quality of Life"}}, unnamed="omit")
+```
+
 A registry's own conventions go in rules of the caller's own, which the
 target hands to `plan` after the built-in ones. `omit_agencies` is one:
 it leaves out every artefact a test or training agency maintains, and every
@@ -137,7 +148,7 @@ with it, each referrer with the URN it references, for example the DSDs an
 FMR `keep` answer brings down with a refused codelist:
 
 ```python
-blocked = [b.urn for b in plan.blocked]
+blocked = [urn for b in plan.blocked for urn in (b.urn, *b.holds)]
 target = sl.migration.Target.fmr("12.5.0", rules=[sl.migration.omit(*blocked, reason="blocked")])
 taken = sl.migration.referrers(msg, blocked)
 ```
