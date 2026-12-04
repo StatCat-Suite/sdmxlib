@@ -15,8 +15,20 @@ so may a legacy ``X.Y`` one. `bench/fmr/registry_rules.py` records each pair.
   references following, offered when the message holds each of them and
   the version is free; or the referrer left out; or kept, and refused.
 
-`Plan.apply` checks the migrated message with `refusals`, so answers that
-make a reference the plan did not foresee raise rather than reach FMR.
+FMR 12.5.0 also refuses an artefact at a semantic version, final, draft or
+major-0, that references a legacy two-part version ("Semantically versioned
+structure can not reference 2 part versioned structure"). A migration moves
+every ``X.Y`` the message holds, so such a reference remains where
+``version.external`` leaves an artefact held elsewhere at its 2.1 version.
+
+- **fmr.legacy-reference** (question): one per semantic referrer of a
+  two-part version held elsewhere, judged as the plan stands. The referrer left out
+  (recommended), or kept, and refused. Answering ``version.external`` with
+  ``final`` or ``draft`` instead removes the question.
+
+`Plan.apply` checks the migrated message with `refusals` and
+`legacy_refusals`, so answers that make a reference the plan did not foresee
+raise rather than reach FMR.
 """
 
 import re
@@ -48,6 +60,18 @@ CATALOGUE: tuple[RuleEntry, ...] = (
         },
         evidence="bench/fmr/registry_rules.py",
     ),
+    RuleEntry(
+        id="fmr.legacy-reference",
+        title="Reference to a two-part version",
+        explanation=(
+            "FMR refuses an artefact with a three-part version that references a two-part version such as 1.0, "
+            "which an artefact held elsewhere keeps when its references are left at their 2.1 version."
+        ),
+        produces=("question",),
+        source="registry",
+        options={"omit": "left out of the result", "keep": "sent, and refused by FMR"},
+        evidence="bench/fmr/registry_rules.py",
+    ),
 )
 
 #: The rule here that asks, and the option ids its questions take.
@@ -66,6 +90,19 @@ def unstable(version: str) -> bool:
     """Whether FMR holds *version* unstable: semantic, with a suffix or major 0."""
     match = _SEMANTIC.match(version)
     return match is not None and (match[4] is not None or match[1] == "0")
+
+
+def semantic(version: str) -> bool:
+    """Whether *version* is semantic, ``X.Y.Z`` with or without a suffix."""
+    return _SEMANTIC.match(version) is not None
+
+
+def legacy(version: str) -> bool:
+    """Whether *version* is a legacy two-part one, ``X.Y``."""
+    return _LEGACY.match(version) is not None
+
+
+_LEGACY = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 
 
 def _urn(artefact: SupportsUrn) -> SdmxUrn[object]:
@@ -102,6 +139,26 @@ def refusals(msg: StructureMessage) -> Iterator[tuple[SdmxUrn[object], SdmxUrn[o
                     yield referrer, target
 
 
+def legacy_refusals(
+    msg: StructureMessage, source: Collection[str] = frozenset()
+) -> Iterator[tuple[SdmxUrn[object], SdmxUrn[object]]]:
+    """Each semantic artefact of *msg* with a two-part version held elsewhere it references, which FMR refuses.
+
+    Args:
+        msg: The migrated message.
+        source: The URNs, as text, of the message migrated. A two-part
+            version it held is one whose question was left open, which
+            `Plan.apply` with ``partial=True`` allows, or one left out, whose
+            referrers FMR refuses as unresolved; neither counts here.
+    """
+    found = references(msg)
+    for referrer, targets in found.items():
+        if semantic(referrer.version):
+            for target in targets:
+                if legacy(target.version) and target not in found and str(target) not in source:
+                    yield referrer, target
+
+
 @attrs.frozen
 class _Projected:
     """*msg*'s references, with each artefact's version as the plan stands."""
@@ -122,6 +179,10 @@ class _Projected:
 
     def unstable_targets(self, referrer: SdmxUrn[object]) -> list[SdmxUrn[object]]:
         return [t for t in self.refs.get(referrer, []) if self.kept(t) and unstable(self.version(t))]
+
+    def legacy_targets(self, referrer: SdmxUrn[object]) -> list[SdmxUrn[object]]:
+        """The two-part versions held elsewhere *referrer* references: every version the message holds moves."""
+        return [t for t in self.refs.get(referrer, []) if t not in self.refs and legacy(self.version(t))]
 
     def referrers(self, target: SdmxUrn[object]) -> list[SdmxUrn[object]]:
         return [r for r, targets in self.refs.items() if target in targets and self.kept(r)]
@@ -197,6 +258,45 @@ def _question(referrer: SdmxUrn[object], targets: list[SdmxUrn[object]], project
         options=tuple(options),
         recommended="draft-referrer",
     )
+
+
+def legacy_findings(msg: StructureMessage, versions: Mapping[str, str], omitted: Collection[str]) -> Iterator[Question]:
+    """One `fmr.legacy-reference` question per semantic referrer of a two-part version, as the plan stands.
+
+    Args:
+        msg: The message the plan reads.
+        versions: Each moved artefact's URN, as text, to its planned version.
+        omitted: The URNs, as text, the plan leaves out.
+    """
+    projected = _Projected(refs=references(msg), versions=versions, omitted=omitted)
+    for referrer in projected.refs:
+        if not projected.kept(referrer) or not semantic(projected.version(referrer)):
+            continue
+        targets = projected.legacy_targets(referrer)
+        if targets:
+            shown = ", ".join(projected.at(target) for target in targets)
+            dependants = projected.referrers(referrer)
+            unresolved = f", and FMR refuses the {len(dependants)} artefacts that reference it" if dependants else ""
+            yield Question(
+                key=f"fmr.legacy-reference@{referrer}",
+                rule="fmr.legacy-reference",
+                urn=str(referrer),
+                question=(
+                    f"{projected.at(referrer)} references {shown}, a two-part version, which FMR refuses from a "
+                    "semantic version. Answering version.external with final or draft for it moves the reference; "
+                    "otherwise, what should happen to the referrer?"
+                ),
+                options=(
+                    Option(id="omit", consequence=f"left out{unresolved}", edits=(Omit(urn=referrer),)),
+                    Option(
+                        id="keep",
+                        consequence=f"sent as {projected.version(referrer)}, and FMR refuses it",
+                        edits=(),
+                        refuses=(str(referrer),),
+                    ),
+                ),
+                recommended="omit",
+            )
 
 
 def _drafted(referrer: SdmxUrn[object], projected: _Projected) -> list[SdmxUrn[object]]:

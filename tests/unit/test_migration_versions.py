@@ -171,6 +171,7 @@ def test_every_question_a_rule_asks_is_declared_with_its_options():
         "fmr.external-without-url",
         "fmr.end-time",
         "fmr.unstable-reference",
+        "fmr.legacy-reference",
         "hierarchy.association",
         "structure.measure-dimension",
         *_fmr_refusals.QUESTIONS,

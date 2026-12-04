@@ -99,7 +99,9 @@ final artefact that references a draft or a `0.x` version, which the
 policy drafts the DSD too, with every final artefact that references it.
 `fmr.unstable-reference` judges the versions the other answers make; if
 answers given to `apply` make a reference it did not ask about, `apply`
-raises and asks for a new plan. One question is left: FMR refuses a
+raises and asks for a new plan. FMR also refuses an artefact at a three-part
+version that references a two-part one, which `version.external` answered
+`leave` makes; `fmr.legacy-reference` asks about each such referrer. One question is left: FMR refuses a
 constraint with both a release calendar and cube regions, and the rule
 recommends nothing, since stripping the calendar loses it. Answer it, and
 override the policy for one artefact:
