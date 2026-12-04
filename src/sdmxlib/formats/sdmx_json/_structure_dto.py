@@ -499,15 +499,17 @@ def to_representation(
     not the default 1 (#422).
     """
     encoded = _to_format(enumeration_format, coded=True) if enumeration_format is not None else None
-    min_occurs, max_occurs = occurs
-    bounds = {
-        "min_occurs": None if min_occurs == 1 else min_occurs,
-        "max_occurs": None if max_occurs == 1 else ("unbounded" if max_occurs is None else max_occurs),
-    }
+    least, most = occurs
+    min_occurs = None if least == 1 else least
+    max_occurs = None if most == 1 else ("unbounded" if most is None else most)
     if isinstance(rep, Ref):
-        return Representation(enumeration=str(rep.urn), enumeration_format=encoded, **bounds)
+        return Representation(
+            enumeration=str(rep.urn), enumeration_format=encoded, min_occurs=min_occurs, max_occurs=max_occurs
+        )
     if isinstance(rep, Facet):
-        return Representation(format=_to_format(rep), enumeration_format=encoded, **bounds)
+        return Representation(
+            format=_to_format(rep), enumeration_format=encoded, min_occurs=min_occurs, max_occurs=max_occurs
+        )
     if encoded is not None:
         return Representation(enumeration_format=encoded)
     return None
