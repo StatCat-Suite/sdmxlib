@@ -1135,8 +1135,10 @@ def _validate_data_constraint(dc: DataConstraint, prefix: str, issues: list[Vali
     _check_key_sets(dc.data_key_sets, prefix, issues)
     for r, region in enumerate(dc.regions):
         path = f"{prefix}.regions[{r}]"
-        selections = [(f"{path}.keys[{kv.dimension_id}]", kv) for kv in region.keys]
-        selections += [(f"{path}.components[{c.component_id}]", c) for c in region.components]
+        selections: list[tuple[str, KeyValue | ComponentValueSet]] = [
+            *((f"{path}.keys[{kv.dimension_id}]", kv) for kv in region.keys),
+            *((f"{path}.components[{c.component_id}]", c) for c in region.components),
+        ]
         for here, selection in selections:
             if selection.values and selection.time_range is not None:
                 issues.append(ValidationIssue(path=here, message="a selection holds values or a time range, not both"))
