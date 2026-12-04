@@ -136,6 +136,7 @@ from sdmxlib.model.in_memory_registry import InMemoryRegistry
 from sdmxlib.model.registry import RegistryReader, SupportsGet, artefact_urn
 from sdmxlib.model.representation import DataType, Facet, Representation, SentinelValue
 from sdmxlib.model.rewrite import UrnMap, rewrite
+from sdmxlib.model.allowed import allowed_codes
 from sdmxlib.model.diff import diff
 from sdmxlib.model.outbound import outbound_refs
 from sdmxlib.model.urn import SdmxUrn
@@ -282,6 +283,7 @@ __all__ = [
     "ValidationIssue",
     "ValueItem",
     "ValueList",
+    "allowed_codes",
     "artefact_urn",
     "diff",
     "from_dict",

@@ -56,8 +56,9 @@ hierarchical roll-ups.
   answer an item URN (a `Code` inside a held codelist) through
   `resolve_item`, and `get` takes `expect=` to narrow the result by
   `isinstance`. `ref` returns a Ref bound to the registry's own resolver.
-  `applicable_hierarchies`, `unique_hierarchy`, `check_binding_drift` and
-  `validate_binding` answer graph and drift questions. `add_all` can rewrite
+  `applicable_hierarchies`, `unique_hierarchy`, `allowed_codes`,
+  `check_binding_drift` and `validate_binding` answer graph and drift
+  questions. `add_all` can rewrite
   SDMX 2.1 versions (`rewrite.py`). `rewrite(msg, mapping)` (`rewrite.py`,
   `sl.rewrite`) returns a copy of a `StructureMessage` with chosen
   artefacts' URNs changed (`UrnMap`, old → new) and every `Ref`, item
@@ -129,6 +130,15 @@ hierarchical roll-ups.
   (`validation.py`): what a message and a target format require before
   writing. `allow` takes `Deviation` names (`DEVIATIONS`), each skipping one
   check; an unknown name raises `ValueError` (GH-398).
+- `allowed_codes(structure, constraints, *, at=None)` (`allowed.py`,
+  `sl.allowed_codes`): the codes the Allowed data constraints given leave
+  each enumerated component of a DSD or dataflow, by component id; a
+  component no constraint narrows is absent (GH-491). Constraints intersect,
+  included cube regions union, an excluded region or data key narrows only
+  when it names one component, and a cascade selects a code's descendants
+  through the codelist's `narrower_map`. `attached_constraints(registry,
+  flow)` gathers the Allowed constraints attached to a flow, its DSD and its
+  provision agreements, for the registries' `allowed_codes(flow)`.
 - `outbound_refs(artefact)` (`outbound.py`, `sl.outbound_refs`): the URN of
   each maintainable an artefact references, one hop, sorted; an item
   reference names its scheme, and a late-bound version stays as spelled
@@ -247,4 +257,7 @@ hierarchical roll-ups.
 
 ## Verification
 
+- `tests/unit/test_allowed_codes.py`: each way constraints combine, cascade
+  and validity, and `InMemoryRegistry` and `LocalRegistry` giving the same
+  answer over the same constraints.
 - Run: `just test` (unit tests) and `just check` (lint and typecheck).
