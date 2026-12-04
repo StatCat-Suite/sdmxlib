@@ -1218,12 +1218,14 @@ class Label[R: RowKind](Str[R]):
 
     __slots__ = ("_lang",)
 
-    def __init__(self, path: tuple[str, ...], table: str, column: str, lang: str) -> None:
+    def __init__(
+        self, path: tuple[builtins.str, ...], table: builtins.str, column: builtins.str, lang: builtins.str
+    ) -> None:
         super().__init__(path, table, column)
         self._lang = normalize_tag(lang)
 
     @property
-    def lang(self) -> str:
+    def lang(self) -> builtins.str:
         """The language tag this label was keyed by."""
         return self._lang
 
@@ -1740,7 +1742,12 @@ class Untyped[R: RowKind](Col[R]):
     __slots__ = ("_component_id", "_kind")
 
     def __init__(
-        self, path: tuple[str, ...], table: str, column: str, component_id: str = "", kind: ColumnKind | None = None
+        self,
+        path: tuple[builtins.str, ...],
+        table: builtins.str,
+        column: builtins.str,
+        component_id: builtins.str = "",
+        kind: ColumnKind | None = None,
     ) -> None:
         """`component_id` is the SDMX id this column was asked for by.
 
@@ -1790,7 +1797,7 @@ class Untyped[R: RowKind](Col[R]):
 
     @property
     @override
-    def projected_name(self) -> str:
+    def projected_name(self) -> builtins.str:
         """The SDMX component id. See `AnyCol.projected_name`."""
         return self._component_id
 

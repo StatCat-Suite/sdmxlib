@@ -459,7 +459,7 @@ def test_binding_a_declaration_survives_a_shadowed_path() -> None:
 
         # Shadowing `AnyCols.path` is the subject of this test, so the
         # incompatible override is deliberate rather than a defect.
-        path: Str[CodeRow] = col("code", "code_id")  # pyrefly: ignore[bad-override, missing-override-decorator]
+        path: Str[CodeRow] = col("code", "code_id")  # pyrefly: ignore[bad-override]
 
     shadowed = _Shadowing(("codes",))
     assert shadowed.path.column == "code_id"

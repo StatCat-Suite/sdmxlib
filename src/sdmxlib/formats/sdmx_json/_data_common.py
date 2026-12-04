@@ -119,7 +119,7 @@ def _frequency_dimension(dsd: DataStructure) -> Dimension | None:
             return dim
     for dim in dsd.dimensions:
         roles = getattr(dim, "concept_role", ()) or ()
-        if any(str(r).upper() in ("FREQ", "FREQUENCY") for r in roles):
+        if any(r.upper() in ("FREQ", "FREQUENCY") for r in roles):
             return dim
     return None
 
