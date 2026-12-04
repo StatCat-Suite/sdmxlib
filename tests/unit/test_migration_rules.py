@@ -7,7 +7,7 @@ import attrs
 import pytest
 
 import sdmxlib as sl
-from sdmxlib.migration import Change, Option, Question, Rule, Target, omit_agencies
+from sdmxlib.migration import Change, Option, Question, Rule, RuleEntry, Target, omit_agencies
 
 pytestmark = pytest.mark.unit
 
@@ -94,8 +94,19 @@ def _asking(rule_id: str, *option_ids: str) -> Callable[[sl.StructureMessage], I
     return find
 
 
+def _entry(rule_id: str, *option_ids: str) -> RuleEntry:
+    return RuleEntry(
+        id=rule_id,
+        title=rule_id,
+        explanation=rule_id,
+        produces=("question",),
+        source="caller",
+        options={option_id: option_id for option_id in option_ids},
+    )
+
+
 def test_a_callers_question_is_answered_by_policy_like_a_built_in_one():
-    rule = Rule(find=_asking("local.keep", "keep", "omit"), questions={"local.keep": ("keep", "omit")})
+    rule = Rule(find=_asking("local.keep", "keep", "omit"), catalogue=[_entry("local.keep", "keep", "omit")])
     target = Target.fmr("12.5.0", rules=[rule])
     assert target.rules == (rule,)
     msg = sl.StructureMessage(codelists=[_codelist("OK")])
@@ -106,7 +117,7 @@ def test_a_callers_question_is_answered_by_policy_like_a_built_in_one():
 
 
 def test_a_policy_for_an_undeclared_option_of_a_callers_rule_is_refused():
-    rule = Rule(find=_asking("local.keep", "keep", "omit"), questions={"local.keep": ("keep", "omit")})
+    rule = Rule(find=_asking("local.keep", "keep", "omit"), catalogue=[_entry("local.keep", "keep", "omit")])
     msg = sl.StructureMessage(codelists=[_codelist("OK")])
     with pytest.raises(ValueError, match="no option 'drop'"):
         sl.migration.plan(msg, target=Target(version="3.0", rules=[rule]), policy={"local.keep": "drop"})
@@ -117,13 +128,13 @@ def test_a_callers_question_it_did_not_declare_is_refused():
     undeclared = Rule(find=_asking("local.keep", "keep", "omit"))
     with pytest.raises(ValueError, match="declares no such rule"):
         sl.migration.plan(msg, target=Target(version="3.0", rules=[undeclared]))
-    other_options = Rule(find=_asking("local.keep", "keep", "omit"), questions={"local.keep": ("keep",)})
+    other_options = Rule(find=_asking("local.keep", "keep", "omit"), catalogue=[_entry("local.keep", "keep")])
     with pytest.raises(ValueError, match=r"declares \['keep'\]"):
         sl.migration.plan(msg, target=Target(version="3.0", rules=[other_options]))
 
 
 def test_a_callers_rule_cannot_claim_a_built_in_rule_id():
-    rule = Rule(find=lambda _msg: iter(()), questions={"version.non-final": ("draft",)})
+    rule = Rule(find=lambda _msg: iter(()), catalogue=[_entry("version.non-final", "draft")])
     with pytest.raises(ValueError, match="built-in rule"):
         sl.migration.plan(sl.StructureMessage(), target=Target(version="3.0", rules=[rule]))
 

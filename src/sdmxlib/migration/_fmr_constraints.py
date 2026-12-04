@@ -39,7 +39,7 @@ from collections.abc import Iterator
 
 import attrs
 
-from sdmxlib.migration._types import Add, Blocked, Change, Omit, Option, Question
+from sdmxlib.migration._types import Add, Blocked, Change, Omit, Option, Question, RuleEntry, asked, registry_change
 from sdmxlib.model.codelist import CascadeSelection, Codelist
 from sdmxlib.model.constraint import ComponentValueSet, DataConstraint, DataKey, KeyValue, RegionValue
 from sdmxlib.model.datastructure import DataStructure
@@ -49,8 +49,52 @@ from sdmxlib.model.urn import SdmxUrn
 
 type Finding = Change | Question | Blocked
 
+#: Where the constraint rules' behaviour was recorded.
+_EVIDENCE = "bench/fmr/registry_rules.py (read-back-constraints, read-back-constraint-details)"
+
+#: The constraint rules, for `rules`.
+CATALOGUE: tuple[RuleEntry, ...] = (
+    RuleEntry(
+        id="fmr.constraint-content",
+        title="Constraint selection FMR changes",
+        explanation=(
+            "FMR changes what some constraints select: it reads an excluded value as included, a value with its "
+            "descendants as the value alone, and a data key's several values as one."
+        ),
+        produces=("question",),
+        source="registry",
+        options={
+            "rewrite": "rewritten to select the same in a form FMR keeps",
+            "omit": "left out of the result",
+            "keep": "sent; FMR changes what it selects",
+        },
+        evidence=_EVIDENCE,
+    ),
+    registry_change(
+        "fmr.time-range",
+        "Time range in a cube region dropped",
+        (
+            "FMR drops a time range in a constraint's cube region, and a "
+            "region that held only a time range comes back empty."
+        ),
+        _EVIDENCE,
+    ),
+    registry_change(
+        "fmr.key-validity",
+        "Key value validity dropped",
+        "FMR drops the validity period of a value in a constraint's cube region.",
+        _EVIDENCE,
+    ),
+    registry_change(
+        "fmr.value-language",
+        "Constraint value language dropped",
+        "FMR drops the language of a value in a constraint.",
+        _EVIDENCE,
+    ),
+)
+
 #: Each rule here that asks, and the option ids its questions take.
-QUESTIONS: dict[str, tuple[str, ...]] = {"fmr.constraint-content": ("rewrite", "omit", "keep")}
+QUESTIONS: dict[str, tuple[str, ...]] = asked(CATALOGUE)
 
 
 def findings(msg: StructureMessage) -> Iterator[Finding]:

@@ -10,6 +10,7 @@ from sdmxlib.migration import (
     _agencies,
     _fmr,
     _fmr_constraints,
+    _fmr_details,
     _fmr_metadata,
     _fmr_refusals,
     _fmr_stability,
@@ -26,13 +27,16 @@ from sdmxlib.migration._types import (
     Edit,
     Fate,
     FateKind,
+    FindingKind,
     Move,
     Omit,
     Question,
     Rule,
+    RuleEntry,
     SetField,
     Target,
     Transform,
+    asked,
 )
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.collections import ArtefactList
@@ -260,21 +264,25 @@ def plan(
         ValueError: If the policy names a rule no rule asks, or an option that
             rule's questions do not take. A rule that asks nothing of this
             message is fine, so one policy serves every message of a registry.
-            Also if a caller's `Rule` claims a built-in rule id, or asks a
-            question its `questions` does not declare as asked, or if
+            Also if a caller's `Rule` claims a built-in rule id, asks a
+            question its `Rule.catalogue` does not declare with those options,
+            or makes a finding of a kind its entry does not list, or if
             *unnamed* is neither ``"block"`` nor ``"omit"``.
     """
     types = frozenset(annotation_refs)
     names = {key: to_istring(value) for key, value in (agency_names or {}).items()}
     asks = _asks(target)
+    entries = {entry.id: entry for entry in rules(target)}
     callers = [finding for rule in target.rules for finding in _checked(rule, msg)]
     if unnamed == "omit":
-        callers.extend(_agencies.unnamed_omissions(msg, names, _omits(callers), target.registry))
+        callers.extend(_described(_agencies.unnamed_omissions(msg, names, _omits(callers), target.registry), entries))
     elif unnamed != "block":
         error = f"unnamed={unnamed!r}: it takes 'block' or 'omit'"
         raise ValueError(error)
     given = _Inputs(target=target, annotation_refs=types, agency_names=names, omitted=_omits(callers))
-    found = _without_omitted([*(finding for rule in _RULES for finding in rule(msg, given)), *callers])
+    found = _without_omitted(
+        [*(finding for rule in _RULES for finding in _described(rule(msg, given), entries)), *callers]
+    )
     changes = tuple(_of(found, Change))
     questions = list(_answered(_of(found, Question), policy or {}, asks))
     blocked = list(_of(found, Blocked))
@@ -283,11 +291,11 @@ def plan(
         # the item-scheme answers can move, and stability on every version
         # the other findings make, so each runs once those are answered.
         versions, omitted = _projection(changes, questions)
-        structures = list(_fmr.structure_findings(msg, versions, omitted))
+        structures = list(_described(_fmr.structure_findings(msg, versions, omitted), entries))
         questions.extend(_answered(_of(structures, Question), policy or {}, asks))
         blocked.extend(_of(structures, Blocked))
         versions, omitted = _projection(changes, questions)
-        stability = _fmr_stability.findings(msg, versions, omitted)
+        stability = _described(_fmr_stability.findings(msg, versions, omitted), entries)
         questions.extend(_answered(stability, policy or {}, asks))
     return Plan(
         target=target,
@@ -445,41 +453,120 @@ def _of[F: (Change, Question, Blocked)](found: Iterable[_Finding], kind: type[F]
 
 
 #: Every rule that asks, and the options its questions take.
-QUESTIONS: dict[str, tuple[str, ...]] = {
-    **_versions.QUESTIONS,
-    **_structure.QUESTIONS,
-    **_hierarchies.QUESTIONS,
-    **_fmr.QUESTIONS,
-    **_fmr_refusals.QUESTIONS,
-    **_fmr_stability.QUESTIONS,
-    **_fmr_constraints.QUESTIONS,
-    **_fmr_metadata.QUESTIONS,
-    **_fmr_time.QUESTIONS,
-}
+#: The built-in rules every plan can produce, in the order it runs them.
+_CATALOGUE: tuple[RuleEntry, ...] = (
+    *_versions.CATALOGUE,
+    *_structure.CATALOGUE,
+    *_hierarchies.CATALOGUE,
+    *_agencies.CATALOGUE,
+)
+
+#: The built-in rules a plan for an FMR target adds, in the order it runs them.
+_FMR_CATALOGUE: tuple[RuleEntry, ...] = (
+    *_fmr.CATALOGUE,
+    *_fmr_constraints.CATALOGUE,
+    *_fmr_metadata.CATALOGUE,
+    *_fmr_time.CATALOGUE,
+    *_fmr_details.CATALOGUE,
+    *_fmr_refusals.CATALOGUE,
+    *_fmr_stability.CATALOGUE,
+)
+
+#: Each built-in rule that asks, and the option ids its questions take.
+QUESTIONS: dict[str, tuple[str, ...]] = asked((*_CATALOGUE, *_FMR_CATALOGUE))
+
+#: Every built-in rule id.
+_BUILT_IN = frozenset(entry.id for entry in (*_CATALOGUE, *_FMR_CATALOGUE))
+
+
+def rules(target: Target) -> tuple[RuleEntry, ...]:
+    """The rules a plan against *target* can produce: the built-in ones, then each caller's rule's entries.
+
+    A rule of an FMR target's registry is listed only for an FMR target. A
+    caller's rule lists the entries its `Rule.catalogue` holds, each id once:
+    two `omit` rules declare ``artefact.omitted`` alike.
+
+    Example:
+        for entry in sl.migration.rules(sl.migration.Target.fmr("12.5.0")):
+            print(entry.id, entry.title, list(entry.options))
+
+    Args:
+        target: What the plan moves a message to.
+
+    Returns:
+        One entry per rule id, in the order the plan runs the rules.
+
+    Raises:
+        ValueError: If a caller's rule declares a built-in rule id, or two of
+            them declare one id differently.
+    """
+    callers: dict[str, RuleEntry] = {}
+    for rule in target.rules:
+        for entry in rule.catalogue:
+            if entry.id in _BUILT_IN:
+                msg = f"a caller's rule cannot declare {entry.id!r}, which is a built-in rule"
+                raise ValueError(msg)
+            if callers.setdefault(entry.id, entry) != entry:
+                msg = f"two of the target's rules declare {entry.id!r} differently"
+                raise ValueError(msg)
+    return (*_CATALOGUE, *(_FMR_CATALOGUE if _is_fmr(target) else ()), *callers.values())
 
 
 def _asks(target: Target) -> dict[str, tuple[str, ...]]:
     """Every rule the plan for *target* can ask: the built-in ones and the caller's."""
-    asks = dict(QUESTIONS)
-    for rule in target.rules:
-        for rule_id, options in rule.questions.items():
-            if rule_id in QUESTIONS:
-                msg = f"a caller's rule cannot ask {rule_id!r}, which is a built-in rule"
-                raise ValueError(msg)
-            asks[rule_id] = options
-    return asks
+    return {**QUESTIONS, **asked(rules(target))}
+
+
+def _kind(finding: _Finding) -> FindingKind:
+    match finding:
+        case Change():
+            return "change"
+        case Question():
+            return "question"
+        case Blocked():
+            return "blocked"
+
+
+def _described[F: _Finding](findings: Iterable[F], entries: Mapping[str, RuleEntry]) -> Iterator[F]:
+    """A built-in rule's *findings*, each checked against its catalogue entry.
+
+    A question may offer fewer options than the entry lists, as one leaves
+    out an option it cannot build.
+
+    Raises:
+        RuntimeError: If a finding's rule has no entry, the entry does not
+            list its kind, or a question offers an option the entry does not
+            list: the catalogue `rules` lists has fallen behind the rule.
+    """
+    for finding in findings:
+        entry = entries.get(finding.rule)
+        kind = _kind(finding)
+        if entry is None or kind not in entry.produces:
+            msg = f"{finding.rule!r} made a {kind}, which its catalogue entry does not list"
+            raise RuntimeError(msg)
+        if isinstance(finding, Question):
+            unlisted = [option.id for option in finding.options if option.id not in entry.options]
+            if unlisted:
+                msg = f"{finding.rule!r} offered {unlisted}, which its catalogue entry does not list"
+                raise RuntimeError(msg)
+        yield finding
 
 
 def _checked(rule: Rule, message: StructureMessage) -> Iterator[_Finding]:
-    """A caller's rule's findings, refusing a question it did not declare."""
+    """A caller's rule's findings, refusing a question it did not declare, and a finding its entry does not list."""
+    entries = {entry.id: entry for entry in rule.catalogue}
     for finding in rule.find(message):
+        entry = entries.get(finding.rule)
+        if entry is not None and _kind(finding) not in entry.produces:
+            msg = f"{finding.rule!r}: a caller's rule made a {_kind(finding)}, which its catalogue= entry does not list"
+            raise ValueError(msg)
         if isinstance(finding, Question):
-            asked = [option.id for option in finding.options]
+            offered = [option.id for option in finding.options]
             declared = rule.questions.get(finding.rule)
-            if declared is None or set(declared) != set(asked):
+            if declared is None or set(declared) != set(offered):
                 msg = (
-                    f"{finding.key}: a caller's rule asked {finding.rule!r} with options {asked}, "
-                    f"and its questions= declares {list(declared) if declared is not None else 'no such rule'}"
+                    f"{finding.key}: a caller's rule asked {finding.rule!r} with options {offered}, "
+                    f"and its catalogue= declares {list(declared) if declared is not None else 'no such rule'}"
                 )
                 raise ValueError(msg)
         yield finding

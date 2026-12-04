@@ -245,8 +245,62 @@ class Applied:
         }
 
 
-def _to_questions(value: Mapping[str, Iterable[str]]) -> dict[str, tuple[str, ...]]:
-    return {rule: tuple(options) for rule, options in value.items()}
+type FindingKind = Literal["change", "question", "blocked"]
+
+#: What drives a rule: the SDMX 3.0 information model, what the target format
+#: can carry, the target registry's recorded behaviour, or the caller's choice.
+type RuleSource = Literal["im", "format", "registry", "caller"]
+
+
+@frozen
+class RuleEntry:
+    """One rule in the catalogue `rules` lists, written for a data owner.
+
+    Attributes:
+        id: The rule id its findings carry, such as ``"version.non-final"``.
+        title: A short title.
+        explanation: One sentence on what the rule finds and what the
+            migration does about it.
+        produces: The kinds of finding the rule makes.
+        options: For a rule that asks, each option id it can offer and what
+            choosing it does; empty for one that asks nothing.
+        source: ``"im"`` for the SDMX 3.0 information model, ``"format"`` for
+            what the target format can carry, ``"registry"`` for what the
+            target registry (`Target.registry`) was recorded doing, and
+            ``"caller"`` for a choice the caller makes, such as `omit`.
+        evidence: Where a registry rule's behaviour was recorded; None for
+            the others.
+
+    Raises:
+        ValueError: If the rule asks and offers no options, or offers options
+            and does not ask.
+    """
+
+    id: str
+    title: str
+    explanation: str
+    produces: tuple[FindingKind, ...] = field(converter=tuple)
+    source: RuleSource
+    options: Mapping[str, str] = field(factory=dict, converter=dict)
+    evidence: str | None = None
+
+    def __attrs_post_init__(self) -> None:
+        """Check that the options agree with whether the rule asks."""
+        if ("question" in self.produces) != bool(self.options):
+            msg = f"{self.id}: a rule offers options exactly when it produces a question"
+            raise ValueError(msg)
+
+
+def registry_change(rule: str, title: str, explanation: str, evidence: str) -> RuleEntry:
+    """The entry of a registry rule that reports a change the registry makes, with no edit."""
+    return RuleEntry(
+        id=rule, title=title, explanation=explanation, produces=("change",), source="registry", evidence=evidence
+    )
+
+
+def asked(catalogue: Iterable[RuleEntry]) -> dict[str, tuple[str, ...]]:
+    """Each rule in *catalogue* that asks, and the option ids its questions take."""
+    return {entry.id: tuple(entry.options) for entry in catalogue if entry.options}
 
 
 @frozen
@@ -255,7 +309,8 @@ class Rule:
 
     `plan` runs it after its own rules and treats its findings as theirs: a
     `Change`'s edits are made, a `Question` is answered by `policy=` or
-    `Plan.apply`, and a `Blocked` is reported.
+    `Plan.apply`, and a `Blocked` is reported. `rules` lists its catalogue
+    after the built-in rules'.
 
     Example:
         def no_tests(msg):
@@ -265,17 +320,25 @@ class Rule:
                     yield Change(rule="local.test", urn=str(urn), path="", before=None,
                                  after=None, reason="a test codelist", edits=(Omit(urn=urn),))
 
-        target = Target.fmr("12.5.0", rules=[Rule(find=no_tests)])
+        entry = RuleEntry(id="local.test", title="Test codelist",
+                          explanation="A codelist whose id starts TEST_ is left out.",
+                          produces=("change",), source="caller")
+        target = Target.fmr("12.5.0", rules=[Rule(find=no_tests, catalogue=[entry])])
 
     Attributes:
         find: Yields the rule's findings for a message.
-        questions: Each rule id its questions carry, and the option ids they
-            take, as `QUESTIONS` holds them for the built-in rules. A
-            question of a rule id missing here is refused.
+        catalogue: An entry for each rule id its findings carry. A question
+            whose rule id has no entry, or whose options differ from the
+            entry's, is refused; a change or a block runs without one.
     """
 
     find: Callable[[StructureMessage], Iterable[Finding]] = field(eq=False)
-    questions: Mapping[str, tuple[str, ...]] = field(factory=dict, converter=_to_questions)
+    catalogue: tuple[RuleEntry, ...] = field(default=(), converter=tuple)
+
+    @property
+    def questions(self) -> dict[str, tuple[str, ...]]:
+        """Each rule id its questions carry, and the option ids they take."""
+        return asked(self.catalogue)
 
 
 @frozen
