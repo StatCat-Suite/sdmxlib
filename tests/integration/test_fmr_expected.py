@@ -53,9 +53,10 @@ def _steps() -> dict[str, tuple[str, ...]]:
     for referrer in registry_rules.REFERRERS:
         for referenced in registry_rules.REFERENCED:
             steps[f"reference-{referrer}-to-{referenced}"] = (f"referenced-{referenced}",)
-    # A semantic version referencing a two-part one, which FMR refuses. Sent
-    # as recorded, the referenced codelist keeps 1.0 only because its
-    # version question is open; a plan's answers move it to three parts.
+    # Planned with the codelist they reference, a plan's answers move it to
+    # three parts; it keeps 1.0 here only because its version question is
+    # open. `test_a_reference_left_at_a_two_part_version_...` plans these
+    # steps with the codelist held elsewhere, as FMR held it.
     del steps["reference-draft-to-legacy"], steps["reference-zero-to-legacy"]
     return steps
 
@@ -111,3 +112,23 @@ def test_the_steps_discriminate():
         "codelist-lower-case-1.0",
         "codelist-lower-case-1.0.0",
     }
+
+
+#: The referrers at a semantic version. A legacy referrer the message holds
+#: moves to three parts, so the recorded legacy-to-legacy step, which FMR
+#: took, is not one a plan sends.
+_SEMANTIC_REFERRERS = sorted(set(registry_rules.REFERRERS) - {"legacy"})
+
+
+@pytest.mark.parametrize("referrer", _SEMANTIC_REFERRERS)
+def test_a_reference_left_at_a_two_part_version_is_expected_refused_as_fmr_refused_it(referrer: str):
+    """GH-488: FMR refused each semantic referrer of the codelist it held at 1.0."""
+    step = f"reference-{referrer}-to-legacy"
+    plan = sl.migration.plan(_read(step), target=Target.fmr("12.5.0"), policy={"version.external": "leave"})
+    (urn,) = [str(sl.artefact_urn(artefact)) for artefact in _read(step).all_artefacts()]
+    expected = plan.apply(partial=True).expected[urn]
+    refusal = _outcome(step)["refusal"]
+    assert isinstance(refusal, str)
+    assert refusal.startswith(f"{urn}: Semantically versioned structure can not reference 2 part")
+    assert (expected.verdict, expected.rule) == ("refused", "fmr.legacy-reference")
+    assert len(_SEMANTIC_REFERRERS) == 3

@@ -186,15 +186,17 @@ class Plan:
         migrated = rewrite(updated, moves, annotation_refs=self.annotation_refs)
         if _is_fmr(self.target):
             given = answers or {}
-            _check_stability(
-                migrated,
-                moves,
-                (
-                    q.urn
-                    for q in self.questions
-                    if q.rule == "fmr.unstable-reference" and given.get(q.key, q.answer) in {None, "keep"}
-                ),
-            )
+            source = {str(artefact_urn(artefact)) for artefact in self._msg.all_artefacts()}
+            for rule, refused, wording in (
+                ("fmr.unstable-reference", _fmr_stability.refusals(migrated), _UNSTABLE),
+                ("fmr.legacy-reference", _fmr_stability.legacy_refusals(migrated, source), _LEGACY),
+            ):
+                _check_references(
+                    refused,
+                    moves,
+                    (q.urn for q in self.questions if q.rule == rule and given.get(q.key, q.answer) in {None, "keep"}),
+                    wording,
+                )
         check_serialisable(migrated, version=self.target.version, allow=self.target.allow)
         fates = _fates(self._msg, sources, omitted, adds, moves)
         return Applied(message=migrated, fates=fates, expected=self._expected(migrated, fates, answers or {}))
@@ -340,8 +342,9 @@ def plan(
         questions.extend(_answered(_of(structures, Question), policy or {}, asks))
         blocked.extend(_of(structures, Blocked))
         versions, omitted = _projection(changes, questions)
-        stability = _described(_fmr_stability.findings(msg, versions, omitted), entries)
-        questions.extend(_answered(stability, policy or {}, asks))
+        stability = list(_described(_fmr_stability.findings(msg, versions, omitted), entries))
+        legacy = list(_described(_fmr_stability.legacy_findings(msg, versions, omitted), entries))
+        questions.extend(_answered([*stability, *legacy], policy or {}, asks))
     return Plan(
         target=target,
         changes=changes,
@@ -450,10 +453,16 @@ def _projection(changes: Iterable[Change], questions: Iterable[Question]) -> tup
     return {str(old): new.version for old, new in moves.items()}, omitted
 
 
-def _check_stability(
-    migrated: StructureMessage, moves: Mapping[SdmxUrn[object], SdmxUrn[object]], open_or_kept: Iterable[str]
+type _Pairs = Iterable[tuple[SdmxUrn[object], SdmxUrn[object]]]
+
+_UNSTABLE = "a final artefact that references a draft or a major-0 version"
+_LEGACY = "a semantic version that references a two-part version"
+
+
+def _check_references(
+    refused: _Pairs, moves: Mapping[SdmxUrn[object], SdmxUrn[object]], open_or_kept: Iterable[str], wording: str
 ) -> None:
-    """Refuse a stable artefact referencing an unstable one that no question left as it is.
+    """Refuse each of *refused*, a referrer and what it references, that no question left as it is.
 
     Raises:
         ValueError: Naming each such reference, when answers given to `apply`
@@ -463,14 +472,14 @@ def _check_stability(
     for urn in open_or_kept:
         parsed = SdmxUrn.parse(urn)
         allowed.add(str(moves.get(parsed, parsed)))
-    refused = [(r, t) for r, t in _fmr_stability.refusals(migrated) if str(r) not in allowed]
-    if refused:
+    unasked = [(r, t) for r, t in refused if str(r) not in allowed]
+    if unasked:
         shown = "; ".join(
-            f"{r.agency}:{r.id}({r.version}) references {t.agency}:{t.id}({t.version})" for r, t in refused[:3]
+            f"{r.agency}:{r.id}({r.version}) references {t.agency}:{t.id}({t.version})" for r, t in unasked[:3]
         )
-        more = f" and {len(refused) - 3} more" if len(refused) > 3 else ""
+        more = f" and {len(unasked) - 3} more" if len(unasked) > 3 else ""
         msg = (
-            f"FMR refuses a final artefact that references a draft or a major-0 version: {shown}{more}. "
+            f"FMR refuses {wording}: {shown}{more}. "
             "The answers make references the plan did not ask about; plan again with them as the policy"
         )
         raise ValueError(msg)
