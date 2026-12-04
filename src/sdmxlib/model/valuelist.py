@@ -80,13 +80,13 @@ class ValueList(MaintainableArtefact):
         return self.items.ids()
 
     def code_map(self, *, lang: str) -> dict[str, str]:
-        """``{value: label}`` in ``lang``, falling back to the value — `EnumerationLike.code_map`.
+        """``{value: label}`` in ``lang``, else the first language held, else the value — `EnumerationLike.code_map`.
 
         Raises:
             ValueError: If `lang` is not a well-formed language tag.
         """
         key = normalize_tag(lang)
-        return {item.id: item.name._text(key) or item.id for item in self.items}
+        return {item.id: item.name._text_or_any(key) or item.id for item in self.items}
 
     def __len__(self) -> int:
         """How many values this list holds."""

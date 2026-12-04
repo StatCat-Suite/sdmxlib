@@ -47,7 +47,8 @@ def code_map(
     upfront configuration. Opens its own per-call cursor (issue #75):
     safe to call concurrently from threads sharing the same connection.
 
-    **Every code appears, labelled by its id when it has no name in `lang`.**
+    **Every code appears**: labelled in `lang`, else in the first language it
+    holds, else by its id — `InternationalString._text_or_any`'s rule (GH-499).
     This used to drop those rows, which the eager `Codelist.code_map` never
     did — so the same call meant two things depending on which class a caller
     held, and the SQL one silently shrank the map. `sdmxlib.polars.label` builds a
@@ -61,7 +62,7 @@ def code_map(
     cur = _thread_cursor(conn)
     rows = cur.execute(
         """
-        SELECT code_id, coalesce(name[?], code_id) AS label
+        SELECT code_id, coalesce(name[?], map_values(name)[1], code_id) AS label
         FROM sdmx.code
         WHERE codelist_urn = ?
         ORDER BY position

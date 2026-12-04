@@ -2928,8 +2928,9 @@ def code_map_for_dsd(
     """Return ``{component_id: {code_id: label}}`` for all enumerated components.
 
     Single JOIN query — no N+1. Per-call cursor as in `code_map`, and the same
-    id fallback: a code with no name in `lang` is labelled by its id rather
-    than dropped, so this agrees with `Codelist.code_map` (#398).
+    fallback: a code with no name in `lang` is labelled in the first language
+    it holds, else by its id, never dropped, so this agrees with
+    `Codelist.code_map` (#398, GH-499).
 
     Raises:
         ValueError: If `lang` is not a well-formed language tag.
@@ -2938,7 +2939,7 @@ def code_map_for_dsd(
     cur = _thread_cursor(conn)
     rows = cur.execute(
         """
-        SELECT dc.component_id, c.code_id, coalesce(c.name[?], c.code_id) AS label
+        SELECT dc.component_id, c.code_id, coalesce(c.name[?], map_values(c.name)[1], c.code_id) AS label
         FROM sdmx.dsd_component dc
         JOIN sdmx.code c ON dc.codelist_urn = c.codelist_urn
         WHERE dc.dsd_urn = ?

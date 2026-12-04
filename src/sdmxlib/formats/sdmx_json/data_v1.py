@@ -99,8 +99,9 @@ def write_sdmx_json_data(
         action: dataSet ``action``. One of ``Information`` (default),
             ``Append``, ``Replace``, ``Delete``.
         lang: Language tag used to pick localized names for dimensions,
-            attributes, and codes. Falls back to the id when no label
-            is set in *lang*.
+            attributes, and codes. A name not held in *lang* is taken
+            from the first language held, and the id stands in only when
+            there is no name at all.
 
     Yields:
         UTF-8 bytes. The first chunk carries the envelope opening up to

@@ -165,7 +165,7 @@ class EnumerationLike(Protocol):
         ...
 
     def code_map(self, *, lang: str) -> dict[str, str]:
-        """``{code_id: label}`` in ``lang``, falling back to the id."""
+        """``{code_id: label}`` in ``lang``, else in the first language a code holds, else its id."""
         ...
 
     def __len__(self) -> int:
@@ -562,7 +562,7 @@ class Codelist(MaintainableArtefact):
         return len(self.codes)
 
     def code_map(self, *, lang: str) -> dict[str, str]:
-        """``{code_id: label}`` in ``lang``, falling back to the id.
+        """``{code_id: label}`` in ``lang``, else in the first language a code holds, else its id.
 
         The one member `LazyCodelist` had and this class did not, which is why
         callers wanting labels had to ask which class they were holding — see
@@ -571,14 +571,14 @@ class Codelist(MaintainableArtefact):
         are already in memory, so neither needs a cache
         (`docs/design/caching.md`).
 
-        Falls back to the id rather than omitting the code, because a label map
-        with holes in it silently drops rows when a caller joins on it.
+        Never omits a code, because a label map with holes in it silently drops
+        rows when a caller joins on it.
 
         Raises:
             ValueError: If `lang` is not a well-formed language tag.
         """
         key = normalize_tag(lang)
-        return {c.id: c.name._text(key) or c.id for c in self.codes}
+        return {c.id: c.name._text_or_any(key) or c.id for c in self.codes}
 
     def broader_map(self) -> dict[str, str | None]:
         """``{code_id: parent_id}`` for every code; ``None`` for roots."""
