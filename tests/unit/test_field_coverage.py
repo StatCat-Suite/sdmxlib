@@ -102,8 +102,7 @@ _LEGACY_IS_FINAL: dict[str, set[str]] = {
     "2.1": set(),
     "3.0": _LEGACY_IS_FINAL_30,
     "3.1": _LEGACY_IS_FINAL_30,
-    # SDMX-JSON leaves a metadata constraint out until GH-23's SDMX-JSON step.
-    "json": _LEGACY_IS_FINAL_30 - {"metadata_constraints.legacy_is_final"},
+    "json": _LEGACY_IS_FINAL_30,
 }
 
 #: Was the 3.0/3.1 validity-date group, and is **empty because it is fixed**.
@@ -353,8 +352,7 @@ _EXTERNAL_URLS_JSON = frozenset(
     f"{field.name}.{url}"
     for field in attrs.fields(StructureMessage)
     if not field.name.startswith("_")
-    # SDMX-JSON leaves a metadata constraint out until GH-23's SDMX-JSON step.
-    and field.name not in {"hierarchical_codelists", "structure_sets", "metadata_constraints"}
+    and field.name not in {"hierarchical_codelists", "structure_sets"}
     and getattr(maximal.message(), field.name)
     for url in ("service_url", "structure_url")
 )
@@ -673,6 +671,7 @@ KNOWN_LOSSES: dict[str, frozenset[str]] = {
         | {
             "constraints.reference_period",
             "constraints.release_calendar",
+            "metadata_constraints.release_calendar",
             # `metadataflows.targets` was here: SDMX-JSON carries them and the
             # DTO had no field, so they were lost silently. Fixed in #421.
             # **Bug**, SDMX-JSON only: `uri` on a Category. A Level's was here

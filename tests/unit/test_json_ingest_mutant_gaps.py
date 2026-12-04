@@ -415,10 +415,10 @@ def test_an_attachment_to_the_time_dimension_takes_its_case() -> None:
 def _written_shapes() -> bytes:
     """`shapes`, which holds the category scheme map `maximal` does not."""
     msg = shapes.message()
-    # Less the two data-source constraints the JSON writer refuses: SDMX-JSON
-    # 2.1 has no data sources, and "json" output must validate against it.
+    # Less the data-source constraints the JSON writer refuses: SDMX-JSON 2.1
+    # has no data sources, and "json" output must validate against it.
     kept = [c for c in msg.constraints if c.id not in {"DC_QUERYABLE", "DC_SIMPLE"}]
-    msg = attrs.evolve(msg, constraints=sl.ArtefactList(kept))
+    msg = attrs.evolve(msg, constraints=sl.ArtefactList(kept), metadata_constraints=sl.ArtefactList([]))
     return sl.serialize(without_dropped(msg, "json"), version="json")
 
 

@@ -97,15 +97,11 @@ def unread_sections(sections: dict[str, msgspec.Raw]) -> list[Refusal]:
                         package=package, artefact_class=name, agency=e.agency_id, id=e.id, version=e.version
                     )
                 ),
-                reason=_NOT_READ.get(name, f"sdmxlib does not model {name}"),
+                reason=f"sdmxlib does not model {name}",
             )
             for e in entries
         )
     return refused
-
-
-#: The modelled classes the SDMX-JSON reader does not read yet, each refused with why (GH-23).
-_NOT_READ = {"MetadataConstraint": "sdmxlib does not yet read a MetadataConstraint from SDMX-JSON"}
 
 
 # ── keys no struct declares ─────────────────────────────────────────────

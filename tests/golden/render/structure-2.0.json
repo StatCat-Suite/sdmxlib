@@ -3114,6 +3114,112 @@
         ]
       }
     ],
+    "metadataConstraints": [
+      {
+        "id": "MC",
+        "agencyID": "AG",
+        "version": "1.0",
+        "name": "MC-NAME-en",
+        "names": {
+          "en": "MC-NAME-en",
+          "fr": "MC-NAME-fr"
+        },
+        "description": "MC-DESC-en",
+        "descriptions": {
+          "en": "MC-DESC-en",
+          "fr": "MC-DESC-fr"
+        },
+        "validFrom": "2020-01-01T00:00:00+00:00",
+        "validTo": "2030-12-31T00:00:00+00:00",
+        "annotations": [
+          {
+            "id": "MC-ANN",
+            "title": "MC-TITLE",
+            "type": "MC-TYPE",
+            "text": "MC-TEXT-en",
+            "texts": {
+              "en": "MC-TEXT-en",
+              "fr": "MC-TEXT-fr"
+            },
+            "links": [
+              {
+                "href": "https://example.org/MC",
+                "rel": "self"
+              },
+              {
+                "href": "https://example.org/MC/fr",
+                "rel": "self",
+                "urn": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_ANNOTATED(1.0)",
+                "hreflang": "fr",
+                "type": "PDF"
+              }
+            ],
+            "value": "MC-VALUE"
+          }
+        ],
+        "isExternalReference": true,
+        "isPartialLanguage": true,
+        "links": [
+          {
+            "rel": "self",
+            "urn": "urn:sdmx:org.sdmx.infomodel.registry.MetadataConstraint=AG:MC(1.0)"
+          },
+          {
+            "href": "https://example.org/uri/MC",
+            "rel": "describedby"
+          },
+          {
+            "href": "https://example.org/link/MC",
+            "rel": "metadata",
+            "urn": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LINKED(1.0)",
+            "hreflang": "en",
+            "type": "PDF"
+          },
+          {
+            "href": "https://example.org/alternate/MC",
+            "rel": "alternate"
+          }
+        ],
+        "constraintAttachment": {
+          "metadataflows": [
+            "urn:sdmx:org.sdmx.infomodel.metadatastructure.Metadataflow=AG:MDF(1.0)"
+          ]
+        },
+        "metadataTargetRegions": [
+          {
+            "components": [
+              {
+                "id": "MA",
+                "values": [
+                  {
+                    "value": "PARENT",
+                    "cascadeValues": true,
+                    "lang": "en"
+                  }
+                ],
+                "removePrefix": true
+              }
+            ],
+            "validFrom": "2020-01-01",
+            "validTo": "2030-12-31"
+          },
+          {
+            "include": false,
+            "components": [
+              {
+                "id": "MA_CHILD",
+                "timeRange": {
+                  "beforePeriod": {
+                    "period": "2025-06-30T00:00:00Z",
+                    "isInclusive": false
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
     "hierarchies": [
       {
         "id": "H@HCL",

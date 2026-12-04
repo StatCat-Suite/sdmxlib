@@ -1184,9 +1184,11 @@ _ENTRIES: tuple[_Entry, ...] = (
         for field in ("valid_from", "valid_to")
     ),
     _Entry(
-        targets=("3.1",),
+        targets=("3.1", "json"),
         applies_to=MetadataConstraint,
         field="release_calendar",
+        # `json` with 3.1, as for a data constraint: SDMX-JSON 2.1 removed it
+        # too, and the output validates against both.
         reason="3.1 removed ReleaseCalendar from MetadataConstraintType",
         carried=_has("release_calendar"),
     ),
@@ -1564,10 +1566,6 @@ _NO_SUCH_CLASS: dict[str, dict[type, str]] = {
         for target in ("3.0", "3.1", "json")
     },
 }
-# SDMX-JSON 2.0 has metadata constraints; sdmxlib's SDMX-JSON reader and
-# writer do not read or write them yet, so one is left out rather than dropped
-# unsaid (GH-23).
-_NO_SUCH_CLASS["json"][MetadataConstraint] = "sdmxlib does not yet write a MetadataConstraint in SDMX-JSON"
 
 
 def _follow(urns: list[str], references: list[list[str]], out: dict[str, DroppedArtefact], target: str) -> None:

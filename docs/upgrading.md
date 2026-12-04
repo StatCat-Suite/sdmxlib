@@ -23,11 +23,11 @@ Names that left the public API entirely: `Registry`, `FederatedCatalog`,
 
 From 0.96.0, a constraint on reference metadata is a `sl.MetadataConstraint`
 in `StructureMessage.metadata_constraints`, read and written in SDMX-ML 2.1,
-3.0 and 3.1 ([GH-23](https://github.com/StatCat-Suite/sdmxlib/issues/23)).
-A 3.x `<str:MetadataConstraint>` and a 2.1 content constraint on metadata
-were refused on read; read them from `metadata_constraints` now. An Actual
-2.1 one is still refused, since 3.x has none. SDMX-JSON and the local store
-do not hold one yet: SDMX-JSON leaves it out, and `sl.parse(data,
+3.0 and 3.1 and SDMX-JSON ([GH-23](https://github.com/StatCat-Suite/sdmxlib/issues/23)).
+A 3.x `<str:MetadataConstraint>`, a 2.1 content constraint on metadata and
+an SDMX-JSON `metadataConstraints` entry were refused on read; read them
+from `metadata_constraints` now. An Actual 2.1 one is still refused, since
+3.x has none. The local store does not hold one yet: `sl.parse(data,
 registry=local)` records it in `refused` and stores the rest.
 
 That last change applies to any artefact a store has no kind for, an
