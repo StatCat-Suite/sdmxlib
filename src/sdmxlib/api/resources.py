@@ -8,8 +8,7 @@ a copy of a registry holds what it serves, whether or not sdmxlib reads it.
 from typing import Literal
 
 #: Every structure resource the 2.1 REST API names. The ones the model has no
-#: type for (`dataconsumerscheme`, `organisationunitscheme`, `process`,
-#: `reportingtaxonomy`) are asked for anyway: the read-loss census is how the
+#: type for (`process`) are asked for anyway: the read-loss census is how the
 #: sweep finds out whether a registry publishes them.
 RESOURCES_21: tuple[str, ...] = (
     "agencyscheme",
@@ -64,6 +63,8 @@ RESOURCES_30: tuple[str, ...] = (
     "organisationunitscheme",
     "process",
     "provisionagreement",
+    "reportingtaxonomy",
+    "reportingtaxonomymap",
     "representationmap",
     "rulesetscheme",
     "structuremap",

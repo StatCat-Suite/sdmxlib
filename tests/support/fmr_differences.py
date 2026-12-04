@@ -73,6 +73,18 @@ RULES: tuple[Rule[Kind], ...] = (
         "reader-limit",
         "the SDMX-JSON 1.0 reader refuses 1.0's contentConstraints and hierarchicalCodelists by name (#489)",
     ),
+    Rule(
+        r"REFUSED ReportingTaxonomy: sdmxlib does not yet read a ReportingTaxonomy from SDMX-JSON",
+        r".+-maximal:json20",
+        "reader-limit",
+        "the SDMX-JSON reader refuses a reporting taxonomy by name until GH-24's SDMX-JSON step",
+    ),
+    Rule(
+        r"MISSING ReportingTaxonomy AG:RT\(1\.0\)",
+        r".+-maximal:json10",
+        "fmr-drops",
+        "FMR's SDMX-JSON 1.0 output has no reportingTaxonomies section, which the 1.0 schema declares",
+    ),
     # FMR's moves between 2.1 and 3.x.
     Rule(
         r"MISSING (?:StructureSet AG:SS|HierarchicalCodelist AG:HCL)\(1\.0\)",
@@ -232,7 +244,7 @@ RULES: tuple[Rule[Kind], ...] = (
         versions=frozenset({"12.4.2"}),
     ),
     Rule(
-        r"\w+Scheme\.is_partial",
+        r"(?:\w+Scheme|ReportingTaxonomy)\.is_partial",
         r".+-maximal:ml(?:21|30)",
         "fmr-drops",
         "FMR 12.4.2 serves an item scheme without isPartial; 12.5.0 keeps it. sl.diff hid this until it stopped "

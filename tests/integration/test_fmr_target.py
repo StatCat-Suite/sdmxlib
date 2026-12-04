@@ -610,7 +610,7 @@ def test_the_metadata_rules_predict_the_maximal_load():
         }
     assert found - predicted == set()
     assert predicted - found == _MASKED
-    assert len(found) == 120
+    assert len(found) == 128
 
 
 def test_fmr_refuses_an_external_artefact_with_no_url():
@@ -760,7 +760,7 @@ def test_every_change_fmr_made_to_the_maximal_load_is_accounted_for():
     assert unserved == _MAXIMAL_UNSERVED
     assert unexplained == set()
     assert masked == _MAXIMAL_MASKED
-    assert found == 173
+    assert found == 181
     details = {c.rule for c in plan.changes if c.rule in _DETAIL_RULES}
     assert details == _DETAIL_RULES
 

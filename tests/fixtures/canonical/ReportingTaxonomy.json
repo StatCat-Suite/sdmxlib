@@ -1,0 +1,205 @@
+{
+  "$class": "ReportingTaxonomy",
+  "annotations": [
+    {
+      "$class": "Annotation",
+      "id": "RT-ANN",
+      "text": {
+        "en": "RT-TEXT-en",
+        "fr": "RT-TEXT-fr"
+      },
+      "title": "RT-TITLE",
+      "type": "RT-TYPE",
+      "urls": [
+        {
+          "$class": "AnnotationURL",
+          "lang": null,
+          "type": null,
+          "url": "https://example.org/RT",
+          "urn": null
+        },
+        {
+          "$class": "AnnotationURL",
+          "lang": "fr",
+          "type": "PDF",
+          "url": "https://example.org/RT/fr",
+          "urn": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_ANNOTATED(1.0)"
+        }
+      ],
+      "value": "RT-VALUE"
+    }
+  ],
+  "categories": [
+    {
+      "$class": "ReportingCategory",
+      "annotations": [
+        {
+          "$class": "Annotation",
+          "id": "RC-TOP-ANN",
+          "text": {
+            "en": "RC-TOP-TEXT-en",
+            "fr": "RC-TOP-TEXT-fr"
+          },
+          "title": "RC-TOP-TITLE",
+          "type": "RC-TOP-TYPE",
+          "urls": [
+            {
+              "$class": "AnnotationURL",
+              "lang": null,
+              "type": null,
+              "url": "https://example.org/RC-TOP",
+              "urn": null
+            },
+            {
+              "$class": "AnnotationURL",
+              "lang": "fr",
+              "type": "PDF",
+              "url": "https://example.org/RC-TOP/fr",
+              "urn": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_ANNOTATED(1.0)"
+            }
+          ],
+          "value": "RC-TOP-VALUE"
+        }
+      ],
+      "categories": [
+        {
+          "$class": "ReportingCategory",
+          "annotations": [
+            {
+              "$class": "Annotation",
+              "id": "RC-SUB-ANN",
+              "text": {
+                "en": "RC-SUB-TEXT-en",
+                "fr": "RC-SUB-TEXT-fr"
+              },
+              "title": "RC-SUB-TITLE",
+              "type": "RC-SUB-TYPE",
+              "urls": [
+                {
+                  "$class": "AnnotationURL",
+                  "lang": null,
+                  "type": null,
+                  "url": "https://example.org/RC-SUB",
+                  "urn": null
+                },
+                {
+                  "$class": "AnnotationURL",
+                  "lang": "fr",
+                  "type": "PDF",
+                  "url": "https://example.org/RC-SUB/fr",
+                  "urn": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_ANNOTATED(1.0)"
+                }
+              ],
+              "value": "RC-SUB-VALUE"
+            }
+          ],
+          "categories": [],
+          "description": {
+            "en": "RC-SUB-DESC-en",
+            "fr": "RC-SUB-DESC-fr"
+          },
+          "flows": [],
+          "id": "RC_SUB",
+          "links": [
+            {
+              "$class": "Link",
+              "hreflang": "en",
+              "rel": "metadata",
+              "type": "PDF",
+              "url": "https://example.org/link/rc-sub",
+              "urn": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LINKED(1.0)"
+            },
+            {
+              "$class": "Link",
+              "hreflang": null,
+              "rel": "alternate",
+              "type": null,
+              "url": "https://example.org/alternate/rc-sub",
+              "urn": null
+            }
+          ],
+          "name": {
+            "en": "RC-SUB-NAME-en",
+            "fr": "RC-SUB-NAME-fr"
+          },
+          "structures": [
+            "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD(1.0)",
+            "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD(1.0)"
+          ],
+          "uri": "https://example.org/uri/rc-sub"
+        }
+      ],
+      "description": {
+        "en": "RC-TOP-DESC-en",
+        "fr": "RC-TOP-DESC-fr"
+      },
+      "flows": [
+        "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF(1.0)",
+        "urn:sdmx:org.sdmx.infomodel.metadatastructure.Metadataflow=AG:MDF(1.0)"
+      ],
+      "id": "RC_TOP",
+      "links": [
+        {
+          "$class": "Link",
+          "hreflang": "en",
+          "rel": "metadata",
+          "type": "PDF",
+          "url": "https://example.org/link/rc-top",
+          "urn": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LINKED(1.0)"
+        },
+        {
+          "$class": "Link",
+          "hreflang": null,
+          "rel": "alternate",
+          "type": null,
+          "url": "https://example.org/alternate/rc-top",
+          "urn": null
+        }
+      ],
+      "name": {
+        "en": "RC-TOP-NAME-en",
+        "fr": "RC-TOP-NAME-fr"
+      },
+      "structures": [],
+      "uri": "https://example.org/uri/rc-top"
+    }
+  ],
+  "description": {
+    "en": "RT-DESC-en",
+    "fr": "RT-DESC-fr"
+  },
+  "id": "RT",
+  "is_external_reference": true,
+  "is_partial": true,
+  "is_partial_language": true,
+  "legacy_is_final": true,
+  "links": [
+    {
+      "$class": "Link",
+      "hreflang": "en",
+      "rel": "metadata",
+      "type": "PDF",
+      "url": "https://example.org/link/RT",
+      "urn": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LINKED(1.0)"
+    },
+    {
+      "$class": "Link",
+      "hreflang": null,
+      "rel": "alternate",
+      "type": null,
+      "url": "https://example.org/alternate/RT",
+      "urn": null
+    }
+  ],
+  "maintainer": "AG",
+  "name": {
+    "en": "RT-NAME-en",
+    "fr": "RT-NAME-fr"
+  },
+  "service_url": "https://example.org/registry/RT",
+  "structure_url": "https://example.org/structure/RT.xml",
+  "uri": "https://example.org/uri/RT",
+  "valid_from": "2020-01-01T00:00:00.000000Z",
+  "valid_to": "2030-12-31T00:00:00.000000Z",
+  "version": "1.0"
+}

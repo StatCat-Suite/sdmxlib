@@ -49,6 +49,7 @@ from sdmxlib.model.organisation import (
     OrganisationUnitScheme,
 )
 from sdmxlib.model.provision import ProvisionAgreement
+from sdmxlib.model.reporting import ReportingTaxonomy
 from sdmxlib.model.valuelist import ValueList
 
 
@@ -112,6 +113,7 @@ class StructureMessage:
     dataflows: ArtefactList[Dataflow] = field(factory=ArtefactList, converter=_to_artefact_list)
     category_schemes: ArtefactList[CategoryScheme] = field(factory=ArtefactList, converter=_to_artefact_list)
     categorisations: ArtefactList[Categorisation] = field(factory=ArtefactList, converter=_to_artefact_list)
+    reporting_taxonomies: ArtefactList[ReportingTaxonomy] = field(factory=ArtefactList, converter=_to_artefact_list)
     provision_agreements: ArtefactList[ProvisionAgreement] = field(factory=ArtefactList, converter=_to_artefact_list)
     agency_schemes: ArtefactList[AgencyScheme] = field(factory=ArtefactList, converter=_to_artefact_list)
     data_provider_schemes: ArtefactList[DataProviderScheme] = field(factory=ArtefactList, converter=_to_artefact_list)
@@ -279,6 +281,7 @@ class StructureMessage:
             *self.dataflows,
             *self.category_schemes,
             *self.categorisations,
+            *self.reporting_taxonomies,
             *self.provision_agreements,
             *self.agency_schemes,
             *self.data_provider_schemes,

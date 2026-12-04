@@ -120,6 +120,7 @@ from sdmxlib.model.organisation import (
 )
 from sdmxlib.model.provision import ProvisionAgreement
 from sdmxlib.model.ref import Ref
+from sdmxlib.model.reporting import ReportingCategory, ReportingTaxonomy
 from sdmxlib.model.representation import DataType, Facet, SentinelValue
 from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.model.valuelist import ValueItem, ValueList
@@ -387,6 +388,11 @@ _INHERIT_NONE = CodeSelection(
     mode=InclusionMode.EXCLUDE,
     members=(MemberValue(value="PARENT", cascade=CascadeSelection.INCLUDE_DESCENDANTS),),
 )
+
+
+def stored_message() -> StructureMessage:
+    """`message()` without what the store has no kind for yet: a reporting taxonomy, until GH-24's storage step."""
+    return attrs.evolve(message(), reporting_taxonomies=[])
 
 
 def message() -> StructureMessage:
@@ -1454,6 +1460,36 @@ def message() -> StructureMessage:
             )
         )
     )
+    # A taxonomy's categories name flows or structures, never both (GH-24):
+    # the top one each kind of flow, the nested one each kind of structure.
+    reporting_taxonomy = ReportingTaxonomy(
+        **_maintainable_21(
+            "RT",
+            is_partial=True,
+            categories=[
+                ReportingCategory(
+                    id="RC_TOP",
+                    name=_text("RC-TOP-NAME"),
+                    description=_text("RC-TOP-DESC"),
+                    annotations=_annotations("RC-TOP"),
+                    uri="https://example.org/uri/rc-top",
+                    links=_links("rc-top"),
+                    flows=[Ref.to(dataflow), Ref.to(metadataflow)],
+                    categories=[
+                        ReportingCategory(
+                            id="RC_SUB",
+                            name=_text("RC-SUB-NAME"),
+                            description=_text("RC-SUB-DESC"),
+                            annotations=_annotations("RC-SUB"),
+                            uri="https://example.org/uri/rc-sub",
+                            links=_links("rc-sub"),
+                            structures=[Ref.to(dsd), Ref.to(msd)],
+                        )
+                    ],
+                )
+            ],
+        )
+    )
     return StructureMessage(
         header=_header(),
         codelists=[codelist, extended, geographic, grid],
@@ -1463,6 +1499,7 @@ def message() -> StructureMessage:
         dataflows=[dataflow],
         category_schemes=[category_scheme],
         categorisations=[categorisation],
+        reporting_taxonomies=[reporting_taxonomy],
         provision_agreements=[provision],
         agency_schemes=[agencies],
         data_provider_schemes=[providers],

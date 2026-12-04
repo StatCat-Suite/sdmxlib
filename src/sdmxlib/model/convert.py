@@ -50,6 +50,7 @@ from sdmxlib.model.organisation import (
 )
 from sdmxlib.model.provision import ProvisionAgreement
 from sdmxlib.model.ref import Ref
+from sdmxlib.model.reporting import ReportingTaxonomy
 from sdmxlib.model.representation import Facet
 from sdmxlib.model.urn import SdmxUrn
 
@@ -75,6 +76,7 @@ _LIST_ELEMENT_TYPES: dict[str, type] = {
     "dataflows": Dataflow,
     "category_schemes": CategoryScheme,
     "categorisations": Categorisation,
+    "reporting_taxonomies": ReportingTaxonomy,
     "provision_agreements": ProvisionAgreement,
     "agencies": Agency,
     "providers": DataProvider,

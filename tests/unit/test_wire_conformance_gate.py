@@ -105,6 +105,7 @@ _BARE_ARTEFACTS: dict[str, Callable[[], object]] = {
     "concept_schemes": lambda: sl.ConceptScheme(id="X", **_base()),
     "categorisations": lambda: sl.Categorisation(id="X", **_base()),
     "category_schemes": lambda: sl.CategoryScheme(id="X", **_base()),
+    "reporting_taxonomies": lambda: sl.ReportingTaxonomy(id="X", **_base()),
     "dataflows": lambda: sl.Dataflow(id="X", **_base()),
     "data_structures": lambda: sl.DataStructure(id="X", **_base()),
     "hierarchies": lambda: sl.Hierarchy(id="X", **_base()),

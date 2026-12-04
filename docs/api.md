@@ -1001,6 +1001,16 @@ SDMX 3.x's enumeration that is not a codelist; a component's enumerated represen
 
 ---
 
+### Reporting taxonomies
+
+::: sdmxlib.model.reporting.ReportingTaxonomy
+
+---
+
+::: sdmxlib.model.reporting.ReportingCategory
+
+---
+
 ### Constraints
 
 ::: sdmxlib.model.constraint.DataConstraint

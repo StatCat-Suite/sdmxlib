@@ -104,6 +104,7 @@ from sdmxlib.model.organisation import (
 )
 from sdmxlib.model.provision import ProvisionAgreement
 from sdmxlib.model.ref import Ref, artefact_urn
+from sdmxlib.model.reporting import ReportingTaxonomy
 from sdmxlib.model.representation import DataType, Facet
 from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.model.valuelist import ValueList
@@ -594,6 +595,11 @@ def _validate_category_scheme(cs: CategoryScheme, prefix: str, issues: list[Vali
     # Each category's id and name are refused as they are set (#492); what is
     # left needs the whole tree.
     _check_sibling_duplicates(sibling_duplicates(cs), f"{prefix}.categories", issues, label="category path")
+
+
+def _validate_reporting_taxonomy(rt: ReportingTaxonomy, prefix: str, issues: list[ValidationIssue]) -> None:
+    _validate_maintainable(rt, prefix, issues)
+    _check_sibling_duplicates(sibling_duplicates(rt), f"{prefix}.categories", issues, label="category path")
 
 
 def _validate_agency_scheme(s: AgencyScheme, prefix: str, issues: list[ValidationIssue]) -> None:
@@ -1348,6 +1354,7 @@ _DISPATCH: tuple[tuple[type, Any], ...] = (
     (Codelist, _validate_codelist),
     (ConceptScheme, _validate_concept_scheme),
     (CategoryScheme, _validate_category_scheme),
+    (ReportingTaxonomy, _validate_reporting_taxonomy),
     (AgencyScheme, _validate_agency_scheme),
     (DataProviderScheme, _validate_data_provider_scheme),
     (DataStructure, _validate_dsd),

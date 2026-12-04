@@ -76,6 +76,7 @@ from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.organisation import Agency, MetadataProvider
 from sdmxlib.model.provision import ProvisionAgreement
 from sdmxlib.model.ref import Ref, SupportsUrn
+from sdmxlib.model.reporting import ReportingCategory, ReportingTaxonomy
 from sdmxlib.model.representation import Facet, Representation, SentinelValue
 from sdmxlib.model.urn import ParsesUrn, SdmxUrn
 from sdmxlib.model.validation import SdmxConformanceError, check_writable
@@ -1172,6 +1173,58 @@ class ReaderHelpers:
 
         return build_each_xml(
             container.findall("str:CategoryScheme", namespaces=self._ns), one, CategoryScheme, refused
+        )
+
+    def read_reporting_categories(self, parent_el: etree._Element) -> list[ReportingCategory]:
+        """Nested ``ReportingCategory`` elements, each with the structures or flows it names (GH-24)."""
+
+        def refs(cat_el: etree._Element, tag: str) -> tuple[Ref[object], ...]:
+            found = (self.resolve_ref(el, object) for el in cat_el.findall(tag, namespaces=self._ns))
+            return tuple(ref for ref in found if ref is not None)
+
+        return [
+            ReportingCategory(
+                id=required(cat_el, "id"),
+                uri=cat_el.get("uri"),
+                links=self.read_links(cat_el),
+                name=self.read_istring(cat_el),
+                description=self.read_istring(cat_el, "Description"),
+                categories=ItemList(self.read_reporting_categories(cat_el)),
+                structures=refs(cat_el, "str:StructuralMetadata"),
+                flows=refs(cat_el, "str:ProvisioningMetadata"),
+                annotations=self.read_annotations(cat_el),
+            )
+            for cat_el in parent_el.findall("str:ReportingCategory", namespaces=self._ns)
+        ]
+
+    def read_reporting_taxonomies(
+        self, structures: etree._Element, agencies: dict[str, Agency], refused: list[Refusal]
+    ) -> list[ReportingTaxonomy]:
+        """``str:ReportingTaxonomies``, in every SDMX-ML version (GH-24)."""
+        container = structures.find("str:ReportingTaxonomies", namespaces=self._ns)
+        if container is None:
+            return []
+
+        def one(rt_el: etree._Element) -> ReportingTaxonomy:
+            return ReportingTaxonomy(
+                id=required(rt_el, "id"),
+                uri=rt_el.get("uri"),
+                links=self.read_links(rt_el),
+                maintainer=self.resolve_agency(required(rt_el, "agencyID"), agencies),
+                version=rt_el.get("version", "1.0"),
+                legacy_is_final=self.read_legacy_is_final(rt_el),
+                name=self.read_istring(rt_el),
+                description=self.read_istring(rt_el, "Description"),
+                categories=ItemList(self.read_reporting_categories(rt_el)),
+                annotations=self.read_annotations(rt_el),
+                valid_from=self.read_datetime_attr(rt_el, "validFrom"),
+                valid_to=self.read_datetime_attr(rt_el, "validTo"),
+                **self.read_reference_attrs(rt_el),
+                is_partial=self.read_is_partial(rt_el),
+            )
+
+        return build_each_xml(
+            container.findall("str:ReportingTaxonomy", namespaces=self._ns), one, ReportingTaxonomy, refused
         )
 
     def read_categorisations(
@@ -2508,6 +2561,39 @@ class WriterHelpers:
             self.write_istring(el, cs.description, "Description")
         for cat in cs.categories:
             self.write_category(el, cat)
+
+    def write_reporting_category(self, parent: etree._Element, cat: ReportingCategory) -> None:
+        el = etree.SubElement(parent, self.s("ReportingCategory"))
+        el.set("id", cat.id)
+        self.write_uri(el, cat)
+        self.write_annotations(el, cat.annotations)
+        self.write_links(el, cat.links)
+        self.write_istring(el, cat.name)
+        if cat.description:
+            self.write_istring(el, cat.description, "Description")
+        for child in cat.categories:
+            self.write_reporting_category(el, child)
+        # The type's choice: one of the two lists holds anything (`_one_kind`).
+        # A `<Ref>` child in 2.1, URN text in 3.x.
+        v21 = "v2_1" in self.com
+        for tag, refs in (("StructuralMetadata", cat.structures), ("ProvisioningMetadata", cat.flows)):
+            for ref in refs:
+                ref_el = etree.SubElement(el, self.s(tag))
+                if v21:
+                    self.write_ref(ref_el, ref)
+                else:
+                    ref_el.text = str(ref.urn)
+
+    def write_reporting_taxonomy(self, parent: etree._Element, rt: ReportingTaxonomy) -> None:
+        el = etree.SubElement(parent, self.s("ReportingTaxonomy"))
+        self.write_maintainable_attrs(el, rt)
+        self.write_annotations(el, rt.annotations)
+        self.write_links(el, rt.links)
+        self.write_istring(el, rt.name)
+        if rt.description:
+            self.write_istring(el, rt.description, "Description")
+        for cat in rt.categories:
+            self.write_reporting_category(el, cat)
 
     def write_categorisation(self, parent: etree._Element, cat: Categorisation) -> None:
         el = etree.SubElement(parent, self.s("Categorisation"))

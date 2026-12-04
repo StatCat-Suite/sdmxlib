@@ -47,5 +47,5 @@ def test_an_item_class_two_schemes_hold_is_refused(monkeypatch: pytest.MonkeyPat
 def test_every_item_class_has_exactly_one_owner():
     """Pins what `owner()` relies on: a second owner for any class makes its URNs refused."""
     owners = _owner_map(_maintainable_classes())
-    assert len(owners) == 24
+    assert len(owners) == 25
     assert {spelling: len(held) for spelling, held in owners.items() if len(held) != 1} == {}

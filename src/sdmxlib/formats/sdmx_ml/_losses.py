@@ -77,9 +77,9 @@ _DEFINED_LEVELS = "ancestor::str:Hierarchy[1]/descendant::str:Level[@id]/@id"
 #: the model learns to hold its construct.
 #:
 #: #422 burned the table down to these, which stay as declared losses — the
-#: structure set kept, the map reported: a ``ReportingTaxonomyMap`` while
-#: ``ReportingTaxonomy`` is unmodelled, and a ``HybridCodelistMap``, which is
-#: 2.1's alone. An ``OrganisationSchemeMap`` was here until #448 modelled it.
+#: structure set kept, the map reported: a ``ReportingTaxonomyMap`` until
+#: GH-24's map step models it, and a ``HybridCodelistMap``, which is 2.1's
+#: alone. An ``OrganisationSchemeMap`` was here until #448 modelled it.
 #:
 #: Each XPath runs with the *artefact's* element as its context, so a
 #: construct inside the artefact element itself is reached through

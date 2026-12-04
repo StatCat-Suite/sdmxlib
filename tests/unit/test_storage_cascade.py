@@ -226,10 +226,10 @@ def test_the_cascade_is_skipped_for_an_artefact_that_is_not_stored(reg: sl.Local
 # declared targets that neither cascade cleared — so a second add of either
 # raised a primary-key violation on `metadata_declared_target`. It stayed
 # hidden because no producer set targets until 0.62's validate-on-serialise
-# required one. `maximal.message()` populates every field of every kind it
+# required one. `maximal.stored_message()` populates every field of every kind it
 # holds, so a re-add over it reaches every child table a writer can fill.
 
-#: Writer kinds `maximal.message()` does not hold, each with why — exact, so a
+#: Writer kinds `maximal.stored_message()` does not hold, each with why — exact, so a
 #: new writer kind fails here until it is either covered or listed.
 _NOT_IN_MAXIMAL: dict[str, str] = {
     "MetadataSet": "a MetadataMessage artefact, not StructureMessage content",
@@ -239,7 +239,7 @@ _NOT_IN_MAXIMAL: dict[str, str] = {
 
 
 def _maximal_artefacts() -> list[SupportsUrn]:
-    return list(maximal.message().all_artefacts())
+    return list(maximal.stored_message().all_artefacts())
 
 
 def test_the_maximal_fixture_reaches_every_writer_kind_but_the_listed_ones() -> None:

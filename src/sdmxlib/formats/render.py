@@ -26,9 +26,9 @@ from types import MappingProxyType
 #: Each written format's render version, by media type.
 RENDER_VERSION: Mapping[str, str] = MappingProxyType(
     {
-        "application/vnd.sdmx.structure+xml;version=2.1": "4d17ef447b7b43b2",
-        "application/vnd.sdmx.structure+xml;version=3.0.0": "3cec9e12669d21b3",
-        "application/vnd.sdmx.structure+xml;version=3.1.0": "95432cadcba66af6",
+        "application/vnd.sdmx.structure+xml;version=2.1": "6f81e8ec46086f5b",
+        "application/vnd.sdmx.structure+xml;version=3.0.0": "d9682c658abae104",
+        "application/vnd.sdmx.structure+xml;version=3.1.0": "5c836f8c62997dd9",
         "application/vnd.sdmx.structure+json;version=2.0.0": "7e40e3d11376bd22",
         "application/vnd.sdmx.structure+json;version=1.0.0": "46f8af53f63ed11f",
         "application/vnd.sdmx.metadata+xml;version=3.0.0": "22f65bb6d318e514",
