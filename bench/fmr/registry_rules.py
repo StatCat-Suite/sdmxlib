@@ -805,7 +805,7 @@ def _rewritten() -> StructureMessage:
     msg = attrs.evolve(sent, header=sent.header, constraints=[*sent.constraints, *_constraint_details().constraints])
     planned = plan(msg, target=_TARGET)
     asked = [q for q in planned.questions if q.rule in _REWRITES]
-    migrated = planned.apply({q.key: _REWRITES[q.rule] for q in asked}, partial=True)
+    migrated = planned.apply({q.key: _REWRITES[q.rule] for q in asked}, partial=True).message
     chosen = {q.urn for q in asked}
     return StructureMessage(
         constraints=[

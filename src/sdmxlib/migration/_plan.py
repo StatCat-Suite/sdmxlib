@@ -19,9 +19,12 @@ from sdmxlib.migration import (
 )
 from sdmxlib.migration._types import (
     Add,
+    Applied,
     Blocked,
     Change,
     Edit,
+    Fate,
+    FateKind,
     Move,
     Omit,
     Question,
@@ -41,6 +44,19 @@ from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.model.validation import check_serialisable
 
 type _Finding = Change | Question | Blocked
+
+
+@frozen
+class _Source:
+    """One finding behind `Plan.apply`'s edits: a `Change`, or a `Question` with the option chosen."""
+
+    key: str
+    rule: str
+    urn: str
+    reason: str
+    edits: tuple[Edit, ...]
+    #: The option chosen, for a question; None for a change.
+    option: str | None = None
 
 
 @frozen
@@ -96,8 +112,8 @@ class Plan:
         """The questions no policy answered."""
         return tuple(question for question in self.questions if question.answer is None)
 
-    def apply(self, answers: Mapping[str, str] | None = None, *, partial: bool = False) -> StructureMessage:
-        """The migrated message: the changes, plus each question's chosen option.
+    def apply(self, answers: Mapping[str, str] | None = None, *, partial: bool = False) -> Applied:
+        """The migrated message, the changes plus each question's chosen option, and each artefact's fate.
 
         An answer overrides the policy's for its question. Edits are made in
         one order: leave out, add, set fields, run transforms, then move identities with
@@ -112,7 +128,10 @@ class Plan:
                 no edit, so its artefact keeps its 2.1 version.
 
         Returns:
-            A new message; the planned one is left as it was.
+            The migrated message (a new one; the planned one is left as it
+            was) and a `Fate` for each artefact: migrated, with its URN
+            after every move; omitted, with the rule and reason; or added.
+            `Applied.moves` is the old to new URN map.
 
         Raises:
             ValueError: If an answer names a question the plan has not got,
@@ -126,12 +145,22 @@ class Plan:
         final artefact referencing a draft or a major-0 version that no
         ``fmr.unstable-reference`` question was left open or kept for.
         """
-        sourced = [(f"{change.rule}@{change.urn}", edit) for change in self.changes for edit in change.edits]
-        sourced.extend(self._chosen(answers or {}, partial=partial))
+        sources = [
+            _Source(
+                key=f"{change.rule}@{change.urn}",
+                rule=change.rule,
+                urn=change.urn,
+                reason=change.reason,
+                edits=change.edits,
+            )
+            for change in self.changes
+        ]
+        sources.extend(self._chosen(answers or {}, partial=partial))
+        sourced = [(source.key, edit) for source in sources for edit in source.edits]
         edits = [edit for _, edit in sourced]
         omitted = {str(edit.urn) for edit in edits if isinstance(edit, Omit)}
-        added = [add.artefact for add in _distinct_adds(sourced, omitted)]
-        kept = _with_added(_without(self._msg, omitted), added)
+        adds = _distinct_adds(sourced, omitted)
+        kept = _with_added(_without(self._msg, omitted), [add.artefact for add in adds])
         fields: dict[str, dict[str, object]] = {}
         for edit in edits:
             if isinstance(edit, SetField) and str(edit.urn) not in omitted:
@@ -159,10 +188,10 @@ class Plan:
                 ),
             )
         check_serialisable(migrated, version=self.target.version, allow=self.target.allow)
-        return migrated
+        return Applied(message=migrated, fates=_fates(self._msg, sources, omitted, adds, moves))
 
-    def _chosen(self, answers: Mapping[str, str], *, partial: bool) -> Iterator[tuple[str, Edit]]:
-        """Each edit of each chosen option, with the key of the question that chose it."""
+    def _chosen(self, answers: Mapping[str, str], *, partial: bool) -> Iterator[_Source]:
+        """Each answered question, with the option chosen and its edits."""
         by_key = {question.key: question for question in self.questions}
         unknown = sorted(set(answers) - set(by_key))
         if unknown:
@@ -174,8 +203,15 @@ class Plan:
             if choice is None:
                 unanswered.append(question.key)
                 continue
-            for edit in question.option(choice).edits:
-                yield question.key, edit
+            option = question.option(choice)
+            yield _Source(
+                key=question.key,
+                rule=question.rule,
+                urn=question.urn,
+                reason=option.consequence,
+                edits=option.edits,
+                option=choice,
+            )
         if unanswered and not partial:
             shown = ", ".join(unanswered[:3]) + (f" and {len(unanswered) - 3} more" if len(unanswered) > 3 else "")
             msg = f"{len(unanswered)} question(s) open: {shown}; answer them, or apply with partial=True"
@@ -249,6 +285,65 @@ def plan(
         annotation_refs=types,
         msg=msg,
     )
+
+
+def _fates(
+    msg: StructureMessage,
+    sources: Sequence[_Source],
+    omitted: Collection[str],
+    adds: Sequence[Add],
+    moves: Mapping[SdmxUrn[object], SdmxUrn[object]],
+) -> dict[str, Fate]:
+    """A `Fate` for each artefact of *msg*, then for each of *adds* it did not hold.
+
+    The findings behind an artefact are those about it (`Change.urn`,
+    `Question.urn`) and those with an edit of it.
+    """
+    behind: dict[str, list[_Source]] = {}
+    for source in sources:
+        for urn in dict.fromkeys([source.urn, *(_edited(edit) for edit in source.edits)]):
+            behind.setdefault(urn, []).append(source)
+    fates: dict[str, Fate] = {}
+    for artefact in msg.all_artefacts():
+        held = artefact_urn(artefact)
+        text = str(held)
+        found = behind.get(text, [])
+        if text in omitted:
+            fates[text] = _fate(text, "omitted", None, found, _by(found, Omit, text))
+        else:
+            fates[text] = _fate(text, "migrated", str(moves.get(held, held)), found, None)
+    for add in adds:
+        text = str(add.urn)
+        if text not in fates:
+            found = behind.get(text, [])
+            fates[text] = _fate(text, "added", str(moves.get(add.urn, add.urn)), found, _by(found, Add, text))
+    return fates
+
+
+def _by(found: Sequence[_Source], kind: type[Omit | Add], urn: str) -> _Source | None:
+    """The first of *found* with a *kind* edit of *urn*: the finding that left it out or added it."""
+    return next((s for s in found if any(isinstance(e, kind) and str(e.urn) == urn for e in s.edits)), None)
+
+
+def _fate(urn: str, kind: FateKind, new_urn: str | None, found: Sequence[_Source], by: _Source | None) -> Fate:
+    return Fate(
+        urn=urn,
+        kind=kind,
+        new_urn=new_urn,
+        rule=by.rule if by is not None else None,
+        reason=by.reason if by is not None else None,
+        changes=tuple(dict.fromkeys(s.key for s in found if s.option is None)),
+        answers={s.key: s.option for s in found if s.option is not None},
+    )
+
+
+def _edited(edit: Edit) -> str:
+    """The URN of the artefact *edit* changes, as text."""
+    match edit:
+        case Move():
+            return str(edit.old)
+        case SetField() | Omit() | Transform() | Add():
+            return str(edit.urn)
 
 
 def _is_fmr(target: Target) -> bool:

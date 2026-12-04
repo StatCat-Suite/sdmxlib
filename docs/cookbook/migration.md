@@ -169,13 +169,30 @@ identity with `sl.rewrite`, so every reference follows, and it checks that
 the result is writable for the target:
 
 ```python
-migrated = plan.apply(answers)
+applied = plan.apply(answers)
+migrated = applied.message
 print(sorted({a.version for a in migrated.all_artefacts()}))   # ['1.0', '1.0.0', '1.0.0-draft']
 ```
 
 The `1.0` left is the agency scheme's: SDMX-ML 3.x writes organisation
 schemes with no version. An open question refuses to apply unless
 `partial=True` says so.
+
+`applied.fates` says what happened to each artefact, by URN. A source
+artefact is `migrated`, with its URN in the result after every move, or
+`omitted`, with the rule and the reason. An artefact sdmxlib added, such as
+an agency scheme, is `added`. Each fate lists the changes and the answered
+questions behind it.
+
+`applied.moves` maps each source URN that changed to its new one. A data
+platform that keeps its data when the structures move, as a .Stat data
+space does on the way to FMR, re-links each dataflow and DSD through it,
+and consumers re-point their URLs and queries:
+
+```python
+for old, new in applied.moves.items():
+    print(old, "->", new)
+```
 
 ## 5. Check against the target
 

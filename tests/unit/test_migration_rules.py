@@ -54,7 +54,7 @@ def test_omit_agencies_leaves_out_the_agency_and_what_references_it_transitively
         str(dsd.urn): f"it references {test.urn}, which is left out",
         str(flow.urn): f"it references {dsd.urn}, which is left out",
     }
-    held = {str(artefact.urn) for artefact in plan.apply().all_artefacts()}
+    held = {str(artefact.urn) for artefact in plan.apply().message.all_artefacts()}
     assert held == {str(kept.urn), str(_concepts().urn)}
 
 
@@ -102,7 +102,7 @@ def test_a_callers_question_is_answered_by_policy_like_a_built_in_one():
     plan = sl.migration.plan(msg, target=target, policy={"local.keep": "omit"})
     (question,) = [q for q in plan.questions if q.rule == "local.keep"]
     assert question.answer == "omit"
-    assert list(plan.apply().all_artefacts()) == []
+    assert list(plan.apply().message.all_artefacts()) == []
 
 
 def test_a_policy_for_an_undeclared_option_of_a_callers_rule_is_refused():
@@ -147,7 +147,7 @@ def test_a_callers_change_is_applied():
             )
 
     msg = sl.StructureMessage(codelists=[_codelist("OK")])
-    migrated = sl.migration.plan(msg, target=Target(version="3.0", rules=[Rule(find=find)])).apply()
+    migrated = sl.migration.plan(msg, target=Target(version="3.0", rules=[Rule(find=find)])).apply().message
     assert migrated.codelists.ids() == ["CL2"]
 
 
@@ -171,7 +171,7 @@ def _adding(*codelists: sl.Codelist) -> Rule:
 
 def test_two_equal_adds_of_one_urn_make_one_artefact():
     target = Target(version="3.0", rules=[_adding(_codelist("OK"), _codelist("OK"))])
-    migrated = sl.migration.plan(sl.StructureMessage(), target=target).apply()
+    migrated = sl.migration.plan(sl.StructureMessage(), target=target).apply().message
     assert [str(c.urn) for c in migrated.codelists] == ["urn:sdmx:org.sdmx.infomodel.codelist.Codelist=OK:CL(1.0.0)"]
 
 

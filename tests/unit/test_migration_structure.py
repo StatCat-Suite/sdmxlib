@@ -43,7 +43,7 @@ def test_a_class_the_target_lacks_is_left_out_and_asks_nothing_else():
     (dropped,) = [c for c in plan.changes if c.rule == "format.dropped"]
     assert "StructureSet=TEST:SS_TEST(1.0)" in dropped.urn
     assert [f for f in (*plan.changes, *plan.questions) if f.urn == dropped.urn] == [dropped]
-    migrated = plan.apply(_answers(plan))
+    migrated = plan.apply(_answers(plan)).message
     assert "StructureSet" not in _classes(migrated)
 
 
@@ -57,7 +57,7 @@ def test_a_converted_class_is_reported_and_kept():
     (converted,) = [c for c in plan.changes if c.rule == "format.converted"]
     assert "AttachmentConstraint" in converted.urn
     assert converted.edits == ()
-    assert _classes(plan.apply())["AttachmentConstraint"] == 1
+    assert _classes(plan.apply().message)["AttachmentConstraint"] == 1
 
 
 # ── Field losses ───────────────────────────────────────────────────────────
@@ -74,7 +74,7 @@ def test_a_field_the_target_cannot_carry_is_a_question_recommending_accept():
 def test_the_loss_answer_keeps_or_omits_the_artefact(choice: str, held: int):
     plan = sl.migration.plan(_read("complete.xml"), target=_TARGET, policy={"version.non-final": "draft"})
     (loss,) = [q for q in plan.questions if q.rule == "format.loss"]
-    migrated = plan.apply({loss.key: choice})
+    migrated = plan.apply({loss.key: choice}).message
     assert len([c for c in migrated.constraints if loss.urn.endswith(f"{c.id}(1.0)")]) == held
 
 
@@ -99,7 +99,7 @@ def test_a_metadataflow_takes_the_targets_its_2_1_msd_implies():
     (targets,) = [c for c in plan.changes if c.rule == "metadataflow.targets"]
     assert targets.after == "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=*:*(*)"
 
-    migrated = plan.apply()
+    migrated = plan.apply().message
     assert migrated.metadataflows[0].targets == ("urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=*:*(*)",)
     assert_valid_sdmx_ml(sl.to_xml(migrated, version="3.0"), structure_schema("3.0"))
 

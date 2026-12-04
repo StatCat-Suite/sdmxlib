@@ -196,7 +196,7 @@ def test_the_major_answer_overrides_the_version_rule_move():
     later = attrs.evolve(first, version="1.1", codes=[sl.Code(id="A", name={"en": "A"})])
     plan = sl.migration.plan(sl.StructureMessage(codelists=[first, later]), target=_TARGET)
     assert [c.after for c in plan.changes if c.rule == "version.semantic"] == ["1.0.0", "1.1.0"]
-    migrated = plan.apply({q.key: "major" for q in plan.questions})
+    migrated = plan.apply({q.key: "major" for q in plan.questions}).message
     assert sorted(c.version for c in migrated.codelists) == ["1.0.0", "2.0.0"]
 
 
@@ -234,7 +234,7 @@ def test_a_major_already_held_moves_up_with_the_run():
     )
     assert [b for b in plan.blocked if b.rule == "fmr.next-major"] == []
     assert _next_major(plan).urn.endswith("Codelist=AG:CL(1.1)")
-    assert _versions(plan.apply({q.key: "major" for q in plan.questions})) == ["1.0.0", "2.0.0", "3.0.0"]
+    assert _versions(plan.apply({q.key: "major" for q in plan.questions}).message) == ["1.0.0", "2.0.0", "3.0.0"]
 
 
 def test_the_versions_after_a_moved_one_keep_their_steps():
@@ -266,7 +266,7 @@ def test_the_versions_after_a_moved_one_keep_their_steps():
         ("urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL(1.6)", "2.0.0"),
         ("urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL(1.7)", "2.1.0"),
     ]
-    migrated = plan.apply({q.key: "major" for q in plan.questions})
+    migrated = plan.apply({q.key: "major" for q in plan.questions}).message
     assert _versions(migrated) == ["1.5.0", "2.0.0", "2.1.0"]
     reference = migrated.data_structures["AG:DSD"].dimensions["D"].representation
     assert isinstance(reference, sl.Ref)
@@ -280,8 +280,8 @@ def test_a_run_with_two_removals_asks_once():
     question = _next_major(plan)
     assert question.urn.endswith("Codelist=AG:CL(1.1)")
     assert "and 1 later version removes items too" in question.question
-    assert _versions(plan.apply({question.key: "major"})) == ["1.0.0", "2.0.0", "2.1.0", "3.0.0"]
-    assert _versions(plan.apply({question.key: "omit-earlier"})) == ["1.3.0"]
+    assert _versions(plan.apply({question.key: "major"}).message) == ["1.0.0", "2.0.0", "2.1.0", "3.0.0"]
+    assert _versions(plan.apply({question.key: "omit-earlier"}).message) == ["1.3.0"]
     # FMR judges each against the accepted version before it, here 1.0, and
     # each removes a code of 1.0's.
     assert question.option("keep").consequence == "sent as they are, and FMR refuses 1.1, 1.2, 1.3"
@@ -301,7 +301,7 @@ def test_a_patch_after_a_moved_version_stays_a_patch():
         attrs.evolve(_legacy("1.1", "A"), version="1.1.1"),
     ]
     plan = sl.migration.plan(sl.StructureMessage(codelists=run), target=_TARGET)
-    assert _versions(plan.apply({q.key: "major" for q in plan.questions})) == ["1.0.0", "2.0.0", "2.0.1"]
+    assert _versions(plan.apply({q.key: "major" for q in plan.questions}).message) == ["1.0.0", "2.0.0", "2.0.1"]
 
 
 def test_a_concept_scheme_that_removes_concepts_is_asked():
@@ -321,7 +321,7 @@ def test_a_concept_scheme_that_removes_concepts_is_asked():
         sl.StructureMessage(concept_schemes=[scheme("1.1", "AB"), scheme("1.2", "A")]), target=_TARGET
     )
     assert _next_major(plan).urn == "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS(1.2)"
-    migrated = plan.apply({q.key: "major" for q in plan.questions})
+    migrated = plan.apply({q.key: "major" for q in plan.questions}).message
     assert sorted(s.version for s in migrated.concept_schemes) == ["1.1.0", "2.0.0"]
 
 
@@ -619,7 +619,7 @@ def test_fmr_refuses_an_external_artefact_with_no_url():
     plan = _plan("external-without-uri.xml")
     (question,) = [q for q in plan.questions if q.rule == "fmr.external-without-url"]
     assert ([o.id for o in question.options], question.recommended) == (["internal", "omit", "keep"], None)
-    (codelist,) = plan.apply({question.key: "internal"}, partial=True).codelists
+    (codelist,) = plan.apply({question.key: "internal"}, partial=True).message.codelists
     assert codelist.is_external_reference is False
     # The discrimination: one with a structure URL is taken, and served as not external.
     served = _read("back/AG-ml30.xml").codelists["AG:CL_EXTERNAL"]
@@ -646,7 +646,7 @@ def test_fmr_serves_a_period_as_its_first_second_and_instant_keeps_the_end():
     plan = _plan("read-back-time-facets.xml")
     (question,) = [q for q in plan.questions if q.rule == "fmr.end-time"]
     assert question.recommended == "instant"
-    applied = plan.apply({question.key: "instant"}, partial=True).data_structures["AG:DSD_TF"]
+    applied = plan.apply({question.key: "instant"}, partial=True).message.data_structures["AG:DSD_TF"]
     rewritten = [present(applied.time_dimension), *applied.attributes]
     assert {c.id: c.representation.end_time for c in rewritten if isinstance(c.representation, sl.Facet)} == {
         "TIME_PERIOD": "2030-12-31T23:59:59",
@@ -783,7 +783,7 @@ def test_an_observation_attribute_is_served_related_to_every_measure():
 
 def test_non_ncname_parents_apply_and_fmr_took_them():
     plan = _plan("codelist-non-ncname-parents.xml")
-    migrated = plan.apply()
+    migrated = plan.apply().message
     assert sl.to_xml(migrated, version="3.0", allow=_TARGET.allow)
     assert _refusal("codelist-non-ncname-parents") is None
     with pytest.raises(sl.ValidationError, match="cannot name"):
@@ -826,7 +826,7 @@ def test_the_rename_composes_with_the_version_move():
     )
     flow_dsd = sl.StructureMessage(codelists=[codelist])
     plan = sl.migration.plan(flow_dsd, target=_TARGET, policy={"fmr.id-case": "rename"})
-    (migrated,) = plan.apply().codelists
+    (migrated,) = plan.apply().message.codelists
     assert (migrated.id, migrated.version) == ("CL_LOW", "1.0.0")
 
 

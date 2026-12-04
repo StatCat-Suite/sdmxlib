@@ -87,7 +87,7 @@ def test_an_exclusion_is_rewritten_as_the_codes_it_leaves():
     question = _question(plan)
     assert [o.id for o in question.options] == ["rewrite", "omit", "keep"]
     assert question.recommended == "rewrite"
-    (constraint,) = plan.apply({question.key: "rewrite"}, partial=True).constraints
+    (constraint,) = plan.apply({question.key: "rewrite"}, partial=True).message.constraints
     (key,) = constraint.regions[0].keys
     assert (key.include, sorted(v.value for v in key.values)) == (True, ["Y", "Z"])
 
@@ -108,7 +108,7 @@ def test_a_key_set_component_is_rewritten_one_value_per_key(
     plan = sl.migration.plan(msg, target=_TARGET)
     question = _question(plan)
     assert question.recommended == "rewrite"
-    assert _key_values(plan.apply({question.key: "rewrite"}, partial=True)) == keys
+    assert _key_values(plan.apply({question.key: "rewrite"}, partial=True).message) == keys
 
 
 @pytest.mark.parametrize(

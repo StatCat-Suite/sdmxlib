@@ -41,7 +41,7 @@ def test_with_names_the_scheme_is_added_and_declares_the_agency():
     plan = sl.migration.plan(sl.StructureMessage(codelists=[_codelist("CA1.QOL")]), target=_TARGET, agency_names=names)
     (change,) = [c for c in plan.changes if c.rule == "agency.scheme"]
     assert (change.before, change.after) == (None, "QOL")
-    migrated = plan.apply()
+    migrated = plan.apply().message
     (scheme,) = migrated.agency_schemes
     assert (scheme.agency_id, scheme.id) == ("CA1", "AGENCIES")
     assert scheme.agencies["QOL"].name["en"].text == "Quality of Life"
@@ -54,7 +54,7 @@ def test_a_held_scheme_is_extended_and_needs_no_scheme_name():
     plan = sl.migration.plan(msg, target=_TARGET, agency_names={"CA1.QOL": {"en": "Quality of Life"}})
     (change,) = [c for c in plan.changes if c.rule == "agency.scheme"]
     assert (change.before, change.after) == ("OTHER", "OTHER, QOL")
-    (scheme,) = plan.apply().agency_schemes
+    (scheme,) = plan.apply().message.agency_schemes
     assert scheme.agencies.ids() == ["OTHER", "QOL"]
 
 
@@ -96,7 +96,7 @@ def test_a_named_top_level_agency_extends_the_held_root_scheme():
     plan = sl.migration.plan(msg, target=_TARGET, agency_names={"UNICEF": {"en": "UNICEF"}})
     (change,) = [c for c in plan.changes if c.rule == "agency.scheme"]
     assert (change.before, change.after) == ("ESTAT", "ESTAT, UNICEF")
-    migrated = plan.apply()
+    migrated = plan.apply().message
     (scheme,) = migrated.agency_schemes
     assert scheme.agencies.ids() == ["ESTAT", "UNICEF"]
     assert sl.to_xml(migrated, version="3.0")
@@ -140,7 +140,7 @@ def test_on_fmr_a_named_top_level_agency_is_sent_in_a_scheme_under_fmrs_name():
     (change,) = [c for c in plan.changes if c.rule == "agency.scheme"]
     assert (change.before, change.after) == (None, "STC")
     assert "fmr-12.5.0 declares 19 of its own" in change.reason
-    migrated = plan.apply()
+    migrated = plan.apply().message
     (scheme,) = migrated.agency_schemes
     assert (scheme.agency_id, scheme.id, scheme.name["en"].text) == ("SDMX", "AGENCIES", "SDMX Agency Scheme")
     assert scheme.agencies.ids() == ["STC"]

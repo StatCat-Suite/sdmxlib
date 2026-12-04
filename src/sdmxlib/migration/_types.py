@@ -8,7 +8,7 @@ rebuild it with a rule's transform, add one, or leave it out.
 """
 
 from collections.abc import Callable, Iterable, Mapping
-from typing import Self
+from typing import Literal, Self
 
 from attrs import field, frozen
 
@@ -179,6 +179,67 @@ class Blocked:
 
 
 type Finding = Change | Question | Blocked
+
+type FateKind = Literal["migrated", "omitted", "added"]
+
+
+@frozen
+class Fate:
+    """What `Plan.apply` did with one artefact.
+
+    Attributes:
+        urn: The artefact as the source message held it, or, for one
+            sdmxlib added, as added, as text.
+        kind: ``"migrated"`` (in the result, perhaps under a new URN),
+            ``"omitted"`` (left out) or ``"added"`` (in the result, and not in
+            the source).
+        new_urn: Its URN in the result, every move composed; the same as
+            *urn* when it did not move. None when omitted.
+        rule: For one omitted or added, the rule that left it out or added
+            it; None for one migrated.
+        reason: For one omitted, why: the `Change`'s reason, or the chosen
+            `Option`'s consequence; for one added, the same from the finding
+            that added it. None for one migrated.
+        changes: The key of each `Change` behind it, as ``rule@urn``.
+        answers: Each `Question` behind it that was answered, by key, with
+            the option chosen.
+    """
+
+    urn: str
+    kind: FateKind
+    new_urn: str | None
+    rule: str | None = None
+    reason: str | None = None
+    changes: tuple[str, ...] = field(default=(), converter=tuple)
+    answers: Mapping[str, str] = field(factory=dict, converter=dict)
+
+
+@frozen
+class Applied:
+    """The result of `Plan.apply`: the migrated message, and the fate of every artefact.
+
+    Attributes:
+        message: The migrated message.
+        fates: A `Fate` for each artefact of the source message, in its
+            order, then for each one sdmxlib added, by `Fate.urn`.
+    """
+
+    message: StructureMessage
+    fates: Mapping[str, Fate] = field(converter=dict)
+
+    @property
+    def moves(self) -> dict[str, str]:
+        """Old URN to new URN, for each source artefact the migration moved.
+
+        A data platform re-links a dataflow or DSD that changed id or
+        version through this map; an artefact that kept its URN is not in
+        it.
+        """
+        return {
+            fate.urn: fate.new_urn
+            for fate in self.fates.values()
+            if fate.kind == "migrated" and fate.new_urn is not None and fate.new_urn != fate.urn
+        }
 
 
 def _to_questions(value: Mapping[str, Iterable[str]]) -> dict[str, tuple[str, ...]]:
