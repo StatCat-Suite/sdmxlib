@@ -35,6 +35,13 @@ through `RestRegistry.query` (structures) and `RestRegistry.obs`
   `Content-Type` is checked against `fmt` too.
 - `RestRegistry.load`, `scan_csv` and `scan_json` (`registry.py`): load a
   structure message, or scan local CSV or JSON data into an `ObsQuery`.
+- `RestRegistry.allowed_codes(dataflow, *, at=None)` (`registry.py`): the
+  codes the provider's Allowed constraints leave each component (GH-491).
+  It reads the flow with `references=all` (codelists in full), then the DSD
+  and each provision agreement for the flow with `references=parents`, and
+  applies `sl.allowed_codes` to the constraints attached to any of them. The
+  session answers a repeat. FMR 12.5.0's SDMX-ML 2.1 output leaves out a DSD
+  with no measure, which 2.1 cannot write.
 - `RestRegistry.check_binding_drift` and `validate_binding` (`registry.py`):
   compare a `DataflowBinding` with what the registry serves.
 - `FmrRegistry` and `BearerToken` (`registry.py`): a `RestRegistry` for FMR.
@@ -163,5 +170,9 @@ through `RestRegistry.query` (structures) and `RestRegistry.obs`
 
 ## Verification
 
+- `tests/unit/test_rest_allowed_codes.py` and
+  `tests/integration/test_fmr_allowed_codes.py`: `allowed_codes` reads the
+  constraints on a flow, its DSD and its agreement, at a stub provider and
+  against FMR 12.5.0.
 - Run: `just test` (unit tests) and `just test-integration` (end-to-end
   tests replayed from recorded cassettes, no network).

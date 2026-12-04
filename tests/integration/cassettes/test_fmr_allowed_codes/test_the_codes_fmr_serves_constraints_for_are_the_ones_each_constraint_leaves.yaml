@@ -1,0 +1,2401 @@
+interactions:
+- request:
+    body: ''
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      connection:
+      - keep-alive
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: GET
+    uri: http://127.0.0.1:8081/ws/public/sdmxapi/rest/agencyscheme/SDMX/AGENCIES/1.0?detail=full
+  response:
+    body:
+      string: !!binary |
+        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
+        XPsR/rawfLX0Lyqbi397effF0f8AwR0X4sUrAAA=
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-disposition:
+      - inline; filename="STRUCTURE.xml"
+      content-encoding:
+      - gzip
+      content-type:
+      - application/xml;charset=UTF-8
+      date:
+      - Fri, 04 Dec 2026 16:45:00 GMT
+      etag:
+      - 208b5a674cc06a09
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      set-cookie:
+      - JSESSIONID=FF67FE72071BA58C580CEB661B39B5B0; Path=/; HttpOnly
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      - Accept,Accept-Language
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:Codelists><str:Codelist id="CL_ALLOWED_FREQ"
+      agencyID="AG" version="1.0.0"><com:Name xml:lang="en">n</com:Name><str:Code
+      id="A"><com:Name xml:lang="en">n</com:Name></str:Code></str:Codelist></str:Codelists></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '675'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=FF67FE72071BA58C580CEB661B39B5B0
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/51TTW+jMBC991cgLmkPwdC9tChQRU3brRTa3ZBqq71EjplQV9hGHtNk//2aj4Sw
+        2d1DJYNg/N6bmTf25GYnCucDNHIlo1Hg+SMHJFMZl3k0elnej69GN/HZRAAizSFcQM7R6F+P0oDe
+        UAaO5UsMd8gj982YMiRku9162y+e0jm59P2AvCbzlL2BoGMu0VDJwN2zRPE3liWQ4Pr6ikhq85a0
+        J3RlDEiYiV1D04Cq0gyQ1CFREGyyIvm4XAWko+6VmBKfUbE0oeReREP+GRHdmejGZ45zsPYr0Ax0
+        HToKPs7idJa8rpL0YUKOgkPUEtDEG1og9KAmNoR901BSDVlsx+KP/cCupe+HzfrZMw+wITsFaetz
+        eBa5dVMFX7ukaYCcdtCTqrXgJjW6YqbSsLDjVBKhk7ZGtAisj5/drIqu5uNNYyA7KDiUmfqoutOy
+        tAW5e3hHSCiXxj50XcDz+h2Y6QEW8rJ4iistw7qB0A6qnRiXGyVUBoXH6redjXfbfUTTh/B2vprO
+        588/7mar+8Xd93N7STz/YkJqsT47+X/6dv+0n2G7hpoKk9Y7B5u/yE0rZk8Stm4PlP6wrZ/Ev2zv
+        EScXOf4NwXB+CgsEAAA=
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Fri, 04 Dec 2026 16:45:01 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:Codelists><str:Codelist id="CL_ALLOWED_GEO"
+      agencyID="AG" version="1.0.0"><com:Name xml:lang="en">n</com:Name><str:Code
+      id="CA"><com:Name xml:lang="en">n</com:Name></str:Code><str:Code id="ON"><com:Name
+      xml:lang="en">n</com:Name><str:Parent>CA</str:Parent></str:Code><str:Code id="TOR"><com:Name
+      xml:lang="en">n</com:Name><str:Parent>ON</str:Parent></str:Code><str:Code id="QC"><com:Name
+      xml:lang="en">n</com:Name><str:Parent>CA</str:Parent></str:Code><str:Code id="US"><com:Name
+      xml:lang="en">n</com:Name></str:Code></str:Codelist></str:Codelists></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '1017'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=FF67FE72071BA58C580CEB661B39B5B0
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/51TXW+bMBR9769AvGR7CIbupUWBKmq6rFJYppCq1V4ix9xQT9hGvqbJ/v3MR0JY
+        uj1UMgiuzzn33nPtyd1BFM4baORKRqPA80cOSKYyLvNo9LT+Or4Z3cVXEwGINIdwBTlHo38/SgN6
+        Rxk4li8xPCCP3FdjypCQ/X7v7b94Sufk2vcD8pIsUvYKgo65REMlA/fIEsV7LEsgwe3tDZHU5i1p
+        T+jKGJAwE4eGpgFVpRkgqUOiINhkRfJ2vQlIRz0qMSU+omJpQsmjiIb8IyK6M9GNrxznZO03oBno
+        OnQWfJzF6Sx52STpfELOgkPUGtDEO1og9KAmNoT90FBSDVlsx+KP/cCute+HzfrZM0+wITsFaetz
+        eBa5dVMF37qkaYBcdtCTqq3gJjW6YqbSsLLjVBKhk7ZGtAisj5/drIqu5vNNYyA7KTiUmfqoutOy
+        tAW5R3hHSCiXxj50W8By+wuY6QEW8rT6HldahnUDoR1UOzEud0qoDAqP1W87G++++4im8/B+sZku
+        Fsvnh9lm/rD8ZO+I53+ekFqrT07+n73dv2xn2K2hpsKktc7B5i9y04rZg4St2QOlv1zrB/Ev13vE
+        xT2O/wCpZsB6CgQAAA==
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Fri, 04 Dec 2026 16:45:01 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:ConceptSchemes><str:ConceptScheme
+      id="CS_ALLOWED" agencyID="AG" version="1.0.0"><com:Name xml:lang="en">n</com:Name><str:Concept
+      id="REF_AREA"><com:Name xml:lang="en">n</com:Name></str:Concept><str:Concept
+      id="FREQ"><com:Name xml:lang="en">n</com:Name></str:Concept></str:ConceptScheme></str:ConceptSchemes></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '776'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=FF67FE72071BA58C580CEB661B39B5B0
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/51TTU/jMBC98yuiXMoeGifsBaImqKIsi9QsqClatJfKdabBq9iOPA4t/x7no02z
+        hT0g2QeP33ueeTOeXO9E4byCRq5kNAo8f+SAZCrjMo9GT8sf48vRdXw2EYBIcwgXkHM0+u1eGtAb
+        ysCxfInhDnnkvhhThoRst1tv+91TOicXvh+Q52SeshcQdMwlGioZuHuWKD5iWQIJrq4uiaT23ZL2
+        hC6NAQkzsWtoGlBVmgGSOiQKgs2rSF4vVgHpqHslpsRXVCxNKLkX0ZB/RUR3JrrxmeMcrP0JNANd
+        h46C97M4nSXPqyS9m5Cj4BC1BDTxhhYIPaiJDWGPGkqqIYttW/yxH9i19P2wWX965gE2ZKcgbX4O
+        zyK3Lqrga5c0BZDTCnpStRbcpEZXzFQaFradSiJ00taIFoH1+NnLquhyPr40BrKDgkOZqUfVnZal
+        TcjdwztCQrk0dtN1AQ/rv8BMD7CQp8WvuNIyrAsIbaPajnG5UUJlUHhM2eksTdMt8G7aUzO8EE3v
+        wpt0NZ3PH37fzs7tT/H8bxNSK/YpkP/n0N6fFjWs2VBTYdIa6GBzity0YnacsLV8oPSPd307PvO+
+        R5z85vgdlw7EwRAEAAA=
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Fri, 04 Dec 2026 16:45:01 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:DataStructures><str:DataStructure
+      id="DSD_ALLOWED" agencyID="AG" version="1.0.0"><com:Name xml:lang="en">n</com:Name><str:DataStructureComponents><str:DimensionList
+      id="DimensionDescriptor"><str:Dimension id="REF_AREA" position="1"><str:ConceptIdentity>urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=AG:CS_ALLOWED(1.0.0).REF_AREA</str:ConceptIdentity><str:LocalRepresentation><str:Enumeration>urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_ALLOWED_GEO(1.0.0)</str:Enumeration></str:LocalRepresentation></str:Dimension><str:Dimension
+      id="FREQ" position="2"><str:ConceptIdentity>urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=AG:CS_ALLOWED(1.0.0).FREQ</str:ConceptIdentity><str:LocalRepresentation><str:Enumeration>urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_ALLOWED_FREQ(1.0.0)</str:Enumeration></str:LocalRepresentation></str:Dimension></str:DimensionList></str:DataStructureComponents></str:DataStructure></str:DataStructures></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '1415'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=FF67FE72071BA58C580CEB661B39B5B0
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/51Ty27bMBC85ysEXdweLErpJREsBQbUpgGsprAcNOjFoKm1wkIkBS4Vu38f6mVZ
+        ddtDAPLA5czs7iy5uDuK0nkFjVzJaBZ4/swByVTOZRHNnjZf5jezu/hqIQCRFhCuoeBo9O8HaUDv
+        KQPH8iWGR+SR+2JMFRJyOBy8wydP6YJc+35AntNVxl5A0DmXaKhk4A4sUf6NZQkkuL29IZLavBUd
+        CX0ZExLm4tjSNKCqNQMkTUiUBNusSF6vtwHpqYMSU+I9KpYmlBxENBTvEdG9iW585Tgna78CzUE3
+        obPgQxJnSfq8TbP7BTkLTlEbQBPvaYkwgtrYFPZdQ0U15LEdiz/3A7s2vh+26+fIPMGm7Aykrc/h
+        eeQ2TZV855K2AXLZwUiqd4KbzOiamVrD2o5TSYRe2hrRIbB5fvayLvuazy+Ngfyk4FBmmqfqLqvK
+        FuQO8J6QUi6N3XRXwuPuFzAzAizkaf0trrUMmwZCO6huYlzulVA5lF5ODcUhlZfY0ylxtLwPkyzZ
+        Llerxx+fkw/2q3j+xwVpJMcayP+L6O4vu5o2baipMe0cdLA9RW5WM/uesPN8ovSHeeM8/mX+iLj4
+        zvEbFTZZYREEAAA=
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Fri, 04 Dec 2026 16:45:01 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:DataConstraints><str:DataConstraint
+      id="CC_ON_DSD" agencyID="AG" version="1.0.0" role="Allowed"><com:Name xml:lang="en">n</com:Name><str:ConstraintAttachment><str:DataStructure>urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ALLOWED(1.0.0)</str:DataStructure></str:ConstraintAttachment><str:CubeRegion><str:KeyValue
+      id="REF_AREA"><str:Value>CA</str:Value><str:Value>QC</str:Value><str:Value>TOR</str:Value><str:Value>US</str:Value></str:KeyValue></str:CubeRegion></str:DataConstraint></str:DataConstraints></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '990'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=FF67FE72071BA58C580CEB661B39B5B0
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/51TTW+jMBC991cgLtk9BEP30qJAVQVtt9LSViGVql4ix0yoV9hGHtNk//2arxA2
+        2z1UMgdm3nsz88Ze3BxE6byDRq5kNAs8f+aAZCrnsohmz+vv86vZTXyxEIBICwhXUHA0+ve9NKB3
+        lIFj+RLDA/LIfTOmCgnZ7/fe/pundEEufT8gL+nPjL2BoHMu0VDJwB1YovwXyxJIcH19RSS1dSs6
+        Evo2JiTMxaGlaUBVawZImpAoCbZVkbxfbgLSUwclpsRnVCxNKDmIaCg+I6J7E934wnGO1v4AmoNu
+        QifB+yTOkvRlk2Z3C3ISnKLWgCbe0RJhBLWxKexJQ0U15LFdiz/3A3vWvh+253VkHmFTdgbS9ufw
+        PHKboUq+dUk7ADmfYCTVW8FNZnTNTK1hZdepJEIvbY3oENhcP5usy77n06QxkB8VHMpMc1Xd26qy
+        DbkDvCeklEtjP7ot4XH7C5gZARbyvHqIay3DZoDQLqrbGJc7JVQOpTdsxkuooUvbqdGNYHR7Fy6X
+        m8eHTZIlX+wj8fyvC9KIjdXJ/8t3+fN5puMaampMO+8cbP8iN6uZvUnYuT1R+su2cRMf2T4izh5y
+        /AfMh0DECwQAAA==
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Fri, 04 Dec 2026 16:45:02 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:Dataflows><str:Dataflow id="DF_ALLOWED"
+      agencyID="AG" version="1.0.0"><com:Name xml:lang="en">n</com:Name><str:Structure>urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ALLOWED(1.0.0)</str:Structure></str:Dataflow></str:Dataflows></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '714'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=FF67FE72071BA58C580CEB661B39B5B0
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/51Ty27bMBC85ysEXdweLErpJREsBQbUpAGsprAcNOjFoKm1wkIkBS4Vu39f6mVZ
+        ddtDAPLA5czs7iy5uDuK0nkDjVzJaBZ4/swByVTOZRHNnjf385vZXXy1EIBICwjXUHA0+tejNKD3
+        lIFj+RLDI/LIfTWmCgk5HA7e4ZOndEGufT8gL+kqY68g6JxLNFQycAeWKP/GsgQS3N7eEElt3oqO
+        hL6MCQlzcWxpGlDVmgGSJiRKgm1WJG/X24D01EGJKfEeFUsTSg4iGor3iOjeRDe+cpyTtV+A5qCb
+        0FnwMYmzJH3ZptnDgpwFp6gNoIn3tEQYQW1sCvumoaIa8tiOxZ/7gV0b3w/b9WNknmBTdgbS1ufw
+        PHKbpkq+c0nbALnsYCTVO8FNZnTNTK1hbcepJEIvbY3oENg8P3tZl33N55fGQH5ScCgzzVN1l1Vl
+        C3IHeE9IKZfGbror4Wn3E5gZARbyvP4a11qGTQOhHVQ3MS73SqgcSi+nhuKQykvsaV+qQ7R8CJP7
+        7XK1evr+OflgP4nnf1yQRmzMTv6fvru/7GfarqGmxrTzzsH2FLlZzexLws7tidIfto2T+JftI+Li
+        I8e/AQg4nYALBAAA
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Fri, 04 Dec 2026 16:45:02 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:DataConstraints><str:DataConstraint
+      id="CC_ON_FLOW" agencyID="AG" version="1.0.0" role="Allowed"><com:Name xml:lang="en">n</com:Name><str:ConstraintAttachment><str:Dataflow>urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF_ALLOWED(1.0.0)</str:Dataflow></str:ConstraintAttachment><str:CubeRegion><str:KeyValue
+      id="REF_AREA"><str:Value>CA</str:Value><str:Value>ON</str:Value><str:Value>TOR</str:Value><str:Value>US</str:Value></str:KeyValue></str:CubeRegion></str:DataConstraint></str:DataConstraints></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '975'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=FF67FE72071BA58C580CEB661B39B5B0
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/51TTW/bMAy991cYvmQ7xLK7S2vELooE7QrUzRCnWLFLoMiMq8GSDFFusn8/+SuO
+        l3aHAvLB5HuP5KM0uzmIwnkDjVzJaBJ4/sQByVTGZR5Nntd306vJTXwxE4BIcwhXkHM0+s+DNKB3
+        lIFj+RLDA/LIfTWmDAnZ7/fe/pundE4ufT8gL8ljyl5B0CmXaKhk4PYsUbzHsgQSXF9fEUlt3ZIO
+        hK6NEQkzcWhoGlBVmgGSOiQKgk1VJG+Xm4B01F6JKfEZFUsTSvYiGvLPiOjORDe+cJyjtd+BZqDr
+        0EnwYRGni+Rlk6T3M3ISHKPWgCbe0QJhADWxMeyHhpJqyGK7Fn/qB/asfT9szq+BeYSN2SlI25/D
+        s8ithyr41iXNAOR8goFUbQU3qdEVM5WGlV2nkgidtDWiRWB9/WyyKrqeT5PGQHZUcCgz9VV1b8vS
+        NuT28I6QUC6N/ei2gOX2NzAzACzkefUUV1qG9QChXVS7MS53SqgMCq/fjLeghs5tp0bXgtHtfTif
+        b5ZPm7vH5c8v9pV4/tcZqdWG8uT/9dv8+UDjeQ01FSateQ42f5GbVsxeJWztHin949uwio98HxBn
+        Lzn+C6fd8gIMBAAA
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Fri, 04 Dec 2026 16:45:02 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:Dataflows><str:Dataflow id="DF_ALLOWED_OTHER"
+      agencyID="AG" version="1.0.0"><com:Name xml:lang="en">n</com:Name><str:Structure>urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ALLOWED(1.0.0)</str:Structure></str:Dataflow></str:Dataflows></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '720'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=FF67FE72071BA58C580CEB661B39B5B0
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/51TTY+bMBC9769AXNIegmF72UWBVST2SwpNFbLqqpfIMROWCtvIY5b039d8hdC0
+        PaxkHzx+783MG3txd+SF9Q4KcymCmee4MwsEk2kusmD2sn2Y38zuwqsFB0Sagb+BLEetfj0LDepA
+        GViGL9A/Yh7Yb1qXPiF1XTv1F0eqjFy7rkde41XC3oDTeS5QU8HAHli8+BvLEIh3e3tDBDV5SzoS
+        +jImJEz5saUpQFkpBkiaEC8ItlmRvF/vPNJTByUm+UdUDI1LMYgoyD4ionoT7fDKsk7WPgFNQTWh
+        s+BzFCZR/LqLk8cFOQtOUVtAHR5ogTCC2tgU9k1BSRWkoRmLO3c9s7au67frx8g8wabsBISpz8rT
+        wG6aKvK9TdoGyGUHI6na81wnWlVMVwo2ZpxSIPTSxogOgc3zM5dV0dd8fqk1pCcFizLdPFV7WZam
+        IHuA94SY5kKbTfcFrPc/gekRYCAvm69hpYTfNOCbQXUTy8VBcplC4aRUUxxSOZE5HQpZB8tHP3rY
+        LVer9ff7aLfePt1vPpmv4rifF6SRHGsg/y+iu7/satq0prrCuHPQwvYU2EnFzHvCzvOJ0h/mjfP4
+        l/kj4uI7h78BS5zNkxEEAAA=
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Fri, 04 Dec 2026 16:45:02 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:DataConstraints><str:DataConstraint
+      id="CC_ON_OTHER" agencyID="AG" version="1.0.0" role="Allowed"><com:Name xml:lang="en">n</com:Name><str:ConstraintAttachment><str:Dataflow>urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF_ALLOWED_OTHER(1.0.0)</str:Dataflow></str:ConstraintAttachment><str:CubeRegion><str:KeyValue
+      id="REF_AREA"><str:Value>CA</str:Value></str:KeyValue></str:CubeRegion></str:DataConstraint></str:DataConstraints></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '906'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=FF67FE72071BA58C580CEB661B39B5B0
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/51TTW/bMAy991cYvmQ7xLK7S2vELopkawvMzRCnQLFLoMiMq8GSDFFusn9f+SuO
+        l3aHAvLB5HuP5KM0uzmIwnkFjVzJaBJ4/sQByVTGZR5NntY/pleTm/hiJgCR5hCuIOdo9N8HaUDv
+        KAPH8iWGB+SR+2JMGRKy3++9/TdP6Zxc+n5AnpOfKXsBQadcoqGSgduzRPEeyxJIcH19RSS1dUs6
+        ELo2RiTMxKGhaUBVaQZI6pAoCDZVkbxebgLSUXslpsRnVCxNKNmLaMg/I6I7E934wnGO1t4DzUDX
+        oZPgwyJOF8nzJknvZuQkOEatAU28owXCAGpiY9gvDSXVkMV2Lf7UD+xZ+37YnN8D8wgbs1OQtj+H
+        Z5FbD1XwrUuaAcj5BAOp2gpuUqMrZioNK7tOJRE6aWtEi8D6+tlkVXQ9nyaNgeyo4FBm6qvq3pal
+        bcjt4R0hoVwa+9FtAcvtH2BmAFjI0+oxrrQM6wFCu6h2Y1zulFAZFF6/GW9BDZ3bTo2uBaPbu3A+
+        3ywfN8v1/ffVF/tMPP/rjNRyQ33y/wba/PlE44ENNRUmrXsONn+Rm1bM3iVs/R4p/WPcsIuPjB8Q
+        Z085fgPTcr6ODQQAAA==
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Fri, 04 Dec 2026 16:45:02 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:DataProviderSchemes><str:DataProviderScheme
+      agencyID="AG" id="DATA_PROVIDERS"><com:Name xml:lang="en">n</com:Name><str:DataProvider
+      id="P1"><com:Name xml:lang="en">n</com:Name></str:DataProvider></str:DataProviderScheme></str:DataProviderSchemes></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '715'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=FF67FE72071BA58C580CEB661B39B5B0
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/51TTY+bMBC9769AXNIegmF72UWBVSTabaTSjSBbrXqJDExYV9hGHpOk/37NR0Jo
+        2h5WMgdm3nueNzNePBx5Ze1BIZMimHmOO7NA5LJgogxmz5sv87vZQ3iz4IBIS/ATKBlq9XslNKgd
+        zcEyfIH+EVlgv2pd+4QcDgfn8MmRqiS3ruuRl/hbmr8Cp3MmUFORg31i8epvLEMg3v39HRHU3FvT
+        kTCUMSFhwY8dTQHKRuWApA3ximB3K5L97dYjA/WklEv+HhVD41KcRBSU7xFRQxPt8Mayzq39CrQA
+        1YYugqsoTKP4ZRunjwtyEZyiNoA63NEKYQR1sSlsraCmCorQjMWdu545G9f1u/NzZJ5hU3YKwtRn
+        sSKwW1MVy2zSGSDXDkZSk3GmU62aXDcKEjNOKRAGadOIHoHt+plkUw01Xya1huKsYNFct6tqL+va
+        FGSf4AMhpkxo89GsgqfsF+R6BBjIc/I9bJTwWwO+GVQ/MSZ2kssCKiejCE5ENV0ruWfGTLe4ECwf
+        /Wi5WW7XydOPVfQ5ST+Yl/JxQVq9sQDy/wr6/LWlqWNNdYNx3z4Lu7/ATpvcLBP2DZ8o/dG5cRj/
+        6vyIuHrL4RskXGN8DgQAAA==
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Fri, 04 Dec 2026 16:45:03 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:ProvisionAgreements><str:ProvisionAgreement
+      id="PA_ALLOWED" agencyID="AG" version="1.0.0"><com:Name xml:lang="en">n</com:Name><str:Dataflow>urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF_ALLOWED(1.0.0)</str:Dataflow><str:DataProvider>urn:sdmx:org.sdmx.infomodel.base.DataProvider=AG:DATA_PROVIDERS(1.0).P1</str:DataProvider></str:ProvisionAgreement></str:ProvisionAgreements></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '854'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=FF67FE72071BA58C580CEB661B39B5B0
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/51Ty27bMBC85ysEXdweLErpJREsBQLcpgHsxrAcNOjFoKm1wkIkBS5lu39f6mVZ
+        ddtDAOqg5cxwdpacPZxE4RxAI1cymgSeP3FAMpVxmUeTl82X6d3kIb6ZCUCkOYRryDka/etJGtB7
+        ysCxfInhCXnkvhlThoQcj0fv+MlTOie3vh+Q1+UiZW8g6JRLNFQycHuWKP7GsgQS3N/fEUntuSUd
+        CJ2NEQkzcWpoGlBVmgGSuiQKgs2pSA6324B01F6JKfEeFUsTSvYiGvL3iOguRDe+cZxztF+BZqDr
+        0kXxaR6n8+Xrdpk+zshFcYzaAJp4TwuEAdTUxrCVhpJqyGI7Fn/qB3ZtfD9s1o+BeYaN2SlI68/h
+        WeTWTRV855KmAXLdwUCqdoKb1OiKmUrD2o5TSYRO2gbRIrC+fnazKjrPl5vGQHZWcCgz9VV1k7K0
+        htwe3hGWlEtjP7or4Hn3E5gZABbysv4WV1qGdQOhHVQ7MS73SqgMCq+fjLfS6sBrU0muAQRIEyWP
+        4SrZJovF8/fP8w/2pXj+xxmpFQcL5P8e2v3rpsY9G2oqXLYBOtj8RW5aMXudsI18pPRHdsM4/pX9
+        gLh6zfFvvKzqtxAEAAA=
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Fri, 04 Dec 2026 16:45:03 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:DataConstraints><str:DataConstraint
+      id="CC_ON_PA" agencyID="AG" version="1.0.0" role="Allowed"><com:Name xml:lang="en">n</com:Name><str:ConstraintAttachment><str:ProvisionAgreement>urn:sdmx:org.sdmx.infomodel.registry.ProvisionAgreement=AG:PA_ALLOWED(1.0.0)</str:ProvisionAgreement></str:ConstraintAttachment><str:CubeRegion><str:KeyValue
+      id="REF_AREA"><str:Value>CA</str:Value><str:Value>ON</str:Value><str:Value>QC</str:Value><str:Value>US</str:Value></str:KeyValue></str:CubeRegion></str:DataConstraint></str:DataConstraints></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '997'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=FF67FE72071BA58C580CEB661B39B5B0
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/51TTW+jMBC991cgLtkegqF7aVGgihK1W6m0VUilai+RYybUFbaRxzTZf7/mK4TN
+        7h4qmQMz772ZeWPPbg+icD5BI1cymgSeP3FAMpVxmUeT1/Xd9HpyG1/MBCDSHMIV5ByN/vUgDegd
+        ZeBYvsTwgDxy340pQ0L2+723/+4pnZMr3w/IW/KYsncQdMolGioZuD1LFH9jWQIJbm6uiaS2bkkH
+        QtfGiISZODQ0DagqzQBJHRIFwaYqks+rTUA6aq/ElPiKiqUJJXsRDflXRHRnohtfOM7R2h9AM9B1
+        6CT4sIzTZfK2SdL7GTkJjlFrQBPvaIEwgJrYGPaioaQastiuxZ/6gT1r3w+b83NgHmFjdgrS9ufw
+        LHLroQq+dUkzADmfYCBVW8FNanTFTKVhZdepJEInbY1oEVhfP5usiq7n06QxkB0VHMpMfVXdeVna
+        htwe3hESyqWxH90W8Lz9AGYGgIW8rp7iSsuwHiC0i2o3xuVOCZVB4fWb8ZbU0IXt1OhaMJrfh4vF
+        5vlp8zL/Zt+I51/OSK01FCf/r97mz8cZT2uoqTBprXOw+YvctGL2ImFr9kjpD9eGRfzL9QFx9o7j
+        39adEdMKBAAA
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Fri, 04 Dec 2026 16:45:03 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: ''
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      connection:
+      - keep-alive
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: GET
+    uri: http://127.0.0.1:8081/ws/public/sdmxapi/rest/dataflow/AG/DF_ALLOWED/1.0.0?detail=full&references=all
+  response:
+    body:
+      string: !!binary |
+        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
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-disposition:
+      - inline; filename="STRUCTURE.xml"
+      content-encoding:
+      - gzip
+      content-type:
+      - application/xml;charset=UTF-8
+      date:
+      - Fri, 04 Dec 2026 16:45:03 GMT
+      etag:
+      - ffdbae7a6c38d3aa
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      set-cookie:
+      - JSESSIONID=08363E737286F977DFED5A2BA509198D; Path=/; HttpOnly
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      - Accept,Accept-Language
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: ''
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      connection:
+      - keep-alive
+      cookie:
+      - JSESSIONID=08363E737286F977DFED5A2BA509198D
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: GET
+    uri: http://127.0.0.1:8081/ws/public/sdmxapi/rest/datastructure/AG/DSD_ALLOWED/1.0.0?detail=full&references=parents
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/91U227aQBD9FWtfaB9gDbk0sbAji0saNQ2tIW3VF2trD2SV9RrtrgP8fcc2toEk
+        rURVVeoL8s7smZlzzrD9q3UirCdQmqfSbXU7dssCGaUxlwu3dT8bty9aV14/Ae1MjcoikymwECK1
+        s9bcJQ/GLB1KV6tVZ3XSSdWC9my7S799vJ1GD5CwNpfaMBkBqVCJeAmFANq9vLygkmGvJWsAeNwD
+        6DhZFxAFOs1UBJrmoURQXXTU9KkXdinCNFvUVbRRx1TRFeeqTpQmx9RBWJJKUgr5HlgMqvy+GXo3
+        wWhs997ZZ+d9ug0VqRlo482Z0FDGi3OR+aRgyRTEXs/unbe7vbZ9OuueO6dnjn3yvbxcXymtA4kd
+        LR675F4+ynQlCS0zAUTAn7Y5mZpQZ8ul4BDnF+jhtPUKaK+P0jhDZthcpKuDo5Up6RL8cXItHJSn
+        1InLeZqkMYhOjDdrbTsVzvWvneE49G9vJ19Hwze4jB37LbG4Hq0NKMlEAHNQuJ7gkkIYYqHFMtrc
+        DF3iX5OCRFMgR445wurb1Z6TojTagb44d7hxubuOYLjzBNAm2adVpmRWE/f6OIOF+/mInV2yx+PF
+        aabDZpyD9lYkmMblzunXDQrdD1rSXXH/htThZPZ+FPyx4GWZ/1V2+sLGD1J83hTj0jQBA9I08d8b
+        pGDB8fKm8KYB5g4NBuHkLkQyR1pT4597YjZLRPoCueCf/XiLmoF9Y1j0kCD7ZkX/gYEHbemvhxxk
+        PyBAA1JpcRmJLMbhEAxbBT7A5gsTGRQz4Tsd+sHI3+aKhDfwS0XK007i8+CVxGwSvJK5n+4l6O4E
+        FZN63oba/sI9o6y3D/nu470f8H4CWHYdnQYIAAA=
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-disposition:
+      - inline; filename="STRUCTURE.xml"
+      content-encoding:
+      - gzip
+      content-type:
+      - application/xml;charset=UTF-8
+      date:
+      - Fri, 04 Dec 2026 16:45:03 GMT
+      etag:
+      - 9913baf0bd57e65f
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      - Accept,Accept-Language
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: ''
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      connection:
+      - keep-alive
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: GET
+    uri: http://127.0.0.1:8081/ws/public/sdmxapi/rest/agencyscheme/SDMX/AGENCIES/1.0?detail=full
+  response:
+    body:
+      string: !!binary |
+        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
+        5NqP8LeF5auVf1HZXv7by9svDv8HZO29q8UrAAA=
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-disposition:
+      - inline; filename="STRUCTURE.xml"
+      content-encoding:
+      - gzip
+      content-type:
+      - application/xml;charset=UTF-8
+      date:
+      - Fri, 04 Dec 2026 16:45:40 GMT
+      etag:
+      - 208b5a674cc06a09
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      set-cookie:
+      - JSESSIONID=0F94C83E36431DBC0B92A29E63603794; Path=/; HttpOnly
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      - Accept,Accept-Language
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:Codelists><str:Codelist id="CL_AC_FREQ"
+      agencyID="AG" version="1.0.0"><com:Name xml:lang="en">n</com:Name><str:Code
+      id="A"><com:Name xml:lang="en">n</com:Name></str:Code></str:Codelist></str:Codelists></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '670'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=0F94C83E36431DBC0B92A29E63603794
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/51TTW+jMBC991cgLtkegqG9tChQRen2Qyrd3ZBK1V4ix0yoV9hGHtOk/37NR0Jo
+        2h4qGQTj997MvLEnV1tROK+gkSsZjQLPHzkgmcq4zKPR0+JmfDG6ik8mAhBpDuEcco5Gv91LA3pN
+        GTiWLzHcIo/cF2PKkJDNZuNtzj2lc3Lm+wF5Th5S9gKCjrlEQyUDd8cSxUcsSyDB5eUFkdTmLWlP
+        6MoYkDAT24amAVWlGSCpQ6Ig2GRF8nq2DEhH3SkxJb6jYmlCyZ2Ihvw7Iroz0Y1PHGdv7R3QDHQd
+        OgjeX8fpdfK8TNLbCTkIDlELQBOvaYHQg5rYEPZbQ0k1ZLEdiz/2A7sWvh8262/P3MOG7BSkrc/h
+        WeTWTRV85ZKmAXLcQU+qVoKb1OiKmUrD3I5TSYRO2hrRIrA+fnazKrqaDzeNgWyv4FBm6qPqTsvS
+        FuTu4B0hoVwa+9BVAb9W/4CZHmAhT/PHuNIyrBsI7aDaiXG5VkJlUHisftvZeLPuI5rehrOH5XS2
+        vJn//PPD3g/PP52QWqdPTL7O3O4ftzLs1FBTYdLa5mDzF7lpxewhwtbogdI7x/ohfOZ4jzi6w/F/
+        bblzSQYEAAA=
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Fri, 04 Dec 2026 16:45:40 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:Codelists><str:Codelist id="CL_AC_GEO"
+      agencyID="AG" version="1.0.0"><com:Name xml:lang="en">n</com:Name><str:Code
+      id="CA"><com:Name xml:lang="en">n</com:Name></str:Code><str:Code id="ON"><com:Name
+      xml:lang="en">n</com:Name><str:Parent>CA</str:Parent></str:Code><str:Code id="TOR"><com:Name
+      xml:lang="en">n</com:Name><str:Parent>ON</str:Parent></str:Code><str:Code id="QC"><com:Name
+      xml:lang="en">n</com:Name><str:Parent>CA</str:Parent></str:Code><str:Code id="US"><com:Name
+      xml:lang="en">n</com:Name></str:Code></str:Codelist></str:Codelists></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '1012'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=0F94C83E36431DBC0B92A29E63603794
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/51TTW+jMBC991cgLukegqF7aVGgitLdbKXSViGVql4ix0yoV9hGHtOk/77mIyFs
+        tj1UMgjG772ZeWNPrneicN5AI1cyGgWeP3JAMpVxmUejp+Xv8eXoOj6bCECkOYQLyDka/X4rDegN
+        ZeBYvsRwhzxyX40pQ0K22623/ekpnZML3w/Ic3KXslcQdMwlGioZuHuWKP7HsgQSXF1dEklt3pL2
+        hK6MAQkzsWtoGlBVmgGSOiQKgk1WJG8Xq4B01L0SU+I7KpYmlNyLaMi/I6I7E934zHEO1v4BmoGu
+        Q0fB25s4vUmeV0k6n5Cj4BC1BDTxhhYIPaiJDWGPGkqqIYvtWPyxH9i19P2wWS898wAbslOQtj6H
+        Z5FbN1XwtUuaBshpBz2pWgtuUqMrZioNCztOJRE6aWtEi8D6+NnNquhqPt40BrKDgkOZqY+qOy1L
+        W5C7h3eEhHJp7EPXBTys/wIzPcBCnhb3caVlWDcQ2kG1E+Nyo4TKoPBY/baz8WbdRzSdh7O71XS2
+        mv96OLfXw/N/TEgt0+clXydu9087GTZqqKkwaV1zsPmL3LRi9gxh6/NA6R/D+hl8ZniPOLnC8QfB
+        oOAeBQQAAA==
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Fri, 04 Dec 2026 16:45:40 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:ConceptSchemes><str:ConceptScheme
+      id="CS_AC" agencyID="AG" version="1.0.0"><com:Name xml:lang="en">n</com:Name><str:Concept
+      id="REF_AREA"><com:Name xml:lang="en">n</com:Name></str:Concept><str:Concept
+      id="FREQ"><com:Name xml:lang="en">n</com:Name></str:Concept><str:Concept id="OBS_VALUE"><com:Name
+      xml:lang="en">n</com:Name></str:Concept></str:ConceptScheme></str:ConceptSchemes></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '849'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=0F94C83E36431DBC0B92A29E63603794
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/51Ty07rMBDd8xVRNr0sGiewgagJqop4SARQUyR0N5XrTINRbEceh5a/x3m0aSj3
+        LpCcRcbnnJk5M55cbUXhfIBGrmQ0Cjx/5IBkKuMyj0Yvi5vxxegqPpkIQKQ5hHPIORr9eS8N6DVl
+        4Fi+xHCLPHLfjClDQjabjbc595TOyZnvB+Q1eUjZGwg65hINlQzcHUsUP7EsgQSXlxdEUpu3pD2h
+        K2NAwkxsG5oGVJVmgKQOiYJgkxXJx9kyIB11p8SU+I2KpQkldyIa8t+I6M5ENz5xnL21d0Az0HXo
+        IHh/HafXyesySW8n5CA4RC0ATbymBUIPamJD2LOGkmrIYjsWf+wH9ix8P2zO3565hw3ZKUhbn8Oz
+        yK2bKvjKJU0D5LiDnlStBDep0RUzlYa5HaeSCJ20NaJFYL1+9rIqupoPL42BbK/gUGbqVXWnZWkL
+        cnfwjpBQLo396KqAp9U7MNMDLORl/hhXWoZ1A6EdVDsxLtdKqAwKjym7naVppgXerP1rlhei6W04
+        S5fT2R/7SDz/dEJqsT47+X/69v64n2G7hpoKk9Y7B5u/yE0rZjcJW7cHSt9s6yfxL9t7xNFDjr8A
+        LyKZfQsEAAA=
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Fri, 04 Dec 2026 16:45:40 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:DataStructures><str:DataStructure
+      id="DSD_AC" agencyID="AG" version="1.0.0"><com:Name xml:lang="en">n</com:Name><str:DataStructureComponents><str:DimensionList
+      id="DimensionDescriptor"><str:Dimension id="REF_AREA" position="1"><str:ConceptIdentity>urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=AG:CS_AC(1.0.0).REF_AREA</str:ConceptIdentity><str:LocalRepresentation><str:Enumeration>urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_AC_GEO(1.0.0)</str:Enumeration></str:LocalRepresentation></str:Dimension><str:Dimension
+      id="FREQ" position="2"><str:ConceptIdentity>urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=AG:CS_AC(1.0.0).FREQ</str:ConceptIdentity><str:LocalRepresentation><str:Enumeration>urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_AC_FREQ(1.0.0)</str:Enumeration></str:LocalRepresentation></str:Dimension></str:DimensionList><str:MeasureList
+      id="MeasureDescriptor"><str:Measure id="OBS_VALUE"><str:ConceptIdentity>urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=AG:CS_AC(1.0.0).OBS_VALUE</str:ConceptIdentity></str:Measure></str:MeasureList></str:DataStructureComponents></str:DataStructure></str:DataStructures></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '1608'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=0F94C83E36431DBC0B92A29E63603794
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/51Ty27bMBC85ysEXdweLErJJREsBUaFJgGqtLAcIOjFoKm1wkIkBS4VO39f6mVZ
+        ddJDAPLA5czs7iy5uD2I0nkFjVzJaBZ4/swByVTOZRHNntbf59ez2/hiIQCRFhCuoOBo9NuDNKB3
+        lIFj+RLDA/LIfTGmCgnZ7/fe/spTuiCXvh+Q5/RHxl5A0DmXaKhk4A4sUb7HsgQS3NxcE0lt3oqO
+        hL6MCQlzcWhpGlDVmgGSJiRKgm1WJK+Xm4D01EGJKfEZFUsTSg4iGorPiOjeRDe+cJyjtfdAc9BN
+        6CT4kMRZkj5v0uxuQU6CU9Qa0MQ7WiKMoDY2hf3SUFENeWzH4s/9wK6174ft+j0yj7ApOwNp63N4
+        HrlNUyXfuqRtgJx3MJLqreAmM7pmptawsuNUEqGXtkZ0CGyen72sy77m00tjID8qOJSZ5qm6y6qy
+        BbkDvCeklEtjN92W8HP7B5gZARbytHqMay3DpoHQDqqbGJc7JVQOpZdTQ3FI5SX2dEwcLe/CJEs2
+        y29f7C/x/K8L0qiN6cn/83f35w1N+zXU1Jh25jnYniI3q5l9StjZPVH6x7dxFB/5PiLOfnL8Fx76
+        gAYMBAAA
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Fri, 04 Dec 2026 16:45:40 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:DataConstraints><str:DataConstraint
+      id="CC_AC_DSD" agencyID="AG" version="1.0.0" role="Allowed"><com:Name xml:lang="en">n</com:Name><str:ConstraintAttachment><str:DataStructure>urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_AC(1.0.0)</str:DataStructure></str:ConstraintAttachment><str:CubeRegion><str:KeyValue
+      id="REF_AREA"><str:Value>CA</str:Value><str:Value>QC</str:Value><str:Value>TOR</str:Value><str:Value>US</str:Value></str:KeyValue></str:CubeRegion></str:DataConstraint></str:DataConstraints></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '985'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=0F94C83E36431DBC0B92A29E63603794
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/51TTW/bMAy991cYvmQ7xLK7S2vELoIY6wrMWxGnQNFLoMiMq8GSDFFusn8/+SuO
+        l3WHAvLB5HuP5KO0uDuK0nkDjVzJaBZ4/swByVTOZRHNnjZf5zezu/hqIQCRFhCuoeBo9O8HaUDv
+        KQPH8iWGR+SR+2pMFRJyOBy8wxdP6YJc+35AntPvGXsFQedcoqGSgTuwRPkvliWQ4Pb2hkhq61Z0
+        JPRtTEiYi2NL04Cq1gyQNCFREmyrInm73gakpw5KTImPqFiaUHIQ0VB8RET3JrrxleOcrP0GNAfd
+        hM6CD0mcJenzNs3uF+QsOEVtAE28pyXCCGpjU9ijhopqyGO7Fn/uB/ZsfD9sz8vIPMGm7Ayk7c/h
+        eeQ2Q5V855J2AHI5wUiqd4KbzOiamVrD2q5TSYRe2hrRIbC5fjZZl33P50ljID8pOJSZ5qq6y6qy
+        DbkDvCeklEtjP7or4efuFzAzAizkaf0jrrUMmwFCu6huY1zulVA5lN6wGS+hhq5sp0Y3gtHyPlyt
+        tsvVNsmST/aReP7nBWnExurk/+W7/OU803ENNTWmnXcOtn+Rm9XM3iTs3J4o/WXbuIn3bB8RFw85
+        /gNp+AOECwQAAA==
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Fri, 04 Dec 2026 16:45:41 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:Dataflows><str:Dataflow id="DF_AC"
+      agencyID="AG" version="1.0.0"><com:Name xml:lang="en">n</com:Name><str:Structure>urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_AC(1.0.0)</str:Structure></str:Dataflow></str:Dataflows></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '704'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=0F94C83E36431DBC0B92A29E63603794
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/51Ty27bMBC85ysEXZweLErpJREsBUaNpAGqNrAcIOjFoKm1wkAkBS4VuX9f6mVZ
+        cdpDAPLA5czs7iy5uD2IwnkDjVzJaBZ4/swByVTGZR7NnjZ38+vZbXyxEIBIcwjXkHM0+s+DNKD3
+        lIFj+RLDA/LIfTGmDAmp69qrv3pK5+TK9wPynPxI2QsIOucSDZUM3IElio9YlkCCm5trIqnNW9KR
+        0JcxIWEmDi1NA6pKM0DShERBsM2K5O1qG5CeOigxJT6jYmlCyUFEQ/4ZEd2b6MYXjnO09jvQDHQT
+        Ogk+rOJ0lTxvk/R+QU6CU9QG0MR7WiCMoDY2hT1qKKmGLLZj8ed+YNfG98N2/R6ZR9iUnYK09Tk8
+        i9ymqYLvXNI2QM47GEnVTnCTGl0xU2lY23EqidBLWyM6BDbPz15WRV/z6aUxkB0VHMpM81TdZVna
+        gtwB3hMSyqWxm+4K+LV7BWZGgIU8rX/GlZZh00BoB9VNjMu9EiqDwsuooTik8lb2tC9UHS3vw9Xd
+        dvnt0v4Pz/+yII3OmJj8P3N3f97KtFNDTYVJZ5uD7Sly04rZR4Sd0ROld46NQ/iX4yPi7A/HfwFm
+        Zq9QBgQAAA==
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Fri, 04 Dec 2026 16:45:41 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:DataConstraints><str:DataConstraint
+      id="CC_AC_FLOW" agencyID="AG" version="1.0.0" role="Allowed"><com:Name xml:lang="en">n</com:Name><str:ConstraintAttachment><str:Dataflow>urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF_AC(1.0.0)</str:Dataflow></str:ConstraintAttachment><str:CubeRegion><str:KeyValue
+      id="REF_AREA"><str:Value>CA</str:Value><str:Value>ON</str:Value><str:Value>TOR</str:Value><str:Value>US</str:Value></str:KeyValue></str:CubeRegion></str:DataConstraint></str:DataConstraints></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '970'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=0F94C83E36431DBC0B92A29E63603794
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/51TTW/bMAy991cYvmQ7xLK7S2vELoIE7QrU6xCnaLFLoMiMq8GSDFFusn9f+SuO
+        l26HAvLB5HuP5KM0uzmIwnkDjVzJaBJ4/sQByVTGZR5Nnta306vJTXwxE4BIcwhXkHM0+s+9NKB3
+        lIFj+RLDA/LIfTWmDAnZ7/fe/pundE4ufT8gL8lDyl5B0CmXaKhk4PYsUXzEsgQSXF9fEUlt3ZIO
+        hK6NEQkzcWhoGlBVmgGSOiQKgk1VJG+Xm4B01F6JKfEZFUsTSvYiGvLPiOjORDe+cJyjtd+BZqDr
+        0Enwfhmny+Rlk6R3M3ISHKPWgCbe0QJhADWxMeynhpJqyGK7Fn/qB/asfT9szq+BeYSN2SlI25/D
+        s8ithyr41iXNAOR8goFUbQU3qdEVM5WGlV2nkgidtDWiRWB9/WyyKrqeT5PGQHZUcCgz9VV152Vp
+        G3J7eEdIKJfGfnRbwOP2NzAzACzkafUjrrQM6wFCu6h2Y1zulFAZFF6/GW9JDV3YTo2uBaP5XbhY
+        bOaLze3D4/MX+0o8/+uM1GpDefL/+m3+fKDxvIaaCpPWPAebv8hNK2avErZ2j5T+8m1Yxb98HxBn
+        Lzl+B7/JDqQMBAAA
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Fri, 04 Dec 2026 16:45:41 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:Dataflows><str:Dataflow id="DF_AC_OTHER"
+      agencyID="AG" version="1.0.0"><com:Name xml:lang="en">n</com:Name><str:Structure>urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_AC(1.0.0)</str:Structure></str:Dataflow></str:Dataflows></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '710'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=0F94C83E36431DBC0B92A29E63603794
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/51Ty27bMBC85ysEXdweLErpJREsBUbdPICqKSwHCHoxaGqtsBBJgUtF7t+XellW
+        3eQQgDxwOTO7O0subg6icF5BI1cymgWeP3NAMpVxmUezp83t/Gp2E18sBCDSHMI15ByN/vMgDeg9
+        ZeBYvsTwgDxyX4wpQ0LquvbqL57SObn0/YA8J99T9gKCzrlEQyUDd2CJ4n8sSyDB9fUVkdTmLelI
+        6MuYkDATh5amAVWlGSBpQqIg2GZF8nq5DUhPHZSYEh9RsTSh5CCiIf+IiO5NdOMLxzlaew80A92E
+        ToIPqzhdJc/bJL1bkJPgFLUBNPGeFggjqI1NYT81lFRDFtux+HM/sGvj+2G7fo3MI2zKTkHa+hye
+        RW7TVMF3LmkbIOcdjKRqJ7hJja6YqTSs7TiVROilrREdApvnZy+roq/59NIYyI4KDmWmearusixt
+        Qe4A7wkJ5dLYTXcFPO5+AzMjwEKe1j/iSsuwaSC0g+omxuVeCZVB4WXUUBxSeSt72heqjpZ34ep2
+        u/y6fdzcf1t/sr/E8z8vSKM2pifv5+/uzxua9muoqTDpzHOwPUVuWjH7lLCze6L0j2/jKN7yfUSc
+        /eT4L9GGu/EMBAAA
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Fri, 04 Dec 2026 16:45:41 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:DataConstraints><str:DataConstraint
+      id="CC_AC_OTHER" agencyID="AG" version="1.0.0" role="Allowed"><com:Name xml:lang="en">n</com:Name><str:ConstraintAttachment><str:Dataflow>urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF_AC_OTHER(1.0.0)</str:Dataflow></str:ConstraintAttachment><str:CubeRegion><str:KeyValue
+      id="REF_AREA"><str:Value>CA</str:Value></str:KeyValue></str:CubeRegion></str:DataConstraint></str:DataConstraints></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '901'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=0F94C83E36431DBC0B92A29E63603794
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/51TTW/bMAy991cYvmQ7xLK7S2vELoKkawvM6xCnQLFLoMiMq8KSDFFusn8/+SuO
+        m26HAvLB5HuP5KM0uzmIwnkDjVzJaBJ4/sQByVTGZR5Nntbfp1eTm/hiJgCR5hCuIOdo9J8HaUDv
+        KAPH8iWGB+SR+2JMGRKy3++9/TdP6Zxc+n5AnpMfKXsBQadcoqGSgduzRPERyxJIcH19RSS1dUs6
+        ELo2RiTMxKGhaUBVaQZI6pAoCDZVkbxdbgLSUXslpsRnVCxNKNmLaMg/I6I7E934wnGO1t4DzUDX
+        oZPgwzJOl8nzJknvZuQkOEatAU28owXCAGpiY9gvDSXVkMV2Lf7UD+xZ+37YnN8D8wgbs1OQtj+H
+        Z5FbD1XwrUuaAcj5BAOp2gpuUqMrZioNK7tOJRE6aWtEi8D6+tlkVXQ9nyaNgeyo4FBm6qvqzsvS
+        NuT28I6QUC6N/ei2gMftKzAzACzkafUzrrQM6wFCu6h2Y1zulFAZFF6/GW9JDV3YTo2uBaP5XbhY
+        bOaLzeP6/nb1xT4Tz/86I7XcUJ/8v4E2fz7ReGBDTYVJ656DzV/kphWzdwlbv0dK74wbdvEv4wfE
+        2VOO/wKRFnSdDQQAAA==
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Fri, 04 Dec 2026 16:45:41 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:DataProviderSchemes><str:DataProviderScheme
+      agencyID="AG" id="DATA_PROVIDERS"><com:Name xml:lang="en">n</com:Name><str:DataProvider
+      id="P1"><com:Name xml:lang="en">n</com:Name></str:DataProvider></str:DataProviderScheme></str:DataProviderSchemes></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '715'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=0F94C83E36431DBC0B92A29E63603794
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/52SQYvCMBCF7/6K0ktPmtS9aLHxIrsrrLBYF8SLxHSsgSaRTGrdf7+xqLW4J2FO
+        j/e9ycxkMj2rMjiBRWl0GsUDGgWghcmlLtLoZ/XeH0VT1psoQOQFJEsoJDr7O9cO7J4LCDyvMTmj
+        TMODc8eEkLquB/XbwNiCDCmNyXrxlYkDKN6XGh3XAsIbpcr/KA+QeDweEc193yNvgeszOhDm6txg
+        FtBUVgCSi6RKgk1XJKfhNiZX9JYkjHolxWPK6FuIheKVEHtdYsh6QXBf7SfwHOxFehDnM5bNFuvt
+        IvuYkAex61oBOrbnJUJrarSu7dvCkVvImT8L7dPY14rSpKlNS95tXToD7d8XyDwNL0OVcheSZgDy
+        PEELVTslXeZsJVxlYenPaTQCYS319KXYH36DtHeVAgAA
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Fri, 04 Dec 2026 16:45:42 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:ProvisionAgreements><str:ProvisionAgreement
+      id="PA_AC" agencyID="AG" version="1.0.0"><com:Name xml:lang="en">n</com:Name><str:Dataflow>urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF_AC(1.0.0)</str:Dataflow><str:DataProvider>urn:sdmx:org.sdmx.infomodel.base.DataProvider=AG:DATA_PROVIDERS(1.0).P1</str:DataProvider></str:ProvisionAgreement></str:ProvisionAgreements></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '844'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=0F94C83E36431DBC0B92A29E63603794
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/51TTW/bMAy991cYvqQ7xLK7S2vELowW6wrMWxCnQLFLoMiMq8GSDFFOsn8/+SuO
+        m22HAvLB5HuP5KO0uD+K0tmDRq5kNAs8f+aAZCrnsohmL+sv89vZfXy1EIBICwhXUHA0+vezNKB3
+        lIFj+RLDI/LIfTOmCgk5HA7e4bOndEFufD8gr+m3jL2BoHMu0VDJwB1YovwbyxJIcHd3SyS1dSs6
+        Evo2JiTMxbGlaUBVawZImpAoCbZVkexvNgHpqYMSU+IjKpYmlBxENBQfEdG9iW585Tgna78CzUE3
+        obPg82OcPaavmzR7WpCz4BS1BjTxjpYII6iNTWFLDRXVkMd2Lf7cD+xZ+37Ynp8j8wSbsjOQtj+H
+        55HbDFXyrUvaAcjlBCOp3gpuMqNrZmoNK7tOJRF6aWtEh8Dm+tlkXfY9nyeNgfyk4FBmmqvqJlVl
+        G3IHeE9IKZfGfnRbwo/tL2BmBFjIy+p7XGsZNgOEdlHdxrjcKaFyKL1hM95Sqz1vmkoKDSBAmih5
+        CpfJJnm4to/E8z8tSCM2Vif/L9/lL+eZjmuoqTHtvHOw/YvcrGb2JmHn9kTpnW3jJv5l+4i4eMjx
+        H/iSGQMLBAAA
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Fri, 04 Dec 2026 16:45:42 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:DataConstraints><str:DataConstraint
+      id="CC_AC_PA" agencyID="AG" version="1.0.0" role="Allowed"><com:Name xml:lang="en">n</com:Name><str:ConstraintAttachment><str:ProvisionAgreement>urn:sdmx:org.sdmx.infomodel.registry.ProvisionAgreement=AG:PA_AC(1.0.0)</str:ProvisionAgreement></str:ConstraintAttachment><str:CubeRegion><str:KeyValue
+      id="REF_AREA"><str:Value>CA</str:Value><str:Value>ON</str:Value><str:Value>QC</str:Value><str:Value>US</str:Value></str:KeyValue></str:CubeRegion></str:DataConstraint></str:DataConstraints></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '992'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=0F94C83E36431DBC0B92A29E63603794
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/51TTW+jMBC991cgLtkegqF7aVGgihJtt1LpViGVql4ix0yoV9hGHtOk/37NVwib
+        7R4qmQMz772ZeWPPbg+icN5BI1cymgSeP3FAMpVxmUeT5/WP6fXkNr6YCUCkOYQryDka/XEvDegd
+        ZeBYvsTwgDxy34wpQ0L2+723/+4pnZMr3w/IS/KQsjcQdMolGioZuD1LFP9iWQIJbm6uiaS2bkkH
+        QtfGiISZODQ0DagqzQBJHRIFwaYqkverTUA6aq/ElPiKiqUJJXsRDflXRHRnohtfOM7R2p9AM9B1
+        6CR4v4zTZfKySdK7GTkJjlFrQBPvaIEwgJrYGPakoaQastiuxZ/6gT1r3w+b8zowj7AxOwVp+3N4
+        Frn1UAXfuqQZgJxPMJCqreAmNbpiptKwsutUEqGTtka0CKyvn01WRdfzadIYyI4KDmWmvqruvCxt
+        Q24P7wgJ5dLYj24L+LX9DcwMAAt5Xj3GlZZhPUBoF9VujMudEiqDwus34y2poQvbqdG1YDS/CxeL
+        zXyxeZp/s2/E8y9npNYaipP/V2/z5+OMpzXUVJi01jnY/EVuWjF7kbA1e6T0l2vDIj5zfUCcveP4
+        DzxeZU8KBAAA
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Fri, 04 Dec 2026 16:45:42 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: ''
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      connection:
+      - keep-alive
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: GET
+    uri: http://127.0.0.1:8081/ws/public/sdmxapi/rest/dataflow/AG/DF_AC/1.0.0?detail=full&references=all
+  response:
+    body:
+      string: !!binary |
+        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
+        5YD1/6+Gav6bfXH6f+JuMSDpQwAA
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-disposition:
+      - inline; filename="STRUCTURE.xml"
+      content-encoding:
+      - gzip
+      content-type:
+      - application/xml;charset=UTF-8
+      date:
+      - Fri, 04 Dec 2026 16:45:42 GMT
+      etag:
+      - 61a9bdd9f092ad3f
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      set-cookie:
+      - JSESSIONID=F04682D009A52D3F166559606EB3CA4B; Path=/; HttpOnly
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      - Accept,Accept-Language
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: ''
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      connection:
+      - keep-alive
+      cookie:
+      - JSESSIONID=F04682D009A52D3F166559606EB3CA4B
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: GET
+    uri: http://127.0.0.1:8081/ws/public/sdmxapi/rest/datastructure/AG/DSD_AC/1.0.0?detail=full&references=parents
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/91XXXPaOBT9Kx6/ZPsQBJS2qQfT8RpIM6WbBEhmpy+Mat8kmtqyR5JD+Pe9tvyB
+        sWl3venH7AMB3asjnXvPseSM3z2FgfEIQrKI2yeDXv/EAO5FPuP39snNen56dvJuMg5BWislEk8l
+        AgyEcGk9SWabD0rFFiHb7ba3fdmLxD0Z9vsD8vfHxcp7gJCeMi4V5R6YBSoM2lAIIIO3b88Ip7hX
+        TCsADmsA6YdPGUSAjBLhgSRpKAyIzHaU5HG4GRCESXpfriKV6LKKLGou1vGisMs6CAsjbupGvgfq
+        g9C/L6aTi+Vs3h++GZ2NxiQPZak1SDW5o4EEHc/GWeZKQEwF+JNhf/j6dDA87Y/Wg9fW6JU1Gn7S
+        k8spWjrguKPBfNu84V94tOUm0ZkleMAe8xyP1EYmcRww8NMJ5JBtaQE5GWNrrClV9C6ItgdDIxHc
+        NvGPlfbCwvboPjF+F4WRD0HPx5llb3sFznbOrel847h/oA97/RemweTsSYHgNFjCHQh0Jthm1hPT
+        QHW5t7uY2qZzbmb8M2wKmjNElBMLd5vZqigCqmH9hT5LNbUCik43AcXhY1JkdD1luZMxbm+gK7/g
+        prZZY99KZDXNmBzsbHgBlejmtN5y7azRB7uR/W4+c283l+v3s+V/6bBe4X/YZ3LE0222r07DDoKU
+        4EyVrIiuguQdeDYtavTcKIwjDlwVhbMQeLrugkn1rwsvwFOQnmCxikSj/LZJeaEtiQNSnQk1aeCR
+        vHGWM0fvXY3iSDKl+5rv7kYoUKwufOwSUzvt4JAyrvBDPwdwhccwV6lm7iqTqrS3p6HZRYGSNUG3
+        B7Zuyl8xyy2f0ynN3qCXBheRl7orRkNjmKYF6cSMJyGIPFB7FL20fyh6Gwl3kR4K57PLow+iW6AL
+        WrWNyFFOpKbvj5N7vpxd61r0r0rm4W8hs2b1yyXWNH6wxqRx0GjiH4FKlLHLyZNDv3XuNKboupth
+        TeZKsJCKXZ7uyKfJ4vLP1ebWWdzM9O7V8Hcw4R65f+pE0uxVHtxTc+/ebb14mtm2mCxbhF9pdVVA
+        4TpV/PtiCbhHWmKXXdUVMJXLddPnAEXreF2X+OaNrXYxIp0AXz3w7bv7BV4RdpSi3gM+SKrlav8p
+        r1ptqh3n5yafYYm9x6OdcS9IfOSFYMiL/wC7WxokUL/4dC5LTFxHN0OP9hLX7pHE+nJ5JHOzqiXI
+        PoOikpJvVVrda42SZf5P1b5t64HJV8sblC2SDwAA
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-disposition:
+      - inline; filename="STRUCTURE.xml"
+      content-encoding:
+      - gzip
+      content-type:
+      - application/xml;charset=UTF-8
+      date:
+      - Fri, 04 Dec 2026 16:45:42 GMT
+      etag:
+      - 0a83a2e2c592e1a7
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      - Accept,Accept-Language
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: ''
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      connection:
+      - keep-alive
+      cookie:
+      - JSESSIONID=F04682D009A52D3F166559606EB3CA4B
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: GET
+    uri: http://127.0.0.1:8081/ws/public/sdmxapi/rest/provisionagreement/AG/PA_AC/1.0.0?detail=full&references=parents
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/51UyW7bMBD9FYEXtwebkuukiWA5ELykRtrE9RIUvRiMNHaESJRBUl7+vkPKkvcA
+        9SFGNI+P82bmDZsP6yS2liBklHKv4tTsigU8SMOIz73KZNyr3lUeWs0EpDtSIgtUJsBCCpfuWkYe
+        eVdq4VK6Wq1qq2+1VMxp3bYd+ufXz1HwDgmrRlwqxgMgBSuJz7GQQJ37+zvKGeZasB0BPw8IMkzW
+        hiJAppkIQFIdSmIqTUZJl/WpQ5Em2by8RSpxzS2yqLm4J0iTa+5BWpJykjfyB7AQRP5/v9PqD7s9
+        u/69cXfTpNuQgcYgVWvGYgl53HwbZCBgwQSErbpdv6069ardGDu3buPGbdT/5ofLI/nogGNGKwo9
+        MuEfPF1xQnNkCAFEyy3GUzWV2WIRRxDqA/RYbWkB2Wpia9x2itMVLOJqF1DA1S5uZYJ7BH9c3RYX
+        O5W3LOKzNElDiGsC5hEe3tQ6TLEd0fMf3XZ76renA/8L2rJmfyVWJLtrBYKzeAgzEGhU8IhpEbFw
+        2DzY9Dse8R+JKaega14vQlJ5Vm0WSPTjOF1hpaX9icmDU8Jxuc9oRD10N2a4CgRwerxJC+S4fl8p
+        FrwnWHuODES6jPSl/lwA5HHUbKGzP1CpR4qyzwkf+Cj8RJYVxEziLpxebWZ1KSv9XGg7e4Mhakm5
+        FfEgzkLUhlOGbReeYPPK4gyMLjTq1B92/S1mgFbbz7uSf+0BL88XgN/tC8BkdADQfQFFIaXcXWWH
+        jjupWF6ayEXgP0x7StbGNQO80rXb4R9b9mqPljs70e/hkQtD3Lm9N+5UTaf3mRX1ys5wiUoDHifT
+        MX3ItMk8Izp9oseCf+wthgG+UlzplB1/7E8Hw5fXfqc7HJGdyDemG3BKet0TdbaTzoHQQkMp9lDY
+        5wt01j30+E08DLT+ARgsgvRdBwAA
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-disposition:
+      - inline; filename="STRUCTURE.xml"
+      content-encoding:
+      - gzip
+      content-type:
+      - application/xml;charset=UTF-8
+      date:
+      - Fri, 04 Dec 2026 16:45:42 GMT
+      etag:
+      - 5520ef00acfa7c3d
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      - Accept,Accept-Language
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+version: 1

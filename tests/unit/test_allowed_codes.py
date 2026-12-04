@@ -223,15 +223,20 @@ def _attached(id_: str, codes: list[str], attachment: ConstraintAttachment) -> D
 
 
 def _artefacts() -> tuple[sl.Dataflow, list[SupportsUrn]]:
-    """A flow, its DSD and a provision agreement, each with an Allowed constraint, and two that do not apply."""
+    """A flow, its DSD and a provision agreement, each with an Allowed constraint, and two that do not apply.
+
+    Each of the three leaves out a code the other two allow, so the answer,
+    CA and US, holds only when all three apply; the constraint on another
+    flow and the Actual one would each narrow it to one code.
+    """
     dsd = _dsd()
     flow = sl.Dataflow(id="DF", maintainer="AG", version="1.0.0", name=_NAME, structure=sl.Ref.to(dsd))
     other = sl.Dataflow(id="OTHER", maintainer="AG", version="1.0.0", name=_NAME, structure=sl.Ref.to(dsd))
     agreement = sl.ProvisionAgreement(id="PA", maintainer="AG", version="1.0.0", name=_NAME, dataflow=sl.Ref.to(flow))
     constraints = [
-        _attached("ON_FLOW", ["CA", "US", "QC"], ConstraintAttachment(dataflows=[sl.Ref.to(flow)])),
-        _attached("ON_DSD", ["CA", "US", "ON"], ConstraintAttachment(data_structures=[sl.Ref.to(dsd)])),
-        _attached("ON_PA", ["CA", "US", "TOR"], ConstraintAttachment(provision_agreements=[sl.Ref.to(agreement)])),
+        _attached("ON_FLOW", ["CA", "US", "ON", "TOR"], ConstraintAttachment(dataflows=[sl.Ref.to(flow)])),
+        _attached("ON_DSD", ["CA", "US", "QC", "TOR"], ConstraintAttachment(data_structures=[sl.Ref.to(dsd)])),
+        _attached("ON_PA", ["CA", "US", "QC", "ON"], ConstraintAttachment(provision_agreements=[sl.Ref.to(agreement)])),
         _attached("ON_OTHER", ["CA"], ConstraintAttachment(dataflows=[sl.Ref.to(other)])),
         _constraint(
             _region(KeyValue(dimension_id="REF_AREA", values=["US"])),
