@@ -97,8 +97,9 @@ hierarchical roll-ups.
   (`errors.py`), plus the `SdmxParseError` subclasses `SdmxConformanceError`
   and `LossyReadError` (`validation.py`): errors, diagnostics and warnings.
 - `StructureMessage` and `MetadataMessage` (`message.py`): message containers
-  holding `ArtefactList`s. Each records the read's losses in `lost`;
-  `StructureMessage` also records `refused` and `assumed`.
+  holding `ArtefactList`s. Each records the read's losses in `lost` and the
+  values it supplied in `assumed`; `StructureMessage` also records
+  `refused`.
 - `period_bounds` and `period_range` (`period.py`): the first and last
   second of an SDMX time period (`2021`, `2021-Q2`, `2021-M06`, `2021-W01`
   and the other Gregorian and reporting shapes) as zoneless ISO date-times,

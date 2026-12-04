@@ -224,13 +224,12 @@ def test_to_json_dispatches_on_metadata_message() -> None:
     assert METADATA_SCHEMA_URL.encode("utf-8") in raw
 
 
-def test_to_xml_for_metadata_rejects_2_1_version() -> None:
-    """SDMX-ML 2.1 GenericMetadata is intentionally out of scope; to_xml
-    silently upgrades to 3.0 rather than failing."""
+def test_to_xml_writes_metadata_as_3_0_by_default_and_as_2_1_when_asked() -> None:
+    """GH-25: an explicit ``version="2.1"`` is honoured; with none, a metadata message is written as 3.0."""
     msd = _make_msd()
-    raw = to_xml(MetadataMessage(metadata_sets=[_make_set(footnote_metadataflow(msd, name=None))]), version="2.1")
-    # Quietly upgraded to 3.0 — assert the v3.0 namespace is present.
-    assert b"v3_0/message" in raw
+    msg = MetadataMessage(metadata_sets=[_make_set(footnote_metadataflow(msd, name=None))])
+    assert b"v3_0/message" in to_xml(msg)
+    assert b"v2_1/message" in to_xml(msg, version="2.1")
 
 
 # ── Cross-message resolution: target URNs survive round trips ──────────

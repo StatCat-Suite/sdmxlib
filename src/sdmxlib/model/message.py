@@ -398,6 +398,9 @@ class MetadataMessage:
     #: Content the reader dropped, read through `lost`. Private and not
     #: compared, for `StructureMessage._lost`'s reasons.
     _lost: tuple[ReadGap, ...] = field(factory=tuple, converter=tuple, eq=False)
+    #: Values the reader supplied, read through `assumed`. Private and not
+    #: compared, for `StructureMessage._assumed`'s reasons.
+    _assumed: tuple[ReadAssumption, ...] = field(factory=tuple, converter=tuple, eq=False)
 
     @property
     def header(self) -> MetadataHeader | None:
@@ -414,6 +417,17 @@ class MetadataMessage:
         raises on a non-empty one.
         """
         return self._lost
+
+    @property
+    def assumed(self) -> tuple[ReadAssumption, ...]:
+        """Values the reader supplied where the document omitted something the model requires.
+
+        A 2.1 metadata set may have no name, and a `MetadataSet` must have one,
+        so the 2.1 reader names it after its id and records that here. Empty for
+        a message built in code. ``parse(..., lossless=True)`` raises on a
+        non-empty one.
+        """
+        return self._assumed
 
     def all_artefacts(self) -> list[MaintainableArtefact]:
         """Flat list of every artefact in the message."""
