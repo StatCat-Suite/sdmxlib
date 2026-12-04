@@ -467,10 +467,9 @@ def test_a_hostile_lang_is_refused_by_every_code_map() -> None:
         dim = Dimension(id="FREQ", concept=concept_ref("FREQ"), representation=Ref[Codelist].unresolved(cl_urn))
         local.add(DataStructure(id="DSD_TEST", maintainer="SDMX", version="1.0", name=_NAME, dimensions=[dim]))
         dsd_urn = DataStructure.urn_for(agency="SDMX", id="DSD_TEST", version="1.0")
-        ids = {"A": "A", "Q": "Q", "M": "M"}
-
-        # A well-formed tag no code has a name in reads each code as its id.
-        assert local.code_map(cl_urn, lang="zz") == ids
+        # A well-formed tag no code has a name in reads each code in the
+        # language it has (GH-499).
+        assert local.code_map(cl_urn, lang="zz") == local.code_map(cl_urn, lang="en")
         for code_map in (
             lambda: present(local.get(cl_urn)).code_map(lang=_HOSTILE_LANG),
             lambda: local.code_map(cl_urn, lang=_HOSTILE_LANG),

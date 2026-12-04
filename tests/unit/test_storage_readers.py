@@ -361,7 +361,7 @@ def test_code_map(cursor, make_codelist):
 
 
 def test_code_map_missing_lang(cursor, make_codelist):
-    """A code with no label in `lang` is labelled by its id, not dropped.
+    """A code with no label in `lang` is labelled in the language it has, not dropped (GH-499).
 
     This asserted `{}` until #398. The eager `Codelist.code_map` had always
     fallen back to the id — as did `polars._component_label_map`'s in-memory
@@ -378,9 +378,7 @@ def test_code_map_missing_lang(cursor, make_codelist):
     put_codelist(cur, make_codelist())
     cm = code_map(cur, _CL_URN, lang="fr")
     assert cm, "every code appears"
-    assert all(code_id == label for code_id, label in cm.items()), (
-        f"and each is labelled by its own id when French is absent: {cm}"
-    )
+    assert cm == {"A": "Annual", "Q": "Quarterly"}, f"each in English when French is absent: {cm}"
 
 
 def test_code_map_bilingual(cursor):

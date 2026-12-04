@@ -97,16 +97,11 @@ def _convention_duration(freq_id: str) -> _Duration | None:
     return _Duration(years=base.years * n, months=base.months * n, days=base.days * n, hours=base.hours * n)
 
 
-def _first_text(istr: InternationalString) -> str | None:
-    """First localized value of an InternationalString, or None if empty."""
-    return next(iter(istr._backing().values()), None)
-
-
 def _annotation_duration(annotations: Annotations, lang: str) -> _Duration | None:
     """Duration from a ``duration`` annotation (case-insensitive type), if any."""
     for ann in annotations:
         if ann.type and ann.type.strip().lower() == "duration":
-            text = ann.text._text(lang) or _first_text(ann.text)
+            text = ann.text._text_or_any(lang)
             if text:
                 return _parse_iso_duration(text)
     return None
@@ -311,7 +306,7 @@ class ComponentTable:
                 continue
             name = cid
             if isinstance(comp.concept, Ref) and comp.concept.resolved:
-                cname = comp.concept().name._text(self._lang)
+                cname = comp.concept().name._text_or_any(self._lang)
                 if cname:
                     name = cname
             self._names[cid] = name
@@ -366,7 +361,7 @@ class ComponentTable:
 
     def _fill_entry(self, entry: dict[str, object], code: Code) -> None:
         """Write one resolved *code*'s name, ``parent`` and annotations into *entry*."""
-        entry["name"] = code.name._text(self._lang) or code.id
+        entry["name"] = code.name._text_or_any(self._lang) or code.id
         # A value's hierarchy edge (#365). `parent` is a first-class property of
         # this object in the 1.0, 2.0 and 2.1 data schemas, and omitting it made
         # every hierarchical codelist arrive flat: the .Stat Data Explorer groups
@@ -701,7 +696,7 @@ def display_names(
     out: DisplayNamesJson = {}
     name_attr: InternationalString | None = getattr(src, "name", None)
     if name_attr:
-        localized = name_attr._text(lang)
+        localized = name_attr._text_or_any(lang)
         if localized:
             out["name"] = localized
         names_map = name_attr.as_dict()
@@ -710,7 +705,7 @@ def display_names(
 
     desc_attr: InternationalString | None = getattr(src, "description", None)
     if desc_attr:
-        d_localized = desc_attr._text(lang)
+        d_localized = desc_attr._text_or_any(lang)
         if d_localized:
             out["description"] = d_localized
         descs_map = desc_attr.as_dict()

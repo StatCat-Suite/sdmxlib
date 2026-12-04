@@ -54,8 +54,11 @@ CODES = [
     sl.Code(id="A", name={"en": "Annual", "fr": "Annuel"}),
     sl.Code(id="Q", name={"en": "Quarterly"}),
     # Named in French only: validation requires *a* name, and the English
-    # lookup must still fall back to the id rather than dropping the code.
+    # lookup labels it in French rather than by its id (GH-499).
     sl.Code(id="M", name={"fr": "Mensuel"}),
+    # Two languages, neither English: the first held answers, in both
+    # implementations, so the map is the same whichever class is held.
+    sl.Code(id="W", name={"de": "Wöchentlich", "fr": "Hebdomadaire"}),
 ]
 
 
@@ -100,32 +103,34 @@ def test_both_satisfy_the_protocol(both: dict[str, CodelistLike], kind: str) -> 
 
 @pytest.mark.parametrize("kind", ["eager", "lazy"])
 def test_code_ids_agree(both: dict[str, CodelistLike], kind: str) -> None:
-    assert both[kind].code_ids() == ["A", "Q", "M"], "in declaration order, on both"
+    assert both[kind].code_ids() == ["A", "Q", "M", "W"], "in declaration order, on both"
 
 
 @pytest.mark.parametrize("kind", ["eager", "lazy"])
 def test_len_is_the_code_count(both: dict[str, CodelistLike], kind: str) -> None:
     """`len()` replaced `len(cl.codes)`, which raised on the lazy side."""
-    assert len(both[kind]) == 3
+    assert len(both[kind]) == 4
 
 
 @pytest.mark.parametrize("kind", ["eager", "lazy"])
-def test_code_map_falls_back_to_the_id(both: dict[str, CodelistLike], kind: str) -> None:
-    """`M` has no English name, and must still appear.
+def test_code_map_falls_back_to_the_first_language_held(both: dict[str, CodelistLike], kind: str) -> None:
+    """`M` and `W` have no English name, and appear labelled in a language they hold (GH-499).
 
     A label map with holes silently drops rows when a caller joins on it, so
     the fallback is part of the contract rather than a convenience — and the
     two implementations reach it by different routes, a `COALESCE` in SQL and
-    an `or` in Python.
+    `_text_or_any` in Python. `W` holds two languages, so it also pins which
+    one answers: the first held, `de`.
     """
     mapping = both[kind].code_map(lang="en")
-    assert mapping == {"A": "Annual", "Q": "Quarterly", "M": "M"}
+    assert mapping == {"A": "Annual", "Q": "Quarterly", "M": "Mensuel", "W": "Wöchentlich"}
 
 
 @pytest.mark.parametrize("kind", ["eager", "lazy"])
 def test_code_map_honours_the_language(both: dict[str, CodelistLike], kind: str) -> None:
     assert both[kind].code_map(lang="fr")["A"] == "Annuel"
-    assert both[kind].code_map(lang="fr")["Q"] == "Q", "and falls back per code, not per map"
+    assert both[kind].code_map(lang="fr")["Q"] == "Quarterly", "and falls back per code, not per map"
+    assert both[kind].code_map(lang="fr")["W"] == "Hebdomadaire", "the asked language before the first held"
     assert both[kind].code_map(lang="fr")["M"] == "Mensuel"
 
 
@@ -149,7 +154,7 @@ def test_materialize_gives_the_real_codes(both: dict[str, CodelistLike], kind: s
     real = both[kind].materialize()
     assert isinstance(real, sl.Codelist)
     assert isinstance(real.codes, ItemList)
-    assert [c.id for c in real.codes] == ["A", "Q", "M"]
+    assert [c.id for c in real.codes] == ["A", "Q", "M", "W"]
     assert real.codes["A"].name["fr"].text == "Annuel"
 
 

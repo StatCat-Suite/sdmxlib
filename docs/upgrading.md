@@ -19,6 +19,21 @@ Names that left the public API entirely: `Registry`, `FederatedCatalog`,
 
 ---
 
+## A label not held in the asked language comes from another language
+
+From 0.96.0, a code, value or component with no name in the requested
+language is labelled in the first language its name holds, and by its id only
+when it has no name at all
+([GH-499](https://github.com/StatCat-Suite/sdmxlib/issues/499)). This applies
+to `code_map(lang=)` on a codelist or value list, eager or stored,
+`LocalRegistry.code_map` and `dsd_code_map`, `DataStructure.column_labels`,
+`sdmxlib.polars`'s labels and structure frame, and the names in an SDMX-JSON
+data message. Each used the id. Every code has a name, so a code is no longer
+labelled by its id; a caller that compared a label with the id to find an
+untranslated code should test `lang in code.name` instead.
+
+---
+
 ## `MetadataConstraint` is read and stored, and a store refuses what it cannot hold
 
 From 0.96.0, a constraint on reference metadata is a `sl.MetadataConstraint`
