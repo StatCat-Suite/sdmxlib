@@ -2916,6 +2916,7 @@ _WRITER_DISPATCH: dict[type, Callable[..., None]] = {
 #: done to stop.
 _NOT_PERSISTED: Final[dict[str, str]] = {
     "AttachmentConstraint": "an SDMX 2.1 artefact whose 3.0 form is a DataConstraint (#395)",
+    "ReportingTaxonomy": "the store has no table for a reporting taxonomy yet (GH-24)",
 }
 
 

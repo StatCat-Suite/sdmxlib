@@ -954,6 +954,69 @@
         <str:Target>urn:sdmx:org.sdmx.infomodel.categoryscheme.Category=AG:CATS(1.0).TOP</str:Target>
       </str:Categorisation>
     </str:Categorisations>
+    <str:ReportingTaxonomies>
+      <str:ReportingTaxonomy id="RT" agencyID="AG" version="1.0" uri="https://example.org/uri/RT" validFrom="2020-01-01T00:00:00+00:00" validTo="2030-12-31T00:00:00+00:00" isPartialLanguage="true" isExternalReference="true" serviceURL="https://example.org/registry/RT" structureURL="https://example.org/structure/RT.xml" isPartial="true">
+        <com:Annotations>
+          <com:Annotation id="RT-ANN">
+            <com:AnnotationTitle>RT-TITLE</com:AnnotationTitle>
+            <com:AnnotationType>RT-TYPE</com:AnnotationType>
+            <com:AnnotationURL>https://example.org/RT</com:AnnotationURL>
+            <com:AnnotationURL xml:lang="fr">https://example.org/RT/fr</com:AnnotationURL>
+            <com:AnnotationText xml:lang="en">RT-TEXT-en</com:AnnotationText>
+            <com:AnnotationText xml:lang="fr">RT-TEXT-fr</com:AnnotationText>
+            <com:AnnotationValue>RT-VALUE</com:AnnotationValue>
+          </com:Annotation>
+        </com:Annotations>
+        <com:Link rel="metadata" url="https://example.org/link/RT" urn="urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LINKED(1.0)" type="PDF"/>
+        <com:Link rel="alternate" url="https://example.org/alternate/RT"/>
+        <com:Name xml:lang="en">RT-NAME-en</com:Name>
+        <com:Name xml:lang="fr">RT-NAME-fr</com:Name>
+        <com:Description xml:lang="en">RT-DESC-en</com:Description>
+        <com:Description xml:lang="fr">RT-DESC-fr</com:Description>
+        <str:ReportingCategory id="RC_TOP" uri="https://example.org/uri/rc-top">
+          <com:Annotations>
+            <com:Annotation id="RC-TOP-ANN">
+              <com:AnnotationTitle>RC-TOP-TITLE</com:AnnotationTitle>
+              <com:AnnotationType>RC-TOP-TYPE</com:AnnotationType>
+              <com:AnnotationURL>https://example.org/RC-TOP</com:AnnotationURL>
+              <com:AnnotationURL xml:lang="fr">https://example.org/RC-TOP/fr</com:AnnotationURL>
+              <com:AnnotationText xml:lang="en">RC-TOP-TEXT-en</com:AnnotationText>
+              <com:AnnotationText xml:lang="fr">RC-TOP-TEXT-fr</com:AnnotationText>
+              <com:AnnotationValue>RC-TOP-VALUE</com:AnnotationValue>
+            </com:Annotation>
+          </com:Annotations>
+          <com:Link rel="metadata" url="https://example.org/link/rc-top" urn="urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LINKED(1.0)" type="PDF"/>
+          <com:Link rel="alternate" url="https://example.org/alternate/rc-top"/>
+          <com:Name xml:lang="en">RC-TOP-NAME-en</com:Name>
+          <com:Name xml:lang="fr">RC-TOP-NAME-fr</com:Name>
+          <com:Description xml:lang="en">RC-TOP-DESC-en</com:Description>
+          <com:Description xml:lang="fr">RC-TOP-DESC-fr</com:Description>
+          <str:ReportingCategory id="RC_SUB" uri="https://example.org/uri/rc-sub">
+            <com:Annotations>
+              <com:Annotation id="RC-SUB-ANN">
+                <com:AnnotationTitle>RC-SUB-TITLE</com:AnnotationTitle>
+                <com:AnnotationType>RC-SUB-TYPE</com:AnnotationType>
+                <com:AnnotationURL>https://example.org/RC-SUB</com:AnnotationURL>
+                <com:AnnotationURL xml:lang="fr">https://example.org/RC-SUB/fr</com:AnnotationURL>
+                <com:AnnotationText xml:lang="en">RC-SUB-TEXT-en</com:AnnotationText>
+                <com:AnnotationText xml:lang="fr">RC-SUB-TEXT-fr</com:AnnotationText>
+                <com:AnnotationValue>RC-SUB-VALUE</com:AnnotationValue>
+              </com:Annotation>
+            </com:Annotations>
+            <com:Link rel="metadata" url="https://example.org/link/rc-sub" urn="urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LINKED(1.0)" type="PDF"/>
+            <com:Link rel="alternate" url="https://example.org/alternate/rc-sub"/>
+            <com:Name xml:lang="en">RC-SUB-NAME-en</com:Name>
+            <com:Name xml:lang="fr">RC-SUB-NAME-fr</com:Name>
+            <com:Description xml:lang="en">RC-SUB-DESC-en</com:Description>
+            <com:Description xml:lang="fr">RC-SUB-DESC-fr</com:Description>
+            <str:StructuralMetadata>urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD(1.0)</str:StructuralMetadata>
+            <str:StructuralMetadata>urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD(1.0)</str:StructuralMetadata>
+          </str:ReportingCategory>
+          <str:ProvisioningMetadata>urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF(1.0)</str:ProvisioningMetadata>
+          <str:ProvisioningMetadata>urn:sdmx:org.sdmx.infomodel.metadatastructure.Metadataflow=AG:MDF(1.0)</str:ProvisioningMetadata>
+        </str:ReportingCategory>
+      </str:ReportingTaxonomy>
+    </str:ReportingTaxonomies>
     <str:ProvisionAgreements>
       <str:ProvisionAgreement id="PA" agencyID="AG" version="1.0" uri="https://example.org/uri/PA" validFrom="2020-01-01T00:00:00+00:00" validTo="2030-12-31T00:00:00+00:00" isPartialLanguage="true" isExternalReference="true" serviceURL="https://example.org/registry/PA" structureURL="https://example.org/structure/PA.xml">
         <com:Annotations>

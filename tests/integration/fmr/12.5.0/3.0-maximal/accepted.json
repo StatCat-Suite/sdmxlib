@@ -7,6 +7,7 @@
     "urn:sdmx:org.sdmx.infomodel.base.OrganisationUnitScheme=AG:UNITS(1.0)",
     "urn:sdmx:org.sdmx.infomodel.categoryscheme.Categorisation=AG:CATN(1.0)",
     "urn:sdmx:org.sdmx.infomodel.categoryscheme.CategoryScheme=AG:CATS(1.0)",
+    "urn:sdmx:org.sdmx.infomodel.categoryscheme.ReportingTaxonomy=AG:RT(1.0)",
     "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL(1.0)",
     "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_EXT(1.0)",
     "urn:sdmx:org.sdmx.infomodel.codelist.GeoGridCodelist=AG:CL_GRID(1.0)",

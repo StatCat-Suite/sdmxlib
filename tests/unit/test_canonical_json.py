@@ -47,7 +47,7 @@ def _concrete_artefact_classes() -> set[str]:
 
 def test_the_corpus_holds_one_of_every_artefact_class() -> None:
     assert set(corpus()) == _concrete_artefact_classes()
-    assert len(corpus()) == 31
+    assert len(corpus()) == 32
 
 
 def test_every_golden_belongs_to_a_class_and_every_class_has_one() -> None:

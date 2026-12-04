@@ -108,7 +108,9 @@ hierarchical roll-ups.
   `sl.period_range`.
 - Other artefact classes: `Codelist`/`Code` (`codelist.py`),
   `ConceptScheme`/`Concept` (`concept.py`), `Dataflow` (`dataflow.py`),
-  `CategoryScheme`/`Categorisation` (`category.py`), `DataConstraint`,
+  `CategoryScheme`/`Categorisation` (`category.py`),
+  `ReportingTaxonomy`/`ReportingCategory` (`reporting.py`; a category names
+  structures or flows, never both, GH-24), `DataConstraint`,
   `AttachmentConstraint` and `MetadataConstraint` with its
   `MetadataConstraintAttachment` and `MetadataTargetRegion` (`constraint.py`;
   Allowed only, one attachment alternative, at most two regions, GH-23),
@@ -127,7 +129,8 @@ hierarchical roll-ups.
   `normalize_tag` and `tag_alias` (`istring.py`); `Annotation` and
   `Annotations` (`annotations.py`); and `Link` (`link.py`).
 - `PathIndex` and `PathNavigation` (`_tree.py`): nested items keyed by path,
-  shared by `CategoryScheme`, `Hierarchy` and `MetadataStructure`.
+  shared by `CategoryScheme`, `ReportingTaxonomy`, `Hierarchy` and
+  `MetadataStructure`.
 - `ApiVersion` (`rest_api.py`): the SDMX-REST generation (`"2.1"` or `"3.0"`), which changes
   `DataStructure.key_slot_ids`.
 - `check_serialisable(msg, *, version=None, allow=frozenset())`

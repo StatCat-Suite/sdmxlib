@@ -180,7 +180,7 @@ def test_every_maintainable_field_refuses_as_it_is_set(cls: type):
 
 def test_the_sweep_sees_every_maintainable():
     """Exact: 31 classes; a new one changes this and is then swept above."""
-    assert len(_maintainable_subclasses()) == 31
+    assert len(_maintainable_subclasses()) == 32
 
 
 # Classes whose constructor needs extra required fields beyond (id, maintainer).

@@ -1255,6 +1255,7 @@ class V3Reader:
         value_lists = self._helpers.read_value_lists(structures, agencies, refused)
         concept_schemes = self._helpers.read_concept_schemes(structures, agencies, refused)
         category_schemes = self._helpers.read_category_schemes(structures, agencies, refused)
+        reporting_taxonomies = self._helpers.read_reporting_taxonomies(structures, agencies, refused)
 
         # Phase 2: build resolution index
 
@@ -1331,6 +1332,7 @@ class V3Reader:
             data_structures=ArtefactList(data_structures),
             dataflows=ArtefactList(dataflows),
             category_schemes=ArtefactList(category_schemes),
+            reporting_taxonomies=ArtefactList(reporting_taxonomies),
             categorisations=ArtefactList(categorisations),
             provision_agreements=ArtefactList(provision_agreements),
             agency_schemes=ArtefactList(agency_schemes),

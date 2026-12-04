@@ -1479,6 +1479,10 @@ class V3Writer:
             ("DataStructures", [section_entry(lambda m: m.data_structures, self._write_data_structure)]),
             ("Dataflows", [section_entry(lambda m: m.dataflows, self._write_dataflow)]),
             ("Categorisations", [section_entry(lambda m: m.categorisations, self._write_categorisation)]),
+            (
+                "ReportingTaxonomies",
+                [section_entry(lambda m: m.reporting_taxonomies, self._helpers.write_reporting_taxonomy)],
+            ),
             ("ProvisionAgreements", [section_entry(lambda m: m.provision_agreements, self._write_provision_agreement)]),
             # SDMX 3.0: Constraints → DataConstraints (split from MetadataConstraints).
             ("DataConstraints", [section_entry(self._data_constraints_for_3x, self._write_data_constraint)]),

@@ -1299,6 +1299,9 @@ _SECTIONS: list[tuple[str, list[SectionEntry]]] = [
     # its concept scheme attached (#356).
     ("MetadataStructures", [section_entry(lambda m: m.metadata_structures, _write_metadata_structure)]),
     ("DataStructures", [section_entry(lambda m: m.data_structures, _write_data_structure)]),
+    # After the StructureSets written beside `DataStructures`, as 2.1's
+    # `StructuresType` sequences them (GH-24).
+    ("ReportingTaxonomies", [section_entry(lambda m: m.reporting_taxonomies, _helpers.write_reporting_taxonomy)]),
     (
         "Constraints",
         [
@@ -1420,8 +1423,8 @@ def _write_document(msg: StructureMessage, *, pretty_print: bool) -> bytes:
             _write_structure_sets(ss_container, msg)
 
     # If the message has no DataStructures but does have maps, we still need
-    # to emit the StructureSets container at the right place. Cover that case
-    # by tucking it in before Constraints.
+    # to emit the StructureSets container at the right place: before the first
+    # section 2.1's sequence puts after it.
     if structures.find(_s("StructureSets")) is None and any(
         (
             msg.representation_maps,
@@ -1432,10 +1435,10 @@ def _write_document(msg: StructureMessage, *, pretty_print: bool) -> bytes:
             msg.structure_sets,
         )
     ):
-        # Insert before Constraints (if present) else append.
         ss_container = etree.Element(_s("StructureSets"))
         _write_structure_sets(ss_container, msg)
-        anchor = structures.find(_s("Constraints"))
+        later = (structures.find(_s(tag)) for tag in ("ReportingTaxonomies", "Constraints", "ProvisionAgreements"))
+        anchor = next((el for el in later if el is not None), None)
         if anchor is not None:
             anchor.addprevious(ss_container)
         else:

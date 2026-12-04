@@ -46,7 +46,7 @@ def _general(path: str) -> str:
 def _observed() -> set[str]:
     """Every field the store changed, less what `gaps.py` declares for it."""
     observed: set[str] = set()
-    message = maximal.message()
+    message = maximal.stored_message()
     with LocalRegistry(":memory:") as registry:
         for slot in (f.name for f in attrs.fields(StructureMessage) if not f.name.startswith("_")):
             for artefact in getattr(message, slot) or []:
@@ -79,7 +79,7 @@ def test_the_store_loses_only_what_is_registered() -> None:
 def test_the_census_sees_a_store_loss() -> None:
     """Discrimination: the data keys are what this guard exists for, so their
     absence from the register is only meaningful if the census reads them."""
-    constraint = next(a for a in maximal.message().constraints if a.data_key_sets)
+    constraint = next(a for a in maximal.stored_message().constraints if a.data_key_sets)
     stripped = attrs.evolve(constraint, data_key_sets=())
     assert "constraints.data_key_sets" in {_general(p) for p in census(constraint, stripped, "constraints")}
 
@@ -141,7 +141,7 @@ def test_a_lazy_read_materialises_to_what_an_eager_read_returns() -> None:
     nothing would see it — which is what `LazyHierarchy.materialize()` did to
     every node's annotations (#443). Every proxy `get()` returns must
     materialise to the eager artefact, field by field."""
-    message = maximal.message()
+    message = maximal.stored_message()
     checked: list[str] = []
     with LocalRegistry(":memory:") as registry:
         for slot in (f.name for f in attrs.fields(StructureMessage) if not f.name.startswith("_")):

@@ -85,7 +85,6 @@ _UNWRITTEN_30: dict[tuple[str, str], str] = {
             "CustomTypeSchemes",
             "NamePersonalisationSchemes",
             "Processes",
-            "ReportingTaxonomies",
             "ReportingTaxonomyMaps",
             "RulesetSchemes",
             "TransformationSchemes",
@@ -128,7 +127,6 @@ _UNWRITTEN_21: dict[tuple[str, str], str] = {
             "CustomTypes",
             "NamePersonalisations",
             "Processes",
-            "ReportingTaxonomies",
             "Rulesets",
             "Transformations",
             "UserDefinedOperators",
@@ -149,9 +147,12 @@ _UNWRITTEN_21: dict[tuple[str, str], str] = {
             "Enumeration",
             "IncludedCodelist",
             "ProvisionAgreement",
+            # A reporting category's structures and flows (GH-24).
+            "ProvisioningMetadata",
             "RelatedStructure",
             "Source",
             "Structure",
+            "StructuralMetadata",
             "StructureUsage",
             "Target",
         )

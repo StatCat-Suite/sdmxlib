@@ -88,6 +88,7 @@ FORMATS = {
 _LEGACY_IS_FINAL_30 = {
     "categorisations.legacy_is_final",
     "category_schemes.legacy_is_final",
+    "reporting_taxonomies.legacy_is_final",
     "codelists.legacy_is_final",
     "concept_schemes.legacy_is_final",
     "constraints.legacy_is_final",
@@ -102,7 +103,8 @@ _LEGACY_IS_FINAL: dict[str, set[str]] = {
     "2.1": set(),
     "3.0": _LEGACY_IS_FINAL_30,
     "3.1": _LEGACY_IS_FINAL_30,
-    "json": _LEGACY_IS_FINAL_30,
+    # SDMX-JSON leaves a reporting taxonomy out until GH-24's SDMX-JSON step.
+    "json": _LEGACY_IS_FINAL_30 - {"reporting_taxonomies.legacy_is_final"},
 }
 
 #: Was the 3.0/3.1 validity-date group, and is **empty because it is fixed**.
@@ -223,8 +225,11 @@ _ANNOTATION_VALUE = {
     "agency_schemes.annotations[0].value",
     "categorisations.annotations[0].value",
     "category_schemes.annotations[0].value",
+    "reporting_taxonomies.annotations[0].value",
     "category_schemes.categories[0].annotations[0].value",
+    "reporting_taxonomies.categories[0].annotations[0].value",
     "category_schemes.categories[0].categories[0].annotations[0].value",
+    "reporting_taxonomies.categories[0].categories[0].annotations[0].value",
     "codelists.annotations[0].value",
     "codelists.codes[0].annotations[0].value",
     "codelists.codes[1].annotations[0].value",
@@ -352,7 +357,8 @@ _EXTERNAL_URLS_JSON = frozenset(
     f"{field.name}.{url}"
     for field in attrs.fields(StructureMessage)
     if not field.name.startswith("_")
-    and field.name not in {"hierarchical_codelists", "structure_sets"}
+    # SDMX-JSON leaves a reporting taxonomy out until GH-24's SDMX-JSON step.
+    and field.name not in {"hierarchical_codelists", "structure_sets", "reporting_taxonomies"}
     and getattr(maximal.message(), field.name)
     for url in ("service_url", "structure_url")
 )
@@ -415,8 +421,11 @@ _LINKS_21 = frozenset(
         "agency_schemes.links",
         "categorisations.links",
         "category_schemes.categories[0].categories[0].links",
+        "reporting_taxonomies.categories[0].categories[0].links",
         "category_schemes.categories[0].links",
+        "reporting_taxonomies.categories[0].links",
         "category_schemes.links",
+        "reporting_taxonomies.links",
         "codelists.codes[0].links",
         "codelists.codes[1].links",
         "codelists.links",
@@ -476,8 +485,11 @@ _ANNOTATION_URL_DETAIL = frozenset(
         "agency_schemes.agencies[0].annotations",
         "categorisations.annotations",
         "category_schemes.annotations",
+        "reporting_taxonomies.annotations",
         "category_schemes.categories[0].annotations",
+        "reporting_taxonomies.categories[0].annotations",
         "category_schemes.categories[0].categories[0].annotations",
+        "reporting_taxonomies.categories[0].categories[0].annotations",
         "codelists.annotations",
         "codelists.codes[0].annotations",
         "codelists.codes[1].annotations",

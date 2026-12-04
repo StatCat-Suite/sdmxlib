@@ -999,6 +999,7 @@ NON_IM_CHECKS: dict[str, str] = {
     "_validate_codelist": "dispatch",
     "_validate_concept_scheme": "dispatch",
     "_validate_category_scheme": "dispatch",
+    "_validate_reporting_taxonomy": "dispatch",
     "_validate_agency_scheme": "dispatch",
     "_validate_data_provider_scheme": "dispatch",
     "_validate_data_consumer_scheme": "dispatch",

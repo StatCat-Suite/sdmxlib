@@ -83,20 +83,20 @@ def test_the_header_is_the_one_sdmxlib_writes() -> None:
 
 
 def test_structure_sets_follow_data_structures_with_no_constraint_after() -> None:
-    """2.1's `StructuresType` sequence, with provision agreements after the sets."""
+    """2.1's `StructuresType` sequence: the sets, then reporting taxonomies, then provision agreements."""
     msg = attrs.evolve(
         _maximal(),
         constraints=sl.ArtefactList([]),
         attachment_constraints=sl.ArtefactList([]),
         metadata_constraints=sl.ArtefactList([]),
     )
-    assert _sections(msg)[-3:] == ["DataStructures", "StructureSets", "ProvisionAgreements"]
+    assert _sections(msg)[-4:] == ["DataStructures", "StructureSets", "ReportingTaxonomies", "ProvisionAgreements"]
 
 
 def test_structure_sets_precede_constraints_with_no_data_structure() -> None:
-    """With no `DataStructures` to follow, the sets go in ahead of `Constraints`."""
+    """With no `DataStructures` to follow, the sets go in ahead of the first section after them (GH-24)."""
     msg = attrs.evolve(_maximal(), data_structures=sl.ArtefactList([]))
-    assert _sections(msg)[-3:] == ["StructureSets", "Constraints", "ProvisionAgreements"]
+    assert _sections(msg)[-4:] == ["StructureSets", "ReportingTaxonomies", "Constraints", "ProvisionAgreements"]
 
 
 # ── a data structure ──────────────────────────────────────────────────────

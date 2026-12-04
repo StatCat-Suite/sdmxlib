@@ -132,6 +132,7 @@ from sdmxlib.model.organisation import (
     OrganisationUnitScheme,
 )
 from sdmxlib.model.provision import ProvisionAgreement
+from sdmxlib.model.reporting import ReportingCategory, ReportingTaxonomy
 from sdmxlib.model.ref import short_urn as short_urn
 from sdmxlib.model.ref import Ref, SdmxRef, UnresolvedRef
 from sdmxlib.model.period import period_bounds, period_range
@@ -266,6 +267,8 @@ __all__ = [
     "ReleaseCalendar",
     "ReportedAttribute",
     "ReportedAttributeValue",
+    "ReportingCategory",
+    "ReportingTaxonomy",
     "Representation",
     "RepresentationMap",
     "RepresentationMapping",

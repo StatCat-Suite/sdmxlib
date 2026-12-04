@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mes:Structure xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_1/message" xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_1/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_1/common" xsi:schemaLocation="http://www.sdmx.org/resources/sdmxml/schemas/v3_1/message https://registry.sdmx.org/schemas/v3_1/SDMXMessage.xsd">
 	<mes:Header>
-		<mes:ID>7370c026-0a74-4a2c-bea7-5ff986c6a0b0</mes:ID>
+		<mes:ID>dff39590-77f8-4ab9-8846-7356a056cfcd</mes:ID>
 		<mes:Test>false</mes:Test>
-		<mes:Prepared>2026-12-04T18:56:08Z</mes:Prepared>
+		<mes:Prepared>2026-12-04T22:38:26Z</mes:Prepared>
 		<mes:Sender id="ZZZ"/>
 	</mes:Header>
 	<mes:Structures>

@@ -75,6 +75,7 @@ from sdmxlib.model.organisation import (
     OrganisationUnitScheme,
 )
 from sdmxlib.model.ref import Ref, artefact_urn
+from sdmxlib.model.reporting import ReportingTaxonomy
 from sdmxlib.model.representation import Facet
 from sdmxlib.model.validation import _PRIMARY_MEASURE_ID_21, _collect_refs
 from sdmxlib.model.valuelist import ValueList
@@ -447,6 +448,8 @@ _ANNOTATION_SITES: tuple[tuple[type, str], ...] = (
     (AgencyScheme, "agencies[]."),
     (CategoryScheme, "categories[]."),
     (CategoryScheme, "categories[].categories[]."),
+    (ReportingTaxonomy, "categories[]."),
+    (ReportingTaxonomy, "categories[].categories[]."),
     (Codelist, "codes[]."),
     (ConceptScheme, "concepts[]."),
     (DataProviderScheme, "providers[]."),
@@ -503,6 +506,8 @@ _LINK_SITES: tuple[tuple[type, str], ...] = (
     (AgencyScheme, "agencies[].links"),
     (CategoryScheme, "categories[].links"),
     (CategoryScheme, "categories[].categories[].links"),
+    (ReportingTaxonomy, "categories[].links"),
+    (ReportingTaxonomy, "categories[].categories[].links"),
     (Codelist, "codes[].links"),
     (ConceptScheme, "concepts[].links"),
     (DataProviderScheme, "providers[].links"),
@@ -1566,6 +1571,12 @@ _NO_SUCH_CLASS: dict[str, dict[type, str]] = {
         for target in ("3.0", "3.1", "json")
     },
 }
+
+
+# SDMX-JSON 2.0 has reporting taxonomies; sdmxlib's SDMX-JSON reader and
+# writer do not read or write them yet, so one is left out rather than dropped
+# unsaid (GH-24).
+_NO_SUCH_CLASS["json"][ReportingTaxonomy] = "sdmxlib does not yet write a ReportingTaxonomy in SDMX-JSON"
 
 
 def _follow(urns: list[str], references: list[list[str]], out: dict[str, DroppedArtefact], target: str) -> None:

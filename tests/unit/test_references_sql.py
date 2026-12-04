@@ -26,7 +26,6 @@ import duckdb
 import pytest
 
 import sdmxlib as sl
-from sdmxlib.model import AttachmentConstraint, MetadataConstraint
 from sdmxlib.model._items import item_fields
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.codelist import Code, Codelist
@@ -48,6 +47,7 @@ from sdmxlib.storage._references import (
     reference_columns,
     unresolved_references,
 )
+from sdmxlib.storage.writers import unstorable
 from tests.support.canonical_corpus import corpus
 from tests.support.factories import concept_ref
 from tests.support.repo import ROOT
@@ -79,8 +79,8 @@ def _sql(reg: sl.LocalRegistry) -> Pairs:
 
 @cache
 def _corpus() -> dict[str, tuple[MaintainableArtefact, ...]]:
-    """Every artefact set the store holds, by name. An AttachmentConstraint is
-    SDMX 2.1's alone, and the store refuses it."""
+    """Every artefact set the store holds, by name: what `unstorable` names, such
+    as SDMX 2.1's AttachmentConstraint, is left out."""
     sets: dict[str, tuple[MaintainableArtefact, ...]] = {}
     for path in sorted((ROOT / "tests" / "fixtures").rglob("*.xml")):
         with warnings.catch_warnings():
@@ -91,13 +91,8 @@ def _corpus() -> dict[str, tuple[MaintainableArtefact, ...]]:
                 continue
         if isinstance(message, sl.StructureMessage):
             name = path.relative_to(ROOT / "tests" / "fixtures").as_posix()
-            sets[name] = tuple(
-                a for a in message.all_artefacts() if not isinstance(a, AttachmentConstraint | MetadataConstraint)
-            )
-    # Neither constraint has a storage kind yet; a metadata constraint's comes with GH-23's storage work.
-    sets["canonical"] = tuple(
-        a for a in corpus().values() if not isinstance(a, AttachmentConstraint | MetadataConstraint)
-    )
+            sets[name] = tuple(a for a in message.all_artefacts() if unstorable(a) is None)
+    sets["canonical"] = tuple(a for a in corpus().values() if unstorable(a) is None)
     return sets
 
 
@@ -380,8 +375,9 @@ def test_the_check_builds_no_artefact(tmp_path: Path, monkeypatch: pytest.Monkey
 
 #: Item classes the loading check registers that the store does not keep,
 #: so neither check can see one: a metadata structure's targets and report
-#: structures have no table.
-_UNSTORED = {"MetadataTarget", "ReportStructure"}
+#: structures have no table, and a reporting category none until GH-24's
+#: storage step.
+_UNSTORED = {"MetadataTarget", "ReportStructure", "ReportingCategory"}
 
 
 def test_the_stored_items_are_the_items_the_loading_check_registers() -> None:

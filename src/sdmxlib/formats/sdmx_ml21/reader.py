@@ -1543,6 +1543,7 @@ def _read(data: bytes, index: dict[str, object]) -> StructureMessage:
     codelists = _helpers.read_codelists(structures, agencies, refused)
     concept_schemes = _helpers.read_concept_schemes(structures, agencies, refused)
     category_schemes = _helpers.read_category_schemes(structures, agencies, refused)
+    reporting_taxonomies = _helpers.read_reporting_taxonomies(structures, agencies, refused)
 
     # ── Phase 2: build resolution index ─────────────────────────────────────
 
@@ -1594,6 +1595,7 @@ def _read(data: bytes, index: dict[str, object]) -> StructureMessage:
         metadataflows=ArtefactList(metadataflows),
         metadata_structures=ArtefactList(metadata_structures),
         category_schemes=ArtefactList(category_schemes),
+        reporting_taxonomies=ArtefactList(reporting_taxonomies),
         categorisations=ArtefactList(categorisations),
         provision_agreements=ArtefactList(provision_agreements),
         agency_schemes=ArtefactList(agency_schemes),

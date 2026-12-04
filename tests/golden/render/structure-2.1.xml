@@ -1259,6 +1259,65 @@
         </str:CategorySchemeMap>
       </str:StructureSet>
     </str:StructureSets>
+    <str:ReportingTaxonomies>
+      <str:ReportingTaxonomy id="RT" agencyID="AG" version="1.0" uri="https://example.org/uri/RT" isFinal="true" validFrom="2020-01-01T00:00:00+00:00" validTo="2030-12-31T00:00:00+00:00" isExternalReference="true" serviceURL="https://example.org/registry/RT" structureURL="https://example.org/structure/RT.xml" isPartial="true">
+        <com:Annotations>
+          <com:Annotation id="RT-ANN">
+            <com:AnnotationTitle>RT-TITLE</com:AnnotationTitle>
+            <com:AnnotationType>RT-TYPE</com:AnnotationType>
+            <com:AnnotationURL>https://example.org/RT</com:AnnotationURL>
+            <com:AnnotationText xml:lang="en">RT-TEXT-en</com:AnnotationText>
+            <com:AnnotationText xml:lang="fr">RT-TEXT-fr</com:AnnotationText>
+          </com:Annotation>
+        </com:Annotations>
+        <com:Name xml:lang="en">RT-NAME-en</com:Name>
+        <com:Name xml:lang="fr">RT-NAME-fr</com:Name>
+        <com:Description xml:lang="en">RT-DESC-en</com:Description>
+        <com:Description xml:lang="fr">RT-DESC-fr</com:Description>
+        <str:ReportingCategory id="RC_TOP" uri="https://example.org/uri/rc-top">
+          <com:Annotations>
+            <com:Annotation id="RC-TOP-ANN">
+              <com:AnnotationTitle>RC-TOP-TITLE</com:AnnotationTitle>
+              <com:AnnotationType>RC-TOP-TYPE</com:AnnotationType>
+              <com:AnnotationURL>https://example.org/RC-TOP</com:AnnotationURL>
+              <com:AnnotationText xml:lang="en">RC-TOP-TEXT-en</com:AnnotationText>
+              <com:AnnotationText xml:lang="fr">RC-TOP-TEXT-fr</com:AnnotationText>
+            </com:Annotation>
+          </com:Annotations>
+          <com:Name xml:lang="en">RC-TOP-NAME-en</com:Name>
+          <com:Name xml:lang="fr">RC-TOP-NAME-fr</com:Name>
+          <com:Description xml:lang="en">RC-TOP-DESC-en</com:Description>
+          <com:Description xml:lang="fr">RC-TOP-DESC-fr</com:Description>
+          <str:ReportingCategory id="RC_SUB" uri="https://example.org/uri/rc-sub">
+            <com:Annotations>
+              <com:Annotation id="RC-SUB-ANN">
+                <com:AnnotationTitle>RC-SUB-TITLE</com:AnnotationTitle>
+                <com:AnnotationType>RC-SUB-TYPE</com:AnnotationType>
+                <com:AnnotationURL>https://example.org/RC-SUB</com:AnnotationURL>
+                <com:AnnotationText xml:lang="en">RC-SUB-TEXT-en</com:AnnotationText>
+                <com:AnnotationText xml:lang="fr">RC-SUB-TEXT-fr</com:AnnotationText>
+              </com:Annotation>
+            </com:Annotations>
+            <com:Name xml:lang="en">RC-SUB-NAME-en</com:Name>
+            <com:Name xml:lang="fr">RC-SUB-NAME-fr</com:Name>
+            <com:Description xml:lang="en">RC-SUB-DESC-en</com:Description>
+            <com:Description xml:lang="fr">RC-SUB-DESC-fr</com:Description>
+            <str:StructuralMetadata>
+              <Ref agencyID="AG" id="DSD" version="1.0" class="DataStructure" package="datastructure"/>
+            </str:StructuralMetadata>
+            <str:StructuralMetadata>
+              <Ref agencyID="AG" id="MSD" version="1.0" class="MetadataStructure" package="metadatastructure"/>
+            </str:StructuralMetadata>
+          </str:ReportingCategory>
+          <str:ProvisioningMetadata>
+            <Ref agencyID="AG" id="DF" version="1.0" class="Dataflow" package="datastructure"/>
+          </str:ProvisioningMetadata>
+          <str:ProvisioningMetadata>
+            <Ref agencyID="AG" id="MDF" version="1.0" class="Metadataflow" package="metadatastructure"/>
+          </str:ProvisioningMetadata>
+        </str:ReportingCategory>
+      </str:ReportingTaxonomy>
+    </str:ReportingTaxonomies>
     <str:Constraints>
       <str:ContentConstraint id="CC" agencyID="AG" version="1.0" uri="https://example.org/uri/CC" isFinal="true" validFrom="2020-01-01T00:00:00+00:00" validTo="2030-12-31T00:00:00+00:00" isExternalReference="true" serviceURL="https://example.org/registry/CC" structureURL="https://example.org/structure/CC.xml" type="Allowed">
         <com:Annotations>

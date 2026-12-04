@@ -97,7 +97,7 @@ def unread_sections(sections: dict[str, msgspec.Raw]) -> list[Refusal]:
                         package=package, artefact_class=name, agency=e.agency_id, id=e.id, version=e.version
                     )
                 ),
-                reason=f"sdmxlib does not model {name}",
+                reason=_NOT_READ.get(name, f"sdmxlib does not model {name}"),
             )
             for e in entries
         )
@@ -151,6 +151,10 @@ def _walk(raw: object, dto: object, counts: dict[str, int]) -> None:
         # A list decodes element for element, in order, so the two align.
         for raw_item, dto_item in zip(raw, dto, strict=False):
             _walk(raw_item, dto_item, counts)
+
+
+#: The modelled classes the SDMX-JSON reader does not read yet, each refused with why (GH-24).
+_NOT_READ = {"ReportingTaxonomy": "sdmxlib does not yet read a ReportingTaxonomy from SDMX-JSON"}
 
 
 def _singular(key: str) -> str:
