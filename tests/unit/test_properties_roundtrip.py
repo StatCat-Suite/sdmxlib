@@ -643,6 +643,7 @@ _NO_GENERATIVE_COVERAGE: dict[str, str] = {
     # for this artefact — it has three fields and two of them are references,
     # so a strategy would generate the same shape every time.
     "metadata_provision_agreements": "every field covered by the #354 census in test_field_coverage.py",
+    "metadata_constraints": "every field covered by the #354 census in test_field_coverage.py (GH-23)",
     # Gained a slot in #315. Same reasoning: the maximal-fixture census
     # compares every field across all four targets, and it caught this
     # artefact's `is_final` the moment the fixture carried one — which a

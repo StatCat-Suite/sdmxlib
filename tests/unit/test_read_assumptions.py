@@ -345,7 +345,7 @@ _ID_CASES = [pytest.param(v, p, id=f"{v}:{p}") for v in ("2.1", "3.0", "3.1") fo
 
 def test_the_walk_finds_every_shape() -> None:
     """The discrimination check: the walk reaches items, sub-structures, references and maintainables."""
-    assert len(_ID_CASES) == 225  # 2.1: 105, 3.0: 60, 3.1: 60; each with the header's receiver (#480)
+    assert len(_ID_CASES) == 232  # 2.1: 108, 3.0: 62, 3.1: 62; each with the header's receiver (#480)
     paths = {p for _, p in (case.values for case in _ID_CASES)}
     for shape in (
         "Codelists/Codelist/Code",

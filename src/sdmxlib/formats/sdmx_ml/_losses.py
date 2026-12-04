@@ -33,6 +33,7 @@ from lxml import etree
 from sdmxlib.formats._refuse import xml_identity
 from sdmxlib.formats.sdmx_ml._allowed_children import NAMESPACES
 from sdmxlib.formats.sdmx_ml._closed_world import BY_STRUCTURE_NS, SdmxMlVersion, frame_refusals
+from sdmxlib.formats.sdmx_ml._common import constrains_metadata
 from sdmxlib.formats.sdmx_ml21._synthetic import SYNTHETIC_STRUCTURE_SET_TYPE
 from sdmxlib.model._items import _maintainable_classes
 from sdmxlib.model._referenceable import PAIRS_30
@@ -94,6 +95,28 @@ LOSSES: tuple[Loss, ...] = (
             f"count(descendant-or-self::str:StructureSet/str:{child})",
         )
         for child in ("HybridCodelistMap", "ReportingTaxonomyMap")
+    ),
+    # A 2.1 content constraint on metadata, read as a MetadataConstraint
+    # (GH-23): 3.x restricts metadata attribute values only, with no target
+    # objects and no metadata keys, and names a metadata set by URN.
+    Loss(
+        ("2.1",),
+        "str:MetadataTargetRegion/com:KeyValue",
+        "a MetadataTargetRegion restricts metadata attribute values; 3.x has no target-object values",
+        "count(descendant-or-self::str:ContentConstraint/str:MetadataTargetRegion/com:KeyValue)",
+    ),
+    Loss(
+        ("2.1",),
+        "str:MetadataKeySet",
+        "a MetadataConstraint restricts values by region; 3.x has no metadata key set",
+        "count(descendant-or-self::str:ContentConstraint/str:MetadataKeySet)",
+    ),
+    Loss(
+        ("2.1",),
+        "str:ConstraintAttachment/str:MetadataSet",
+        "a 2.1 metadata set is named by provider and id, with no URN for a MetadataConstraint to attach by",
+        # Only metadata constraints attach to metadata sets.
+        "count(descendant-or-self::str:ContentConstraint/str:ConstraintAttachment/str:MetadataSet)",
     ),
     # Found by the attribute census (`tests/unit/test_attribute_census.py`):
     # attributes, which the element census cannot see. A flag is counted only
@@ -416,7 +439,9 @@ def _urn(name: str, el: etree._Element, classes: dict[str, type[MaintainableArte
     what a reader built from it.
     """
     agency, id_, version = xml_identity(el)
-    cls = classes.get(_BUILT_AS.get(name, name))
+    # A 2.1 content constraint on metadata is read as a MetadataConstraint (GH-23).
+    built_as = "MetadataConstraint" if name == "ContentConstraint" and constrains_metadata(el) else name
+    cls = classes.get(_BUILT_AS.get(built_as, built_as))
     if cls is not None:
         package: str = cls.sdmx_package
         artefact_class: str = cls.sdmx_class

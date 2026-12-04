@@ -36,7 +36,7 @@ plane: it attaches the catalogs, serves observation reads and takes writes.
 - `EditionRegistry.from_connection(...)` (`registry.py`): wraps a DuckDB
   connection the caller owns. The caller keeps its lifecycle.
 - `LocalRegistry` (`registry.py`): `EditionRegistry` plus writes: `add`,
-  `add_all`, `drop`, `replace`, `ingest`, `write_observations`, `sql`,
+  `add_all`, `unstorable`, `drop`, `replace`, `ingest`, `write_observations`, `sql`,
   `scan_csv`, `scan_json` and `transaction`. A `MetadataSet` added beside its metadataflow and MSD is checked against them (IM §7.4.2.1,
   GH-29): one `ImRuleWarning` per call names targets outside the flow's, attributes
   the MSD does not define or allow that often, and values their text format does not

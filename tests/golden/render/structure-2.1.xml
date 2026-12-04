@@ -1339,6 +1339,43 @@
           </str:Key>
         </str:DataKeySet>
       </str:AttachmentConstraint>
+      <str:ContentConstraint id="MC" agencyID="AG" version="1.0" uri="https://example.org/uri/MC" isFinal="true" validFrom="2020-01-01T00:00:00+00:00" validTo="2030-12-31T00:00:00+00:00" isExternalReference="true" serviceURL="https://example.org/registry/MC" structureURL="https://example.org/structure/MC.xml" type="Allowed">
+        <com:Annotations>
+          <com:Annotation id="MC-ANN">
+            <com:AnnotationTitle>MC-TITLE</com:AnnotationTitle>
+            <com:AnnotationType>MC-TYPE</com:AnnotationType>
+            <com:AnnotationURL>https://example.org/MC</com:AnnotationURL>
+            <com:AnnotationText xml:lang="en">MC-TEXT-en</com:AnnotationText>
+            <com:AnnotationText xml:lang="fr">MC-TEXT-fr</com:AnnotationText>
+          </com:Annotation>
+        </com:Annotations>
+        <com:Name xml:lang="en">MC-NAME-en</com:Name>
+        <com:Name xml:lang="fr">MC-NAME-fr</com:Name>
+        <com:Description xml:lang="en">MC-DESC-en</com:Description>
+        <com:Description xml:lang="fr">MC-DESC-fr</com:Description>
+        <str:ConstraintAttachment>
+          <str:Metadataflow>
+            <Ref agencyID="AG" id="MDF" version="1.0" class="Metadataflow" package="metadatastructure"/>
+          </str:Metadataflow>
+        </str:ConstraintAttachment>
+        <str:MetadataTargetRegion report="REPORT" metadataTarget="TARGET">
+          <com:Attribute id="MA">
+            <com:Value cascadeValues="true">PARENT</com:Value>
+          </com:Attribute>
+        </str:MetadataTargetRegion>
+        <str:MetadataTargetRegion include="false" report="REPORT" metadataTarget="TARGET">
+          <com:Attribute id="MA_CHILD">
+            <com:TimeRange>
+              <com:BeforePeriod isInclusive="false">2025-06-30T00:00:00Z</com:BeforePeriod>
+            </com:TimeRange>
+          </com:Attribute>
+        </str:MetadataTargetRegion>
+        <str:ReleaseCalendar>
+          <str:Periodicity>P1Y</str:Periodicity>
+          <str:Offset>P0D</str:Offset>
+          <str:Tolerance>P5D</str:Tolerance>
+        </str:ReleaseCalendar>
+      </str:ContentConstraint>
     </str:Constraints>
     <str:ProvisionAgreements>
       <str:ProvisionAgreement id="PA" agencyID="AG" version="1.0" uri="https://example.org/uri/PA" isFinal="true" validFrom="2020-01-01T00:00:00+00:00" validTo="2030-12-31T00:00:00+00:00" isExternalReference="true" serviceURL="https://example.org/registry/PA" structureURL="https://example.org/structure/PA.xml">

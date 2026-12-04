@@ -229,6 +229,26 @@ def message() -> StructureMessage:
         name={"en": "s"},
         attachment=ConstraintAttachment(simple_data_sources=("https://example.org/a.xml", "https://example.org/b.xml")),
     )
+    # And a metadata constraint's (GH-23): the data sources 3.1 has none of.
+    metadata_constraints = [
+        sl.MetadataConstraint(
+            id="MC_SIMPLE",
+            maintainer="AG",
+            name={"en": "simple"},
+            attachment=sl.MetadataConstraintAttachment(
+                simple_data_sources=("https://example.org/m.xml", "https://example.org/n.xml")
+            ),
+        ),
+        sl.MetadataConstraint(
+            id="MC_QUERYABLE",
+            maintainer="AG",
+            name={"en": "queryable"},
+            attachment=sl.MetadataConstraintAttachment(
+                metadata_structures=(Ref.to(msd),),
+                queryable_data_sources=queryable.attachment.queryable_data_sources,
+            ),
+        ),
+    ]
     return StructureMessage(
         codelists=[other, plain],
         concept_schemes=[concepts],
@@ -240,6 +260,7 @@ def message() -> StructureMessage:
         data_structures=[dsd],
         dataflows=[flow, second_flow],
         constraints=[constraint, queryable, simple],
+        metadata_constraints=metadata_constraints,
     )
 
 
@@ -263,6 +284,7 @@ def message_31() -> StructureMessage:
     return attrs.evolve(
         shapes,
         constraints=[c for c in shapes.constraints if c.id not in {"DC_QUERYABLE", "DC_SIMPLE"}],
+        metadata_constraints=[],
         availability_constraints=[availability],
     )
 
@@ -365,6 +387,16 @@ def message_21() -> StructureMessage:
         structure_maps=[],
         metadata_structures=[],
         attachment_constraints=[attachment],
+        # 2.1 names a metadata set with no URN, and attaches one simple data
+        # source; its MSD is gone above, so the queryable one goes too.
+        metadata_constraints=[
+            attrs.evolve(
+                c,
+                attachment=sl.MetadataConstraintAttachment(simple_data_sources=c.attachment.simple_data_sources[:1]),
+            )
+            for c in shapes.metadata_constraints
+            if c.id == "MC_SIMPLE"
+        ],
         organisation_unit_schemes=[_final_unit_scheme()],
     )
 

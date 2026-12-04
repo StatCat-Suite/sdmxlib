@@ -1564,6 +1564,9 @@ def _read(data: bytes, index: dict[str, object]) -> StructureMessage:
     metadata_structures = _read_metadata_structures(structures, index, agencies, refused)
     _helpers.index_all(index, dataflows, Dataflow)
     _helpers.index_all(index, metadataflows, Metadataflow)
+    # So a metadataflow's structure resolves within the document, which a
+    # metadata constraint's 2.1 report layer is read from (GH-23).
+    _helpers.index_all(index, metadata_structures, MetadataStructure)
     for scheme in metadata_provider_schemes:
         for provider in scheme.providers:
             _helpers.index_item(index, provider, scheme, MetadataProvider.sdmx_package, MetadataProvider.sdmx_class)
@@ -1572,7 +1575,9 @@ def _read(data: bytes, index: dict[str, object]) -> StructureMessage:
     categorisations = _helpers.read_categorisations(structures, agencies, refused)
     provision_agreements = _helpers.read_provision_agreements(structures, agencies, refused)
     metadata_provision_agreements = _read_metadata_provision_agreements(structures, agencies, refused)
+    _helpers.index_all(index, metadata_provision_agreements, MetadataProvisionAgreement)
     constraints = _helpers.read_constraints(structures, agencies, refused)
+    metadata_constraints = _helpers.read_content_metadata_constraints(structures, agencies, refused)
     attachment_constraints = _read_attachment_constraints(structures, agencies, refused)
     rep_maps, struct_maps, concept_scheme_maps, category_scheme_maps, organisation_scheme_maps, structure_sets = (
         _read_structure_sets(structures, agencies, refused)
@@ -1598,6 +1603,7 @@ def _read(data: bytes, index: dict[str, object]) -> StructureMessage:
         organisation_unit_schemes=ArtefactList(organisation_schemes.organisation_unit),
         metadata_provision_agreements=ArtefactList(metadata_provision_agreements),
         constraints=ArtefactList(constraints),
+        metadata_constraints=ArtefactList(metadata_constraints),
         attachment_constraints=ArtefactList(attachment_constraints),
         representation_maps=ArtefactList(rep_maps),
         structure_maps=ArtefactList(struct_maps),

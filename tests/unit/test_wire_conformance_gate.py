@@ -121,6 +121,7 @@ _BARE_ARTEFACTS: dict[str, Callable[[], object]] = {
     "representation_maps": lambda: sl.RepresentationMap(id="X", **_base()),
     "constraints": lambda: sl.DataConstraint(id="X", **_base()),
     "attachment_constraints": lambda: sl.AttachmentConstraint(id="X", **_base()),
+    "metadata_constraints": lambda: sl.MetadataConstraint(id="X", **_base()),
     "provision_agreements": lambda: sl.ProvisionAgreement(id="X", **_base()),
     "metadata_structures": lambda: sl.MetadataStructure(id="X", **_base()),
     "metadataflows": lambda: sl.Metadataflow(id="X", **_base()),

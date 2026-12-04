@@ -971,6 +971,7 @@ NON_IM_CHECKS: dict[str, str] = {
     "_check_constraint_in_31": "format: what SDMX-ML 3.1 can carry of a constraint",
     "_check_availability_in_31": "format: what SDMX-ML 3.1 can carry of an availability constraint (#421)",
     "_check_attachment_in": "format: what each version can carry of a constraint attachment (#422)",
+    "_check_metadata_attachment_in": "format: what each version can carry of a metadata constraint attachment (GH-23)",
     "_check_constraints_in": "format: both constraint artefacts, as a version can write them",
     # Metadata as the schemas spell it.
     "_check_metadataflow_targets": "format: a 3.x metadataflow names a target",
@@ -1006,6 +1007,9 @@ NON_IM_CHECKS: dict[str, str] = {
     "_validate_metadata_structure": "dispatch",
     "_validate_structure_map": "dispatch",
     "_validate_data_constraint": "dispatch, and a selection's values-or-time-range choice, a format rule (#433)",
+    "_validate_metadata_constraint": (
+        "dispatch, the attachment choice and at most two regions (MetadataConstraintType), format rules (GH-23)"
+    ),
     "_validate_attachment_constraint": "dispatch",
 }
 

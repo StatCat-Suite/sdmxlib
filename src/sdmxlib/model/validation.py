@@ -60,6 +60,8 @@ from sdmxlib.model.constraint import (
     DataConstraint,
     DataKeySet,
     KeyValue,
+    MetadataConstraint,
+    MetadataConstraintAttachment,
 )
 from sdmxlib.model.datastructure import (
     REPORTING_YEAR_START_DAY,
@@ -1198,6 +1200,43 @@ def _check_attachment_choice(attachment: ConstraintAttachment, path: str, issues
         )
 
 
+def _validate_metadata_constraint(mc: MetadataConstraint, prefix: str, issues: list[ValidationIssue]) -> None:
+    """A metadata constraint's attachment and regions, in the shapes every format requires (GH-23).
+
+    ``MetadataConstraintAttachmentType`` is a choice, as a data constraint's
+    is, and SDMX 3.x allows at most two regions: one included, one excluded.
+    Each value set holds values or a time range, never both.
+    """
+    _validate_maintainable(mc, prefix, issues)
+    attachment = mc.attachment
+    chosen = attachment.alternatives
+    if len(chosen) > 1:
+        message = (
+            "a metadata constraint attaches to one of a metadata provider, metadata sets, simple data sources, "
+            f"or artefacts of one kind; this attachment sets {', '.join(chosen)}"
+        )
+        issues.append(ValidationIssue(path=f"{prefix}.attachment", message=message))
+    if attachment.queryable_data_sources and not _METADATA_QUERYABLE & set(chosen):
+        message = (
+            "queryable data sources sit beside metadata structures, metadataflows or metadata provision "
+            "agreements; none is set"
+        )
+        issues.append(ValidationIssue(path=f"{prefix}.attachment.queryable_data_sources", message=message))
+    if len(mc.regions) > 2:
+        message = f"SDMX allows a metadata constraint at most two regions; this one has {len(mc.regions)}"
+        issues.append(ValidationIssue(path=f"{prefix}.regions", message=message))
+    for r, region in enumerate(mc.regions):
+        for component in region.components:
+            here = f"{prefix}.regions[{r}].components[{component.component_id}]"
+            if component.values and component.time_range is not None:
+                message = "a selection holds values or a time range, not both"
+                issues.append(ValidationIssue(path=here, message=message))
+            _check_region_values(component, here, issues)
+
+
+_METADATA_QUERYABLE = frozenset({"metadata_structures", "metadataflows", "metadata_provision_agreements"})
+
+
 def _check_region_values(selection: KeyValue | ComponentValueSet, path: str, issues: list[ValidationIssue]) -> None:
     """A value set's qualified values, as SDMX 3.x permits them (#422).
 
@@ -1315,6 +1354,7 @@ _DISPATCH: tuple[tuple[type, Any], ...] = (
     (Hierarchy, _validate_hierarchy),
     (DataConstraint, _validate_data_constraint),
     (AttachmentConstraint, _validate_attachment_constraint),
+    (MetadataConstraint, _validate_metadata_constraint),
     (MetadataStructure, _validate_metadata_structure),
     (MetadataProviderScheme, _validate_maintainable),
     (DataConsumerScheme, _validate_data_consumer_scheme),
@@ -3501,8 +3541,19 @@ def _local_in_21(path: str, version: str) -> bool:
 
 
 def _converted_in_21(path: str, version: str) -> bool:
-    """A metadata provision agreement's provider, which 2.1 names as the data provider it writes it as (#421)."""
-    return version == "2.1" and path.startswith("MetadataProvisionAgreement:") and path.endswith(".metadata_provider")
+    """A reference 2.1 writes as the class it stands for there (#421).
+
+    A metadata provision agreement's provider and a metadata constraint's are
+    named as the data provider each is written as, and a metadata constraint's
+    agreements as the provision agreements they are written as (GH-23).
+    """
+    if version != "2.1":
+        return False
+    if path.startswith("MetadataProvisionAgreement:"):
+        return path.endswith(".metadata_provider")
+    return path.startswith("MetadataConstraint:") and (
+        path.endswith(".attachment.metadata_provider") or ".attachment.metadata_provision_agreements[" in path
+    )
 
 
 def _enumerates(path: str) -> bool:
@@ -3715,6 +3766,41 @@ def _check_constraints_in(msg: StructureMessage, version: str, issues: list[Vali
     for ac in msg.attachment_constraints:
         path = f"AttachmentConstraint:{ac.id}.attachment"
         _check_attachment_in(ac.attachment, path, version, issues, content=version != "2.1")
+    for mc in msg.metadata_constraints:
+        _check_metadata_attachment_in(mc.attachment, f"MetadataConstraint:{mc.id}.attachment", version, issues)
+
+
+#: Each metadata-constraint attachment alternative, and the SDMX-ML versions with an element for it (GH-23).
+#: No version can name a metadata set: 2.1 names one by provider and id, with no
+#: URN to write one from; 3.1 has no element; and 3.0's `MetadataSetReferenceType`
+#: restricts `StructureReferenceType`, whose patterns allow only a structure URN,
+#: so no metadata set URN satisfies both and none validates.
+_METADATA_ATTACHMENT_VERSIONS = {
+    "metadata_sets": (),
+    "simple_data_sources": ("2.1", "3.0"),
+    "queryable_data_sources": ("2.1", "3.0"),
+}
+
+
+def _check_metadata_attachment_in(
+    attachment: MetadataConstraintAttachment, path: str, version: str, issues: list[ValidationIssue]
+) -> None:
+    """Refuse what of a metadata constraint's attachment *version* has no element for (GH-23)."""
+    if version not in {"2.1", "3.0", "3.1"}:
+        return
+    for name, versions in _METADATA_ATTACHMENT_VERSIONS.items():
+        if getattr(attachment, name) and version not in versions:
+            message = f"{_wire_name(version)} attaches a metadata constraint to no {name.replace('_', ' ')}"
+            if name == "metadata_sets" and version == "3.0":
+                message = (
+                    "SDMX-ML 3.0's MetadataSetReferenceType accepts no metadata set URN: it restricts "
+                    "StructureReferenceType, which allows only a structure URN"
+                )
+            issues.append(ValidationIssue(path=f"{path}.{name}", message=message))
+    if version == "2.1" and len(attachment.simple_data_sources) > 1:
+        count = len(attachment.simple_data_sources)
+        message = f"SDMX-ML 2.1 attaches a ContentConstraint to at most one simple data source, not {count}"
+        issues.append(ValidationIssue(path=f"{path}.simple_data_sources", message=message))
 
 
 def _check_extensions_in_21(msg: StructureMessage, version: str, issues: list[ValidationIssue]) -> None:

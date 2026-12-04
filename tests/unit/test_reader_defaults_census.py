@@ -45,7 +45,7 @@ _SCHEMA_21_ASSUMED_3X = "2.1's schema default; assumed in 3.x, which reads its a
 
 #: (module, attribute, default as written) → how many reads, and why.
 _CENSUS: dict[tuple[str, str, str], tuple[int, str]] = {
-    ("sdmx_ml/_common.py", "include", "'true'"): (3, _SCHEMA),
+    ("sdmx_ml/_common.py", "include", "'true'"): (4, _SCHEMA),
     # `xs:boolean`s read through `flag`, which until #458 this census could not see.
     ("sdmx_ml/_common.py", "isExternalReference", "'false'"): (1, _SCHEMA),
     ("sdmx_ml/_common.py", "isPartial", "'false'"): (1, _SCHEMA),
@@ -54,7 +54,7 @@ _CENSUS: dict[tuple[str, str, str], tuple[int, str]] = {
     ("sdmx_ml/_common.py", "isFinal", "'false'"): (1, _SCHEMA),
     ("sdmx_ml/_common.py", "isInclusive", "'true'"): (1, _SCHEMA),
     # Nine maintainables' own versions, and one 2.1 reference's (#476).
-    ("sdmx_ml/_common.py", "version", "'1.0'"): (10, _SCHEMA_21_ASSUMED_3X),
+    ("sdmx_ml/_common.py", "version", "'1.0'"): (12, _SCHEMA_21_ASSUMED_3X),
     ("sdmx_ml/_common.py", "maintainableParentVersion", "'1.0'"): (1, _SCHEMA),
     ("sdmx_ml/_common.py", "type", "absent"): (1, "#475: 2.1's schema default; 3.0's role, assumed"),
     ("sdmx_ml/_common.py", "id", "''"): (1, "names the constraint in an error message, never a value"),

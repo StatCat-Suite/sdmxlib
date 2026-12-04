@@ -67,6 +67,19 @@ def _both(document: Document, xpath: str, kind: Kind, reason: str) -> tuple[Adju
 
 
 ADJUSTMENTS: tuple[Adjustment, ...] = (
+    # A 2.1 content constraint on metadata (GH-23). FMR reads no 2.1 metadata
+    # target region, and refuses a constraint left with none ("A constraint
+    # must have at least one exclude or include Restrictions"), so it holds
+    # none of them: each goes whole.
+    Adjustment(
+        "2.1",
+        "maximal",
+        f"//*[{_L}='ContentConstraint'][*[{_L}='MetadataTargetRegion'] or "
+        f"*[{_L}='ConstraintAttachment']/*[{_L}='MetadataStructure' or {_L}='Metadataflow'] or "
+        f"*[{_L}='Annotations']/*[{_L}='Annotation']/*[{_L}='AnnotationType'][.='sdmxlib:metadata-constraint']]",
+        "fmr-gap",
+        "FMR reads no 2.1 metadata target region: 'Unsupported ContentConstraintBeanImpl - MetadataTargetRegionList'",
+    ),
     # Rules the IM states, which FMR enforces as the registry maintaining artefacts.
     *_both(
         "maximal",
@@ -249,6 +262,9 @@ ADJUSTMENTS: tuple[Adjustment, ...] = (
             ("shape", "CategorySchemeMaps"),
             ("maximal", "ConceptSchemeMaps"),
             ("maximal", "OrganisationSchemeMaps"),
+            # GH-23's metadata constraints, in both documents.
+            ("maximal", "MetadataConstraints"),
+            ("shape", "MetadataConstraints"),
         )
     ),
     *(

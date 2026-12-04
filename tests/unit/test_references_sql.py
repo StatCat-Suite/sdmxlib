@@ -26,7 +26,7 @@ import duckdb
 import pytest
 
 import sdmxlib as sl
-from sdmxlib.model import AttachmentConstraint
+from sdmxlib.model import AttachmentConstraint, MetadataConstraint
 from sdmxlib.model._items import item_fields
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.codelist import Code, Codelist
@@ -91,8 +91,13 @@ def _corpus() -> dict[str, tuple[MaintainableArtefact, ...]]:
                 continue
         if isinstance(message, sl.StructureMessage):
             name = path.relative_to(ROOT / "tests" / "fixtures").as_posix()
-            sets[name] = tuple(a for a in message.all_artefacts() if not isinstance(a, AttachmentConstraint))
-    sets["canonical"] = tuple(a for a in corpus().values() if not isinstance(a, AttachmentConstraint))
+            sets[name] = tuple(
+                a for a in message.all_artefacts() if not isinstance(a, AttachmentConstraint | MetadataConstraint)
+            )
+    # Neither constraint has a storage kind yet; a metadata constraint's comes with GH-23's storage work.
+    sets["canonical"] = tuple(
+        a for a in corpus().values() if not isinstance(a, AttachmentConstraint | MetadataConstraint)
+    )
     return sets
 
 

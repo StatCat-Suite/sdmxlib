@@ -102,6 +102,14 @@ _INJECT: dict[str, Callable[[etree._Element, str], None]] = {
     "str:StructureSet/str:HybridCodelistMap": _child("//str:StructureSet", "str:HybridCodelistMap"),
     "str:StructureSet/str:ReportingTaxonomyMap": _child("//str:StructureSet", "str:ReportingTaxonomyMap"),
     "str:HierarchicalCode/str:Level": _dangling_level,
+    # A 2.1 metadata constraint's constructs with no 3.x form (GH-23).
+    "str:MetadataTargetRegion/com:KeyValue": _child(
+        "//str:ContentConstraint/str:MetadataTargetRegion", "com:KeyValue", id="OBJECT"
+    ),
+    "str:MetadataKeySet": _child("//str:ContentConstraint[str:MetadataTargetRegion]", "str:MetadataKeySet"),
+    "str:ConstraintAttachment/str:MetadataSet": _child(
+        "//str:ContentConstraint[str:MetadataTargetRegion]/str:ConstraintAttachment", "str:MetadataSet"
+    ),
 }
 
 _CASES = [pytest.param(loss, version, id=f"{version}:{loss.construct}") for loss in LOSSES for version in loss.versions]
@@ -194,7 +202,6 @@ _UNMODELLED = {
     ],
     "3.0": [
         "CustomTypeScheme",
-        "MetadataConstraint",
         "NamePersonalisationScheme",
         "Process",
         "ReportingTaxonomy",
@@ -206,7 +213,8 @@ _UNMODELLED = {
     ],
 }
 #: 3.1's AvailabilityConstraint was here until #421 modelled it, and
-#: DataConsumerScheme and OrganisationUnitScheme until #469.
+#: DataConsumerScheme and OrganisationUnitScheme until #469, and
+#: MetadataConstraint until GH-23.
 _UNMODELLED["3.1"] = _UNMODELLED["3.0"]
 
 
@@ -345,10 +353,14 @@ def _json_sections() -> list[str]:
 _READ_KEYS = {field.encode_name for field in msgspec.structs.fields(StructureDataJson)}
 
 
+#: Modelled, and not read from SDMX-JSON yet: GH-23's SDMX-JSON step.
+_JSON_NOT_READ = ["MetadataConstraint"]
+
+
 def test_the_unread_sections_are_the_unmodelled_3_0_classes() -> None:
-    """The JSON schema's sections less what the reader reads: SDMX-ML 3.0's unmodelled list, exactly."""
+    """The JSON schema's sections less what the reader reads: SDMX-ML 3.0's unmodelled list, and those not read yet."""
     unread = [key for key in _json_sections() if key not in _READ_KEYS]
-    assert sorted(_singular(key) for key in unread) == _UNMODELLED["3.0"]
+    assert sorted(_singular(key) for key in unread) == sorted([*_UNMODELLED["3.0"], *_JSON_NOT_READ])
 
 
 @pytest.mark.parametrize("key", [key for key in _json_sections() if key not in _READ_KEYS])
@@ -359,7 +371,12 @@ def test_an_unread_section_is_refused_entry_by_entry(key: str) -> None:
     data[key] = [{"id": "X", "agencyID": "AG", "version": "1.0"}, {"id": "Y", "agencyID": "AG", "version": "2.0"}]
     back = json_reader.read(json.dumps(body).encode())
     assert [r.urn.rsplit("=", 1)[1] for r in back.refused] == ["AG:X(1.0)", "AG:Y(2.0)"]
-    assert all(r.reason == f"sdmxlib does not model {_singular(key)}" for r in back.refused)
+    name = _singular(key)
+    if name in _JSON_NOT_READ:
+        reason = f"sdmxlib does not yet read a {name} from SDMX-JSON"
+    else:
+        reason = f"sdmxlib does not model {name}"
+    assert all(r.reason == reason for r in back.refused)
     assert back.codelists, "the rest of the document is read"
 
 

@@ -84,7 +84,12 @@ def test_the_header_is_the_one_sdmxlib_writes() -> None:
 
 def test_structure_sets_follow_data_structures_with_no_constraint_after() -> None:
     """2.1's `StructuresType` sequence, with provision agreements after the sets."""
-    msg = attrs.evolve(_maximal(), constraints=sl.ArtefactList([]), attachment_constraints=sl.ArtefactList([]))
+    msg = attrs.evolve(
+        _maximal(),
+        constraints=sl.ArtefactList([]),
+        attachment_constraints=sl.ArtefactList([]),
+        metadata_constraints=sl.ArtefactList([]),
+    )
     assert _sections(msg)[-3:] == ["DataStructures", "StructureSets", "ProvisionAgreements"]
 
 

@@ -11,6 +11,7 @@ Example:
 
 from collections.abc import Sequence
 from datetime import datetime
+from typing import cast
 
 import attrs
 from attrs import evolve, frozen
@@ -32,8 +33,11 @@ from sdmxlib.model.codelist import Codelist
 from sdmxlib.model.collections import ArtefactList
 from sdmxlib.model.constraint import (
     AttachmentConstraint,
+    ConstraintType,
     CubeRegion,
     DataConstraint,
+    MetadataConstraint,
+    MetadataConstraintAttachment,
 )
 from sdmxlib.model.datastructure import (
     REPORTING_YEAR_START_DAY,
@@ -47,6 +51,7 @@ from sdmxlib.model.datastructure import (
     MeasureDimension,
     TimeDimension,
 )
+from sdmxlib.model.errors import ValidationError, ValidationIssue
 from sdmxlib.model.hierarchy import HierarchicalCode, Hierarchy, Level
 from sdmxlib.model.mapping import (
     CategorySchemeMap,
@@ -88,10 +93,12 @@ from sdmxlib.model.organisation import (
 )
 from sdmxlib.model.ref import Ref, artefact_urn
 from sdmxlib.model.representation import Facet
+from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.model.validation import _PRIMARY_MEASURE_ID_21
 
 from ._providers import data_provider_urn, with_providers_merged
 from ._synthetic import (
+    METADATA_CONSTRAINT_TYPE,
     SYNTHETIC_REPORT_ID,
     SYNTHETIC_REPORT_LAYER_TYPE,
     SYNTHETIC_STRUCTURE_SET_ID,
@@ -99,6 +106,7 @@ from ._synthetic import (
     SYNTHETIC_TARGET_ID,
     SYNTHETIC_TARGET_OBJECT,
 )
+from .metadata import metadata_constraint_layer
 from .namespaces import COM, MES, STR
 
 # ── Namespace helpers ─────────────────────────────────────────────────────────
@@ -530,6 +538,67 @@ def _write_attachment_constraint(parent: etree._Element, ac: AttachmentConstrain
         _helpers.write_istring(el, ac.description, "Description")
     _helpers.write_constraint_attachment(el, ac.attachment)
     _helpers.write_data_key_sets(el, ac.data_key_sets)
+
+
+def _write_metadata_constraint(parent: etree._Element, mc: MetadataConstraint) -> None:
+    """A `MetadataConstraint` as 2.1's ``ContentConstraint`` on metadata (GH-23).
+
+    Each region names the report structure and metadata target it restricts,
+    which 2.1 requires and 3.x has no place for, so they come from the MSD the
+    constraint attaches to, as `metadata.msd_layer` reads them;
+    `metadata_constraint_layer` refuses a constraint with regions and no
+    resolved MSD before this runs.
+    """
+    el = etree.SubElement(parent, _s("ContentConstraint"))
+    _helpers.write_maintainable_attrs(el, mc)
+    el.set("type", ConstraintType.ALLOWED.value)
+    attachment = mc.attachment
+    if not mc.regions and not (attachment.metadata_structures or attachment.metadataflows):
+        # Nothing else says it constrains metadata, so mark it for the reader.
+        mark = Annotation(type=METADATA_CONSTRAINT_TYPE, title="metadata constraint")
+        _helpers.write_annotations(el, Annotations([*mc.annotations, mark]))
+    else:
+        _helpers.write_annotations(el, mc.annotations)
+    _helpers.write_istring(el, mc.name)
+    if mc.description:
+        _helpers.write_istring(el, mc.description, "Description")
+    _write_metadata_attachment(el, mc.attachment)
+    layers = metadata_constraint_layer(mc)
+    for region, found in zip(mc.regions, layers if isinstance(layers, list) else [], strict=False):
+        region_el = etree.SubElement(el, _s("MetadataTargetRegion"))
+        if not region.include:
+            region_el.set("include", "false")
+        region_el.set("report", found.report)
+        region_el.set("metadataTarget", found.target)
+        for component in region.components:
+            _helpers.write_selection(region_el, _c, "Attribute", component)
+    if mc.release_calendar is not None:
+        rc_el = etree.SubElement(el, _s("ReleaseCalendar"))
+        etree.SubElement(rc_el, _s("Periodicity")).text = mc.release_calendar.periodicity
+        etree.SubElement(rc_el, _s("Offset")).text = mc.release_calendar.offset
+        etree.SubElement(rc_el, _s("Tolerance")).text = mc.release_calendar.tolerance
+
+
+def _write_metadata_attachment(parent: etree._Element, attachment: MetadataConstraintAttachment) -> None:
+    """2.1's ``ContentConstraintAttachmentType`` for metadata: a provider as the data provider it is in 2.1 (#421)."""
+    if attachment.is_empty or attachment.alternatives == ("metadata_sets",):
+        return
+    att_el = etree.SubElement(parent, _s("ConstraintAttachment"))
+    if attachment.metadata_provider is not None:
+        provider = cast("SdmxUrn[object]", data_provider_urn(attachment.metadata_provider.urn))
+        etree.SubElement(att_el, _s("DataProvider")).append(_helpers.urn_to_ref_el(provider))
+    for url in attachment.simple_data_sources:
+        etree.SubElement(att_el, _s("SimpleDataSource")).text = url
+    for tag, refs, as_class in (
+        ("MetadataStructure", attachment.metadata_structures, None),
+        ("Metadataflow", attachment.metadataflows, None),
+        ("ProvisionAgreement", attachment.metadata_provision_agreements, "ProvisionAgreement"),
+    ):
+        for ref in refs:
+            urn = ref.urn if as_class is None else attrs.evolve(ref.urn, artefact_class=as_class)
+            etree.SubElement(att_el, _s(tag)).append(_helpers.urn_to_ref_el(urn))
+    for source in attachment.queryable_data_sources:
+        _helpers.write_queryable_data_source(att_el, source)
 
 
 # ── StructureSets ─────────────────────────────────────────────────────────────
@@ -1235,6 +1304,7 @@ _SECTIONS: list[tuple[str, list[SectionEntry]]] = [
         [
             section_entry(lambda m: m.constraints, _write_data_constraint),
             section_entry(lambda m: m.attachment_constraints, _write_attachment_constraint),
+            section_entry(lambda m: m.metadata_constraints, _write_metadata_constraint),
         ],
     ),
     (
@@ -1268,7 +1338,18 @@ def write_kept(msg: StructureMessage, *, pretty_print: bool = False) -> bytes:
     `serialize` leaves out what 2.1 cannot hold before it validates, then
     calls this: through `write`, the same walk ran twice, and it was half the
     cost of a 2.1 DSD write (#464).
+
+    Raises:
+        ValidationError: If a metadata constraint has regions and no resolved
+            metadata structure to take their 2.1 report and target from.
     """
+    unlayered = [
+        ValidationIssue(path=f"MetadataConstraint:{mc.id}.regions", message=f"no SDMX-ML 2.1 report layer: {found}")
+        for mc in msg.metadata_constraints
+        if isinstance(found := metadata_constraint_layer(mc), str)
+    ]
+    if unlayered:
+        raise ValidationError(unlayered)
     # 2.1 has no codelist extension: an extending codelist is written with the
     # codes it inherits (#421). `validate` refuses one whose extended codelists
     # cannot be found, before any of this runs.
