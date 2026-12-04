@@ -315,7 +315,7 @@ def _question(refusal: Refusal, artefact: Artefact) -> Question:
             else []
         ),
         Option(id="omit", consequence="left out of the result", edits=(Omit(urn=urn),)),
-        Option(id="keep", consequence="sent as it is, and refused by FMR", edits=()),
+        Option(id="keep", consequence="sent as it is, and refused by FMR", edits=(), refuses=(str(urn),)),
     ]
     return Question(
         key=f"{refusal.rule}@{urn}",

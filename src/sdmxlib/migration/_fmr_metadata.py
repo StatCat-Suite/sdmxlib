@@ -167,7 +167,7 @@ def _external(artefact: MaintainableArtefact, urn: SdmxUrn[object]) -> Iterator[
                 edits=(SetField(urn=urn, name="is_external_reference", value=False),),
             ),
             Option(id="omit", consequence="left out of the result", edits=(Omit(urn=urn),)),
-            Option(id="keep", consequence="sent, and refused by FMR", edits=()),
+            Option(id="keep", consequence="sent, and refused by FMR", edits=(), refuses=(str(urn),)),
         ),
         recommended=None,
     )

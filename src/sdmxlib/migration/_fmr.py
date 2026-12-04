@@ -250,7 +250,7 @@ def _actual_constraints(msg: StructureMessage) -> Iterator[Finding]:
             question=f"FMR refuses every Actual DataConstraint, and {urn.agency}:{urn.id} is one. Leave it out?",
             options=(
                 Option(id="omit", consequence="left out of the result", edits=(Omit(urn=urn),)),
-                Option(id="keep", consequence="sent, and refused by FMR", edits=()),
+                Option(id="keep", consequence="sent, and refused by FMR", edits=(), refuses=(str(urn),)),
             ),
             recommended="omit",
         )
@@ -546,6 +546,7 @@ def _next_major_run(run: list[_Final], held: set[str]) -> Finding | None:
                     f"sent as they are, and FMR refuses {_shown([final.artefact.version for final in refused])}"
                 ),
                 edits=(),
+                refuses=tuple(str(_urn(final.artefact)) for final in refused),
             ),
         ),
         recommended="major",
@@ -748,6 +749,7 @@ def _id_case(msg: StructureMessage) -> Iterator[Finding]:
                         f"sent as {urn.id}; FMR stores it as {upper}, and references to {urn.id} stop resolving"
                     ),
                     edits=(),
+                    held_id=upper,
                 ),
             ),
             recommended="rename",

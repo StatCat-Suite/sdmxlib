@@ -154,3 +154,10 @@ def test_the_scenarios_reach_every_kind_of_fate():
     """Discrimination for the accounting test: its scenarios hold a fate of each kind."""
     kinds = {fate.kind for _, applied in _applied() for fate in applied.fates.values()}
     assert kinds == {"migrated", "omitted", "added"}
+
+
+@pytest.mark.parametrize("index", range(4))
+def test_the_expectations_are_exactly_the_artefacts_in_the_result(index: int):
+    _msg, applied = _applied()[index]
+    assert set(applied.expected) == {str(a.urn) for a in applied.message.all_artefacts()}
+    assert all(urn == expected.urn for urn, expected in applied.expected.items())
