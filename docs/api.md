@@ -1543,6 +1543,14 @@ Plan and apply a move of a structure message from SDMX 2.1 to 3.x: what changes 
 
 ---
 
+::: sdmxlib.migration.Applied
+
+---
+
+::: sdmxlib.migration.Fate
+
+---
+
 ::: sdmxlib.migration.Target
 
 ---

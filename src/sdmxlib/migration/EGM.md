@@ -20,9 +20,20 @@ and, for an FMR target, the FMR rules
   an artefact only it names gets a `version.external` question.
 - `Plan` (`_plan.py`): `target`, `changes`, `questions` (policy answers set
   on `Question.answer`), `blocked`, and `open`, the questions no policy
-  answered. `Plan.apply(answers=None, *, partial=False)` returns the migrated
-  message; `answers` maps a question key to an option id and overrides the
+  answered. `Plan.apply(answers=None, *, partial=False)` returns an
+  `Applied`; `answers` maps a question key to an option id and overrides the
   policy.
+- `Applied` and `Fate` (`_types.py`): `Applied.message` is the migrated
+  message; `Applied.fates` holds a `Fate` per source artefact, in message
+  order, then per artefact sdmxlib added, by URN. A fate is `migrated` (its
+  `new_urn` after every move is composed, perhaps unchanged), `omitted`
+  (`rule` and `reason` from the `Change` or chosen `Option` with the `Omit`)
+  or `added`, and lists the change keys (`rule@urn`) and answered questions
+  behind it: those about the artefact and those with an edit of it.
+  `Applied.moves` maps each migrated source URN that changed to its new one.
+  Invariant: the source URNs are exactly the `migrated` and `omitted` fates,
+  and the result's URNs exactly the `new_urn`s of the `migrated` and `added`
+  ones (`tests/unit/test_migration_fates.py`).
 - `Target(version, allow=frozenset(), registry=None, rules=(),
   stated_defaults=frozenset())` (`_types.py`): `version` is `"3.0"`, `"3.1"`
   or `"json"`; `allow` holds the `Deviation`s the result may carry;

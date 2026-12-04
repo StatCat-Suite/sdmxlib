@@ -4,13 +4,16 @@
 makes on its own, the questions a person has to answer, and what cannot move.
 `Plan.apply` makes the changes and the chosen answers, moving each artefact's
 identity with `sl.rewrite` so every reference follows, and checks that the
-result is writable in the target format.
+result is writable in the target format. It returns the message with a
+`Fate` for each artefact (migrated to its new URN, omitted, or added) and
+the old to new URN map, `Applied.moves`.
 
     plan = sl.migration.plan(msg, target=sl.migration.Target(version="3.0"),
                              policy={"version.non-final": "draft"})
     for question in plan.open:
         print(question.key, [option.id for option in question.options])
-    migrated = plan.apply({"version.external@urn:...": "final"})
+    applied = plan.apply({"version.external@urn:...": "final"})
+    migrated, renamed = applied.message, applied.moves
 
 The rules are listed in `migration._versions` (versions),
 `migration._structure` (what the target format cannot carry),
@@ -28,9 +31,12 @@ from sdmxlib.migration._omit import omit, referrers
 from sdmxlib.migration._plan import Plan, plan
 from sdmxlib.migration._types import (
     Add,
+    Applied,
     Blocked,
     Change,
     Edit,
+    Fate,
+    FateKind,
     Move,
     Omit,
     Option,
@@ -43,10 +49,13 @@ from sdmxlib.migration._types import (
 
 __all__ = [
     "Add",
+    "Applied",
     "Blocked",
     "Change",
     "Conflict",
     "Edit",
+    "Fate",
+    "FateKind",
     "Move",
     "Omit",
     "Option",

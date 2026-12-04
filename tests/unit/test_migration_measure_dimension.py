@@ -103,7 +103,7 @@ def test_the_measure_dimension_is_a_question_recommending_a_dimension():
 
 def test_as_a_dimension_it_is_enumerated_by_a_codelist_of_its_concepts():
     plan = sl.migration.plan(_message(), target=_TARGET, policy=_POLICY)
-    migrated = plan.apply({_question(plan).key: "dimension"})
+    migrated = plan.apply({_question(plan).key: "dimension"}).message
     (dsd,) = migrated.data_structures
     assert dsd.measure_dimension is None
     assert dsd.dimensions.ids() == ["GEO", "MEASURE"]
@@ -118,7 +118,7 @@ def test_as_a_dimension_it_is_enumerated_by_a_codelist_of_its_concepts():
 
 def test_as_measures_each_concept_is_a_measure_and_the_constraint_loses_its_key():
     plan = sl.migration.plan(_message(), target=_TARGET, policy=_POLICY)
-    migrated = plan.apply({_question(plan).key: "measures"})
+    migrated = plan.apply({_question(plan).key: "measures"}).message
     (dsd,) = migrated.data_structures
     assert dsd.measure_dimension is None
     assert dsd.dimensions.ids() == ["GEO"]
@@ -175,7 +175,7 @@ def test_a_concept_id_already_a_component_id_leaves_out_the_measures_option(reus
     assert f"It cannot become measures, since the concepts {reused} are already component ids of GHG" in (
         question.question
     )
-    (dsd,) = plan.apply({question.key: "dimension"}).data_structures
+    (dsd,) = plan.apply({question.key: "dimension"}).message.data_structures
     assert dsd.dimensions["MEASURE"].code_ids() == ["CO2", "CH4", reused]
 
 
@@ -205,7 +205,7 @@ def test_an_omitted_dsd_is_not_put_back_by_the_remodel():
     answers = {q.key: q.recommended or "omit" for q in plan.questions}
     dsd_key = next(q.key for q in plan.questions if q.rule == "version.non-final" and "DataStructure=" in q.urn)
     answers[dsd_key] = "omit"
-    assert list(plan.apply(answers, partial=True).data_structures) == []
+    assert list(plan.apply(answers, partial=True).message.data_structures) == []
 
 
 def _with_second_version(msg: sl.StructureMessage) -> sl.StructureMessage:
@@ -225,7 +225,7 @@ def _answers(plan: Plan, *choices: str) -> dict[str, str]:
 def test_two_dsds_remodelled_as_dimensions_share_one_codelist():
     # GH-448: each DSD's option adds the scheme's codelist; apply makes it once.
     plan = sl.migration.plan(_with_second_version(_message()), target=_TARGET, policy=_POLICY)
-    migrated = plan.apply(_answers(plan, "dimension", "dimension"), partial=True)
+    migrated = plan.apply(_answers(plan, "dimension", "dimension"), partial=True).message
     assert [str(c.urn) for c in migrated.codelists if c.id == "CL_CS_MEASURES"] == [
         "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_CS_MEASURES(1.0.0)"
     ]
@@ -237,9 +237,9 @@ def test_two_dsds_remodelled_as_dimensions_share_one_codelist():
 
 def test_the_codelist_is_added_for_the_one_dsd_that_chooses_a_dimension():
     plan = sl.migration.plan(_with_second_version(_message()), target=_TARGET, policy=_POLICY)
-    migrated = plan.apply(_answers(plan, "measures", "dimension"), partial=True)
+    migrated = plan.apply(_answers(plan, "measures", "dimension"), partial=True).message
     assert [c.id for c in migrated.codelists] == ["CL_GEO", "CL_CS_MEASURES"]
     assert [d.measure_dimension is None for d in migrated.data_structures] == [True, True]
     assert [d.dimensions.ids() for d in migrated.data_structures] == [["GEO"], ["GEO", "MEASURE"]]
-    neither = plan.apply(_answers(plan, "measures", "measures"), partial=True)
+    neither = plan.apply(_answers(plan, "measures", "measures"), partial=True).message
     assert [c.id for c in neither.codelists] == ["CL_GEO"]

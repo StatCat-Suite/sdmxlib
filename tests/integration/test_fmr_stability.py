@@ -176,7 +176,7 @@ def test_draft_referrer_drafts_what_references_it_too():
     )
     plan = sl.migration.plan(msg, target=_TARGET)
     question = _question(plan)
-    migrated = plan.apply({question.key: "draft-referrer"})
+    migrated = plan.apply({question.key: "draft-referrer"}).message
     assert migrated.concept_schemes[0].version == "1.0.0-draft"
     assert migrated.data_structures[0].version == "1.0.0-draft"
     assert migrated.dataflows[0].version == "1.0.0-draft"
@@ -189,7 +189,7 @@ def test_stabilise_moves_a_major_0_version_to_1_0_0():
     plan = sl.migration.plan(
         sl.StructureMessage(codelists=[codelist], concept_schemes=[_scheme("1.0", codelist)]), target=_TARGET
     )
-    migrated = plan.apply({_question(plan).key: "stabilise"})
+    migrated = plan.apply({_question(plan).key: "stabilise"}).message
     assert migrated.codelists[0].version == "1.0.0"
     representation = migrated.concept_schemes[0].concepts["C"].core_representation
     assert isinstance(representation, sl.Ref)
@@ -198,7 +198,7 @@ def test_stabilise_moves_a_major_0_version_to_1_0_0():
 
 def test_stabilise_drops_a_draft_suffix():
     plan = sl.migration.plan(_non_final(), target=_TARGET, policy=_DRAFT)
-    migrated = plan.apply({_question(plan).key: "stabilise"})
+    migrated = plan.apply({_question(plan).key: "stabilise"}).message
     assert migrated.codelists[0].version == "1.0.0"
 
 
@@ -219,13 +219,13 @@ def test_stabilise_is_not_offered_for_an_artefact_the_message_does_not_hold():
 
 def test_omit_referrer_leaves_it_out():
     plan = sl.migration.plan(_non_final(), target=_TARGET, policy=_DRAFT)
-    migrated = plan.apply({_question(plan).key: "omit-referrer"})
+    migrated = plan.apply({_question(plan).key: "omit-referrer"}).message
     assert len(migrated.concept_schemes) == 0
 
 
 def test_keep_sends_the_reference_fmr_refuses():
     plan = sl.migration.plan(_non_final(), target=_TARGET, policy=_DRAFT)
-    migrated = plan.apply({_question(plan).key: "keep"})
+    migrated = plan.apply({_question(plan).key: "keep"}).message
     assert [(r.id, t.version) for r, t in _fmr_stability.refusals(migrated)] == [("CS", "1.0.0-draft")]
 
 
@@ -239,14 +239,14 @@ def test_an_answer_that_makes_an_unforeseen_reference_is_refused():
 
 def test_an_open_question_is_not_refused_on_a_partial_apply():
     plan = sl.migration.plan(_non_final(), target=_TARGET, policy={"version.non-final": "draft"})
-    migrated = plan.apply(partial=True)
+    migrated = plan.apply(partial=True).message
     assert len(list(_fmr_stability.refusals(migrated))) == 1
 
 
 def test_a_policy_answers_the_rule():
     plan = sl.migration.plan(_non_final(), target=_TARGET, policy={**_DRAFT, "fmr.unstable-reference": "stabilise"})
     assert _question(plan).answer == "stabilise"
-    assert plan.apply().codelists[0].version == "1.0.0"
+    assert plan.apply().message.codelists[0].version == "1.0.0"
 
 
 def test_a_reference_to_an_item_is_judged_by_its_scheme():

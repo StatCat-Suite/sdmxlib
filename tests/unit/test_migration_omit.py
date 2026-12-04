@@ -94,7 +94,7 @@ def test_omit_leaves_out_the_named_artefacts_and_their_referrers():
         str(dsd.urn): f"it references {codelist.urn}, which is left out",
         str(flow.urn): f"it references {dsd.urn}, which is left out",
     }
-    held = {str(artefact.urn) for artefact in plan.apply().all_artefacts()}
+    held = {str(artefact.urn) for artefact in plan.apply().message.all_artefacts()}
     assert held == {str(kept.urn), str(_concepts().urn)}
 
 

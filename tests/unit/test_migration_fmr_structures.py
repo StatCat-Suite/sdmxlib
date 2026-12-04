@@ -65,7 +65,7 @@ def test_a_dsd_adding_a_dimension_short_of_the_next_major_is_asked_and_moved():
     (question,) = _asked(plan, "DataStructure")
     assert question.question.startswith("AG:DSD 1.1 changes dimensions from the final 1.0 before it")
     assert "FMR refuses a version that changes its components incompatibly short of the next major" in question.question
-    migrated = plan.apply({question.key: "major"})
+    migrated = plan.apply({question.key: "major"}).message
     assert sorted(d.version for d in migrated.data_structures) == ["1.0.0", "2.0.0"]
     structure = migrated.dataflows["AG:DF"].structure
     assert isinstance(structure, sl.Ref)
@@ -97,7 +97,7 @@ def test_a_dsd_is_asked_about_once_its_codelist_moves_to_the_next_major():
     plan = _renumbered_codelist({"fmr.next-major": "major"})
     (question,) = _asked(plan, "DataStructure")
     assert "changes dimension D from the final 1.0" in question.question
-    migrated = plan.apply({q.key: "major" for q in plan.questions})
+    migrated = plan.apply({q.key: "major" for q in plan.questions}).message
     assert sorted(c.version for c in migrated.codelists) == ["1.0.0", "2.0.0"]
     assert sorted(d.version for d in migrated.data_structures) == ["1.0.0", "2.0.0"]
 

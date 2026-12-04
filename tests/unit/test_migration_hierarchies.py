@@ -59,7 +59,7 @@ def test_one_dimension_is_bound_by_a_change_and_a_consumer_finds_the_hierarchy()
     (change,) = _findings(plan)
     assert isinstance(change, sl.migration.Change)
     assert change.after == "urn:sdmx:org.sdmx.infomodel.codelist.HierarchyAssociation=TEST:HCL_GEO@DSD@REF_AREA(1.0)"
-    migrated = plan.apply()
+    migrated = plan.apply().message
     (association,) = migrated.hierarchy_associations
     (hierarchy,) = migrated.hierarchies
     # The references followed the version moves to 1.0.0.
@@ -84,13 +84,13 @@ def test_several_dimensions_are_a_question_bound_to_each_or_none():
     (question,) = _findings(plan)
     assert isinstance(question, sl.migration.Question)
     assert question.recommended == "each"
-    each = plan.apply({question.key: "each"})
+    each = plan.apply({question.key: "each"}).message
     assert sorted(str(a.urn).rsplit("=", 1)[1] for a in each.hierarchy_associations) == [
         "TEST:HCL_GEO@DSD@COUNTERPART(1.0.0)",
         "TEST:HCL_GEO@DSD@REF_AREA(1.0.0)",
         "TEST:HCL_GEO@DSD@REF_AREA(1.1.0)",
     ]
-    assert list(plan.apply({question.key: "none"}).hierarchy_associations) == []
+    assert list(plan.apply({question.key: "none"}).message.hierarchy_associations) == []
 
 
 def test_no_dimension_leaves_it_unbound_with_a_change_saying_so():
@@ -99,7 +99,7 @@ def test_no_dimension_leaves_it_unbound_with_a_change_saying_so():
     assert isinstance(change, sl.migration.Change)
     assert change.edits == ()
     assert "no dimension in the message is enumerated by" in change.reason
-    assert list(plan.apply().hierarchy_associations) == []
+    assert list(plan.apply().message.hierarchy_associations) == []
 
 
 def test_a_hierarchy_already_linked_asks_nothing():
@@ -121,6 +121,6 @@ def test_a_hierarchy_no_hcl_carried_asks_nothing():
 
 def test_the_association_of_a_draft_dsd_is_a_draft():
     plan = sl.migration.plan(_with(_dsd("DSD", "REF_AREA")), target=_TARGET, policy={"version.non-final": "draft"})
-    (association,) = plan.apply().hierarchy_associations
-    (dsd,) = plan.apply().data_structures
+    (association,) = plan.apply().message.hierarchy_associations
+    (dsd,) = plan.apply().message.data_structures
     assert (association.version, dsd.version) == ("1.0.0-draft", "1.0.0-draft")

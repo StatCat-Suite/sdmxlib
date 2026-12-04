@@ -19,6 +19,20 @@ Names that left the public API entirely: `Registry`, `FederatedCatalog`,
 
 ---
 
+## `Plan.apply` returns an `Applied`
+
+From 0.96.0, `sl.migration.Plan.apply` returns an `Applied`
+([GH-478](https://github.com/StatCat-Suite/sdmxlib/issues/478)). The
+migrated message is `Applied.message`. `Applied.fates` gives each artefact's
+`Fate`: migrated to its new URN, omitted with the rule and reason, or added.
+`Applied.moves` maps each source URN that changed to its new one.
+
+```python
+migrated = plan.apply(answers).message
+```
+
+---
+
 ## The availability builders give the time dimension as a range
 
 From 0.89.0, `build_dataflow_constraint` and `build_component_availability`
