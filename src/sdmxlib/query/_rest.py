@@ -12,7 +12,7 @@ the query returns nothing with no error; fetch `all` and one codelist is
 29.8 MB.
 """
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 
 import attrs
 
@@ -458,6 +458,36 @@ def _component_for(predicate: AnyPred, binding: DataflowBinding) -> str | None:
             return binding.component_of(column.column)
         case _:
             return None
+
+
+#: An availability query's partial key: each dimension id, with the value or
+#: values it is narrowed to (GH-10). A `str` is one value, never iterated.
+type PartialKey = Mapping[str, str | Collection[str]]
+
+
+def availability_key(dsd: DataStructure, key: PartialKey | None, api: ApiVersion) -> str:
+    """The dotted key an availability query sends for `key`: ``all`` when it narrows nothing.
+
+    Args:
+        dsd: Supplies the slot order.
+        key: Each dimension id with its value or values; a dimension left out,
+            or given no values, is a wildcard.
+        api: The generation addressed, which decides whether the time
+            dimension has a slot (#337).
+
+    Raises:
+        ValueError: If `key` names a component that is no key slot of `dsd`
+            in `api`.
+    """
+    if not key:
+        return ANY
+    slots = dsd.key_slot_ids(api)
+    unknown = sorted(set(key) - set(slots))
+    if unknown:
+        msg = f"{unknown} are not key dimensions of {dsd.id} on SDMX-REST {api}; its key is {list(slots)}"
+        raise ValueError(msg)
+    keyed = {dim: (values,) if isinstance(values, str) else tuple(values) for dim, values in key.items()}
+    return _dotted_key(slots, {dim: values for dim, values in keyed.items() if values})
 
 
 def _dotted_key(slots: Sequence[str], keyed: Mapping[str, tuple[str, ...]]) -> str:

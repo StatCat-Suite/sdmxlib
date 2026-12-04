@@ -382,8 +382,9 @@ the tables `availability` and `availability_value`.
 `EditionRegistry.availability(flow)` reads it, so a server answers
 `/availability/<flow>/all/all` without scanning the observations: on a
 1.14-billion-row edition, 0.25 s read and serialised in place of a 2.6 s
-scan. A query narrowed by a key is still computed. `seal` stores it
-unless `availability=False`.
+scan. `availability(flow, key={...})` narrows it by a partial key, computed
+over the observations with the stored answer standing in for each dimension
+the key leaves open. `seal` stores it unless `availability=False`.
 
 ## 5. Overlays
 

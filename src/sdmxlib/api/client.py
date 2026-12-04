@@ -657,6 +657,36 @@ class SdmxClient:
             return f"{self._endpoint}/data/dataflow/{agency}/{id}/{ver}/{key}"
         return f"{self._endpoint}/data/{agency},{id},{version}/{key}"
 
+    def get_availability(self, agency: str, id: str, version: str, key: str) -> StructureMessage | None:
+        """The provider's answer to a dataflow's availability query, every component, in ``exact`` mode (GH-10).
+
+        ``/availability/dataflow/{agency}/{id}/{version}/{key}/all`` on 3.0 and
+        ``/availableconstraint/{agency},{id},{version}/{key}/all/all`` on 2.1,
+        where the third segment is the data provider. `key` is built to this
+        client's `api`, as for `/data`.
+
+        Returns:
+            The message, or None on a 404: SDMX-REST's "no results found",
+            which a provider answers when no data matches `key`.
+
+        Raises:
+            RegistryUnavailable: If the endpoint could not be reached.
+        """
+        if self._v3:
+            url = f"{self._endpoint}/availability/dataflow/{agency}/{id}/{version}/{key}/all"
+        else:
+            url = f"{self._endpoint}/availableconstraint/{agency},{id},{version}/{key}/all/all"
+        with self._reaching(url):
+            response = self._client.get(url, params={"mode": "exact"})
+        if response.status_code == httpx2.codes.NOT_FOUND:
+            return None
+        _raise_for_status(response, url=url)
+        msg = parse(response.content, strict=False)
+        if not isinstance(msg, StructureMessage):
+            err = f"Expected StructureMessage from the availability endpoint, got {type(msg).__name__}"
+            raise TypeError(err)
+        return msg
+
     def get_data_at(self, path: str, params: Mapping[str, str]) -> bytes:
         """Fetch SDMX-CSV bytes for an already-built request path and parameters.
 
