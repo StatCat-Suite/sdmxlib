@@ -2,7 +2,7 @@
 
 import tempfile
 import threading
-from collections.abc import Sequence
+from collections.abc import Collection, Mapping, Sequence
 from contextlib import AbstractContextManager
 from datetime import date
 from pathlib import Path
@@ -42,6 +42,7 @@ from sdmxlib.model._binding import binding
 from sdmxlib.model.allowed import allowed_codes, attached_constraints
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.binding import DataflowBinding, DriftError, DriftIssue, _validate_binding
+from sdmxlib.model.constraint import AvailabilityConstraint, ConstraintType
 from sdmxlib.model.dataflow import Dataflow
 from sdmxlib.model.datastructure import DataStructure
 from sdmxlib.model.errors import Refusal
@@ -57,7 +58,7 @@ from sdmxlib.query._execute import fetch_into
 from sdmxlib.query._expr import AnyPred, Cols, Compare, RowKind
 from sdmxlib.query._plan import Plan
 from sdmxlib.query._pushdown import PushdownError
-from sdmxlib.query._rest import data_request_for
+from sdmxlib.query._rest import availability_key, data_request_for
 from sdmxlib.query.observations import Observations, ObsQuery
 from sdmxlib.query.query import Query
 
@@ -1430,6 +1431,43 @@ class RestRegistry:
         dsd, flow = resolve_flow(urn, fetch)
         return scan_frame_into(DuckDBDataStore.from_registry(self._query_store()), frame, dsd=dsd, dataflow=flow)
 
+    def availability(
+        self,
+        flow: Dataflow | Ref[Dataflow] | SdmxUrn[Dataflow],
+        *,
+        key: Mapping[str, str | Collection[str]] | None = None,
+    ) -> AvailabilityConstraint | None:
+        """What data the provider holds for this dataflow, narrowed by `key`: its availability query.
+
+        The same call as `LocalRegistry.availability`. The provider answers
+        SDMX-REST's availability resource in ``exact`` mode for every
+        component: one region of the values each holds where `key` matches.
+        What a provider counts as every component is its own; a local
+        registry gives the dimensions.
+        A 3.1 provider answers an `AvailabilityConstraint`; a 3.0 or 2.1 one
+        an Actual data constraint, which converts to one.
+
+        Example:
+            with sl.RestRegistry(sl.Provider.ECB) as reg:
+                reg.availability(flow_urn, key={"FREQ": "M", "CURRENCY": ["USD", "GBP"]})
+
+        Args:
+            flow: The dataflow, as an artefact, a `Ref`, or a URN.
+            key: Each key dimension's value or values; None, or a dimension
+                left out, is a wildcard.
+
+        Returns:
+            The availability, or None when the provider has no data for `key`.
+
+        Raises:
+            ValueError: If `key` names a component that is no key dimension, or
+                the provider's answer holds no availability.
+        """
+        resolved, dsd = self._resolve_data_structure(_flow_urn(flow))
+        dotted = availability_key(dsd, key, self._client.api)
+        msg = self._client.get_availability(resolved.maintainer.id, resolved.id, resolved.version, dotted)
+        return None if msg is None else _availability_in(msg)
+
     # ── Graph queries ─────────────────────────────────────────────────────────
 
     def allowed_codes(self, dataflow: Dataflow, *, at: date | None = None) -> dict[str, frozenset[str]]:
@@ -1638,3 +1676,17 @@ class FmrRegistry(RestRegistry):
             response = self._client.post_structures(url, body, action=action)
             results.extend(results_of(response, [str(artefact_urn(artefact))]))
         return SubmissionReport(with_follows(with_held(results, self)))
+
+
+def _availability_in(msg: StructureMessage) -> AvailabilityConstraint:
+    """The availability an availability query answered: 3.1's own, or 3.0's and 2.1's Actual constraint.
+
+    Raises:
+        ValueError: If the message holds neither, or more than one.
+    """
+    actual = [c.to_availability_constraint() for c in msg.constraints if c.constraint_type is ConstraintType.ACTUAL]
+    found = [*msg.availability_constraints, *actual]
+    if len(found) != 1:
+        err = f"an availability query's answer holds {len(found)} availabilities, not one"
+        raise ValueError(err)
+    return found[0]
