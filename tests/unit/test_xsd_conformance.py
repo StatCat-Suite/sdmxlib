@@ -379,6 +379,7 @@ _ARTEFACT_XSD_TYPE = {
     "DataConsumerScheme": "DataConsumerSchemeType",
     "OrganisationUnitScheme": "OrganisationUnitSchemeType",
     "DataConstraint": "DataConstraintType",
+    "MetadataConstraint": "MetadataConstraintType",
     "AttachmentConstraint": "AttachmentConstraintType",
     "AvailabilityConstraint": "AvailabilityConstraintType",
     "StructureMap": "StructureMapType",

@@ -33,7 +33,8 @@ of the store that edition ships (`_trim.py`).
 - `put_artefact` (`writers.py`): the dispatching writer `LocalRegistry` calls.
   It picks the writer up the class's MRO, stores a registered class without a
   dedicated writer as spine and text only, and raises `TypeError` for a class
-  the store does not persist. `drop_artefact` deletes an artefact and its child
+  the store does not persist (`AttachmentConstraint`, and `MetadataConstraint`
+  until GH-23's storage step). `unstorable(artefact)` says so beforehand. `drop_artefact` deletes an artefact and its child
   rows and returns whether it existed.
 - `put_availability(conn, dataflow_urn, availability)` (`writers.py`): stores
   a dataflow's `AvailabilityConstraint`, keyed by the dataflow URN, in place of

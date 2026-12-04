@@ -25,6 +25,7 @@ from io import BytesIO
 from pathlib import Path
 
 from contextlib import nullcontext
+import attrs
 import msgspec
 from lxml import etree
 
@@ -56,9 +57,12 @@ from sdmxlib.formats.sdmx_ml31.namespaces import MES as _MES_31
 from sdmxlib.formats.sdmx_ml31.reader import read as _read_31
 from sdmxlib.formats.sdmx_ml31.writer import write_kept as _write_31_kept
 from sdmxlib.model._binding import binding
+from sdmxlib.model.base import MaintainableArtefact
+from sdmxlib.model.errors import Refusal
 from sdmxlib.model.in_memory_registry import InMemoryRegistry
 from sdmxlib.model.message import MetadataMessage, StructureMessage
-from sdmxlib.model.registry import SupportsAddAll
+from sdmxlib.model.ref import artefact_urn
+from sdmxlib.model.registry import SupportsAddAll, SupportsUnstorable
 from sdmxlib.model.validation import (
     LossyReadError,
     SdmxConformanceError,
@@ -208,7 +212,7 @@ def parse(
         # Interned here rather than by the reader, so a strict call that
         # raises has interned nothing (#435).
         if registry is not None:
-            registry.add_all(msg.all_artefacts())
+            msg = _interned(msg, registry)
     elif lossless and (msg.lost or msg.assumed):
         raise LossyReadError(msg)
     return msg
@@ -221,6 +225,30 @@ def _read_metadata(data: bytes, detected: str) -> MetadataMessage:
         msg = f"Metadata messages are not supported for {detected!r}"
         raise SdmxParseError(msg)
     return readers[detected](data)
+
+
+def _interned(msg: StructureMessage, registry: SupportsAddAll) -> StructureMessage:
+    """*msg* after adding its artefacts to *registry*, each one the registry cannot hold refused.
+
+    A registry that says what it cannot store (`SupportsUnstorable`), as a
+    `LocalRegistry` does for a class it has no storage kind for, gets the rest,
+    and each one left out is recorded in `StructureMessage.refused` with its
+    reason, so one class a store lacks does not cost the read (GH-23).
+    """
+    artefacts = msg.all_artefacts()
+    refusals: list[Refusal] = []
+    if isinstance(registry, SupportsUnstorable):
+        kept: list[MaintainableArtefact] = []
+        for artefact in artefacts:
+            reason = registry.unstorable(artefact)
+            if reason is None:
+                kept.append(artefact)
+            else:
+                urn = str(artefact_urn(artefact))
+                refusals.append(Refusal(artefact_class=artefact.sdmx_class, urn=urn, reason=reason))
+        artefacts = kept
+    registry.add_all(artefacts)
+    return attrs.evolve(msg, refused=(*msg.refused, *refusals)) if refusals else msg
 
 
 def _dispatch(data: bytes, *, version: str | None) -> StructureMessage | MetadataMessage:

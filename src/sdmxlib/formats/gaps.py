@@ -47,6 +47,7 @@ from sdmxlib.model.constraint import (
     AvailabilityConstraint,
     ConstraintType,
     DataConstraint,
+    MetadataConstraint,
     RegionValue,
 )
 from sdmxlib.model.dataflow import Dataflow
@@ -1169,6 +1170,26 @@ _ENTRIES: tuple[_Entry, ...] = (
         )
         for field, element in (("regions", "CubeRegionType"), ("data_key_sets[].keys", "DataKeyType"))
     ),
+    # A metadata constraint (GH-23). 2.1's region has only `include`; 3.1
+    # removed the release calendar, as from a data constraint, and attaches
+    # only to a provider or to structures, flows or agreements.
+    *(
+        _Entry(
+            targets=("2.1",),
+            applies_to=MetadataConstraint,
+            field=f"regions[].{field}",
+            reason="SDMX-ML 2.1's MetadataTargetRegionType has no validity",
+            carried=_any_at("regions[]", field),
+        )
+        for field in ("valid_from", "valid_to")
+    ),
+    _Entry(
+        targets=("3.1",),
+        applies_to=MetadataConstraint,
+        field="release_calendar",
+        reason="3.1 removed ReleaseCalendar from MetadataConstraintType",
+        carried=_has("release_calendar"),
+    ),
     # And the other way: 2.1 has no attribute list to annotate. Its
     # attributes sit in report structures (#422).
     _Entry(
@@ -1543,6 +1564,10 @@ _NO_SUCH_CLASS: dict[str, dict[type, str]] = {
         for target in ("3.0", "3.1", "json")
     },
 }
+# SDMX-JSON 2.0 has metadata constraints; sdmxlib's SDMX-JSON reader and
+# writer do not read or write them yet, so one is left out rather than dropped
+# unsaid (GH-23).
+_NO_SUCH_CLASS["json"][MetadataConstraint] = "sdmxlib does not yet write a MetadataConstraint in SDMX-JSON"
 
 
 def _follow(urns: list[str], references: list[list[str]], out: dict[str, DroppedArtefact], target: str) -> None:

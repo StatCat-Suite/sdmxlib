@@ -51,6 +51,9 @@ from sdmxlib.model.constraint import (
     DataKey,
     DataKeySet,
     KeyValue,
+    MetadataConstraint,
+    MetadataConstraintAttachment,
+    MetadataTargetRegion,
     ReferencePeriod,
     RegionValue,
     ReleaseCalendar,
@@ -384,6 +387,11 @@ _INHERIT_NONE = CodeSelection(
     mode=InclusionMode.EXCLUDE,
     members=(MemberValue(value="PARENT", cascade=CascadeSelection.INCLUDE_DESCENDANTS),),
 )
+
+
+def stored_message() -> StructureMessage:
+    """`message()` without what the store has no kind for yet: a metadata constraint, until GH-23's storage step."""
+    return attrs.evolve(message(), metadata_constraints=[])
 
 
 def message() -> StructureMessage:
@@ -1367,6 +1375,61 @@ def message() -> StructureMessage:
             targets=("urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF(*)",),
         )
     )
+    # A constraint on reference metadata (GH-23): an allowed region and an
+    # excluded one, the most SDMX allows, each value set and region off its
+    # defaults so a format that drops one shows a loss.
+    metadata_constraint = MetadataConstraint(
+        **_maintainable_21(
+            "MC",
+            attachment=MetadataConstraintAttachment(metadataflows=(Ref.to(metadataflow),)),
+            regions=(
+                MetadataTargetRegion(
+                    valid_from="2020-01-01",
+                    valid_to="2030-12-31",
+                    components=(
+                        ComponentValueSet(
+                            component_id="MA",
+                            values=[RegionValue("PARENT", cascade=CascadeSelection.INCLUDE_DESCENDANTS, lang="en")],
+                            remove_prefix=True,
+                        ),
+                    ),
+                ),
+                MetadataTargetRegion(
+                    include=False,
+                    components=(
+                        ComponentValueSet(
+                            component_id="MA_CHILD",
+                            time_range=TimeRange(end=TimeBound(period="2025-06-30T00:00:00Z", inclusive=False)),
+                        ),
+                    ),
+                ),
+            ),
+            release_calendar=ReleaseCalendar(periodicity="P1Y", offset="P0D", tolerance="P5D"),
+        )
+    )
+    # The other attachment alternatives every SDMX-ML version has, one
+    # constraint each. A provider names no MSD to take 2.1's report layer from,
+    # so its constraint has no region.
+    other_metadata_constraints = [
+        MetadataConstraint(**_maintainable_21(f"MC_{name}", attachment=attachment, regions=regions))
+        for name, attachment, regions in (
+            (
+                "MSD",
+                MetadataConstraintAttachment(metadata_structures=(Ref.to(msd),)),
+                (MetadataTargetRegion(components=(ComponentValueSet(component_id="MA", values=["PARENT"]),)),),
+            ),
+            (
+                "MPA",
+                MetadataConstraintAttachment(metadata_provision_agreements=(Ref.to(metadata_provision),)),
+                (MetadataTargetRegion(components=(ComponentValueSet(component_id="MA", values=["PARENT"]),)),),
+            ),
+            (
+                "PROVIDER",
+                MetadataConstraintAttachment(metadata_provider=metadata_provision.metadata_provider),
+                (),
+            ),
+        )
+    ]
     # The 2.1 container (#434). Absent until then, so neither field census had
     # ever looked at one — which is how `included_codelists` and `isFinal`
     # were lost on read and on a store round-trip with nothing noticing.
@@ -1423,4 +1486,5 @@ def message() -> StructureMessage:
         metadata_structures=[msd, data_msd],
         metadataflows=[metadataflow],
         metadata_provision_agreements=[metadata_provision],
+        metadata_constraints=[metadata_constraint, *other_metadata_constraints],
     )

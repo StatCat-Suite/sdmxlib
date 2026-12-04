@@ -72,9 +72,9 @@ _ABSTRACT_COMPONENT = (
     "absent: `str:Component` names both a cube region's value set and the abstract `ComponentType` head, "
     "which no document instantiates"
 )
-_METADATA_ATTACHMENT = (
-    "absent: a `MetadataConstraint`'s attachment, which shares the element name; "
-    "a `DataConstraint`'s cannot hold it, and a MetadataConstraint is refused"
+_METADATA_SET_REFERENCE = (
+    "refused: a metadata constraint's metadata set, which SDMX-ML 3.0's `MetadataSetReferenceType` accepts "
+    "no URN for (`test_a_field_no_document_carries_is_refused_everywhere`)"
 )
 
 #: Every pair the 3.0 schema allows and the writer does not emit, classified.
@@ -83,7 +83,6 @@ _UNWRITTEN_30: dict[tuple[str, str], str] = {
         ("mes:Structures", f"str:{container}"): _REFUSED
         for container in (
             "CustomTypeSchemes",
-            "MetadataConstraints",
             "NamePersonalisationSchemes",
             "Processes",
             "ReportingTaxonomies",
@@ -98,16 +97,7 @@ _UNWRITTEN_30: dict[tuple[str, str], str] = {
         ("str:Component", child): _ABSTRACT_COMPONENT
         for child in ("com:Annotations", "com:Link", "str:ConceptIdentity", "str:LocalRepresentation")
     },
-    **{
-        ("str:ConstraintAttachment", f"str:{child}"): _METADATA_ATTACHMENT
-        for child in (
-            "MetadataProvider",
-            "MetadataProvisionAgreement",
-            "MetadataSet",
-            "MetadataStructure",
-            "Metadataflow",
-        )
-    },
+    ("str:ConstraintAttachment", "str:MetadataSet"): _METADATA_SET_REFERENCE,
 }
 
 #: 3.1: 3.0's, less what 3.1 removed and plus what it added.
@@ -121,8 +111,12 @@ _URN_FORM = (
 )
 _ALIAS_FORM = "alternative: the alias form of a hierarchical code's code, read by `tests/unit/test_hcl_alias_form.py`"
 _METADATA_CONSTRAINT = (
-    "refused: a 2.1 constraint on metadata, refused whole as 3.x's MetadataConstraint is "
-    "(`test_a_2_1_constraint_on_metadata_is_refused`)"
+    "refused: a 2.1 attachment constraint on metadata, refused whole "
+    "(`test_a_2_1_attachment_constraint_on_metadata_is_refused`)"
+)
+_SHARED_WITH_KEY_VALUE = (
+    "absent: a metadata attribute's value set holds no target object; the names are a metadata "
+    "target region's `com:KeyValue`'s"
 )
 _TRANSFORMATION = "refused: a reference by this name occurs only inside a 2.1 `Transformation`, which is refused"
 
@@ -169,28 +163,18 @@ _UNWRITTEN_21: dict[tuple[str, str], str] = {
         ("str:StructureSet", f"str:{child}"): _loss(f"str:StructureSet/str:{child}")
         for child in ("HybridCodelistMap", "ReportingTaxonomyMap")
     },
-    **dict.fromkeys(
-        (
-            ("str:ConstraintAttachment", "str:MetadataSet"),
-            ("str:ConstraintAttachment", "str:MetadataStructure"),
-            ("str:ConstraintAttachment", "str:Metadataflow"),
-            ("str:ContentConstraint", "str:MetadataKeySet"),
-            ("str:ContentConstraint", "str:MetadataTargetRegion"),
-            ("str:AttachmentConstraint", "str:MetadataKeySet"),
-            ("str:MetadataStructure", "Ref"),
-            ("str:MetadataStructure", "URN"),
-            ("str:Metadataflow", "Ref"),
-            ("str:Metadataflow", "URN"),
-            # A metadata target region's key values and attributes, which
-            # share their names with a cube region's.
-            *(
-                (parent, f"com:{child}")
-                for parent in ("com:Attribute", "com:KeyValue")
-                for child in ("DataKey", "DataSet", "Object")
-            ),
-        ),
-        _METADATA_CONSTRAINT,
-    ),
+    # A 2.1 content constraint on metadata, read as a MetadataConstraint (GH-23).
+    ("str:ConstraintAttachment", "str:MetadataSet"): _loss("str:ConstraintAttachment/str:MetadataSet"),
+    ("str:ContentConstraint", "str:MetadataKeySet"): _loss("str:MetadataKeySet"),
+    ("str:MetadataTargetRegion", "com:KeyValue"): _loss("str:MetadataTargetRegion/com:KeyValue"),
+    **{(f"str:{parent}", "URN"): _URN_FORM for parent in ("MetadataStructure", "Metadataflow")},
+    # A target object's value, lost with the `com:KeyValue` that holds it.
+    **{
+        ("com:KeyValue", f"com:{child}"): _loss("str:MetadataTargetRegion/com:KeyValue")
+        for child in ("DataKey", "DataSet", "Object")
+    },
+    **{("com:Attribute", f"com:{child}"): _SHARED_WITH_KEY_VALUE for child in ("DataKey", "DataSet", "Object")},
+    ("str:AttachmentConstraint", "str:MetadataKeySet"): _METADATA_CONSTRAINT,
     **{
         (f"str:{parent}", child): _TRANSFORMATION
         for parent in ("Codelist", "Concept", "ConceptScheme")
@@ -471,34 +455,47 @@ def _metadata_key_set(constraint: etree._Element) -> None:
 
 
 @pytest.mark.parametrize(
-    ("constraint", "make_it_metadata"),
+    "make_it_metadata",
     [
-        pytest.param("ContentConstraint", _attached_to("MetadataStructure"), id="content-attached-to-an-msd"),
-        pytest.param("ContentConstraint", _attached_to("Metadataflow"), id="content-attached-to-a-metadataflow"),
-        pytest.param("ContentConstraint", _attached_to("MetadataSet"), id="content-attached-to-a-metadata-set"),
-        pytest.param("ContentConstraint", _metadata_target_region, id="content-with-a-metadata-target-region"),
-        pytest.param("AttachmentConstraint", _metadata_key_set, id="attachment-with-a-metadata-key-set"),
+        pytest.param(_attached_to("MetadataStructure"), id="attached-to-an-msd"),
+        pytest.param(_attached_to("Metadataflow"), id="attached-to-a-metadataflow"),
+        pytest.param(_attached_to("MetadataSet"), id="attached-to-a-metadata-set"),
+        pytest.param(_metadata_target_region, id="with-a-metadata-target-region"),
     ],
 )
-def test_a_2_1_constraint_on_metadata_is_refused(
-    constraint: str, make_it_metadata: Callable[[etree._Element], None]
+def test_a_2_1_content_constraint_on_metadata_reads_as_a_metadata_constraint(
+    make_it_metadata: Callable[[etree._Element], None],
 ) -> None:
-    """2.1 has one class per kind of constraint for data and metadata alike; sdmxlib holds the data one (#422).
+    """2.1 has one class of content constraint for data and metadata alike (GH-23).
 
-    A metadata one was read as a data constraint, its attachment emptied and
-    its metadata keys dropped. It is refused whole, as 3.x's
-    `MetadataConstraint` is.
+    A metadata one was once read as a data constraint, its attachment emptied
+    and its metadata keys dropped (#422), then refused whole. It reads as the
+    `MetadataConstraint` it is.
     """
     write, read = _FORMATS["2.1"]
     doc = etree.fromstring(write(shapes.message_21()))
     # Under `Constraints`: a group's reference to an attachment constraint
     # shares the element name (#422).
     str_ns = NAMESPACES["2.1"]["str"]
-    el = next(doc.iterfind(f".//{{{str_ns}}}Constraints/{{{str_ns}}}{constraint}"))
+    el = next(doc.iterfind(f".//{{{str_ns}}}Constraints/{{{str_ns}}}ContentConstraint"))
     make_it_metadata(el)
     back = read(etree.tostring(doc))
+    identity = f"{el.get('agencyID')}:{el.get('id')}({el.get('version')})"
+    urn = f"urn:sdmx:org.sdmx.infomodel.registry.MetadataConstraint={identity}"
+    assert urn in {str(sl.artefact_urn(a)) for a in back.metadata_constraints}
+    assert back.refused == ()
+
+
+def test_a_2_1_attachment_constraint_on_metadata_is_refused() -> None:
+    """An attachment constraint on metadata is still refused whole: sdmxlib reads only the data one (#422)."""
+    write, read = _FORMATS["2.1"]
+    doc = etree.fromstring(write(shapes.message_21()))
+    str_ns = NAMESPACES["2.1"]["str"]
+    el = next(doc.iterfind(f".//{{{str_ns}}}Constraints/{{{str_ns}}}AttachmentConstraint"))
+    _metadata_key_set(el)
+    back = read(etree.tostring(doc))
     (refusal,) = back.refused
-    assert (refusal.artefact_class, refusal.reason) == (constraint, METADATA_CONSTRAINT)
+    assert (refusal.artefact_class, refusal.reason) == ("AttachmentConstraint", METADATA_CONSTRAINT)
     assert refusal.urn.endswith(f"={el.get('agencyID')}:{el.get('id')}({el.get('version')})")
     assert refusal.urn not in {str(sl.artefact_urn(a)) for a in back.all_artefacts()}, "and nothing built from it"
     assert back.lost == ()

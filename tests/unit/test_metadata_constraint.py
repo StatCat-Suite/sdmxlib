@@ -1,0 +1,143 @@
+"""`MetadataConstraint`: SDMX 3.x's constraint on reference metadata, and 2.1's content constraint on it (GH-23).
+
+The maximal fixture carries one of each attachment the SDMX-ML versions share,
+so the censuses and round trips cover the fields. These tests cover the rules
+and the 2.1 translation.
+"""
+
+import pytest
+from lxml import etree
+
+import sdmxlib as sl
+from sdmxlib.formats import parse, serialize
+from sdmxlib.formats.sdmx_ml21._synthetic import METADATA_CONSTRAINT_TYPE
+from sdmxlib.model.constraint import ComponentValueSet, MetadataTargetRegion
+from sdmxlib.model.errors import ValidationError
+from sdmxlib.model.message import StructureMessage
+from tests.unit.test_metadata_ml21 import _flow, _msd
+
+pytestmark = pytest.mark.unit
+
+
+def _region(attribute: str, value: str, *, include: bool = True) -> MetadataTargetRegion:
+    return MetadataTargetRegion(
+        include=include, components=(ComponentValueSet(component_id=attribute, values=[value]),)
+    )
+
+
+def _constraint(attachment: sl.MetadataConstraintAttachment, *regions: MetadataTargetRegion) -> sl.MetadataConstraint:
+    return sl.MetadataConstraint(id="MC", maintainer="AG", name={"en": "mc"}, attachment=attachment, regions=regions)
+
+
+def _on_flow(flow: sl.Metadataflow) -> sl.MetadataConstraintAttachment:
+    return sl.MetadataConstraintAttachment(metadataflows=(sl.Ref.to(flow),))
+
+
+def test_an_attachment_names_one_alternative():
+    flow = _flow(_msd(layered=False))
+    with pytest.raises(ValidationError, match="attaches to one of"):
+        _constraint(
+            sl.MetadataConstraintAttachment(
+                metadataflows=(sl.Ref.to(flow),), simple_data_sources=("https://example.org/m.xml",)
+            )
+        )
+
+
+def test_a_constraint_has_at_most_two_regions():
+    with pytest.raises(ValidationError, match="at most two regions"):
+        _constraint(
+            sl.MetadataConstraintAttachment(),
+            _region("FREQ", "A"),
+            _region("FREQ", "M", include=False),
+            _region("CONTACT", "x"),
+        )
+
+
+@pytest.mark.parametrize("layered", [False, True], ids=["3.x-msd", "2.1-msd"])
+def test_a_2_1_region_names_the_report_its_msd_reports_the_attribute_in(layered: bool):
+    flow = _flow(_msd(layered=layered))
+    constraint = _constraint(_on_flow(flow), _region("CONTACT", "x"))
+    written = serialize(StructureMessage(metadata_constraints=[constraint]), version="2.1")
+    region = etree.fromstring(written).find(".//{*}MetadataTargetRegion")
+    assert region is not None
+    expected = ("REPORT_ALL", "TARGET_CODE") if layered else ("SYNTHETIC_REPORT", "SYNTHETIC_TARGET")
+    assert (region.get("report"), region.get("metadataTarget")) == expected
+    back = parse(written)
+    assert isinstance(back, StructureMessage)
+    assert back.metadata_constraints[0].regions == constraint.regions
+
+
+def test_a_2_1_region_needs_a_resolved_msd():
+    unresolved = sl.Ref[object].unresolved(sl.Metadataflow.urn_for(agency="AG", id="MDF", version="1.0"))
+    constraint = _constraint(sl.MetadataConstraintAttachment(metadataflows=(unresolved,)), _region("FREQ", "A"))
+    with pytest.raises(ValidationError, match="report layer"):
+        serialize(StructureMessage(metadata_constraints=[constraint]), version="2.1")
+
+
+def test_a_constraint_2_1_cannot_tell_from_a_data_one_is_marked_and_read_back():
+    provider = sl.Ref[object].unresolved(
+        sl.SdmxUrn.parse("urn:sdmx:org.sdmx.infomodel.base.MetadataProvider=AG:METADATA_PROVIDERS(1.0).MP")
+    )
+    constraint = _constraint(sl.MetadataConstraintAttachment(metadata_provider=provider))
+    written = serialize(StructureMessage(metadata_constraints=[constraint]), version="2.1")
+    assert METADATA_CONSTRAINT_TYPE.encode() in written
+    back = parse(written)
+    assert isinstance(back, StructureMessage)
+    assert list(back.constraints) == []
+    assert back.metadata_constraints[0] == constraint
+
+
+def test_a_constraint_its_msd_identifies_is_not_marked():
+    flow = _flow(_msd(layered=False))
+    written = serialize(StructureMessage(metadata_constraints=[_constraint(_on_flow(flow))]), version="2.1")
+    assert METADATA_CONSTRAINT_TYPE.encode() not in written
+
+
+def test_an_actual_2_1_metadata_constraint_is_refused():
+    flow = _flow(_msd(layered=False))
+    written = serialize(StructureMessage(metadata_constraints=[_constraint(_on_flow(flow))]), version="2.1")
+    actual = written.replace(b'type="Allowed"', b'type="Actual"')
+    back = parse(actual, strict=False)
+    assert isinstance(back, StructureMessage)
+    (refusal,) = back.refused
+    assert refusal.urn.endswith("MetadataConstraint=AG:MC(1.0)")
+    assert "Allowed only" in refusal.reason
+    assert list(back.metadata_constraints) == []
+
+
+@pytest.mark.parametrize("version", ["3.0", "3.1"])
+def test_3_x_refuses_what_its_attachment_cannot_name(version: str):
+    constraint = _constraint(sl.MetadataConstraintAttachment(simple_data_sources=("https://example.org/m.xml",)))
+    if version == "3.0":
+        assert parse(serialize(StructureMessage(metadata_constraints=[constraint]), version="3.0")) is not None
+        return
+    with pytest.raises(ValidationError, match="simple_data_sources"):
+        serialize(StructureMessage(metadata_constraints=[constraint]), version="3.1")
+
+
+def test_sdmx_json_leaves_a_metadata_constraint_out():
+    msg = StructureMessage(
+        metadata_constraints=[
+            _constraint(sl.MetadataConstraintAttachment(simple_data_sources=("https://example.org/m.xml",)))
+        ]
+    )
+    (dropped,) = sl.formats.gaps.dropped(msg, "json")
+    assert dropped.urn.endswith("MetadataConstraint=AG:MC(1.0)")
+
+
+def test_a_read_into_a_store_refuses_what_it_cannot_hold_and_keeps_the_rest():
+    """The store has no kind for a metadata constraint yet; the read records it refused and stores the rest."""
+    flow = _flow(_msd(layered=False))
+    msg = StructureMessage(
+        metadata_structures=[_msd(layered=False)],
+        metadataflows=[flow],
+        metadata_constraints=[_constraint(_on_flow(flow))],
+    )
+    data = serialize(msg, version="3.0", validate=False)
+    with sl.LocalRegistry(":memory:") as reg:
+        back = parse(data, registry=reg, strict=False)
+        assert isinstance(back, StructureMessage)
+        (refusal,) = back.refused
+        assert refusal.urn.endswith("MetadataConstraint=AG:MC(1.0)")
+        assert "no table for a metadata constraint" in refusal.reason
+        assert reg.get(flow.urn) is not None

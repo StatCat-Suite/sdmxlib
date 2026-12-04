@@ -17,6 +17,8 @@ readable for every other consumer; they simply see an annotated structure set
 and can ignore the annotation as they would any other (#242).
 """
 
+from sdmxlib.formats.sdmx_ml._common import METADATA_CONSTRAINT_TYPE as _METADATA_CONSTRAINT_TYPE
+
 #: ``<com:AnnotationType>`` identifying a wrapper sdmxlib created on write.
 SYNTHETIC_STRUCTURE_SET_TYPE = "sdmxlib:synthetic-structure-set"
 
@@ -53,6 +55,11 @@ METADATA_PROVIDER_SCHEME_TYPE = "sdmxlib:metadata-provider-scheme"
 #: and each provider merged in carries `METADATA_PROVIDER_TYPE`. The reader
 #: splits the two again (#421).
 METADATA_PROVIDERS_MERGED_TYPE = "sdmxlib:metadata-providers-merged"
+
+#: ``<com:AnnotationType>`` marking a 2.1 ``ContentConstraint`` that constrains
+#: metadata when nothing else in it says so (GH-23). Defined where the shared
+#: reader reads it, which cannot import this package.
+METADATA_CONSTRAINT_TYPE = _METADATA_CONSTRAINT_TYPE
 
 #: The mark on a metadata provider merged into a 2.1 data provider scheme.
 METADATA_PROVIDER_TYPE = "sdmxlib:metadata-provider"

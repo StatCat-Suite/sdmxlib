@@ -24,7 +24,17 @@ target format cannot carry.
   `lossless=True` it raises `LossyReadError` for a `StructureMessage` with
   `lost` or `assumed` entries, and for a `MetadataMessage` with `lost` or
   `assumed` entries. A metadata message reads from SDMX-ML 2.1 or 3.0 or
-  SDMX-JSON.
+  SDMX-JSON. With `registry=`, an artefact the registry says it cannot hold
+  (`SupportsUnstorable`, as a `LocalRegistry` says of a class it has no
+  storage kind for) is recorded in `refused` with that reason and the rest
+  added, rather than the read failing.
+- A `MetadataConstraint` (GH-23) reads and writes in SDMX-ML 3.0 and 3.1, and
+  in 2.1 as a `ContentConstraint` on metadata: its regions' report and
+  metadata target come from the MSD it attaches to, refused when that is not
+  resolved; one 2.1 cannot tell from a data constraint carries the
+  `sdmxlib:metadata-constraint` mark; an Actual one is refused on read; its
+  target-object values, metadata key sets and metadata-set attachment are
+  `LOSSES` rows. SDMX-JSON leaves it out (`gaps.dropped`) until its step.
 - `serialize(msg, *, version="2.1", pretty_print=False, validate=True, allow=frozenset(), stated_defaults=frozenset())`
   (`__init__.py`): writes bytes, picking the writer from the message type.
   For a `StructureMessage` it raises `ValueError` for an unknown version, then

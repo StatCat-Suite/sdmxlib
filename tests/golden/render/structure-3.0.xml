@@ -1067,6 +1067,47 @@
         </str:DataKeySet>
       </str:DataConstraint>
     </str:DataConstraints>
+    <str:MetadataConstraints>
+      <str:MetadataConstraint id="MC" agencyID="AG" version="1.0" uri="https://example.org/uri/MC" validFrom="2020-01-01T00:00:00+00:00" validTo="2030-12-31T00:00:00+00:00" isExternalReference="true" serviceURL="https://example.org/registry/MC" structureURL="https://example.org/structure/MC.xml" role="Allowed">
+        <com:Annotations>
+          <com:Annotation id="MC-ANN">
+            <com:AnnotationTitle>MC-TITLE</com:AnnotationTitle>
+            <com:AnnotationType>MC-TYPE</com:AnnotationType>
+            <com:AnnotationURL>https://example.org/MC</com:AnnotationURL>
+            <com:AnnotationURL xml:lang="fr">https://example.org/MC/fr</com:AnnotationURL>
+            <com:AnnotationText xml:lang="en">MC-TEXT-en</com:AnnotationText>
+            <com:AnnotationText xml:lang="fr">MC-TEXT-fr</com:AnnotationText>
+            <com:AnnotationValue>MC-VALUE</com:AnnotationValue>
+          </com:Annotation>
+        </com:Annotations>
+        <com:Link rel="metadata" url="https://example.org/link/MC" urn="urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LINKED(1.0)" type="PDF"/>
+        <com:Link rel="alternate" url="https://example.org/alternate/MC"/>
+        <com:Name xml:lang="en">MC-NAME-en</com:Name>
+        <com:Name xml:lang="fr">MC-NAME-fr</com:Name>
+        <com:Description xml:lang="en">MC-DESC-en</com:Description>
+        <com:Description xml:lang="fr">MC-DESC-fr</com:Description>
+        <str:ConstraintAttachment>
+          <str:Metadataflow>urn:sdmx:org.sdmx.infomodel.metadatastructure.Metadataflow=AG:MDF(1.0)</str:Metadataflow>
+        </str:ConstraintAttachment>
+        <str:ReleaseCalendar>
+          <str:Periodicity>P1Y</str:Periodicity>
+          <str:Offset>P0D</str:Offset>
+          <str:Tolerance>P5D</str:Tolerance>
+        </str:ReleaseCalendar>
+        <str:MetadataTargetRegion validFrom="2020-01-01" validTo="2030-12-31">
+          <str:Component id="MA" removePrefix="true">
+            <str:Value cascadeValues="true" xml:lang="en">PARENT</str:Value>
+          </str:Component>
+        </str:MetadataTargetRegion>
+        <str:MetadataTargetRegion include="false">
+          <str:Component id="MA_CHILD">
+            <str:TimeRange>
+              <str:BeforePeriod isInclusive="false">2025-06-30T00:00:00Z</str:BeforePeriod>
+            </str:TimeRange>
+          </str:Component>
+        </str:MetadataTargetRegion>
+      </str:MetadataConstraint>
+    </str:MetadataConstraints>
     <str:RepresentationMaps>
       <str:RepresentationMap id="RM@SS" uri="https://example.org/uri/RM" agencyID="AG" version="1.0" isExternalReference="true" serviceURL="https://example.org/registry/SS" structureURL="https://example.org/structure/SS.xml" validFrom="2020-01-01T00:00:00+00:00" validTo="2030-12-31T00:00:00+00:00">
         <com:Annotations>

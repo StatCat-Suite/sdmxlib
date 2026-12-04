@@ -52,7 +52,7 @@ RULES: tuple[Rule[Kind], ...] = (
     # pysdmx's reader skips the class.
     Rule(
         r"MISSING (?:CategorySchemeMap|ConceptSchemeMap|OrganisationSchemeMap|OrganisationUnitScheme|"
-        r"GeographicCodelist|GeoGridCodelist) .+",
+        r"GeographicCodelist|GeoGridCodelist|MetadataConstraint) .+",
         _BOTH,
         "pysdmx-skips",
         "pysdmx has no model for the class, and its reader skips it without a word",

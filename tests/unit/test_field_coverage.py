@@ -40,6 +40,8 @@ from typing import Any
 import attrs
 import pytest
 
+import sdmxlib as sl
+from sdmxlib.formats import serialize
 from sdmxlib.formats.gaps import unrepresentable, without_dropped
 from sdmxlib.formats.sdmx_json import reader as json_reader
 from sdmxlib.formats.sdmx_json import writer as json_writer
@@ -49,6 +51,7 @@ from sdmxlib.formats.sdmx_ml30 import reader as ml30_reader
 from sdmxlib.formats.sdmx_ml30 import writer as ml30_writer
 from sdmxlib.formats.sdmx_ml31 import reader as ml31_reader
 from sdmxlib.formats.sdmx_ml31 import writer as ml31_writer
+from sdmxlib.model.errors import ValidationError
 from sdmxlib.model.istring import InternationalString
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.validation import _UNWRITABLE
@@ -88,6 +91,7 @@ _LEGACY_IS_FINAL_30 = {
     "codelists.legacy_is_final",
     "concept_schemes.legacy_is_final",
     "constraints.legacy_is_final",
+    "metadata_constraints.legacy_is_final",
     "data_structures.legacy_is_final",
     "dataflows.legacy_is_final",
     "metadata_structures.legacy_is_final",
@@ -98,7 +102,8 @@ _LEGACY_IS_FINAL: dict[str, set[str]] = {
     "2.1": set(),
     "3.0": _LEGACY_IS_FINAL_30,
     "3.1": _LEGACY_IS_FINAL_30,
-    "json": _LEGACY_IS_FINAL_30,
+    # SDMX-JSON leaves a metadata constraint out until GH-23's SDMX-JSON step.
+    "json": _LEGACY_IS_FINAL_30 - {"metadata_constraints.legacy_is_final"},
 }
 
 #: Was the 3.0/3.1 validity-date group, and is **empty because it is fixed**.
@@ -230,6 +235,7 @@ _ANNOTATION_VALUE = {
     "concept_schemes.concepts[0].annotations[0].value",
     "concept_schemes.concepts[1].annotations[0].value",
     "constraints.annotations[0].value",
+    "metadata_constraints.annotations[0].value",
     "data_provider_schemes.annotations[0].value",
     "data_provider_schemes.providers[0].annotations[0].value",
     "metadata_provider_schemes.annotations[0].value",
@@ -309,6 +315,11 @@ _REGION_3X = frozenset(
         "constraints.regions[0].components[0].values",
         "constraints.regions[0].keys[1].time_range.valid_from",
         "constraints.regions[0].keys[1].time_range.valid_to",
+        # A metadata constraint's region and value sets, the same way (GH-23).
+        "metadata_constraints.regions[0].components[0].remove_prefix",
+        "metadata_constraints.regions[0].components[0].values",
+        "metadata_constraints.regions[0].valid_from",
+        "metadata_constraints.regions[0].valid_to",
     }
 )
 
@@ -342,7 +353,8 @@ _EXTERNAL_URLS_JSON = frozenset(
     f"{field.name}.{url}"
     for field in attrs.fields(StructureMessage)
     if not field.name.startswith("_")
-    and field.name not in {"hierarchical_codelists", "structure_sets"}
+    # SDMX-JSON leaves a metadata constraint out until GH-23's SDMX-JSON step.
+    and field.name not in {"hierarchical_codelists", "structure_sets", "metadata_constraints"}
     and getattr(maximal.message(), field.name)
     for url in ("service_url", "structure_url")
 )
@@ -416,6 +428,7 @@ _LINKS_21 = frozenset(
         "concept_schemes.concepts[1].links",
         "concept_schemes.links",
         "constraints.links",
+        "metadata_constraints.links",
         "data_provider_schemes.links",
         "data_provider_schemes.providers[0].links",
         "metadata_provider_schemes.links",
@@ -478,6 +491,7 @@ _ANNOTATION_URL_DETAIL = frozenset(
         "concept_schemes.concepts[0].annotations",
         "concept_schemes.concepts[1].annotations",
         "constraints.annotations",
+        "metadata_constraints.annotations",
         "constraints.data_key_sets[0].keys[0].annotations",
         "constraints.regions[0].annotations",
         "data_provider_schemes.annotations",
@@ -675,7 +689,11 @@ KNOWN_LOSSES: dict[str, frozenset[str]] = {
 #: is the only version to have an element for. Derived from 3.0 rather than
 #: restated so the shared entries cannot drift, but the subtraction is the
 #: reminder that 3.1 is not simply 3.0-with-more-gaps.
-KNOWN_LOSSES["3.1"] = (KNOWN_LOSSES["3.0"] | {"constraints.release_calendar"}) - _DIMENSION_CONSTRAINT - _sdmx_31_only()
+KNOWN_LOSSES["3.1"] = (
+    (KNOWN_LOSSES["3.0"] | {"constraints.release_calendar", "metadata_constraints.release_calendar"})
+    - _DIMENSION_CONSTRAINT
+    - _sdmx_31_only()
+)
 
 
 #: Wire version names as `model.validation` spells them, per census format key.
@@ -857,12 +875,18 @@ def test_the_fixture_populates_every_field() -> None:
             shapes.message,
         ),
         ("ConstraintAttachment", {"data_sets"}, shapes.message_21),
+        ("MetadataConstraintAttachment", {"simple_data_sources", "queryable_data_sources"}, shapes.message),
         ("DataSetReference", {"data_provider", "id"}, shapes.message_21),
         ("Attribute", {"attachment_groups"}, shapes.message_21),
         ("Group", {"attachment_constraint"}, shapes.message_21),
     ]
     exempt: dict[str, set[str]] = {}
     for cls, fields, _ in outside_maximal:
+        exempt.setdefault(cls, set()).update(fields)
+    # Fields no SDMX-ML document can carry, so no fixture written in one can
+    # set them; each is refused on write, asserted in
+    # `test_a_field_no_document_carries_is_refused_everywhere`.
+    for cls, fields in _CARRIED_NOWHERE.items():
         exempt.setdefault(cls, set()).update(fields)
 
     populated, declared = _walk_populated_fields(maximal.message(), skip_fields)
@@ -1065,3 +1089,25 @@ def test_every_loss_is_a_declared_limit_or_a_listed_defect() -> None:
     assert not stale, (
         f"these defects no longer reproduce: {sorted(stale)}. Delete them — a list nobody prunes stops being read."
     )
+
+
+#: Fields the model holds and no SDMX-ML document can carry, by class (GH-23):
+#: a metadata constraint's metadata sets, which 2.1 names with no URN, 3.1 has
+#: no element for, and 3.0's `MetadataSetReferenceType` accepts no URN for.
+_CARRIED_NOWHERE: dict[str, set[str]] = {"MetadataConstraintAttachment": {"metadata_sets"}}
+
+
+@pytest.mark.parametrize("version", ["2.1", "3.0", "3.1"])
+def test_a_field_no_document_carries_is_refused_everywhere(version: str) -> None:
+    """The guard on `_CARRIED_NOWHERE`: if a version learns to write the field, this fails."""
+    metadata_set = sl.Ref[object].unresolved(
+        sl.SdmxUrn.parse("urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataSet=AG:MDS(1.0.0)")
+    )
+    constraint = sl.MetadataConstraint(
+        id="MC",
+        maintainer="AG",
+        name={"en": "mc"},
+        attachment=sl.MetadataConstraintAttachment(metadata_sets=(metadata_set,)),
+    )
+    with pytest.raises(ValidationError, match="metadata_sets"):
+        serialize(StructureMessage(metadata_constraints=[constraint]), version=version)

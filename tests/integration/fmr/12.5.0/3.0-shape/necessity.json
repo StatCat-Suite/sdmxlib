@@ -28,5 +28,11 @@
     "refusal": "No support for reading structure 'CategorySchemeMaps' in version '3.0'",
     "status": 501,
     "xpath": "//*[local-name()='CategorySchemeMaps']"
+  },
+  {
+    "accepted": [],
+    "refusal": "No support for reading structure 'MetadataConstraints' in version '3.0'",
+    "status": 501,
+    "xpath": "//*[local-name()='MetadataConstraints']"
   }
 ]

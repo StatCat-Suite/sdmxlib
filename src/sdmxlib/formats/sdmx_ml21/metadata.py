@@ -51,6 +51,7 @@ from sdmxlib.formats.sdmx_ml21._synthetic import SYNTHETIC_REPORT_ID, SYNTHETIC_
 from sdmxlib.formats.sdmx_ml21.namespaces import COM, MD, MES, STR, XML_LANG
 from sdmxlib.model.annotations import Annotations
 from sdmxlib.model.collections import ArtefactList, ItemList
+from sdmxlib.model.constraint import MetadataConstraint
 from sdmxlib.model.errors import ReadAssumption, ReadGap, SdmxParseError, ValidationError, ValidationIssue
 from sdmxlib.model.header import MetadataHeader
 from sdmxlib.model.istring import InternationalString
@@ -352,32 +353,81 @@ _SYNTHETIC = _Layer(SYNTHETIC_REPORT_ID, SYNTHETIC_TARGET_ID, SYNTHETIC_TARGET_O
 def layer(ms: MetadataSet) -> _Layer | str:
     """The report, target and reference-value ids *ms* is written with in 2.1, or why there are none.
 
-    They come from the set's MSD, reached through its flow or agreement: its
-    2.1 report layer, the first report structure that reports each of the
-    set's attributes, with that report's first target and that target's first
-    identifiable-object target; or, for a 3.x MSD, the layer the 2.1
-    structure writer invents for it.
+    They come from the set's MSD, reached through its flow or agreement, as
+    `msd_layer` reads them.
     """
-    msd = _msd(ms.structure)
+    msd = msd_of(ms.structure)
     if msd is None:
         return "its metadataflow, and the metadata structure the 2.1 report layer comes from, are not resolved"
+    return msd_layer(msd, set(ms.attributes.ids()))
+
+
+def msd_layer(msd: MetadataStructure, attribute_ids: set[str]) -> _Layer | str:
+    """The 2.1 report layer of *msd* that reports *attribute_ids*, or why there is none.
+
+    From the MSD's 2.1 report layer: the first report structure that reports
+    each attribute, with that report's first target and that target's first
+    identifiable-object target. For a 3.x MSD, which has none, the layer the
+    2.1 structure writer invents for it.
+    """
     if not msd.report_structures:
         return _SYNTHETIC
-    wanted = set(ms.attributes.ids())
+    # A report lists top-level attributes; a nested one is reported with its ancestor.
+    tops = _top_level(msd)
+    wanted = {tops.get(attribute_id, attribute_id) for attribute_id in attribute_ids}
     for report in msd.report_structures:
         if wanted <= set(report.attribute_ids) and report.target_ids:
             target = next((t for t in msd.targets if t.id == report.target_ids[0]), None)
             objects = [o for o in target.target_objects if o.kind == "IdentifiableObjectTarget"] if target else []
             if target is not None and objects:
                 return _Layer(report.id, target.id, objects[0].id)
-    return f"no report structure of {msd.agency_id}:{msd.id}({msd.version}) reports all of {sorted(wanted)}"
+    return f"no report structure of {msd.agency_id}:{msd.id}({msd.version}) reports all of {sorted(attribute_ids)}"
 
 
-def _msd(structure: Ref[Metadataflow] | Ref[MetadataProvisionAgreement]) -> MetadataStructure | None:
-    flow: object = None
-    if structure.resolved:
-        found = structure()
-        flow = found.metadataflow if isinstance(found, MetadataProvisionAgreement) else structure
+def _top_level(msd: MetadataStructure) -> dict[str, str]:
+    """Each attribute id of *msd*, nested ones included, to its top-level attribute's id."""
+    tops: dict[str, str] = {}
+    for top in msd.attributes:
+        pending = [top]
+        while pending:
+            attribute = pending.pop()
+            tops.setdefault(attribute.id, top.id)
+            pending.extend(attribute.children)
+    return tops
+
+
+def metadata_constraint_layer(mc: MetadataConstraint) -> list[_Layer] | str:
+    """The report and metadata target each of *mc*'s regions names in 2.1, or why there are none (GH-23).
+
+    From the MSD it attaches to, directly or through a metadataflow or metadata
+    provision agreement, as `msd_layer` reads it for the attributes each region
+    restricts. A constraint with no regions needs none.
+    """
+    if not mc.regions:
+        return []
+    attachment = mc.attachment
+    structures = (*attachment.metadata_structures, *attachment.metadataflows, *attachment.metadata_provision_agreements)
+    msd = next((found for ref in structures if (found := msd_of(ref)) is not None), None)
+    if msd is None:
+        return (
+            "its regions need the report structure and metadata target of the metadata structure it attaches to, "
+            "and none is resolved"
+        )
+    layers = [msd_layer(msd, {c.component_id for c in region.components}) for region in mc.regions]
+    refused = [found for found in layers if isinstance(found, str)]
+    if refused:
+        return refused[0]
+    return [found for found in layers if isinstance(found, _Layer)]
+
+
+def msd_of(structure: Ref[object]) -> MetadataStructure | None:
+    """The MSD behind a metadataflow, metadata provision agreement or MSD reference, when each step is resolved."""
+    if not structure.resolved:
+        return None
+    found = structure()
+    if isinstance(found, MetadataStructure):
+        return found
+    flow = found.metadataflow if isinstance(found, MetadataProvisionAgreement) else structure
     if isinstance(flow, Ref) and flow.resolved:
         mdf = flow()
         if isinstance(mdf, Metadataflow) and mdf.structure is not None and mdf.structure.resolved:

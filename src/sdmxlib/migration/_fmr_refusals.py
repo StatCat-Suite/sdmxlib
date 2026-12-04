@@ -233,12 +233,20 @@ REFUSALS: tuple[Refusal, ...] = (
     ),
     Refusal(
         "fmr.no-reader",
-        (_el("CategorySchemeMaps"), _el("ConceptSchemeMaps"), _el("OrganisationSchemeMaps")),
-        "FMR has no SDMX-ML 3.0 reader for category, concept or organisation scheme maps (HTTP 501)",
+        (
+            _el("CategorySchemeMaps"),
+            _el("ConceptSchemeMaps"),
+            _el("OrganisationSchemeMaps"),
+            _el("MetadataConstraints"),
+        ),
+        "FMR has no SDMX-ML 3.0 reader for category, concept or organisation scheme maps or metadata constraints "
+        "(HTTP 501)",
         strip=False,
         recommended="omit",
-        title="Category, concept or organisation scheme map",
-        explanation="FMR cannot read a category, concept or organisation scheme map in SDMX-ML 3.0.",
+        title="Scheme map or metadata constraint",
+        explanation=(
+            "FMR cannot read a category, concept or organisation scheme map or a metadata constraint in SDMX-ML 3.0."
+        ),
     ),
     Refusal(
         "fmr.epoch-map",

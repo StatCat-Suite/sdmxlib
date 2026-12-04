@@ -23,7 +23,7 @@ from sdmxlib.model.category import Categorisation, CategoryScheme
 from sdmxlib.model.codelist import Codelist
 from sdmxlib.model.collections import ArtefactList, Maintainable
 from sdmxlib.model.concept import ConceptScheme
-from sdmxlib.model.constraint import AttachmentConstraint, AvailabilityConstraint, DataConstraint
+from sdmxlib.model.constraint import AttachmentConstraint, AvailabilityConstraint, DataConstraint, MetadataConstraint
 from sdmxlib.model.dataflow import Dataflow
 from sdmxlib.model.datastructure import DataStructure
 from sdmxlib.model.errors import ReadAssumption, ReadGap, Refusal
@@ -127,6 +127,8 @@ class StructureMessage:
     attachment_constraints: ArtefactList[AttachmentConstraint] = field(
         factory=ArtefactList, converter=_to_artefact_list
     )
+    #: Constraints on reference metadata (GH-23).
+    metadata_constraints: ArtefactList[MetadataConstraint] = field(factory=ArtefactList, converter=_to_artefact_list)
     #: SDMX 3.1's availability statements (#421). Not artefacts — no id,
     #: agency or version — so held here as plain values, in no artefact list,
     #: and absent from `all_artefacts`. Only SDMX-ML 3.1 writes them; every
@@ -285,6 +287,7 @@ class StructureMessage:
             *self.organisation_unit_schemes,
             *self.constraints,
             *self.attachment_constraints,
+            *self.metadata_constraints,
             *self.representation_maps,
             *self.structure_maps,
             *self.concept_scheme_maps,

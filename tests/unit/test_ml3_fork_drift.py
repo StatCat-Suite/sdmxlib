@@ -73,17 +73,18 @@ _DIVERGENT_CONSTANTS: dict[str, dict[str, str]] = {
 #: Each generation flag, and the `formats/gaps.py` row saying the same thing to
 #: a caller. `dimension_constraint` is the one that runs the other way — 3.1
 #: *gains* it — so its row is against the versions that cannot carry it.
-_FLAG_GAPS: dict[str, tuple[str, str]] = {
-    "categorisation_version": ("Categorisation", "version"),
+_FLAG_GAPS: dict[str, tuple[tuple[str, str], ...]] = {
+    "categorisation_version": (("Categorisation", "version"),),
     # 3.1 writes an Actual constraint as an AvailabilityConstraint (#421), so
     # what it cannot carry is the constraint's kind, not its role.
-    "data_constraint_role": ("DataConstraint", "sdmx_class"),
-    "release_calendar": ("DataConstraint", "release_calendar"),
-    "dimension_constraint": ("Dataflow", "dimension_constraint"),
-    "partial_language": ("MaintainableArtefact", "is_partial_language"),
-    "evolving_structure": ("DataStructure", "evolving_structure"),
+    "data_constraint_role": (("DataConstraint", "sdmx_class"),),
+    # The element 3.1 removed from both constraint types (GH-23).
+    "release_calendar": (("DataConstraint", "release_calendar"), ("MetadataConstraint", "release_calendar")),
+    "dimension_constraint": (("Dataflow", "dimension_constraint"),),
+    "partial_language": (("MaintainableArtefact", "is_partial_language"),),
+    "evolving_structure": (("DataStructure", "evolving_structure"),),
     # Another 3.1 gain: only it has an AvailabilityConstraint (#421).
-    "availability_constraint": ("AvailabilityConstraint", "sdmx_class"),
+    "availability_constraint": (("AvailabilityConstraint", "sdmx_class"),),
 }
 
 
@@ -181,15 +182,16 @@ def test_every_generation_flag_has_a_matching_gaps_row() -> None:
     `DataConstraint/@role` and `gaps` said nothing, so a constraint written as
     `Actual` came back `Allowed` and `unrepresentable()` reported no loss.
     """
-    for flag, (artefact, field) in _FLAG_GAPS.items():
+    for flag, pairs in _FLAG_GAPS.items():
         # The generation that *cannot* carry it is the one with a gap row.
         without = "3.1" if getattr(V3_0, flag) else "3.0"
         rows = {(name, field) for target, name, field, _ in declared_gaps() if target == without}
-        assert (artefact, field) in rows, (
-            f"`V3Generation.{flag}` says {without} cannot emit {artefact}.{field}, "
-            f"but formats/gaps.py declares no row for it — so `unrepresentable()` "
-            f"tells a caller the write is lossless (#346)"
-        )
+        for artefact, field in pairs:
+            assert (artefact, field) in rows, (
+                f"`V3Generation.{flag}` says {without} cannot emit {artefact}.{field}, "
+                f"but formats/gaps.py declares no row for it — so `unrepresentable()` "
+                f"tells a caller the write is lossless (#346)"
+            )
 
 
 def test_the_flag_set_covers_every_declared_v3_difference() -> None:
@@ -201,7 +203,7 @@ def test_the_flag_set_covers_every_declared_v3_difference() -> None:
     only_30 = {(name, field) for target, name, field, _ in declared_gaps() if target == "3.0"}
     only_31 = {(name, field) for target, name, field, _ in declared_gaps() if target == "3.1"}
     asymmetric = only_30 ^ only_31
-    covered = set(_FLAG_GAPS.values())
+    covered = {pair for pairs in _FLAG_GAPS.values() for pair in pairs}
     assert asymmetric <= covered, (
         f"{sorted(asymmetric - covered)} differ between 3.0 and 3.1 in `gaps` but have no "
         f"`V3Generation` flag — either the writer emits them the same way in both "

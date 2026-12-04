@@ -120,11 +120,14 @@ class HttpxOptions(_HttpxTransportFields, _HttpxAuthField, total=False, closed=T
 
 #: The 2.1 REST resources whose name is not the class name in lowercase. Every
 #: other resource, on both APIs, is the class name in lowercase; a data
-#: constraint is a `contentconstraint` in 2.1, which has no `dataconstraint`.
+#: or metadata constraint is a `contentconstraint` in 2.1, which has neither
+#: `dataconstraint` nor `metadataconstraint`.
 #: `tests/unit/test_rest_registry.py` checks each modelled class's path against
 #: `api.resources`.
 _RESOURCE_PATH_21: dict[str, str] = {
     "DataConstraint": "contentconstraint",
+    # 2.1 constrains metadata with a ContentConstraint too (GH-23).
+    "MetadataConstraint": "contentconstraint",
 }
 
 #: Response codes the SDMX-REST standard defines for a request the service

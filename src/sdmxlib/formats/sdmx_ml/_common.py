@@ -15,7 +15,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, Literal, NamedTuple
+from typing import Any, Literal, NamedTuple, cast
 
 import attrs
 from lxml import etree
@@ -55,6 +55,9 @@ from sdmxlib.model.constraint import (
     DataKeySet,
     DataSetReference,
     KeyValue,
+    MetadataConstraint,
+    MetadataConstraintAttachment,
+    MetadataTargetRegion,
     QueryableDataSource,
     ReferencePeriod,
     RegionValue,
@@ -70,7 +73,7 @@ from sdmxlib.model.istring import InternationalString
 from sdmxlib.model.link import Link
 from sdmxlib.model.mapping import ItemMap, SchemeMap
 from sdmxlib.model.message import StructureMessage
-from sdmxlib.model.organisation import Agency
+from sdmxlib.model.organisation import Agency, MetadataProvider
 from sdmxlib.model.provision import ProvisionAgreement
 from sdmxlib.model.ref import Ref, SupportsUrn
 from sdmxlib.model.representation import Facet, Representation, SentinelValue
@@ -79,11 +82,43 @@ from sdmxlib.model.validation import SdmxConformanceError, check_writable
 from sdmxlib.model.valuelist import ValueItem, ValueList
 from sdmxlib.model.version import is_final
 
-#: Why a 2.1 constraint on metadata is refused (`ReaderHelpers.constrains_metadata`).
+#: ``<com:AnnotationType>`` the 2.1 writer puts on a ``ContentConstraint`` that
+#: constrains metadata when nothing else in it says so (GH-23): one attached to a
+#: provider or an agreement, with no region, reads the same as a data constraint.
+#: The reader reads a marked one as a `MetadataConstraint` and drops the mark.
+METADATA_CONSTRAINT_TYPE = "sdmxlib:metadata-constraint"
+
+#: Why a 2.1 attachment constraint on metadata is refused (`ReaderHelpers.constrains_metadata`). A
+#: 2.1 content constraint on metadata reads as a `MetadataConstraint` (GH-23).
 METADATA_CONSTRAINT = (
-    "a metadata constraint — a 2.1 constraint attached to metadata or holding a metadata key set or region — "
-    "which sdmxlib does not model, as it does not model 3.x's MetadataConstraint"
+    "a 2.1 attachment constraint on metadata, which sdmxlib does not read; a content constraint on "
+    "metadata reads as a MetadataConstraint"
 )
+
+#: Why an Actual 2.1 content constraint on metadata is refused (GH-23).
+ACTUAL_METADATA_CONSTRAINT = (
+    "an Actual 2.1 content constraint on metadata, which states what metadata is held; SDMX 3.x's "
+    "MetadataConstraint is Allowed only, so it has no form there"
+)
+
+
+def constrains_metadata(cc_el: etree._Element) -> bool:
+    """Whether a 2.1 ``ContentConstraint`` or ``AttachmentConstraint`` constrains metadata.
+
+    2.1 uses each class for data and metadata alike; which one an instance is
+    shows only in what it attaches to and what it holds.
+    """
+    attached = cc_el.xpath(
+        "*[local-name()='ConstraintAttachment']/*[local-name()='MetadataStructure' or "
+        "local-name()='Metadataflow' or local-name()='MetadataSet']"
+    )
+    held = cc_el.xpath("*[local-name()='MetadataKeySet' or local-name()='MetadataTargetRegion']")
+    marked = cc_el.xpath(
+        "*[local-name()='Annotations']/*[local-name()='Annotation']/*[local-name()='AnnotationType']"
+        f"[normalize-space(.)='{METADATA_CONSTRAINT_TYPE}']"
+    )
+    return bool(attached) or bool(held) or bool(marked)
+
 
 # A shared empty value-type singleton used by reader hot paths to avoid
 # constructing a fresh attrs instance for the (very common) no-data case.
@@ -1458,23 +1493,12 @@ class ReaderHelpers:
         )
 
     def constrains_metadata(self, cc_el: etree._Element) -> bool:
-        """Whether a 2.1 ``ContentConstraint`` or ``AttachmentConstraint`` constrains metadata.
+        """`constrains_metadata`, kept as the method the 2.1 reader calls.
 
-        2.1 uses each class for data and metadata alike; which one an instance
-        is shows only in what it attaches to and what it holds. 3.0 split
-        them, and its ``MetadataConstraint`` is refused — sdmxlib does not
-        model it. A 2.1 one was read as a *data* constraint, its attachment
-        and metadata regions dropped, and nothing reported (#422).
+        A 2.1 one was once read as a *data* constraint, its attachment and
+        metadata regions dropped, and nothing reported (#422).
         """
-        att_el = cc_el.find("str:ConstraintAttachment", namespaces=self._ns)
-        attached = att_el is not None and any(
-            att_el.find(f"str:{tag}", namespaces=self._ns) is not None
-            for tag in ("MetadataStructure", "Metadataflow", "MetadataSet")
-        )
-        return attached or any(
-            cc_el.find(f"str:{tag}", namespaces=self._ns) is not None
-            for tag in ("MetadataKeySet", "MetadataTargetRegion")
-        )
+        return constrains_metadata(cc_el)
 
     def read_constraint_attachment(self, att_el: etree._Element | None) -> ConstraintAttachment:
         """A ``<str:ConstraintAttachment>``, every alternative and every artefact in it (#422).
@@ -1554,11 +1578,12 @@ class ReaderHelpers:
         cc_els: list[etree._Element] = []
         for container in containers:
             cc_els.extend(container.findall("str:DataConstraint", namespaces=self._ns))
-            for cc_el in container.findall("str:ContentConstraint", namespaces=self._ns):
-                if self.constrains_metadata(cc_el):
-                    refuse_xml(cc_el, DataConstraint, METADATA_CONSTRAINT, refused)
-                else:
-                    cc_els.append(cc_el)
+            # A content constraint on metadata is `read_content_metadata_constraints`'s.
+            cc_els.extend(
+                cc_el
+                for cc_el in container.findall("str:ContentConstraint", namespaces=self._ns)
+                if not self.constrains_metadata(cc_el)
+            )
 
         def one(cc_el: etree._Element) -> DataConstraint:
             attach = self.read_constraint_attachment(cc_el.find("str:ConstraintAttachment", namespaces=self._ns))
@@ -1589,6 +1614,163 @@ class ReaderHelpers:
             )
 
         return build_each_xml(cc_els, one, DataConstraint, refused)
+
+    def read_metadata_constraints(
+        self, structures: etree._Element, agencies: dict[str, Agency], refused: list[Refusal]
+    ) -> list[MetadataConstraint]:
+        """SDMX-ML 3.x's ``<str:MetadataConstraints>`` (GH-23), each refused alone as an artefact is."""
+        container = structures.find("str:MetadataConstraints", namespaces=self._ns)
+        elements = container.findall("str:MetadataConstraint", namespaces=self._ns) if container is not None else []
+
+        def one(el: etree._Element) -> MetadataConstraint:
+            return MetadataConstraint(
+                id=required(el, "id"),
+                uri=el.get("uri"),
+                maintainer=self.resolve_agency(required(el, "agencyID"), agencies),
+                version=el.get("version", "1.0"),
+                name=self.read_istring(el),
+                description=self.read_istring(el, "Description"),
+                legacy_is_final=self.read_legacy_is_final(el),
+                attachment=self.read_metadata_constraint_attachment(
+                    el.find("str:ConstraintAttachment", namespaces=self._ns)
+                ),
+                regions=tuple(
+                    self.read_metadata_target_region(region_el)
+                    for region_el in el.findall("str:MetadataTargetRegion", namespaces=self._ns)
+                ),
+                release_calendar=self.read_release_calendar(el),
+                annotations=self.read_annotations(el),
+                valid_from=self.read_datetime_attr(el, "validFrom"),
+                valid_to=self.read_datetime_attr(el, "validTo"),
+                links=self.read_links(el),
+                **self.read_reference_attrs(el),
+            )
+
+        return build_each_xml(elements, one, MetadataConstraint, refused)
+
+    def read_content_metadata_constraints(
+        self, structures: etree._Element, agencies: dict[str, Agency], refused: list[Refusal]
+    ) -> list[MetadataConstraint]:
+        """SDMX-ML 2.1's content constraints on metadata, read as `MetadataConstraint`s (GH-23).
+
+        Its attachment reads as 3.x's, a data provider as the metadata provider
+        it stands for and a provision agreement as a metadata provision
+        agreement (#421). A region's report and metadata target are 2.1's
+        report layer, which the writer takes back from the MSD; its key values
+        on target objects, a metadata key set and a metadata-set attachment
+        have no 3.x form, and `formats.sdmx_ml._losses` records them. An Actual
+        one is refused.
+        """
+        container = structures.find("str:Constraints", namespaces=self._ns)
+        elements: list[etree._Element] = []
+        for el in container.findall("str:ContentConstraint", namespaces=self._ns) if container is not None else ():
+            if not self.constrains_metadata(el):
+                continue
+            if _read_constraint_type(el) is ConstraintType.ACTUAL:
+                refuse_xml(el, MetadataConstraint, ACTUAL_METADATA_CONSTRAINT, refused)
+            else:
+                elements.append(el)
+
+        def one(el: etree._Element) -> MetadataConstraint:
+            return MetadataConstraint(
+                id=required(el, "id"),
+                uri=el.get("uri"),
+                maintainer=self.resolve_agency(required(el, "agencyID"), agencies),
+                version=el.get("version", "1.0"),
+                name=self.read_istring(el),
+                description=self.read_istring(el, "Description"),
+                legacy_is_final=self.read_legacy_is_final(el),
+                attachment=self._read_21_metadata_attachment(el.find("str:ConstraintAttachment", namespaces=self._ns)),
+                regions=tuple(
+                    self.read_metadata_target_region(region_el)
+                    for region_el in el.findall("str:MetadataTargetRegion", namespaces=self._ns)
+                ),
+                release_calendar=self.read_release_calendar(el),
+                annotations=Annotations([a for a in self.read_annotations(el) if a.type != METADATA_CONSTRAINT_TYPE]),
+                valid_from=self.read_datetime_attr(el, "validFrom"),
+                valid_to=self.read_datetime_attr(el, "validTo"),
+                **self.read_reference_attrs(el),
+            )
+
+        return build_each_xml(elements, one, MetadataConstraint, refused)
+
+    def _read_21_metadata_attachment(self, att_el: etree._Element | None) -> MetadataConstraintAttachment:
+        """A 2.1 metadata constraint's attachment, read into 3.x's alternatives."""
+        if att_el is None:
+            return MetadataConstraintAttachment()
+        ns = self._ns
+        attached = att_el
+
+        def refs(tag: str) -> tuple[Ref[object], ...]:
+            found = (self.resolve_ref(el, object) for el in attached.findall(f"str:{tag}", namespaces=ns))
+            return tuple(ref for ref in found if ref is not None)
+
+        provider_el = att_el.find("str:DataProvider", namespaces=ns)
+        provider = self.resolve_ref(provider_el, object) if provider_el is not None else None
+        return MetadataConstraintAttachment(
+            # The metadata provider of the same id, as `sdmx_ml21._providers` maps it (#421); not
+            # imported from there, whose package imports this module.
+            metadata_provider=None
+            if provider is None
+            else Ref[object].unresolved(
+                cast(
+                    "SdmxUrn[object]",
+                    MetadataProvider.urn_for(
+                        agency=provider.urn.agency, id=provider.urn.item_id or "", version=provider.urn.version
+                    ),
+                )
+            ),
+            simple_data_sources=tuple(
+                (el.text or "").strip() for el in att_el.findall("str:SimpleDataSource", namespaces=ns)
+            ),
+            metadata_structures=refs("MetadataStructure"),
+            metadataflows=refs("Metadataflow"),
+            metadata_provision_agreements=tuple(
+                Ref[object].unresolved(attrs.evolve(ref.urn, artefact_class="MetadataProvisionAgreement"))
+                for ref in refs("ProvisionAgreement")
+            ),
+            queryable_data_sources=tuple(
+                self._read_queryable_data_source(el) for el in att_el.findall("str:QueryableDataSource", namespaces=ns)
+            ),
+        )
+
+    def read_metadata_target_region(self, el: etree._Element) -> MetadataTargetRegion:
+        """One ``MetadataTargetRegion``: a value set per metadata attribute, ``Component`` or 2.1's ``Attribute``."""
+        return MetadataTargetRegion(
+            include=flag(el, "include", default=True),
+            components=tuple(
+                self._read_component_value_set(child)
+                for child in self._either(el, "Component") + self._either(el, "Attribute")
+            ),
+            valid_from=el.get("validFrom"),
+            valid_to=el.get("validTo"),
+        )
+
+    def read_metadata_constraint_attachment(self, att_el: etree._Element | None) -> MetadataConstraintAttachment:
+        """A metadata constraint's ``<str:ConstraintAttachment>``, every alternative in it."""
+        if att_el is None:
+            return MetadataConstraintAttachment()
+        ns = self._ns
+        attached = att_el
+
+        def refs(tag: str) -> tuple[Ref[object], ...]:
+            found = (self.resolve_ref(el, object) for el in attached.findall(f"str:{tag}", namespaces=ns))
+            return tuple(ref for ref in found if ref is not None)
+
+        provider_el = att_el.find("str:MetadataProvider", namespaces=ns)
+        return MetadataConstraintAttachment(
+            metadata_provider=self.resolve_ref(provider_el, object) if provider_el is not None else None,
+            metadata_sets=refs("MetadataSet"),
+            simple_data_sources=tuple(
+                (el.text or "").strip() for el in att_el.findall("str:SimpleDataSource", namespaces=ns)
+            ),
+            metadata_structures=refs("MetadataStructure"),
+            metadataflows=refs("Metadataflow"),
+            metadata_provision_agreements=refs("MetadataProvisionAgreement"),
+            queryable_data_sources=tuple(
+                self._read_queryable_data_source(el) for el in att_el.findall("str:QueryableDataSource", namespaces=ns)
+            ),
+        )
 
     def read_availability_constraints(
         self, structures: etree._Element, refused: list[Refusal]
@@ -2095,9 +2277,9 @@ class WriterHelpers:
             for ref in refs:
                 ref_el(att_el, self.s(tag), ref)
         for source in attachment.queryable_data_sources:
-            self._write_queryable_data_source(att_el, source)
+            self.write_queryable_data_source(att_el, source)
 
-    def _write_queryable_data_source(self, parent: etree._Element, source: QueryableDataSource) -> None:
+    def write_queryable_data_source(self, parent: etree._Element, source: QueryableDataSource) -> None:
         el = etree.SubElement(parent, self.s("QueryableDataSource"))
         el.set("isRESTDatasource", "true" if source.is_rest_datasource else "false")
         el.set("isWebServiceDatasource", "true" if source.is_web_service_datasource else "false")

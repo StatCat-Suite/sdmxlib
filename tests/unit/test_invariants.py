@@ -58,6 +58,7 @@ def test_the_registry_holds_every_class_with_rules():
         "DataProviderScheme",
         "DataStructure",
         "Hierarchy",
+        "MetadataConstraint",
         "MetadataProviderScheme",
         "MetadataStructure",
         "OrganisationUnitScheme",

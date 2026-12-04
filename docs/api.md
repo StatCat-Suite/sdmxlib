@@ -1015,6 +1015,18 @@ SDMX 3.x's enumeration that is not a codelist; a component's enumerated represen
 
 ---
 
+::: sdmxlib.model.constraint.MetadataConstraint
+
+---
+
+::: sdmxlib.model.constraint.MetadataConstraintAttachment
+
+---
+
+::: sdmxlib.model.constraint.MetadataTargetRegion
+
+---
+
 ::: sdmxlib.model.constraint.ConstraintType
 
 ---

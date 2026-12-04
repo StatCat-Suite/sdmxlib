@@ -1280,6 +1280,7 @@ class V3Reader:
         provision_agreements = self._helpers.read_provision_agreements(structures, agencies, refused)
         constraints = self._helpers.read_constraints(structures, agencies, refused)
         availability_constraints = self._helpers.read_availability_constraints(structures, refused)
+        metadata_constraints = self._helpers.read_metadata_constraints(structures, agencies, refused)
         representation_maps = self._read_representation_maps(structures, agencies, refused)
         structure_maps = self._read_structure_maps(structures, agencies, refused)
         concept_scheme_maps = self._read_item_scheme_maps(
@@ -1316,6 +1317,10 @@ class V3Reader:
         self._helpers.index_all(index, metadata_structures, MetadataStructure)
         metadataflows = self._read_metadataflows(structures, agencies, refused)
         metadata_provision_agreements = self._read_metadata_provision_agreements(structures, agencies, refused)
+        # Indexed so a reference to one resolves within the document: a metadata
+        # provision agreement's flow, and a metadata constraint's attachment (GH-23).
+        self._helpers.index_all(index, metadataflows, Metadataflow)
+        self._helpers.index_all(index, metadata_provision_agreements, MetadataProvisionAgreement)
 
         msg = StructureMessage(
             header=header,
@@ -1334,6 +1339,7 @@ class V3Reader:
             data_consumer_schemes=ArtefactList(organisation_schemes.data_consumer),
             organisation_unit_schemes=ArtefactList(organisation_schemes.organisation_unit),
             constraints=ArtefactList(constraints),
+            metadata_constraints=ArtefactList(metadata_constraints),
             availability_constraints=tuple(availability_constraints),
             representation_maps=ArtefactList(representation_maps),
             structure_maps=ArtefactList(structure_maps),

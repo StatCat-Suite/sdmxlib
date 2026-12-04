@@ -71,6 +71,20 @@ class SupportsGet(Protocol):
 
 
 @runtime_checkable
+@runtime_checkable
+class SupportsUnstorable(Protocol):
+    """A sink that says, before an `add_all`, which artefacts it cannot hold.
+
+    `formats.parse(registry=…)` asks, records each such artefact as refused,
+    and adds the rest, so one class a store lacks does not cost the read
+    (GH-23).
+    """
+
+    def unstorable(self, artefact: SupportsUrn, /) -> str | None:
+        """Why this sink cannot hold *artefact*, or None when it can."""
+        ...
+
+
 class SupportsAddAll(Protocol):
     """A sink that can intern a batch of artefacts.
 

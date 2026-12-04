@@ -2829,6 +2829,7 @@ _WRITER_DISPATCH: dict[type, Callable[..., None]] = {
 #: done to stop.
 _NOT_PERSISTED: Final[dict[str, str]] = {
     "AttachmentConstraint": "an SDMX 2.1 artefact whose 3.0 form is a DataConstraint (#395)",
+    "MetadataConstraint": "the store has no table for a metadata constraint yet (GH-23)",
 }
 
 
@@ -2846,6 +2847,13 @@ def _not_persisted_message(cls: type) -> str:
         f"artefact is not lost silently: read the message without `registry=` to "
         f"keep it in memory, or drop it from the message before adding."
     )
+
+
+def unstorable(artefact: SupportsUrn) -> str | None:
+    """Why the store cannot hold *artefact*, as `put_artefact` would refuse it, or None when it can."""
+    if any(cls in _WRITER_DISPATCH for cls in type(artefact).__mro__) or type(artefact) in _CLASS_TO_NAME:
+        return None
+    return _not_persisted_message(type(artefact))
 
 
 def put_artefact(conn: duckdb.DuckDBPyConnection, artefact: SupportsUrn, *, source_registry: str | None = None) -> None:

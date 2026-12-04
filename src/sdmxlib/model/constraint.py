@@ -625,6 +625,147 @@ class AttachmentConstraint(MaintainableArtefact):
         enforce(self)
 
 
+@frozen(unsafe_hash=False)
+class MetadataTargetRegion:
+    """A region of reported metadata: the values each metadata attribute may take.
+
+    SDMX 3.x's ``MetadataTargetRegionType``. Unlike a `CubeRegion` it has no
+    keys, since reference metadata has no data key, and no annotations, which
+    the type restricts away: only value sets, one per metadata attribute, each
+    listing values, or a time range.
+
+    Attributes:
+        include: Whether the region is what is allowed, or what is excluded.
+        components: The value set of each metadata attribute it restricts.
+        valid_from: When the region starts to apply, as written.
+        valid_to: When it stops applying, as written.
+    """
+
+    include: bool = True
+    components: tuple[ComponentValueSet, ...] = field(factory=tuple, converter=tuple)
+    valid_from: str | None = None
+    valid_to: str | None = None
+
+
+@frozen(unsafe_hash=False)
+class MetadataConstraintAttachment:
+    """What a metadata constraint is attached to.
+
+    SDMX's ``MetadataConstraintAttachmentType``, a choice in every format: one
+    metadata provider, or metadata sets, or simple data sources, or one or
+    more artefacts of a *single* kind (metadata structures, metadataflows or
+    metadata provision agreements), which may carry queryable data sources
+    beside them. `validate` refuses more than one at once.
+
+    Attributes:
+        metadata_provider: The provider whose metadata is constrained.
+        metadata_sets: The metadata sets constrained.
+        simple_data_sources: URLs of SDMX-ML metadata messages.
+        metadata_structures: Metadata structures the constraint applies to.
+        metadataflows: Metadataflows the constraint applies to.
+        metadata_provision_agreements: Metadata provision agreements it
+            applies to.
+        queryable_data_sources: Services answering for the structures, flows
+            or agreements.
+    """
+
+    metadata_provider: Ref[object] | None = field(converter=to_optional_ref, default=None, validator=refuse_urn_text)
+    metadata_sets: tuple[Ref[object], ...] = field(factory=tuple, converter=to_refs, validator=refuse_urn_text)
+    simple_data_sources: tuple[str, ...] = field(factory=tuple, converter=_to_urls)
+    metadata_structures: tuple[Ref[object], ...] = field(factory=tuple, converter=to_refs, validator=refuse_urn_text)
+    metadataflows: tuple[Ref[object], ...] = field(factory=tuple, converter=to_refs, validator=refuse_urn_text)
+    metadata_provision_agreements: tuple[Ref[object], ...] = field(
+        factory=tuple, converter=to_refs, validator=refuse_urn_text
+    )
+    queryable_data_sources: tuple[QueryableDataSource, ...] = field(factory=tuple, converter=tuple)
+
+    @property
+    def is_empty(self) -> bool:
+        """True when the attachment names nothing, and is then left out of a document."""
+        return not self.alternatives
+
+    @property
+    def alternatives(self) -> tuple[str, ...]:
+        """The names of the alternatives this attachment sets; one when well-formed."""
+        return tuple(
+            name
+            for name, value in (
+                ("metadata_provider", self.metadata_provider),
+                ("metadata_sets", self.metadata_sets),
+                ("simple_data_sources", self.simple_data_sources),
+                ("metadata_structures", self.metadata_structures),
+                ("metadataflows", self.metadataflows),
+                ("metadata_provision_agreements", self.metadata_provision_agreements),
+            )
+            if value
+        )
+
+
+@frozen(unsafe_hash=False)
+class MetadataConstraint(MaintainableArtefact):
+    """The values reported metadata may take: SDMX 3.x's constraint on reference metadata.
+
+    Always an Allowed constraint, as SDMX 3.x fixes its role. SDMX-ML 2.1
+    spells it as a ``ContentConstraint`` attached to a metadata structure.
+
+    Example:
+        MetadataConstraint(
+            id="MC", maintainer="AG", name={"en": "allowed status"},
+            attachment=MetadataConstraintAttachment(metadataflows=[sl.Ref.to(mdf)]),
+            regions=[MetadataTargetRegion(components=[ComponentValueSet(component_id="STATUS", values=["A"])])],
+        )
+
+    Attributes:
+        id: Its id.
+        maintainer: Its agency.
+        version: Its version.
+        name: Its name.
+        description: Its description.
+        legacy_is_final: SDMX 2.1's ``isFinal``, kept only where it disagrees
+            with the version.
+        attachment: What it constrains.
+        regions: At most two regions, as SDMX 3.x allows: what is allowed, and
+            what is excluded.
+        release_calendar: When the metadata is released.
+        annotations: Its annotations.
+        valid_from: When it starts to apply.
+        valid_to: When it stops applying.
+        uri: SDMX ``@uri``.
+        links: SDMX 3.x's ``<com:Link>`` elements.
+        is_external_reference: SDMX ``@isExternalReference``.
+        service_url: SDMX ``@serviceURL``.
+        structure_url: SDMX ``@structureURL``.
+        is_partial_language: SDMX 3.1 ``@isPartialLanguage``.
+    """
+
+    sdmx_package: ClassVar[str] = "registry"
+    sdmx_class: ClassVar[str] = "MetadataConstraint"
+    msg_field: ClassVar[str] = "metadata_constraints"
+
+    id: str = field(validator=id_type)
+    maintainer: Agency = field(converter=_to_agency, validator=maintained_by)
+    version: str = field(default="1.0", validator=version_type)
+    name: InternationalString = field(converter=_to_istring, validator=named, kw_only=True)
+    description: InternationalString = field(factory=InternationalString, converter=_to_istring)
+    legacy_is_final: bool | None = None
+    attachment: MetadataConstraintAttachment = field(factory=MetadataConstraintAttachment)
+    regions: tuple[MetadataTargetRegion, ...] = field(factory=tuple, converter=tuple)
+    release_calendar: ReleaseCalendar | None = None
+    annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
+    valid_from: datetime | None = field(default=None, converter=as_utc)
+    valid_to: datetime | None = field(default=None, converter=as_utc)
+    uri: str | None = None
+    links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
+    is_external_reference: bool = False
+    service_url: str | None = None
+    structure_url: str | None = None
+    is_partial_language: bool = False
+
+    def __attrs_post_init__(self) -> None:
+        # Its whole-artefact rules, now that it is whole (#492).
+        enforce(self)
+
+
 _AVAILABILITY_TARGETS = frozenset({"data_structures", "dataflows", "provision_agreements"})
 
 

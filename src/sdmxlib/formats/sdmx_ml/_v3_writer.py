@@ -66,6 +66,8 @@ from sdmxlib.model.constraint import (
     ConstraintType,
     CubeRegion,
     DataConstraint,
+    MetadataConstraint,
+    MetadataConstraintAttachment,
 )
 from sdmxlib.model.dataflow import Dataflow
 from sdmxlib.model.datastructure import (
@@ -1192,6 +1194,61 @@ class V3Writer:
         # field is preserved on the in-memory artefact (e.g. when read from a
         # 2.1 source) but the 3.0 writer must not emit it. Silent drop.
 
+    def _write_metadata_constraint(self, parent: etree._Element, mc: MetadataConstraint) -> None:
+        """``MetadataConstraintType`` (GH-23): its attachment, release calendar and target regions.
+
+        3.0 fixes ``role`` to Allowed and requires it; 3.1 has no role and no
+        release calendar.
+        """
+        el = etree.SubElement(parent, self._s("MetadataConstraint"))
+        self._write_maintainable_attrs(el, mc)
+        if self._gen.data_constraint_role:
+            el.set("role", ConstraintType.ALLOWED.value)
+        self._helpers.write_annotations(el, mc.annotations)
+        self._helpers.write_links(el, mc.links)
+        self._helpers.write_istring(el, mc.name)
+        if mc.description:
+            self._helpers.write_istring(el, mc.description, "Description")
+        self._write_metadata_constraint_attachment(el, mc.attachment)
+        if self._gen.release_calendar and mc.release_calendar is not None:
+            rc_el = etree.SubElement(el, self._s("ReleaseCalendar"))
+            etree.SubElement(rc_el, self._s("Periodicity")).text = mc.release_calendar.periodicity
+            etree.SubElement(rc_el, self._s("Offset")).text = mc.release_calendar.offset
+            etree.SubElement(rc_el, self._s("Tolerance")).text = mc.release_calendar.tolerance
+        for region in mc.regions:
+            region_el = etree.SubElement(el, self._s("MetadataTargetRegion"))
+            if not region.include:
+                region_el.set("include", "false")
+            if region.valid_from is not None:
+                region_el.set("validFrom", region.valid_from)
+            if region.valid_to is not None:
+                region_el.set("validTo", region.valid_to)
+            for component in region.components:
+                self._helpers.write_selection(region_el, self._s, "Component", component)
+
+    def _write_metadata_constraint_attachment(
+        self, parent: etree._Element, attachment: MetadataConstraintAttachment
+    ) -> None:
+        """``MetadataConstraintAttachmentType``, each alternative it holds in schema order; none when empty."""
+        if attachment.is_empty:
+            return
+        att_el = etree.SubElement(parent, self._s("ConstraintAttachment"))
+        if attachment.metadata_provider is not None:
+            etree.SubElement(att_el, self._s("MetadataProvider")).text = str(attachment.metadata_provider.urn)
+        for ref in attachment.metadata_sets:
+            etree.SubElement(att_el, self._s("MetadataSet")).text = str(ref.urn)
+        for url in attachment.simple_data_sources:
+            etree.SubElement(att_el, self._s("SimpleDataSource")).text = url
+        for tag, refs in (
+            ("MetadataStructure", attachment.metadata_structures),
+            ("Metadataflow", attachment.metadataflows),
+            ("MetadataProvisionAgreement", attachment.metadata_provision_agreements),
+        ):
+            for ref in refs:
+                etree.SubElement(att_el, self._s(tag)).text = str(ref.urn)
+        for source in attachment.queryable_data_sources:
+            self._helpers.write_queryable_data_source(att_el, source)
+
     # ── Hierarchies ──────────────────────────────────────────────────────────────
 
     def _write_hierarchical_code(self, parent: etree._Element, hc: HierarchicalCode) -> None:
@@ -1428,6 +1485,10 @@ class V3Writer:
             (
                 "AvailabilityConstraints",
                 [section_entry(self._availability_constraints, self._write_availability_constraint)],
+            ),
+            (
+                "MetadataConstraints",
+                [section_entry(lambda m: m.metadata_constraints, self._write_metadata_constraint)],
             ),
             # SDMX 3.0 replaced the unified 2.1 StructureSets container with one
             # top-level container per map kind. StructuresType is <xs:all> in 3.0,

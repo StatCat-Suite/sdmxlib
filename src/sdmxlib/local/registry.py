@@ -2803,6 +2803,14 @@ class LocalRegistry(EditionRegistry):
             self._resolve_cache.clear()
             self._refused.clear()
 
+    def unstorable(self, artefact: SupportsUrn, /) -> str | None:
+        """Why this registry cannot store *artefact*, or None when it can.
+
+        `formats.parse(registry=...)` asks first, and records each artefact
+        this store has no kind for as refused rather than failing the read.
+        """
+        return writers.unstorable(artefact)
+
     def add_all(
         self,
         artefacts: Iterable[SupportsUrn],

@@ -335,6 +335,14 @@ def _kitchen_sink() -> sl.StructureMessage:
         annotations=_annotated("MPAANN"),
         metadataflow=Ref.to(metadataflow),
     )
+    metadata_constraint = sl.MetadataConstraint(
+        id="MC",
+        maintainer="AG",
+        version="1.0",
+        name={"en": "mc"},
+        annotations=_annotated("MCANN"),
+        attachment=sl.MetadataConstraintAttachment(metadataflows=[Ref.to(metadataflow)]),
+    )
     value_list = sl.ValueList(
         id="VL",
         maintainer="AG",
@@ -365,6 +373,7 @@ def _kitchen_sink() -> sl.StructureMessage:
         metadata_structures=[msd],
         metadataflows=[metadataflow],
         metadata_provision_agreements=[metadata_provision],
+        metadata_constraints=[metadata_constraint],
     )
 
 
@@ -418,6 +427,7 @@ _MARKERS = [
     "MALISTANN",
     "MDFANN",
     "MPAANN",
+    "MCANN",
 ]
 
 #: Annotation sites only 3.1 has, kept out of `_kitchen_sink` so the parity

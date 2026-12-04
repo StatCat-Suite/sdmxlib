@@ -1,6 +1,12 @@
 [
   {
     "accepted": [],
+    "refusal": "Unsupported ContentConstraintBeanImpl - MetadataTargetRegionList",
+    "status": 501,
+    "xpath": "//*[local-name()='ContentConstraint'][*[local-name()='MetadataTargetRegion'] or *[local-name()='ConstraintAttachment']/*[local-name()='MetadataStructure' or local-name()='Metadataflow'] or *[local-name()='Annotations']/*[local-name()='Annotation']/*[local-name()='AnnotationType'][.='sdmxlib:metadata-constraint']]"
+  },
+  {
+    "accepted": [],
     "refusal": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_GRID(1.0): Can not submit a partial codelist: urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_GRID(1.0)",
     "status": 400,
     "xpath": "//*[local-name()='Codelist'][@isPartial='true']/@isPartial"

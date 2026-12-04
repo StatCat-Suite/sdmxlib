@@ -108,8 +108,11 @@ hierarchical roll-ups.
   `sl.period_range`.
 - Other artefact classes: `Codelist`/`Code` (`codelist.py`),
   `ConceptScheme`/`Concept` (`concept.py`), `Dataflow` (`dataflow.py`),
-  `CategoryScheme`/`Categorisation` (`category.py`), `DataConstraint`
-  and `AttachmentConstraint` (`constraint.py`), `StructureMap`,
+  `CategoryScheme`/`Categorisation` (`category.py`), `DataConstraint`,
+  `AttachmentConstraint` and `MetadataConstraint` with its
+  `MetadataConstraintAttachment` and `MetadataTargetRegion` (`constraint.py`;
+  Allowed only, one attachment alternative, at most two regions, GH-23),
+  `StructureMap`,
   `StructureSet`, `RepresentationMap`, `ConceptSchemeMap`,
   `CategorySchemeMap` and `OrganisationSchemeMap` (`mapping.py`),
   `Hierarchy`, `HierarchyAssociation` and `HierarchicalCodelist`

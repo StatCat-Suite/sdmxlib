@@ -19,6 +19,25 @@ Names that left the public API entirely: `Registry`, `FederatedCatalog`,
 
 ---
 
+## `MetadataConstraint` is read, and a store refuses what it cannot hold
+
+From 0.96.0, a constraint on reference metadata is a `sl.MetadataConstraint`
+in `StructureMessage.metadata_constraints`, read and written in SDMX-ML 2.1,
+3.0 and 3.1 ([GH-23](https://github.com/StatCat-Suite/sdmxlib/issues/23)).
+A 3.x `<str:MetadataConstraint>` and a 2.1 content constraint on metadata
+were refused on read; read them from `metadata_constraints` now. An Actual
+2.1 one is still refused, since 3.x has none. SDMX-JSON and the local store
+do not hold one yet: SDMX-JSON leaves it out, and `sl.parse(data,
+registry=local)` records it in `refused` and stores the rest.
+
+That last change applies to any artefact a store has no kind for, an
+`AttachmentConstraint` included: `parse(..., registry=)` used to raise
+`TypeError` for one, and now records it refused and stores the rest.
+`LocalRegistry.add_all` still raises for one, and `unstorable(artefact)`
+says which before you call it.
+
+---
+
 ## `Rule` declares a catalogue
 
 From 0.96.0, a caller's `sl.migration.Rule` declares a `RuleEntry` for each
