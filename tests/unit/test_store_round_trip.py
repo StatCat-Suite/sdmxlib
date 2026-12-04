@@ -46,7 +46,7 @@ def _general(path: str) -> str:
 def _observed() -> set[str]:
     """Every field the store changed, less what `gaps.py` declares for it."""
     observed: set[str] = set()
-    message = maximal.stored_message()
+    message = maximal.message()
     with LocalRegistry(":memory:") as registry:
         for slot in (f.name for f in attrs.fields(StructureMessage) if not f.name.startswith("_")):
             for artefact in getattr(message, slot) or []:
@@ -141,7 +141,7 @@ def test_a_lazy_read_materialises_to_what_an_eager_read_returns() -> None:
     nothing would see it — which is what `LazyHierarchy.materialize()` did to
     every node's annotations (#443). Every proxy `get()` returns must
     materialise to the eager artefact, field by field."""
-    message = maximal.stored_message()
+    message = maximal.message()
     checked: list[str] = []
     with LocalRegistry(":memory:") as registry:
         for slot in (f.name for f in attrs.fields(StructureMessage) if not f.name.startswith("_")):

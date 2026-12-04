@@ -532,8 +532,8 @@ def test_every_edge_declaration_binds_where_it_says() -> None:
                 assert bound.path == (name,), f"{klass.__name__}.{name} carries the path {bound.path}"
     # Exact: four tree relationships on each of five tree accessors, two on the
     # organisation unit (`parent`, `children`: no baked ancestry, #469), and
-    # the 17 edges whose target reaches back. A change moves this deliberately.
-    assert late == 5 * 4 + 2 + 17, f"{late} lazy declarations found"
+    # the 20 edges whose target reaches back. A change moves this deliberately.
+    assert late == 5 * 4 + 2 + 20, f"{late} lazy declarations found"
     assert checked > late, "the eager declarations were not found beside the lazy ones"
 
 

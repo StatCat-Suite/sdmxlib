@@ -19,7 +19,7 @@ Names that left the public API entirely: `Registry`, `FederatedCatalog`,
 
 ---
 
-## `MetadataConstraint` is read, and a store refuses what it cannot hold
+## `MetadataConstraint` is read and stored, and a store refuses what it cannot hold
 
 From 0.96.0, a constraint on reference metadata is a `sl.MetadataConstraint`
 in `StructureMessage.metadata_constraints`, read and written in SDMX-ML 2.1,
@@ -27,12 +27,23 @@ in `StructureMessage.metadata_constraints`, read and written in SDMX-ML 2.1,
 A 3.x `<str:MetadataConstraint>`, a 2.1 content constraint on metadata and
 an SDMX-JSON `metadataConstraints` entry were refused on read; read them
 from `metadata_constraints` now. An Actual 2.1 one is still refused, since
-3.x has none. The local store does not hold one yet: `sl.parse(data,
-registry=local)` records it in `refused` and stores the rest.
+3.x has none.
 
-That last change applies to any artefact a store has no kind for, an
-`AttachmentConstraint` included: `parse(..., registry=)` used to raise
-`TypeError` for one, and now records it refused and stores the rest.
+`LocalRegistry` stores one, and the query language reaches it:
+`sl.q.metadata_constraint`, with its attachments (`msds`, `metadataflows`,
+`metadata_provision_agreements`, `metadata_sets`, `metadata_provider`) and
+`target_regions`, each region's `values`; `sl.q.metadataflow.metadata_constraints`
+goes the other way. A target region's values are rows of the table a cube
+region's are, so `sl.q.key_value` now returns them too. Keep only the cube
+regions' with `.filter(sl.q.key_value.region.is_included.is_not_null())`.
+
+The store schema is **2.53**. A reader opens only its own schema version, so
+seal every edition again with 0.96.0; an edition sealed at 2.52 is refused
+with `StoreSchemaError`.
+
+`parse(..., registry=)` no longer raises `TypeError` for an artefact a store
+has no kind for, an `AttachmentConstraint`: it records it refused and stores
+the rest.
 `LocalRegistry.add_all` still raises for one, and `unstorable(artefact)`
 says which before you call it.
 

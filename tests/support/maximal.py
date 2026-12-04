@@ -389,11 +389,6 @@ _INHERIT_NONE = CodeSelection(
 )
 
 
-def stored_message() -> StructureMessage:
-    """`message()` without what the store has no kind for yet: a metadata constraint, until GH-23's storage step."""
-    return attrs.evolve(message(), metadata_constraints=[])
-
-
 def message() -> StructureMessage:
     """The maximal message. One artefact per slot, every field populated."""
     codelist = Codelist(
