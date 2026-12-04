@@ -40,6 +40,7 @@ import time
 import uuid
 from collections.abc import Callable, Collection, Generator, Iterable, Mapping, Sequence
 from contextlib import contextmanager
+from datetime import date
 from importlib import metadata
 from pathlib import Path
 from typing import ClassVar, Final, Literal, Self, cast, overload, override
@@ -61,6 +62,7 @@ from sdmxlib.model._invariants import advise
 from sdmxlib.model._items import find_item, owner_classes
 from sdmxlib.model._refshape import can_reach_ref, walk_plan
 from sdmxlib.model._tree import tree_rows
+from sdmxlib.model.allowed import allowed_codes, attached_constraints
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.binding import DataflowBinding, DataflowEntry, DriftError, DriftIssue, _validate_binding
 from sdmxlib.model.codelist import Code, Codelist
@@ -1406,6 +1408,21 @@ class EditionRegistry(SessionFactory):
         """
         rows = self._applicability(dataflow, dim_id)
         return [Ref[Hierarchy].unresolved(Hierarchy.parse_urn(urn)) for urn, _ha, _scoped in rows]
+
+    def allowed_codes(self, dataflow: Dataflow, *, at: date | None = None) -> dict[str, frozenset[str]]:
+        """The codes the Allowed constraints this registry holds leave each component of *dataflow*.
+
+        The constraints are those attached to the flow, its DSD and each
+        provision agreement for the flow; see `sl.allowed_codes` for how they
+        combine and what *at* does.
+
+        Example:
+            reg.allowed_codes(flow)["REF_AREA"]   # frozenset({'CA', 'US'})
+
+        Returns:
+            Each component id a constraint narrows, with the code ids left.
+        """
+        return allowed_codes(dataflow, attached_constraints(self, dataflow), at=at)
 
     def unique_hierarchy(
         self,

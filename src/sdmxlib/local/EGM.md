@@ -15,7 +15,7 @@ plane: it attaches the catalogs, serves observation reads and takes writes.
   include `get`, `get_all`, `codelist`, `artefacts`, `query`, `obs`, `dsd`,
   `binding_for`, `availability`, `browse`, `metadata_report`, `code_map`,
   `dsd_code_map`, `reported_attributes`, `metadata_for_target`,
-  `applicable_hierarchies`, `unique_hierarchy`, `check_binding_drift`,
+  `applicable_hierarchies`, `unique_hierarchy`, `allowed_codes`, `check_binding_drift`,
   `validate_binding`, `locate`, `clear_resolve_cache`, `resolve_cache_info` and
   `to_registry`, and the properties `refused`, `manifest`, `data_path` and
   `lake_alias`.

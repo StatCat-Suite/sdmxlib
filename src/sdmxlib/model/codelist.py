@@ -252,6 +252,10 @@ class CodelistLike(EnumerationLike, Protocol):
         """
         ...
 
+    def narrower_map(self) -> dict[str, tuple[str, ...]]:
+        """``{code_id: (child_id, ...)}``: each code's children, in codelist order."""
+        ...
+
     def materialize(self) -> Codelist:
         """This codelist with every `Code` built, for callers needing more.
 

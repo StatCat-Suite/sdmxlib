@@ -612,6 +612,10 @@ Conforming editions of any shape, deterministic from a seed, for tests and stres
 
 ---
 
+::: sdmxlib.model.allowed.allowed_codes
+
+---
+
 ::: sdmxlib.model.base.AnnotableArtefact
 
 ---
