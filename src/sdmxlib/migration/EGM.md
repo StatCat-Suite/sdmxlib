@@ -34,6 +34,13 @@ and, for an FMR target, the FMR rules
   or `added`, and lists the change keys (`rule@urn`) and answered questions
   behind it: those about the artefact and those with an edit of it.
   `Applied.moves` maps each migrated source URN that changed to its new one.
+  `Applied.expected` holds an `Expected` per URN of the result (GH-479): the
+  verdict the target registry is expected to give (`accepted`, `refused` or
+  `held` under another URN), the rule and reason, the refused artefact a
+  refusal `follows` by reference, and the `read_back` changes: the registry
+  rules' no-edit `Change`s and the chosen options' `Option.read_back`. Each
+  `Option` states its own outcome in `refuses`, `held_id` and `read_back`; an
+  open question counts as its one option with no edits.
   Invariant: the source URNs are exactly the `migrated` and `omitted` fates,
   and the result's URNs exactly the `new_urn`s of the `migrated` and `added`
   ones (`tests/unit/test_migration_fates.py`).
@@ -234,6 +241,10 @@ and, for an FMR target, the FMR rules
   `test_migration_measure_dimension.py`: caller rules and `omit_agencies`,
   the hierarchy associations, and both MeasureDimension remodels written
   and XSD-valid.
+- `tests/unit/test_migration_expected.py` and
+  `tests/integration/test_fmr_expected.py`: each verdict, `follows`,
+  `held` and `read_back`, and the verdicts held against FMR 12.5.0's recorded
+  answers to the registry-rules steps.
 - `tests/unit/test_migration_catalogue.py`: the rule ids in the migration
   code are exactly the catalogued ones, the catalogue's counts per target,
   and `plan` refusing a finding its catalogue lacks.

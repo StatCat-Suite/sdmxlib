@@ -5,8 +5,9 @@ makes on its own, the questions a person has to answer, and what cannot move.
 `Plan.apply` makes the changes and the chosen answers, moving each artefact's
 identity with `sl.rewrite` so every reference follows, and checks that the
 result is writable in the target format. It returns the message with a
-`Fate` for each artefact (migrated to its new URN, omitted, or added) and
-the old to new URN map, `Applied.moves`.
+`Fate` for each artefact (migrated to its new URN, omitted, or added), the
+old to new URN map, `Applied.moves`, and what the target registry is
+expected to do with each artefact of the result, `Applied.expected`.
 
     plan = sl.migration.plan(msg, target=sl.migration.Target(version="3.0"),
                              policy={"version.non-final": "draft"})
@@ -38,6 +39,7 @@ from sdmxlib.migration._types import (
     Blocked,
     Change,
     Edit,
+    Expected,
     Fate,
     FateKind,
     FindingKind,
@@ -51,6 +53,7 @@ from sdmxlib.migration._types import (
     SetField,
     Target,
     Transform,
+    Verdict,
 )
 
 __all__ = [
@@ -60,6 +63,7 @@ __all__ = [
     "Change",
     "Conflict",
     "Edit",
+    "Expected",
     "Fate",
     "FateKind",
     "FindingKind",
@@ -74,6 +78,7 @@ __all__ = [
     "SetField",
     "Target",
     "Transform",
+    "Verdict",
     "conflicts",
     "omit",
     "omit_agencies",

@@ -114,15 +114,26 @@ class Change:
 class Option:
     """One answer to a `Question`.
 
+    The last three attributes state what the target registry is expected to
+    do when the option is chosen, which `Applied.expected` reports.
+
     Attributes:
         id: The answer's id, such as ``"draft"``: what a caller passes.
         consequence: What choosing it does.
         edits: What `Plan.apply` does when it is chosen.
+        refuses: The source artefacts the target refuses, as URN text.
+        held_id: The id the target holds the question's artefact under,
+            when it is not the id sent; None otherwise.
+        read_back: What the target changes in the question's artefact, seen
+            on reading it back, each as a `Change` with no edits.
     """
 
     id: str
     consequence: str
     edits: tuple[Edit, ...] = field(converter=tuple)
+    refuses: tuple[str, ...] = field(default=(), converter=tuple)
+    held_id: str | None = None
+    read_back: tuple[Change, ...] = field(default=(), converter=tuple)
 
 
 @frozen
@@ -217,6 +228,38 @@ class Fate:
     answers: Mapping[str, str] = field(factory=dict, converter=dict)
 
 
+type Verdict = Literal["accepted", "refused", "held"]
+
+
+@frozen
+class Expected:
+    """What the target registry is expected to do with one artefact of the migrated message.
+
+    Attributes:
+        urn: The artefact's URN in the migrated message, as text.
+        verdict: ``"accepted"``; ``"refused"``; or ``"held"``, accepted under
+            another URN.
+        rule: For one refused or held, the rule that predicts it; None for
+            one refused because it follows another.
+        reason: For one refused or held, why.
+        held: For one held, the URN the target holds it under.
+        follows: For one refused because it references an artefact the
+            target refuses, that artefact's URN, as `SubmissionResult.follows`
+            names it.
+        read_back: For one accepted or held, what the target changes in it,
+            seen on reading it back: each `Change` with its rule and `path`,
+            as `sl.diff` reports the path.
+    """
+
+    urn: str
+    verdict: Verdict
+    rule: str | None = None
+    reason: str | None = None
+    held: str | None = None
+    follows: str | None = None
+    read_back: tuple[Change, ...] = field(default=(), converter=tuple)
+
+
 @frozen
 class Applied:
     """The result of `Plan.apply`: the migrated message, and the fate of every artefact.
@@ -225,10 +268,13 @@ class Applied:
         message: The migrated message.
         fates: A `Fate` for each artefact of the source message, in its
             order, then for each one sdmxlib added, by `Fate.urn`.
+        expected: What the target registry is expected to do with each
+            artefact of `message`, by its URN there.
     """
 
     message: StructureMessage
     fates: Mapping[str, Fate] = field(converter=dict)
+    expected: Mapping[str, Expected] = field(converter=dict)
 
     @property
     def moves(self) -> dict[str, str]:

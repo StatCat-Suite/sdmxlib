@@ -158,7 +158,12 @@ def _content(msg: StructureMessage, constraint: DataConstraint, urn: SdmxUrn[obj
     inverted = any(text.startswith("excluded values") for text in found)
     options = [
         Option(id="omit", consequence="left out of the result", edits=(Omit(urn=urn),)),
-        Option(id="keep", consequence=f"sent; FMR changes what it selects ({listed})", edits=()),
+        Option(
+            id="keep",
+            consequence=f"sent; FMR changes what it selects ({listed})",
+            edits=(),
+            read_back=_read_back_of(constraint, urn),
+        ),
     ]
     question = f"FMR changes what {urn.agency}:{urn.id} selects: {listed}."
     if isinstance(rewritten, DataConstraint):
@@ -185,20 +190,48 @@ def _content(msg: StructureMessage, constraint: DataConstraint, urn: SdmxUrn[obj
 
 def _changed(constraint: DataConstraint) -> list[str]:
     """What FMR changes in what *constraint* selects, one phrase per kind, each naming its components."""
-    excluded = {key.dimension_id for region in constraint.regions for key in region.keys if _excludes(key)}
-    excluded |= {c.component_id for region in constraint.regions for c in region.components if _excludes(c)}
+    by_phrase: dict[str, set[str]] = {}
+    for _path, phrase, ids in _changes(constraint):
+        by_phrase.setdefault(phrase, set()).update(ids)
+    return [phrase.format(", ".join(sorted(ids))) for phrase, ids in by_phrase.items()]
+
+
+def _read_back_of(constraint: DataConstraint, urn: SdmxUrn[object]) -> list[Change]:
+    """What FMR changes in *constraint*, as `Change`s on the field each kind sits in."""
+    return [
+        Change(
+            rule="fmr.constraint-content",
+            urn=str(urn),
+            path=path,
+            before=None,
+            after=None,
+            reason=phrase.format(", ".join(sorted(ids))),
+            edits=(),
+        )
+        for path, phrase, ids in _changes(constraint)
+    ]
+
+
+_EXCLUDED = "excluded values on {} come back as the only ones allowed"
+
+
+def _changes(constraint: DataConstraint) -> Iterator[tuple[str, str, set[str]]]:
+    """Each field of *constraint* FMR changes, with the phrase for the kind of change and the components."""
+    in_regions = {key.dimension_id for region in constraint.regions for key in region.keys if _excludes(key)}
+    in_regions |= {c.component_id for region in constraint.regions for c in region.components if _excludes(c)}
     components = [c for key_set in constraint.data_key_sets for key in key_set.keys for c in key.components]
-    excluded |= {c.component_id for c in components if _excludes(c)}
+    in_keys = {c.component_id for c in components if _excludes(c)}
     cascading = {
         c.component_id for c in components if any(v.cascade is not CascadeSelection.SELF_ONLY for v in c.values)
     }
     several = {c.component_id for c in components if c.include and len(c.values) > 1}
-    phrases = [
-        (excluded, "excluded values on {} come back as the only ones allowed"),
-        (cascading, "key set values on {} come back without their descendants"),
-        (several, "a key set component on {} keeps one of its values"),
+    found = [
+        ("regions", _EXCLUDED, in_regions),
+        ("data_key_sets", _EXCLUDED, in_keys),
+        ("data_key_sets", "key set values on {} come back without their descendants", cascading),
+        ("data_key_sets", "a key set component on {} keeps one of its values", several),
     ]
-    return [text.format(", ".join(sorted(ids))) for ids, text in phrases if ids]
+    yield from ((path, phrase, ids) for path, phrase, ids in found if ids)
 
 
 def _excludes(selection: KeyValue | ComponentValueSet) -> bool:

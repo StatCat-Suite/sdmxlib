@@ -213,6 +213,21 @@ for old, new in applied.moves.items():
     print(old, "->", new)
 ```
 
+`applied.expected` says what the target registry is expected to do with
+each artefact of the result, by its URN there: accept it, refuse it, or hold
+it under another URN. A refusal names the rule and the answer behind it,
+such as `keep` on an `fmr.*` question, or the refused artefact it references
+(`follows`). An accepted artefact lists in `read_back` the changes the
+target makes to it, each a `Change` with its rule and the path `sl.diff`
+reports, so a load can be scored artefact by artefact before cutover:
+
+```python
+refused = [urn for urn, e in applied.expected.items() if e.verdict == "refused"]
+```
+
+An open question counts as its artefact sent as it is, so with
+`partial=True` an open `fmr.*` refusal is expected refused.
+
 ## 5. Check against the target
 
 A final version cannot change, and FMR refuses to replace one with other
@@ -269,6 +284,10 @@ print(f"{len(own)} refused, and {len(report.refused) - len(own)} more because of
 An artefact sent with a lower-case id and answered `accept` to
 `fmr.id-case` is held, and served, under the upper-cased id. Its result
 names that URN in `held`, and `verify` reads it back from there.
+
+To score the load, compare each result with `applied.expected` at its URN:
+a refused result against an expected refusal, `follows` included, and a held
+one against the expected `held` URN.
 
 To compare what FMR serves with what was sent, read it back through FMR's
 SDMX REST 3.0 endpoint, `/sdmx/v2`. Through 2.1 every final artefact comes

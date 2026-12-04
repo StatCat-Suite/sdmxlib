@@ -178,7 +178,12 @@ def _question(referrer: SdmxUrn[object], targets: list[SdmxUrn[object]], project
     options.extend(
         [
             Option(id="omit-referrer", consequence=f"left out{unresolved}", edits=(Omit(urn=referrer),)),
-            Option(id="keep", consequence=f"sent as {projected.version(referrer)}, and FMR refuses it", edits=()),
+            Option(
+                id="keep",
+                consequence=f"sent as {projected.version(referrer)}, and FMR refuses it",
+                edits=(),
+                refuses=(str(referrer),),
+            ),
         ]
     )
     return Question(

@@ -16,6 +16,7 @@ from sdmxlib.migration import (
     _fmr_stability,
     _fmr_time,
     _hierarchies,
+    _omit,
     _structure,
     _versions,
 )
@@ -25,11 +26,13 @@ from sdmxlib.migration._types import (
     Blocked,
     Change,
     Edit,
+    Expected,
     Fate,
     FateKind,
     FindingKind,
     Move,
     Omit,
+    Option,
     Question,
     Rule,
     RuleEntry,
@@ -193,7 +196,49 @@ class Plan:
                 ),
             )
         check_serialisable(migrated, version=self.target.version, allow=self.target.allow)
-        return Applied(message=migrated, fates=_fates(self._msg, sources, omitted, adds, moves))
+        fates = _fates(self._msg, sources, omitted, adds, moves)
+        return Applied(message=migrated, fates=fates, expected=self._expected(migrated, fates, answers or {}))
+
+    def _expected(
+        self, migrated: StructureMessage, fates: Mapping[str, Fate], answers: Mapping[str, str]
+    ) -> dict[str, Expected]:
+        """What the target is expected to do with each artefact of *migrated*, by its URN there.
+
+        An open question counts as its option with no edits, the artefact sent
+        as it is, when it has exactly one.
+        """
+        result = {fate.urn: fate.new_urn for fate in fates.values() if fate.new_urn is not None}
+        registry = {entry.id for entry in rules(self.target) if entry.source == "registry"}
+        read_back: dict[str, list[Change]] = {}
+        for change in self.changes:
+            if change.rule in registry and not change.edits and change.urn in result:
+                read_back.setdefault(result[change.urn], []).append(change)
+        verdicts: dict[str, Expected] = {}
+        for question in self.questions:
+            option = _option(question, answers.get(question.key, question.answer))
+            if option is not None:
+                for verdict in _verdicts(question, option, result):
+                    verdicts.setdefault(verdict.urn, verdict)
+                if question.urn in result:
+                    read_back.setdefault(result[question.urn], []).extend(option.read_back)
+        refused = [urn for urn, expected in verdicts.items() if expected.verdict == "refused"]
+        for referrer, referenced in _omit.referrers(migrated, refused).items():
+            verdicts.setdefault(
+                referrer,
+                Expected(
+                    urn=referrer,
+                    verdict="refused",
+                    reason=f"it references {referenced}, which the target refuses",
+                    follows=referenced,
+                ),
+            )
+        expected: dict[str, Expected] = {}
+        for artefact in migrated.all_artefacts():
+            urn = str(artefact_urn(artefact))
+            verdict = verdicts.get(urn, Expected(urn=urn, verdict="accepted"))
+            changes = () if verdict.verdict == "refused" else read_back.get(urn, ())
+            expected[urn] = attrs.evolve(verdict, read_back=changes)
+        return expected
 
     def _chosen(self, answers: Mapping[str, str], *, partial: bool) -> Iterator[_Source]:
         """Each answered question, with the option chosen and its edits."""
@@ -338,6 +383,25 @@ def _fates(
             found = behind.get(text, [])
             fates[text] = _fate(text, "added", str(moves.get(add.urn, add.urn)), found, _by(found, Add, text))
     return fates
+
+
+def _verdicts(question: Question, option: Option, result: Mapping[str, str]) -> Iterator[Expected]:
+    """What *option* expects the target to refuse or hold, by URN in the result *result* maps to."""
+    for urn in option.refuses:
+        if urn in result:
+            yield Expected(urn=result[urn], verdict="refused", rule=question.rule, reason=option.consequence)
+    if option.held_id is not None and question.urn in result:
+        new = result[question.urn]
+        held = str(attrs.evolve(SdmxUrn.parse(new), id=option.held_id))
+        yield Expected(urn=new, verdict="held", rule=question.rule, reason=option.consequence, held=held)
+
+
+def _option(question: Question, choice: str | None) -> Option | None:
+    """The option *choice* names, or for an open question the one option with no edits, if it has one."""
+    if choice is not None:
+        return question.option(choice)
+    as_sent = [option for option in question.options if not option.edits]
+    return as_sent[0] if len(as_sent) == 1 else None
 
 
 def _by(found: Sequence[_Source], kind: type[Omit | Add], urn: str) -> _Source | None:

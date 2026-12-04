@@ -72,7 +72,7 @@ def findings(msg: StructureMessage) -> Iterator[Finding]:
     """Every time-facet finding for *msg*."""
     for artefact in msg.all_artefacts():
         urn = SdmxUrn.parse(str(artefact_urn(artefact)))
-        ends: list[str] = []
+        ends: list[Change] = []
         for path, name, value in fields(artefact, ""):
             if not isinstance(value, Facet):
                 continue
@@ -89,14 +89,25 @@ def findings(msg: StructureMessage) -> Iterator[Finding]:
                     edits=(),
                 )
             end = value.end_time
-            if end is not None and period_bounds(end) is not None:
-                ends.append(f"{where}.end_time ({end})")
+            if end is not None and (bounds := period_bounds(end)) is not None:
+                ends.append(
+                    Change(
+                        rule="fmr.end-time",
+                        urn=str(urn),
+                        path=f"{where}.end_time",
+                        before=end,
+                        after=bounds[0],
+                        reason="FMR serves an end time as its period's first second",
+                        edits=(),
+                    )
+                )
         if ends:
             yield _end_time(urn, ends)
 
 
-def _end_time(urn: SdmxUrn[object], ends: list[str]) -> Question:
-    listed = ", ".join(ends)
+def _end_time(urn: SdmxUrn[object], ends: list[Change]) -> Question:
+    """*ends* are what FMR changes when the ends are sent as they are."""
+    listed = ", ".join(f"{end.path} ({end.before})" for end in ends)
     return Question(
         key=f"fmr.end-time@{urn}",
         rule="fmr.end-time",
@@ -111,7 +122,12 @@ def _end_time(urn: SdmxUrn[object], ends: list[str]) -> Question:
                 consequence="each end sent as its period's last second, which FMR serves as sent",
                 edits=(Transform(urn=urn, name="fmr.end-time"),),
             ),
-            Option(id="keep", consequence="sent; FMR serves each end as its period's first second", edits=()),
+            Option(
+                id="keep",
+                consequence="sent; FMR serves each end as its period's first second",
+                edits=(),
+                read_back=ends,
+            ),
         ),
         recommended="instant",
     )
