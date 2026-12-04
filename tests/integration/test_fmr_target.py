@@ -141,6 +141,34 @@ def test_the_planned_item_schemes_are_the_recorded_ones():
     assert len(recorded.all_artefacts()) == len(planned)
 
 
+_PROBES = [f"dsd-{p}" for p in registry_rules.DSD_CHANGES] + [f"msd-{p}" for p in registry_rules.MSD_CHANGES]
+
+
+@pytest.mark.parametrize("probe", _PROBES)
+def test_the_plan_foresees_each_structure_change_fmr_refused(probe: str):
+    """GH-474: a question exactly when FMR refused the change at 1.1.0, moving it to the version FMR named."""
+    plan = _plan("probe-items.xml", f"{probe}-1.0.0.xml", f"{probe}-1.1.0.xml")
+    asked = [q for q in plan.questions if q.rule == "fmr.next-major"]
+    refusal = _refusal(f"{probe}-1.1.0")
+    assert bool(asked) == (refusal is not None)
+    if asked:
+        (question,) = asked
+        assert str(refusal).startswith(f"{question.urn}: ")
+        (move,) = question.option("major").edits
+        assert isinstance(move, sl.migration.Move)
+        assert str(refusal).endswith(f"expected version of {move.new.version}")
+    taken = _plan("probe-items.xml", f"{probe}-1.0.0.xml", f"{probe}-2.0.0.xml")
+    assert [f for f in (*taken.questions, *taken.blocked) if f.rule == "fmr.next-major"] == []
+    assert _refusal(f"{probe}-2.0.0") is None
+
+
+def test_the_structure_probes_discriminate():
+    """Discrimination: FMR refused some probes at 1.1.0 and took others, so the test above can fail either way."""
+    refused = {probe for probe in _PROBES if _refusal(f"{probe}-1.1.0") is not None}
+    assert refused
+    assert set(_PROBES) - refused
+
+
 def test_keep_names_the_version_fmr_refused():
     """FMR refused 1.1.0 and took 2.0.0, which removes from 1.0.0 at the next major (GH-468)."""
     plan = _plan("codelist-1.0.0.xml", "codelist-1.1.0-removes.xml", "codelist-2.0.0-removes.xml")
