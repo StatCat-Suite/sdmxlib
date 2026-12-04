@@ -1,0 +1,480 @@
+interactions:
+- request:
+    body: ''
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      connection:
+      - keep-alive
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: GET
+    uri: http://127.0.0.1:8081/ws/public/sdmxapi/rest/agencyscheme/SDMX/AGENCIES/1.0?detail=full
+  response:
+    body:
+      string: !!binary |
+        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
+        cu1H+NvC8tXSv6hsLf7t5f0Xx/8DrJvfuMUrAAA=
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-disposition:
+      - inline; filename="STRUCTURE.xml"
+      content-encoding:
+      - gzip
+      content-type:
+      - application/xml;charset=UTF-8
+      date:
+      - Thu, 03 Dec 2026 23:49:42 GMT
+      etag:
+      - 45bb7bd21401c8f4
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      set-cookie:
+      - JSESSIONID=CAB4EA044DA906C58A4FCC5CFA473863; Path=/; HttpOnly
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      - Accept,Accept-Language
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: "<?xml version='1.0' encoding='UTF-8'?>\n<mes:Structure xmlns:mes=\"http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message\"
+      xmlns:str=\"http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure\" xmlns:com=\"http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common\"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id=\"sdmxlib\"/></mes:Header><mes:Structures><str:AgencySchemes><str:AgencyScheme
+      agencyID=\"SDMX\" id=\"AGENCIES\"><com:Name xml:lang=\"en\">SDMX Agency Scheme</com:Name><str:Agency
+      id=\"AG\"><com:Name xml:lang=\"en\">AG</com:Name></str:Agency><str:Agency id=\"SDMX\"><com:Name
+      xml:lang=\"en\">SDMX</com:Name></str:Agency><str:Agency id=\"IMF\"><com:Name
+      xml:lang=\"en\">International Monetary Fund (IMF)</com:Name><com:Description
+      xml:lang=\"en\">The IMF works to foster global growth and economic stability.
+      It provides policy advice and financing to members in economic difficulties
+      and also works with developing nations to help them achieve macroeconomic stability
+      and reduce poverty.</com:Description><str:Contact><com:Name xml:lang=\"en\">Single
+      point of contact for external inquiries</com:Name><str:Department xml:lang=\"en\">Statistics
+      Department</str:Department><str:Role xml:lang=\"en\">Single point of contact
+      for external inquiries</str:Role><str:URI>http://www.imf.org</str:URI><str:Email>StatisticsQuery@imf.org</str:Email></str:Contact></str:Agency><str:Agency
+      id=\"ESTAT\"><com:Name xml:lang=\"en\">Statistical Office of the European Union
+      (Eurostat)</com:Name><com:Description xml:lang=\"en\">Eurostat is the statistical
+      office of the European Union situated in Luxembourg. Its task is to provide
+      the European Union with high quality statistics at European level that enable
+      comparisons between countries and regions. Website: http://ec.europa.eu/eurostat/.</com:Description><str:Contact><com:Name
+      xml:lang=\"en\">SDMX Support</com:Name><str:Department xml:lang=\"en\">Various
+      units involved in SDMX</str:Department><str:Role xml:lang=\"en\">SDMX Support</str:Role><str:URI>http://ec.europa.eu/eurostat/</str:URI><str:Email>estat-support-sdmx@ec.europa.eu</str:Email></str:Contact></str:Agency><str:Agency
+      id=\"UIS\"><com:Name xml:lang=\"en\">UNESCO Institute for Statistics (UIS)</com:Name><com:Description
+      xml:lang=\"en\">The UNESCO Institute for Statistics (UIS) is the statistical
+      office of the United Nations Educational, Scientific and Cultural Organization
+      (UNESCO). The Institute produces the data and methodologies to monitor trends
+      at national and international levels. It delivers comparative data for countries
+      at all stages of development to provide a global perspective on education, science
+      and technology, culture, and communication. The UIS is the official source for
+      the indicators needed to achieve SDG 4\u2013Education 2030 and key targets in
+      science and innovation, culture and communication.</com:Description><str:Contact><com:Name
+      xml:lang=\"en\">UNESCO Institute for Statistics (UIS)</com:Name><str:Department
+      xml:lang=\"en\">UNESCO Institute for Statistics (UIS)</str:Department><str:Role
+      xml:lang=\"en\">Single entry point for external inquiries</str:Role><str:URI>http://uis.unesco.org</str:URI><str:Email>uis.datarequests@unesco.org</str:Email></str:Contact></str:Agency><str:Agency
+      id=\"OECD\"><com:Name xml:lang=\"en\">Organisation for Economic Co-operation
+      and Development (OECD)</com:Name><com:Description xml:lang=\"en\">The mission
+      of the Organisation for Economic Co-operation and Development (OECD) is to promote
+      policies that will improve the economic and social well-being of people around
+      the world.\n\nThe OECD provides a forum in which governments can work together
+      to share experiences and seek solutions to common problems. We work with governments
+      to understand what drives economic, social and environmental change. We measure
+      productivity and global flows of trade and investment. We analyse and compare
+      data to predict future trends. We set international standards on a wide range
+      of things, from agriculture and tax to the safety of chemicals.\n\nWe look,
+      too, at issues that directly affect the lives of ordinary people, like how much
+      they pay in taxes and social security, and how much leisure time they can take.
+      We compare how different countries\u2019 school systems are readying their young
+      people for modern life, and how different countries\u2019 pension systems will
+      look after their citizens in old age.\n\nDrawing on facts and real-life experience,
+      we recommend policies designed to make the lives of ordinary people better.
+      We work with business, through the Business and Industry Advisory Committee
+      to the OECD, and with labour, through the Trade Union Advisory Committee. We
+      have active contacts as well with other civil society organisations. The common
+      thread of our work is a shared commitment to market economies backed by democratic
+      institutions and focused on the wellbeing of all citizens. Along the way, we
+      also set out to make life harder for the terrorists, tax dodgers, crooked businessmen
+      and others whose actions undermine a fair and open society.</com:Description></str:Agency><str:Agency
+      id=\"METATECH\"><com:Name xml:lang=\"en\">Metadata Technology</com:Name><com:Description
+      xml:lang=\"en\">Provider of consultancy, software, and services to the SDMX
+      community.</com:Description><str:Contact><com:Name xml:lang=\"en\">Chris Nelson</com:Name><str:Department
+      xml:lang=\"en\">Standards</str:Department><str:Role xml:lang=\"en\">Standards
+      Consultant</str:Role><str:Telephone>+44 1483 418058</str:Telephone><str:URI>http://www.metadatatechnology.com</str:URI><str:URI>http://www.sdmxfusion.com</str:URI><str:URI>http://registry.sdmxcloud.org</str:URI><str:URI>http://data.sdmxcloud.org</str:URI><str:Email>chris.nelson@metadatatechnology.com</str:Email></str:Contact><str:Contact><com:Name
+      xml:lang=\"en\">Matthew Nelson</com:Name><str:Department xml:lang=\"en\">IT</str:Department><str:Role
+      xml:lang=\"en\">Software Architect</str:Role><str:Telephone>+44 1483 418058</str:Telephone><str:URI>http://sdmxsource.org</str:URI><str:Email>matt.nelson@metadatatechnology.com</str:Email></str:Contact></str:Agency><str:Agency
+      id=\"ILO\"><com:Name xml:lang=\"en\">International Labour Organization</com:Name><com:Description
+      xml:lang=\"en\">The ILO was founded in 1919, in the wake of a destructive war,
+      to pursue a vision based on the premise that universal, lasting peace can be
+      established only if it is based on social justice. The ILO became the first
+      specialized agency of the UN in 1946.\n\nThe main aims of the ILO are to promote
+      rights at work, encourage decent employment opportunities, enhance social protection
+      and strengthen dialogue on work-related issues.</com:Description></str:Agency><str:Agency
+      id=\"IBGE\"><com:Name xml:lang=\"en\">The Brazilian Institute of Geography and
+      Statistics</com:Name><com:Name xml:lang=\"br\">Instituto Brasileiro de Geografia
+      e Estat\xEDstica</com:Name></str:Agency><str:Agency id=\"NG_NSB\"><com:Name
+      xml:lang=\"en\">Nigerian National Bureau of Statistics (NBS)</com:Name><com:Description
+      xml:lang=\"en\">The National Bureau of Statistics Nigeria as the mandate to
+      generate, on a continuous and sustainable basis, socio-economic statistics on
+      all facets of development in Nigeria.</com:Description><str:Contact><com:Name
+      xml:lang=\"en\">Lucky OGIDAN</com:Name><str:Department xml:lang=\"en\">Information
+      and Communication Technology Department</str:Department><str:Role xml:lang=\"en\">Web
+      Application Manager</str:Role><str:URI>http://www.nigerianstat.gov.ng</str:URI><str:Email>feedback@nigerianstat.gov.ng</str:Email><str:Email>laogidan@nigerianstat.gov.ng</str:Email></str:Contact></str:Agency><str:Agency
+      id=\"GW_INE\"><com:Name xml:lang=\"en\">National Statistical Institute of Guinea-Bissau
+      - Instituto Nacional de Estat\xEDstica da Guin\xE9-Bissau (INE)</com:Name></str:Agency><str:Agency
+      id=\"BT_NSB\"><com:Name xml:lang=\"en\">Bhutan National Statistics Bureau (NSB)</com:Name></str:Agency><str:Agency
+      id=\"WB\"><com:Name xml:lang=\"en\">World Bank</com:Name><str:Contact><com:Name
+      xml:lang=\"en\">Demo Contact</com:Name><str:Department xml:lang=\"en\">IT</str:Department><str:Role
+      xml:lang=\"en\">IT Officer</str:Role><str:Telephone>+00 111 222 333</str:Telephone><str:Email>demo@democontact.com</str:Email></str:Contact></str:Agency><str:Agency
+      id=\"IAEG\"><com:Name xml:lang=\"en\">Inter Agency Group</com:Name></str:Agency><str:Agency
+      id=\"BIS\"><com:Name xml:lang=\"en\">Bank for International Settlements</com:Name></str:Agency><str:Agency
+      id=\"ONS\"><com:Name xml:lang=\"en\">Office for National Statistics</com:Name><str:Contact><com:Name
+      xml:lang=\"en\">Demo Contact</com:Name><str:Department xml:lang=\"en\">Statistics</str:Department><str:Role
+      xml:lang=\"en\">Statistics Officer</str:Role><str:Telephone>+44 111 222 333</str:Telephone><str:URI>http://metadatatechnology.com</str:URI><str:Email>demo@democontact.com</str:Email></str:Contact></str:Agency><str:Agency
+      id=\"ECB\"><com:Name xml:lang=\"en\">European Central Bank</com:Name></str:Agency><str:Agency
+      id=\"EUROSTAT\"><com:Name xml:lang=\"en\">Eurostat</com:Name></str:Agency><str:Agency
+      id=\"MT\"><com:Name xml:lang=\"en\">Metadata Technology</com:Name><com:Description
+      xml:lang=\"en\">Metadata Technology</com:Description></str:Agency><str:Agency
+      id=\"GCCSTAT\"><com:Name xml:lang=\"en\">Statistical Centre for the Cooperation
+      Council for the Arab Countries of the Gulf</com:Name><com:Description xml:lang=\"en\">Statistical
+      Centre for the Cooperation Council for the Arab Countries of the Gulf</com:Description></str:Agency></str:AgencyScheme></str:AgencySchemes></mes:Structures></mes:Structure>"
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '9520'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=CAB4EA044DA906C58A4FCC5CFA473863
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/52SQYvCMBCF7/6K0ktPmtS9aLHxIrsrrLBYF8SLxHSsgSaRTGrdf7+xqLW4J2FO
+        j/e9ycxkMj2rMjiBRWl0GsUDGgWghcmlLtLoZ/XeH0VT1psoQOQFJEsoJDr7O9cO7J4LCDyvMTmj
+        TMODc8eEkLquB/XbwNiCDCmNyXrxlYkDKN6XGh3XAsIbpcr/KA+QeDweEc193yNvgeszOhDm6txg
+        FtBUVgCSi6RKgk1XJKfhNiZX9JYkjHolxWPK6FuIheKVEHtdYsh6QXBf7SfwHOxFehDnM5bNFuvt
+        IvuYkAex61oBOrbnJUJrarSu7dvCkVvImT8L7dPY14rSpKlNS95tXToD7d8XyDwNL0OVcheSZgDy
+        PEELVTslXeZsJVxlYenPaTQCYS319KXYH36DtHeVAgAA
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Thu, 03 Dec 2026 23:49:42 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 200
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:ConceptSchemes><str:ConceptScheme
+      id="CS_NOPE" agencyID="NOPE" version="1.0.0"><com:Name xml:lang="en">c</com:Name><str:Concept
+      id="D1"><com:Name xml:lang="en">D1</com:Name></str:Concept><str:Concept id="OBS"><com:Name
+      xml:lang="en">OBS</com:Name></str:Concept></str:ConceptScheme></str:ConceptSchemes></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '771'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=CAB4EA044DA906C58A4FCC5CFA473863
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/52SMW/CMBCFd37FicVlIE7oAhYEoTStKhVaKa3EhtJwhEixjWyHpP++lwBtkZg6
+        WT7d9967s6fzRpZwRGMLrWYs8HwGqDK9LVQ+Yx/vj8Mxm4e9qURr0xxFbIw2QIyyorHFrL937iA4
+        r+vaq+89bXI+8v2Ar5cvSbZHmQ4LZV2qMuxfKFneogjgwWQy5iolr0P6C5ytryC7lU2HGbS6Mhla
+        3pZkyW3navlxtAn4Gb0oZVr+R4UwqVU/7AFc72F5ugCti+IFvt/1UBcR4h0bF0a6KregtIPWojwi
+        nTs0tGGEndESrDNV5iqDEGkqHhx0a0Ngq9e3WETJpj3v6F08f8DA6T/EIiedL2CVUaLNLWiU00yF
+        2mlJoUrvM7XonRpnycNyLRZP8Sp6jpNWcuC14mzKf/K2I/JbM9IXuK6H37G4HAo6AgAA
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Thu, 03 Dec 2026 23:49:42 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 404
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:DataStructures><str:DataStructure
+      id="DSD_NOPE" agencyID="AG" version="1.0.0"><com:Name xml:lang="en">d</com:Name><str:DataStructureComponents><str:DimensionList
+      id="DimensionDescriptor"><str:Dimension id="D1" position="1"><str:ConceptIdentity>urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=NOPE:CS_NOPE(1.0.0).D1</str:ConceptIdentity><str:LocalRepresentation><str:TextFormat/></str:LocalRepresentation></str:Dimension></str:DimensionList><str:MeasureList
+      id="MeasureDescriptor"><str:Measure id="OBS"><str:ConceptIdentity>urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=NOPE:CS_NOPE(1.0.0).OBS</str:ConceptIdentity><str:LocalRepresentation><str:TextFormat
+      textType="Double" isMultiLingual="false"/></str:LocalRepresentation></str:Measure></str:MeasureList></str:DataStructureComponents></str:DataStructure></str:DataStructures></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '1301'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=CAB4EA044DA906C58A4FCC5CFA473863
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/52SMW/CMBCFd37FicXtgJ3QBSwSVBHapbSVoFI3FJkDIsU2sh2Sn99LgLZUTJ0s
+        W/e9e+/Ok2mjSzii84U1CYt5xACNspvC7BL2sXoajNg07U00ep/vUM6dsw6IMV42vkj6+xAOUoi6
+        rnn9wK3biWEUxeJz8bJUe9T5oDA+5EZh/0Lp8hZFgIjH45EwOfU65D/AufUV5De66TCH3lZOoRft
+        ky6F77p6cRyuY3FGL0rK6v+oEKat6ac9gOs5LE4XoHGRvTiKuhqqIkKusAnpzFblBowN0LYoj0jn
+        Fh1NGGHrrAYfXKVC5RCyQqNptwDs8Vlmy2z9+vY+v6ON8OieZzGDYH+VzyxpHAKwyhnZupYU5JSo
+        MFuryVLJ1amoS4P8jCStrpwt/+pPxLftNqm4FZV+wvV7+gVtFc/aQQIAAA==
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Thu, 03 Dec 2026 23:49:42 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 404
+      message: ''
+- request:
+    body: '<?xml version=''1.0'' encoding=''UTF-8''?>
+
+      <mes:Structure xmlns:mes="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/message"
+      xmlns:str="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/structure" xmlns:com="http://www.sdmx.org/resources/sdmxml/schemas/v3_0/common"><mes:Header><mes:ID>SDMX_MSG</mes:ID><mes:Test>false</mes:Test><mes:Prepared>2000-01-01T00:00:00</mes:Prepared><mes:Sender
+      id="sdmxlib"/></mes:Header><mes:Structures><str:Dataflows><str:Dataflow id="DF_NOPE"
+      agencyID="AG" version="1.0.0"><com:Name xml:lang="en">f</com:Name><str:Structure>urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_NOPE(1.0.0)</str:Structure></str:Dataflow></str:Dataflows></mes:Structures></mes:Structure>'
+    headers:
+      accept:
+      - application/xml
+      accept-encoding:
+      - gzip, deflate, zstd
+      action:
+      - REPLACE
+      connection:
+      - keep-alive
+      content-length:
+      - '708'
+      content-type:
+      - application/xml
+      cookie:
+      - JSESSIONID=CAB4EA044DA906C58A4FCC5CFA473863
+      host:
+      - 127.0.0.1:8081
+      user-agent:
+      - python-httpx2/2.16.0
+    method: POST
+    uri: http://127.0.0.1:8081/ws/secure/sdmxapi/rest/
+  response:
+    body:
+      string: !!binary |
+        H4sIAAAAAAAA/52Sy27CMBBF93zFiI3bBXFCN2CRoKpAN6WtFCp1h6zECZH8QLZD8vmd8EiVilVX
+        1ozu8Z079mLZKgknYV1ldEyiICQgdGbySpcx+dptJjOyTEYLJZzjpWBra40FZLRjravi8cH7I6O0
+        aZqgeQqMLek0DCP6vX1Ls4NQfFJp57nOxPhGKXmPQoBG8/mMao5eR/4LXK0HkMtVe8ascKa2mXC0
+        aylJ3dnV0dN0H9ErerspM+o/tyCmjB4nI4DhHraXAnBdOF4UhmcNqpBgO9H65MXUMgdtPHQW8iTw
+        LITFDQsorFHgvK0zX1sBK+55IU0D5PmVrTb794/P9QO+RxA+EvDmjzLtK1JbzbqxGSa5RKp0YRTO
+        JIMcpT0YDMC4s0lXA58F7SfvwtJ7afEzDPvJD8SE0HVEAgAA
+    headers:
+      cache-control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      connection:
+      - keep-alive
+      content-encoding:
+      - gzip
+      date:
+      - Thu, 03 Dec 2026 23:49:42 GMT
+      expires:
+      - '0'
+      keep-alive:
+      - timeout=20
+      pragma:
+      - no-cache
+      transfer-encoding:
+      - chunked
+      vary:
+      - Origin
+      - Access-Control-Request-Method
+      - Access-Control-Request-Headers
+      x-content-type-options:
+      - nosniff
+      x-frame-options:
+      - DENY
+      x-xss-protection:
+      - '0'
+    status:
+      code: 404
+      message: ''
+version: 1
