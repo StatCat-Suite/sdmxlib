@@ -1,6 +1,7 @@
 """`plan` a migration, then `Plan.apply` the answers to it (GH-399)."""
 
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
+from typing import Literal
 
 import attrs
 from attrs import field, frozen
@@ -225,6 +226,7 @@ def plan(
     policy: Mapping[str, str] | None = None,
     annotation_refs: Collection[str] = (),
     agency_names: Mapping[str, Mapping[str, str] | InternationalString] | None = None,
+    unnamed: Literal["block", "omit"] = "block",
 ) -> Plan:
     """Find what moving *msg* to *target* takes. Changes nothing.
 
@@ -246,6 +248,10 @@ def plan(
             and for each agency scheme the message lacks, under
             ``"CA1:AGENCIES"``. The IM requires both names, so a sub-agency
             with none is blocked (`migration._agencies`).
+        unnamed: ``"block"`` blocks each agency, and each new agency scheme,
+            with no name in *agency_names*. ``"omit"`` is for a plan made to
+            test or preview: it leaves out what each such block would hold
+            back, and what references that, as ``agency.unnamed`` changes.
 
     Returns:
         The plan: its changes, questions and blocked items.
@@ -255,12 +261,18 @@ def plan(
             rule's questions do not take. A rule that asks nothing of this
             message is fine, so one policy serves every message of a registry.
             Also if a caller's `Rule` claims a built-in rule id, or asks a
-            question its `questions` does not declare as asked.
+            question its `questions` does not declare as asked, or if
+            *unnamed* is neither ``"block"`` nor ``"omit"``.
     """
     types = frozenset(annotation_refs)
     names = {key: to_istring(value) for key, value in (agency_names or {}).items()}
     asks = _asks(target)
     callers = [finding for rule in target.rules for finding in _checked(rule, msg)]
+    if unnamed == "omit":
+        callers.extend(_agencies.unnamed_omissions(msg, names, _omits(callers), target.registry))
+    elif unnamed != "block":
+        error = f"unnamed={unnamed!r}: it takes 'block' or 'omit'"
+        raise ValueError(error)
     given = _Inputs(target=target, annotation_refs=types, agency_names=names, omitted=_omits(callers))
     found = _without_omitted([*(finding for rule in _RULES for finding in rule(msg, given)), *callers])
     changes = tuple(_of(found, Change))

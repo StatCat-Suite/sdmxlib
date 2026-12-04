@@ -19,6 +19,25 @@ Names that left the public API entirely: `Registry`, `FederatedCatalog`,
 
 ---
 
+## `agency.unnamed` blocks each agency
+
+From 0.96.0, a migration plan blocks each agency with no name in
+`agency_names` at the agency's own URN in the scheme that must declare it,
+such as `Agency=CA1:AGENCIES(1.0).QOL`
+([GH-480](https://github.com/StatCat-Suite/sdmxlib/issues/480)). A new
+scheme with no name is still blocked at the scheme. Each block's
+`Blocked.holds` lists the artefacts it holds back, and the scheme declares
+the agencies that have names. To find the unnamed agencies, read the blocks:
+
+```python
+unnamed = [b.urn for b in plan.blocked if b.rule == "agency.unnamed"]
+```
+
+`plan(..., unnamed="omit")` leaves those artefacts out instead, for a plan
+made to test or preview a load.
+
+---
+
 ## `Plan.apply` returns an `Applied`
 
 From 0.96.0, `sl.migration.Plan.apply` returns an `Applied`

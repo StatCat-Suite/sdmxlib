@@ -171,11 +171,14 @@ class Blocked:
         rule: The rule that found it.
         urn: The artefact, as text.
         reason: Why it cannot move, and what would let it.
+        holds: The source artefacts it holds back beside *urn*, as URN
+            text, such as each artefact an agency with no name maintains.
     """
 
     rule: str
     urn: str
     reason: str
+    holds: tuple[str, ...] = field(default=(), converter=tuple)
 
 
 type Finding = Change | Question | Blocked
