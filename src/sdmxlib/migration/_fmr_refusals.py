@@ -32,7 +32,7 @@ from attrs import frozen
 from lxml import etree
 
 from sdmxlib.formats import parse, to_xml
-from sdmxlib.migration._types import Omit, Option, Question, Target, Transform
+from sdmxlib.migration._types import Omit, Option, Question, RuleEntry, Target, Transform, asked
 from sdmxlib.model.mapping import StructureMap
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.ref import SupportsUrn, artefact_urn
@@ -59,6 +59,8 @@ class Refusal:
         reason: FMR's refusal, or why the construct is refused.
         strip: Whether the artefact survives the removal.
         recommended: The option to pick when in doubt, or None.
+        title: The rule's title in the catalogue.
+        explanation: What FMR does, for a data owner.
     """
 
     rule: str
@@ -66,6 +68,8 @@ class Refusal:
     reason: str
     strip: bool
     recommended: Recommendation
+    title: str
+    explanation: str
 
 
 REFUSALS: tuple[Refusal, ...] = (
@@ -75,6 +79,8 @@ REFUSALS: tuple[Refusal, ...] = (
         "FMR will not maintain a partial codelist ('A \"partial\" ItemScheme cannot be maintained independently')",
         strip=True,
         recommended="omit",
+        title="Partial codelist",
+        explanation="FMR will not hold a codelist marked partial on its own.",
     ),
     Refusal(
         "fmr.presentational-representation",
@@ -83,6 +89,11 @@ REFUSALS: tuple[Refusal, ...] = (
         "have coded representation'); the IM expects no value for one",
         strip=True,
         recommended="strip",
+        title="Presentational attribute with a representation",
+        explanation=(
+            "FMR refuses a presentational metadata attribute that has a representation, "
+            "which SDMX expects to hold no value."
+        ),
     ),
     Refusal(
         "fmr.release-calendar",
@@ -91,6 +102,8 @@ REFUSALS: tuple[Refusal, ...] = (
         "Calendar must not contain Cube Region restrictions')",
         strip=True,
         recommended=None,
+        title="Constraint with a release calendar and cube regions",
+        explanation="FMR refuses a constraint that has both a release calendar and cube regions.",
     ),
     Refusal(
         "fmr.empty-constraint",
@@ -99,6 +112,8 @@ REFUSALS: tuple[Refusal, ...] = (
         "or include Restrictions')",
         strip=False,
         recommended="omit",
+        title="Empty constraint",
+        explanation="FMR refuses a data constraint with no cube region and no key set.",
     ),
     Refusal(
         "fmr.nameless-value-item",
@@ -106,6 +121,8 @@ REFUSALS: tuple[Refusal, ...] = (
         "FMR's 3.0 reader fails on a value item with no name, which the XSD makes optional",
         strip=True,
         recommended=None,
+        title="Value item with no name",
+        explanation="FMR fails to read a value item with no name, which SDMX-ML 3.0 allows.",
     ),
     Refusal(
         "fmr.geo-grid-parent",
@@ -113,6 +130,8 @@ REFUSALS: tuple[Refusal, ...] = (
         "FMR loses a geo-grid code's GeoCell when the code has a parent ('Geogrid Code is missing required Geo Cell')",
         strip=True,
         recommended=None,
+        title="Geo-grid code with a parent",
+        explanation="FMR loses a geo-grid code's cell when the code has a parent, and refuses the code.",
     ),
     Refusal(
         "fmr.concept-role",
@@ -120,6 +139,8 @@ REFUSALS: tuple[Refusal, ...] = (
         "FMR's 3.0 reader loses its place after a ConceptRole and refuses the component's next element",
         strip=True,
         recommended=None,
+        title="Concept role on a component",
+        explanation="FMR fails to read a data structure component that follows a concept role.",
     ),
     Refusal(
         "fmr.date-pattern-map",
@@ -127,6 +148,8 @@ REFUSALS: tuple[Refusal, ...] = (
         "FMR's 3.0 reader takes a DatePatternMap and then refuses every ComponentMap after it",
         strip=True,
         recommended=None,
+        title="Date pattern map",
+        explanation="FMR refuses every component map that follows a structure map's date pattern map.",
     ),
     Refusal(
         "fmr.data-key-annotations",
@@ -134,6 +157,8 @@ REFUSALS: tuple[Refusal, ...] = (
         "FMR's 3.0 reader refuses annotations on a data key, which the XSD declares first",
         strip=True,
         recommended="strip",
+        title="Annotations on a data key",
+        explanation="FMR refuses annotations on a constraint's data key.",
     ),
     Refusal(
         "fmr.data-key-time-range",
@@ -141,6 +166,8 @@ REFUSALS: tuple[Refusal, ...] = (
         "FMR's 3.0 reader requires a Value on a data key's component, which the XSD lets be a TimeRange",
         strip=True,
         recommended=None,
+        title="Time range on a data key",
+        explanation="FMR requires a value on a data key's component, so it refuses a time range there.",
     ),
     Refusal(
         "fmr.geo-codelist-extension",
@@ -148,6 +175,8 @@ REFUSALS: tuple[Refusal, ...] = (
         "FMR's 3.0 reader refuses a CodelistExtension on a geographic or geo-grid codelist",
         strip=True,
         recommended=None,
+        title="Extended geographic codelist",
+        explanation="FMR refuses a geographic or geo-grid codelist that extends another codelist.",
     ),
     Refusal(
         "fmr.geo-code-in-codelist",
@@ -155,6 +184,8 @@ REFUSALS: tuple[Refusal, ...] = (
         "FMR's 3.0 reader refuses a geographic code in a plain codelist, which the XSD's substitution group allows",
         strip=True,
         recommended=None,
+        title="Geographic code in a plain codelist",
+        explanation="FMR refuses a geographic code in a plain codelist.",
     ),
     Refusal(
         "fmr.sentinel-value",
@@ -162,6 +193,10 @@ REFUSALS: tuple[Refusal, ...] = (
         "FMR's 3.0 reader refuses every SentinelValue",
         strip=True,
         recommended=None,
+        title="Sentinel value",
+        explanation=(
+            "FMR refuses every sentinel value, a value that stands for something else, such as a missing number."
+        ),
     ),
     Refusal(
         "fmr.component-link",
@@ -173,6 +208,10 @@ REFUSALS: tuple[Refusal, ...] = (
         "FMR's 3.0 reader refuses a com:Link inside a DSD's or MSD's components, or below a hierarchy",
         strip=True,
         recommended="strip",
+        title="Link inside a component",
+        explanation=(
+            "FMR refuses a link inside a data or metadata structure's components, or below a hierarchy's top level."
+        ),
     ),
     Refusal(
         "fmr.cube-region-annotations",
@@ -180,6 +219,8 @@ REFUSALS: tuple[Refusal, ...] = (
         "FMR's 3.0 reader refuses annotations on a cube region",
         strip=True,
         recommended="strip",
+        title="Annotations on a cube region",
+        explanation="FMR refuses annotations on a constraint's cube region.",
     ),
     Refusal(
         "fmr.iso-concept-reference",
@@ -187,6 +228,8 @@ REFUSALS: tuple[Refusal, ...] = (
         "FMR resolves an ISOConceptReference as an SDMX concept, where it names an ISO 11179 one",
         strip=True,
         recommended=None,
+        title="ISO concept reference",
+        explanation="FMR reads a concept's ISO concept reference as an SDMX concept, where it names an ISO 11179 one.",
     ),
     Refusal(
         "fmr.no-reader",
@@ -194,6 +237,8 @@ REFUSALS: tuple[Refusal, ...] = (
         "FMR has no SDMX-ML 3.0 reader for category, concept or organisation scheme maps (HTTP 501)",
         strip=False,
         recommended="omit",
+        title="Category, concept or organisation scheme map",
+        explanation="FMR cannot read a category, concept or organisation scheme map in SDMX-ML 3.0.",
     ),
     Refusal(
         "fmr.epoch-map",
@@ -201,6 +246,8 @@ REFUSALS: tuple[Refusal, ...] = (
         "FMR's 3.0 reader refuses a structure map's EpochMap",
         strip=True,
         recommended=None,
+        title="Epoch map",
+        explanation="FMR refuses a structure map's epoch map.",
     ),
 )
 
@@ -212,13 +259,36 @@ DUPLICATE_MAPS = Refusal(
     "FMR refuses two component maps for the same source and target ('Duplicate Mapping for Components')",
     strip=True,
     recommended=None,
+    title="Duplicate component maps",
+    explanation="FMR refuses two component maps with the same source and target.",
 )
 
+#: The ledger where each refusal was recorded.
+_EVIDENCE = "bench/fmr/ledger.py"
+
+
+def _entry(refusal: Refusal) -> RuleEntry:
+    options = {
+        **({"strip": "written without what FMR refuses"} if refusal.strip else {}),
+        "omit": "left out of the result",
+        "keep": "sent as it is, and refused by FMR",
+    }
+    return RuleEntry(
+        id=refusal.rule,
+        title=refusal.title,
+        explanation=refusal.explanation,
+        produces=("question",),
+        source="registry",
+        options=options,
+        evidence=_EVIDENCE,
+    )
+
+
+#: The refusal rules, for `rules`.
+CATALOGUE: tuple[RuleEntry, ...] = tuple(_entry(refusal) for refusal in (*REFUSALS, DUPLICATE_MAPS))
+
 #: Each refusal rule that asks, and the options its questions take.
-QUESTIONS: dict[str, tuple[str, ...]] = {
-    refusal.rule: ("strip", "omit", "keep") if refusal.strip else ("omit", "keep")
-    for refusal in (*REFUSALS, DUPLICATE_MAPS)
-}
+QUESTIONS: dict[str, tuple[str, ...]] = asked(CATALOGUE)
 
 type Artefact = SupportsUrn
 
@@ -245,7 +315,7 @@ def _question(refusal: Refusal, artefact: Artefact) -> Question:
             else []
         ),
         Option(id="omit", consequence="left out of the result", edits=(Omit(urn=urn),)),
-        Option(id="keep", consequence="sent as it is, and refused by FMR", edits=()),
+        Option(id="keep", consequence="sent as it is, and refused by FMR", edits=(), refuses=(str(urn),)),
     ]
     return Question(
         key=f"{refusal.rule}@{urn}",

@@ -8,7 +8,13 @@ migration's FMR rules rest on what FMR did rather than on a note:
 - an `Actual` DataConstraint is refused;
 - a later final version that removes codes from the one before is refused
   short of the next major and accepted at it or past it, and one that only
-  adds codes is accepted;
+  adds codes is accepted; a version below the latest is judged against the
+  final version numbered before it (GH-468); and a concept scheme, a category
+  scheme and a value list are versioned the same way (GH-467); and a DSD and
+  an MSD, each at 1.0.0, then at 1.1.0 with one kind of change, then at
+  2.0.0, to find which changes FMR needs the next major for (GH-474);
+- a concept scheme at a final, a draft, a major-0 and a legacy version
+  referencing a draft, a major-0 and a legacy codelist (GH-466);
 - an attribute's related dimensions come back in the DSD's order;
 - a metadata attribute's ``isMultiLingual="false"`` comes back true;
 - a code whose parent is not an NCName (``1``, ``_T``) is accepted in
@@ -30,7 +36,7 @@ document sent, FMR's outcome for it, and what FMR then serves.
 """
 
 import json
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from pathlib import Path
 
 import attrs
@@ -40,6 +46,7 @@ from bench.fmr.record import FORMATS, RECORDINGS, Fmr, outcome
 from sdmxlib.formats import to_xml
 from sdmxlib.migration import Target, plan
 from sdmxlib.model.annotations import Annotation, Annotations, AnnotationURL
+from sdmxlib.model.category import Category, CategoryScheme
 from sdmxlib.model.codelist import CascadeSelection, Code, Codelist
 from sdmxlib.model.concept import Concept, ConceptScheme
 from sdmxlib.model.constraint import (
@@ -62,6 +69,7 @@ from sdmxlib.model.metadatastructure import MetadataAttribute, MetadataStructure
 from sdmxlib.model.ref import Ref, artefact_urn
 from sdmxlib.model.representation import Facet
 from sdmxlib.model.validation import Deviation
+from sdmxlib.model.valuelist import ValueItem, ValueList
 
 _AGENCY = "AG"
 #: The target the documents are written for, as a migration loads them.
@@ -145,6 +153,239 @@ def _codelist(version: str, codes: str, id_: str = "CL_V") -> StructureMessage:
                 version=version,
                 name={"en": "versioned"},
                 codes=[Code(id=c, name={"en": c}) for c in codes],
+            )
+        ]
+    )
+
+
+#: The versioned item schemes other than a codelist, each recorded removing
+#: items short of the next major (GH-467). 3.x fixes the organisation schemes
+#: at version 1.0, so none of them has a later version.
+SCHEMES = ("conceptscheme", "categoryscheme", "valuelist")
+
+
+def _scheme(kind: str, version: str, items: str) -> StructureMessage:
+    """One *kind* of item scheme at *version*, holding an item per letter of *items*."""
+    name = {"en": "versioned"}
+    match kind:
+        case "conceptscheme":
+            concepts = [Concept(id=i, name={"en": i}) for i in items]
+            return StructureMessage(
+                concept_schemes=[
+                    ConceptScheme(id="CS_V", maintainer=_AGENCY, version=version, name=name, concepts=concepts)
+                ]
+            )
+        case "categoryscheme":
+            categories = [Category(id=i, name={"en": i}) for i in items]
+            return StructureMessage(
+                category_schemes=[
+                    CategoryScheme(id="CAT_V", maintainer=_AGENCY, version=version, name=name, categories=categories)
+                ]
+            )
+        case "valuelist":
+            values = [ValueItem(id=i, name={"en": i}) for i in items]
+            return StructureMessage(
+                value_lists=[ValueList(id="VL_V", maintainer=_AGENCY, version=version, name=name, items=values)]
+            )
+        case _:
+            msg = f"no item scheme {kind!r}; the ones recorded are {SCHEMES}"
+            raise ValueError(msg)
+
+
+def _probe_items() -> StructureMessage:
+    """The concepts and codelists the structure probes use (GH-474).
+
+    ``CL_PROBE`` at 1.0.0, at 1.1.0, which adds a code, and at 2.0.0, and a
+    second codelist ``CL_PROBE_Q``.
+    """
+    name = {"en": "probe"}
+    return StructureMessage(
+        concept_schemes=[
+            ConceptScheme(
+                id="CS_P",
+                maintainer=_AGENCY,
+                version="1.0.0",
+                name=name,
+                concepts=[Concept(id=c, name={"en": c}) for c in ("P1", "P2", "P3", "PA", "PB", "PO", "PM", "PN")],
+            )
+        ],
+        codelists=[
+            Codelist(id=i, maintainer=_AGENCY, version=v, name=name, codes=[Code(id=c, name={"en": c}) for c in codes])
+            for i, v, codes in (
+                ("CL_PROBE", "1.0.0", "XY"),
+                ("CL_PROBE", "1.1.0", "XYZ"),
+                ("CL_PROBE", "2.0.0", "XYZ"),
+                ("CL_PROBE_Q", "1.0.0", "XY"),
+            )
+        ],
+    )
+
+
+def _probe_concept(concept_id: str) -> Ref[Concept]:
+    return _probe_items().concept_schemes[0].ref_to(concept_id)
+
+
+def _probe_codelist(id_: str = "CL_PROBE", version: str = "1.0.0") -> Ref[Codelist]:
+    (codelist,) = [c for c in _probe_items().codelists if (c.id, c.version) == (id_, version)]
+    return Ref.to(codelist)
+
+
+def _dimension(id_: str, concept: str | None = None, codelist: Ref[Codelist] | None = None) -> Dimension:
+    return Dimension(id=id_, concept=_probe_concept(concept or id_), representation=codelist or _probe_codelist())
+
+
+def _attribute(id_: str, usage: str = "optional", type_: str = "String", related: str = "P1") -> Attribute:
+    return Attribute(
+        id=id_,
+        concept=_probe_concept(id_),
+        attachment=AttachmentLevel.SERIES,
+        related_dimensions=[related],
+        usage=usage,
+        representation=Facet(type=type_),
+    )
+
+
+def _measure(id_: str, type_: str = "Double", usage: str = "optional") -> Measure:
+    return Measure(id=id_, concept=_probe_concept(id_), representation=Facet(type=type_), usage=usage)
+
+
+def _probe_dsd(probe: str, version: str) -> DataStructure:
+    return DataStructure(
+        id=f"DSD_{probe.upper().replace('-', '_')}",
+        maintainer=_AGENCY,
+        version=version,
+        name={"en": "probe"},
+        dimensions=[_dimension("P1"), _dimension("P2")],
+        attributes=[_attribute("PA")],
+        measures=[_measure("PO"), _measure("PN")],
+    )
+
+
+#: Each change a later DSD version makes to the one before (GH-474), one per probe.
+DSD_CHANGES: dict[str, Callable[[DataStructure], DataStructure]] = {
+    "adds-dimension": lambda d: attrs.evolve(d, dimensions=[*d.dimensions, _dimension("P3")]),
+    "removes-dimension": lambda d: attrs.evolve(d, dimensions=[d.dimensions["P1"]]),
+    "reorders-dimensions": lambda d: attrs.evolve(d, dimensions=[d.dimensions["P2"], d.dimensions["P1"]]),
+    "dimension-concept": lambda d: attrs.evolve(d, dimensions=[d.dimensions["P1"], _dimension("P2", concept="P3")]),
+    "dimension-codelist": lambda d: attrs.evolve(
+        d, dimensions=[d.dimensions["P1"], _dimension("P2", codelist=_probe_codelist("CL_PROBE_Q"))]
+    ),
+    "dimension-codelist-minor": lambda d: attrs.evolve(
+        d, dimensions=[d.dimensions["P1"], _dimension("P2", codelist=_probe_codelist("CL_PROBE", "1.1.0"))]
+    ),
+    "dimension-codelist-major": lambda d: attrs.evolve(
+        d, dimensions=[d.dimensions["P1"], _dimension("P2", codelist=_probe_codelist("CL_PROBE", "2.0.0"))]
+    ),
+    "adds-attribute": lambda d: attrs.evolve(d, attributes=[*d.attributes, _attribute("PB")]),
+    "adds-mandatory-attribute": lambda d: attrs.evolve(
+        d, attributes=[*d.attributes, _attribute("PB", usage="mandatory")]
+    ),
+    "adds-measure": lambda d: attrs.evolve(d, measures=[*d.measures, _measure("PB")]),
+    "adds-mandatory-measure": lambda d: attrs.evolve(d, measures=[*d.measures, _measure("PB", usage="mandatory")]),
+    "removes-attribute": lambda d: attrs.evolve(d, attributes=[]),
+    "attribute-usage": lambda d: attrs.evolve(d, attributes=[_attribute("PA", usage="mandatory")]),
+    "attribute-type": lambda d: attrs.evolve(d, attributes=[_attribute("PA", type_="Integer")]),
+    "attribute-attachment": lambda d: attrs.evolve(d, attributes=[_attribute("PA", related="P2")]),
+    "measure-type": lambda d: attrs.evolve(d, measures=[_measure("PO", "String"), d.measures["PN"]]),
+    "removes-measure": lambda d: attrs.evolve(d, measures=[d.measures["PO"]]),
+    "name": lambda d: attrs.evolve(d, name={"en": "probe renamed"}),
+    "annotation": lambda d: attrs.evolve(d, annotations=Annotations([Annotation(id="NOTE", text={"en": "a note"})])),
+}
+
+
+def _probe_msd(probe: str, version: str) -> MetadataStructure:
+    return MetadataStructure(
+        id=f"MSD_{probe.upper().replace('-', '_')}",
+        maintainer=_AGENCY,
+        version=version,
+        name={"en": "probe"},
+        attributes=[
+            MetadataAttribute(id=a, concept=_probe_concept(a), representation=Facet(type="String"), max_occurs=1)
+            for a in ("PM", "PN")
+        ],
+    )
+
+
+#: Each change a later MSD version makes to the one before (GH-474), one per probe.
+MSD_CHANGES: dict[str, Callable[[MetadataStructure], MetadataStructure]] = {
+    "adds-attribute": lambda m: attrs.evolve(
+        m,
+        attributes=[
+            *m.attributes,
+            MetadataAttribute(id="PA", concept=_probe_concept("PA"), representation=Facet(type="String"), max_occurs=1),
+        ],
+    ),
+    "adds-required-attribute": lambda m: attrs.evolve(
+        m,
+        attributes=[
+            *m.attributes,
+            MetadataAttribute(
+                id="PA", concept=_probe_concept("PA"), representation=Facet(type="String"), min_occurs=1, max_occurs=1
+            ),
+        ],
+    ),
+    "removes-attribute": lambda m: attrs.evolve(m, attributes=[m.attributes["PM"]]),
+    "attribute-type": lambda m: attrs.evolve(
+        m,
+        attributes=[
+            m.attributes["PM"],
+            MetadataAttribute(
+                id="PN", concept=_probe_concept("PN"), representation=Facet(type="Integer"), max_occurs=1
+            ),
+        ],
+    ),
+    "name": lambda m: attrs.evolve(m, name={"en": "probe renamed"}),
+}
+
+
+def _structure_steps() -> list[tuple[str, bytes]]:
+    """Each probe's DSD or MSD at 1.0.0, then at 1.1.0 with one change; and at 2.0.0 after a refusal."""
+    found: list[tuple[str, bytes]] = [("probe-items", _sent(_probe_items()))]
+    for probe, change in DSD_CHANGES.items():
+        found.append((f"dsd-{probe}-1.0.0", _sent(StructureMessage(data_structures=[_probe_dsd(probe, "1.0.0")]))))
+        changed = change(_probe_dsd(probe, "1.1.0"))
+        found.append((f"dsd-{probe}-1.1.0", _sent(StructureMessage(data_structures=[changed]))))
+        found.append(
+            (f"dsd-{probe}-2.0.0", _sent(StructureMessage(data_structures=[attrs.evolve(changed, version="2.0.0")])))
+        )
+    for probe, change in MSD_CHANGES.items():
+        found.append((f"msd-{probe}-1.0.0", _sent(StructureMessage(metadata_structures=[_probe_msd(probe, "1.0.0")]))))
+        changed = change(_probe_msd(probe, "1.1.0"))
+        found.append((f"msd-{probe}-1.1.0", _sent(StructureMessage(metadata_structures=[changed]))))
+        found.append(
+            (
+                f"msd-{probe}-2.0.0",
+                _sent(StructureMessage(metadata_structures=[attrs.evolve(changed, version="2.0.0")])),
+            )
+        )
+    return found
+
+
+#: The referrers recorded against a codelist at each kind of version (GH-466): a concept
+#: scheme at each kind of version, whose concept's core representation is
+#: the codelist.
+REFERRERS = {"final": "1.0.0", "draft": "1.0.0-draft", "zero": "0.1.0", "legacy": "1.0"}
+
+#: The codelists they reference: a draft, a major-0 version and a legacy one.
+REFERENCED = {"draft": "1.0.0-draft", "zero": "0.2.0", "legacy": "1.0"}
+
+
+def _referenced(kind: str) -> StructureMessage:
+    """The codelist *kind* names in `REFERENCED`."""
+    return _codelist(REFERENCED[kind], "AB", f"CL_REFERENCED_{kind.upper()}")
+
+
+def _referrer(referrer: str, referenced: str) -> StructureMessage:
+    """A concept scheme at the *referrer* version, referencing the *referenced* codelist."""
+    codelist = _referenced(referenced).codelists[0]
+    return StructureMessage(
+        concept_schemes=[
+            ConceptScheme(
+                id=f"CS_{referrer.upper()}_TO_{referenced.upper()}",
+                maintainer=_AGENCY,
+                version=REFERRERS[referrer],
+                name={"en": "referrer"},
+                concepts=[Concept(id="C", name={"en": "C"}, core_representation=Ref.to(codelist))],
             )
         ]
     )
@@ -564,7 +805,7 @@ def _rewritten() -> StructureMessage:
     msg = attrs.evolve(sent, header=sent.header, constraints=[*sent.constraints, *_constraint_details().constraints])
     planned = plan(msg, target=_TARGET)
     asked = [q for q in planned.questions if q.rule in _REWRITES]
-    migrated = planned.apply({q.key: _REWRITES[q.rule] for q in asked}, partial=True)
+    migrated = planned.apply({q.key: _REWRITES[q.rule] for q in asked}, partial=True).message
     chosen = {q.urn for q in asked}
     return StructureMessage(
         constraints=[
@@ -736,7 +977,29 @@ def steps() -> list[tuple[str, bytes]]:
         # Removing codes at the next major, and at a major past it (GH-434).
         ("codelist-2.0.0-removes", _sent(_codelist("2.0.0", "A"))),
         ("codelist-4.0.0-removes", _sent(_codelist("4.0.0", "Z"))),
+        # A version below the latest that adds codes to the final version
+        # numbered just before it, 1.1.0: whether FMR judges a version
+        # against that one or against the latest (GH-468).
+        ("codelist-1.2.0-adds", _sent(_codelist("1.2.0", "ABCD"))),
+        # Each other versionable item scheme removing items short of the
+        # next major, then at it (GH-467).
+        *(
+            (f"{kind}-{step}", _sent(_scheme(kind, step.split("-")[0], items)))
+            for kind in SCHEMES
+            for step, items in (("1.0.0", "AB"), ("1.1.0-removes", "A"), ("2.0.0-removes", "B"))
+        ),
+        # A DSD and an MSD per change kind, each at a minor and then at the
+        # next major (GH-474).
+        *_structure_steps(),
         ("codelist-non-ncname-parents", _sent(_parented(), allow={"non-ncname-parent"})),
+        # A draft, a major-0 and a legacy codelist, then a concept scheme at
+        # each kind of version referencing each of them (GH-466).
+        *((f"referenced-{kind}", _sent(_referenced(kind))) for kind in REFERENCED),
+        *(
+            (f"reference-{referrer}-to-{referenced}", _sent(_referrer(referrer, referenced)))
+            for referrer in REFERRERS
+            for referenced in REFERENCED
+        ),
         ("read-back", _sent(_read_back())),
         ("read-back-multilingual", _sent(_multilingual())),
         ("read-back-occurrences", _sent(_occurrences())),

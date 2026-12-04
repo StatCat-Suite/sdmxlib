@@ -86,7 +86,7 @@ def test_question_keys_are_stable_across_plans():
 def test_applied_with_drafts_the_result_is_3_0_and_its_references_follow():
     plan = sl.migration.plan(_read("complete.xml"), target=_TARGET, policy=_POLICY)
     assert plan.open == ()
-    migrated = plan.apply()
+    migrated = plan.apply().message
 
     versions = collections.Counter(a.version for a in migrated.all_artefacts())
     assert versions == {"1.0.0": 2, "1.0.0-draft": 8, "1.0": 2}
@@ -100,7 +100,7 @@ def test_applied_with_drafts_the_result_is_3_0_and_its_references_follow():
 def test_an_answer_overrides_the_policy_for_its_question():
     plan = sl.migration.plan(_read("complete.xml"), target=_TARGET, policy=_POLICY)
     first = plan.questions[0]
-    migrated = plan.apply({first.key: "final"})
+    migrated = plan.apply({first.key: "final"}).message
     by_urn = {str(sl.artefact_urn(a)).rsplit("(", 1)[0]: a.version for a in migrated.all_artefacts()}
     assert by_urn[first.urn.rsplit("(", 1)[0]] == "1.0.0"
     assert collections.Counter(by_urn.values())["1.0.0-draft"] == 7
@@ -109,7 +109,7 @@ def test_an_answer_overrides_the_policy_for_its_question():
 def test_omit_leaves_the_artefact_out():
     plan = sl.migration.plan(_read("complete.xml"), target=_TARGET, policy=_POLICY)
     dropped = next(q for q in plan.questions if "Codelist=" in q.urn)
-    migrated = plan.apply({dropped.key: "omit"})
+    migrated = plan.apply({dropped.key: "omit"}).message
     assert len(list(migrated.all_artefacts())) == 11
     assert dropped.urn.rsplit("(", 1)[0] not in {
         str(sl.artefact_urn(a)).rsplit("(", 1)[0] for a in migrated.all_artefacts()
@@ -117,7 +117,7 @@ def test_omit_leaves_the_artefact_out():
 
 
 def test_partial_leaves_open_questions_at_their_2_1_version():
-    migrated = sl.migration.plan(_read("complete.xml"), target=_TARGET).apply(partial=True)
+    migrated = sl.migration.plan(_read("complete.xml"), target=_TARGET).apply(partial=True).message
     assert collections.Counter(a.version for a in migrated.all_artefacts()) == {"1.0.0": 2, "1.0": 10}
 
 
@@ -170,6 +170,8 @@ def test_every_question_a_rule_asks_is_declared_with_its_options():
         "fmr.constraint-content",
         "fmr.external-without-url",
         "fmr.end-time",
+        "fmr.unstable-reference",
+        "fmr.legacy-reference",
         "hierarchy.association",
         "structure.measure-dimension",
         *_fmr_refusals.QUESTIONS,
@@ -201,7 +203,7 @@ def test_an_artefact_referenced_and_not_held_is_asked_about_with_no_recommendati
 def test_the_external_answer_decides_what_references_name(choice: str, version: str):
     plan = sl.migration.plan(_read("with_metadata_structure.xml"), target=_TARGET, policy=_POLICY)
     (external,) = [q for q in plan.questions if q.rule == "version.external"]
-    migrated = plan.apply({external.key: choice})
+    migrated = plan.apply({external.key: choice}).message
     named = {
         r.urn.owner().version
         for r in _refs(migrated)
@@ -296,6 +298,6 @@ def test_an_artefact_only_an_annotation_names_is_asked_about():
 def test_the_annotation_follows_the_answer():
     msg = _linked_to(_read("complete.xml"), str(_MSD))
     plan = sl.migration.plan(msg, target=_TARGET, policy=_POLICY, annotation_refs={"METADATA"})
-    migrated = plan.apply({f"version.external@{_MSD}": "final"})
+    migrated = plan.apply({f"version.external@{_MSD}": "final"}).message
     titles = {a.title for d in migrated.data_structures for a in d.annotations}
     assert titles == {str(attrs.evolve(_MSD, version="1.2.0"))}

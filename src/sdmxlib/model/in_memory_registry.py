@@ -21,12 +21,14 @@ Example:
 """
 
 from collections.abc import Iterable, Iterator
+from datetime import date
 from typing import overload
 
 from sdmxlib.model._invariants import advise
 from sdmxlib.model._items import resolve_item
 from sdmxlib.model._rebind import bind
 from sdmxlib.model._resolvers import MapResolver
+from sdmxlib.model.allowed import allowed_codes, attached_constraints
 from sdmxlib.model.binding import DataflowBinding, DriftError, DriftIssue, _validate_binding
 from sdmxlib.model.dataflow import Dataflow
 from sdmxlib.model.hierarchy import Hierarchy, _applicable_hierarchies, _unique_hierarchy
@@ -284,6 +286,21 @@ class InMemoryRegistry:
         caller asserts at most one applies.
         """
         return _applicable_hierarchies(self, dataflow, dim_id)
+
+    def allowed_codes(self, dataflow: Dataflow, *, at: date | None = None) -> dict[str, frozenset[str]]:
+        """The codes the Allowed constraints this registry holds leave each component of *dataflow*.
+
+        The constraints are those attached to the flow, its DSD and each
+        provision agreement for the flow; see `sl.allowed_codes` for how they
+        combine and what *at* does.
+
+        Example:
+            reg.allowed_codes(flow)["REF_AREA"]   # frozenset({'CA', 'US'})
+
+        Returns:
+            Each component id a constraint narrows, with the code ids left.
+        """
+        return allowed_codes(dataflow, attached_constraints(self, dataflow), at=at)
 
     def unique_hierarchy(
         self,

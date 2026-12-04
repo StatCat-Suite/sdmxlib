@@ -35,6 +35,13 @@ through `RestRegistry.query` (structures) and `RestRegistry.obs`
   `Content-Type` is checked against `fmt` too.
 - `RestRegistry.load`, `scan_csv` and `scan_json` (`registry.py`): load a
   structure message, or scan local CSV or JSON data into an `ObsQuery`.
+- `RestRegistry.allowed_codes(dataflow, *, at=None)` (`registry.py`): the
+  codes the provider's Allowed constraints leave each component (GH-491).
+  It reads the flow with `references=all` (codelists in full), then the DSD
+  and each provision agreement for the flow with `references=parents`, and
+  applies `sl.allowed_codes` to the constraints attached to any of them. The
+  session answers a repeat. FMR 12.5.0's SDMX-ML 2.1 output leaves out a DSD
+  with no measure, which 2.1 cannot write.
 - `RestRegistry.check_binding_drift` and `validate_binding` (`registry.py`):
   compare a `DataflowBinding` with what the registry serves.
 - `FmrRegistry` and `BearerToken` (`registry.py`): a `RestRegistry` for FMR.
@@ -62,11 +69,20 @@ through `RestRegistry.query` (structures) and `RestRegistry.obs`
   assumptions; an artefact in two files raises `ValueError`.
 - `RESOURCES_21`, `RESOURCES_30` and `resources(api)` (`resources.py`): every
   structure resource each SDMX-REST API names; the registry sweep reads them.
+  `SdmxClient` requests a class at its name in lowercase, except a
+  `DataConstraint` on the 2.1 API, which is a `contentconstraint` there;
+  `tests/unit/test_rest_registry.py` checks each modelled class against these
+  lists (GH-465).
 - `SubmissionReport`, `SubmissionResult`, `SubmissionNotHeldError`,
   `submission_order`, `results_of` and `submit_url` (`submit.py`): a verdict per
   artefact (`accepted`, `unchanged` for a 200 with no result, `refused` with
-  FMR's text); `verify(registry)` reads each accepted artefact back and raises
-  naming any not served.
+  FMR's text); `verify(registry)` reads each accepted artefact back, under
+  the URN held, and raises naming any not served. A result is matched to its
+  sent URN ignoring case, since FMR names the upper-cased id it holds, which
+  becomes `held`; `with_held` reads an unchanged lower-case id back
+  upper-cased (one `get` each). `with_follows` names, on a refusal whose
+  reason quotes another artefact refused in the same submission (or an item
+  of one), that artefact's URN in `follows`.
 - `FederatedRegistry` (`federated.py`): read-only router built from a
   `routing` map (agency id to `RegistryReader`) and an optional `default`.
   Provides `get`, `source_for`, `__contains__` and binding checks. `get`
@@ -154,5 +170,9 @@ through `RestRegistry.query` (structures) and `RestRegistry.obs`
 
 ## Verification
 
+- `tests/unit/test_rest_allowed_codes.py` and
+  `tests/integration/test_fmr_allowed_codes.py`: `allowed_codes` reads the
+  constraints on a flow, its DSD and its agreement, at a stub provider and
+  against FMR 12.5.0.
 - Run: `just test` (unit tests) and `just test-integration` (end-to-end
   tests replayed from recorded cassettes, no network).

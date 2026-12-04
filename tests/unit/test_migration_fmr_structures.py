@@ -1,0 +1,145 @@
+"""`fmr.next-major` for DSDs and MSDs, judged on the versions the plan makes (GH-474)."""
+
+import attrs
+import pytest
+
+import sdmxlib as sl
+from sdmxlib.migration import Plan, Target
+
+pytestmark = pytest.mark.unit
+
+_FMR = Target.fmr("12.5.0")
+
+_CONCEPTS = sl.ConceptScheme(
+    id="CS",
+    maintainer="AG",
+    version="1.0",
+    legacy_is_final=True,
+    name={"en": "c"},
+    concepts=[sl.Concept(id=c, name={"en": c}) for c in ("D", "E", "OBS")],
+)
+
+
+def _codelist(version: str, codes: str) -> sl.Codelist:
+    return sl.Codelist(
+        id="CL",
+        maintainer="AG",
+        version=version,
+        legacy_is_final=True,
+        name={"en": "c"},
+        codes=[sl.Code(id=c, name={"en": c}) for c in codes],
+    )
+
+
+def _dsd(version: str, codelist: sl.Codelist, dimensions: str = "D") -> sl.DataStructure:
+    return sl.DataStructure(
+        id="DSD",
+        maintainer="AG",
+        version=version,
+        legacy_is_final=True,
+        name={"en": "d"},
+        dimensions=[
+            sl.Dimension(id=d, concept=_CONCEPTS.ref_to(d), representation=sl.Ref.to(codelist)) for d in dimensions
+        ],
+        measures=[sl.Measure(id="OBS", concept=_CONCEPTS.ref_to("OBS"), representation=sl.Facet(type="Double"))],
+    )
+
+
+def _flow(dsd: sl.DataStructure) -> sl.Dataflow:
+    return sl.Dataflow(
+        id="DF", maintainer="AG", version="1.0", legacy_is_final=True, name={"en": "f"}, structure=sl.Ref.to(dsd)
+    )
+
+
+def _asked(plan: Plan, kind: str) -> list[sl.migration.Question]:
+    return [q for q in plan.questions if q.rule == "fmr.next-major" and f".{kind}=" in q.urn]
+
+
+def test_a_dsd_adding_a_dimension_short_of_the_next_major_is_asked_and_moved():
+    codelist = _codelist("1.0", "AB")
+    first, later = _dsd("1.0", codelist), _dsd("1.1", codelist, "DE")
+    msg = sl.StructureMessage(
+        concept_schemes=[_CONCEPTS], codelists=[codelist], data_structures=[first, later], dataflows=[_flow(later)]
+    )
+    plan = sl.migration.plan(msg, target=_FMR)
+    (question,) = _asked(plan, "DataStructure")
+    assert question.question.startswith("AG:DSD 1.1 changes dimensions from the final 1.0 before it")
+    assert "FMR refuses a version that changes its components incompatibly short of the next major" in question.question
+    migrated = plan.apply({question.key: "major"}).message
+    assert sorted(d.version for d in migrated.data_structures) == ["1.0.0", "2.0.0"]
+    structure = migrated.dataflows["AG:DF"].structure
+    assert isinstance(structure, sl.Ref)
+    assert structure.urn.version == "2.0.0"
+
+
+def test_a_dsd_changing_only_its_name_asks_nothing():
+    codelist = _codelist("1.0", "AB")
+    first = _dsd("1.0", codelist)
+    msg = sl.StructureMessage(
+        concept_schemes=[_CONCEPTS],
+        codelists=[codelist],
+        data_structures=[first, attrs.evolve(first, version="1.1", name={"en": "renamed"})],
+    )
+    assert _asked(sl.migration.plan(msg, target=_FMR), "DataStructure") == []
+
+
+def _renumbered_codelist(policy: dict[str, str]) -> Plan:
+    """CL 1.1 removes a code, and DSD 1.1 references it where DSD 1.0 references CL 1.0."""
+    old, new = _codelist("1.0", "AB"), _codelist("1.1", "A")
+    msg = sl.StructureMessage(
+        concept_schemes=[_CONCEPTS], codelists=[old, new], data_structures=[_dsd("1.0", old), _dsd("1.1", new)]
+    )
+    return sl.migration.plan(msg, target=_FMR, policy=policy)
+
+
+def test_a_dsd_is_asked_about_once_its_codelist_moves_to_the_next_major():
+    """CL 1.1 → 2.0.0 moves DSD 1.1's reference to another major, which FMR refuses short of DSD 2.0.0."""
+    plan = _renumbered_codelist({"fmr.next-major": "major"})
+    (question,) = _asked(plan, "DataStructure")
+    assert "changes dimension D from the final 1.0" in question.question
+    migrated = plan.apply({q.key: "major" for q in plan.questions}).message
+    assert sorted(c.version for c in migrated.codelists) == ["1.0.0", "2.0.0"]
+    assert sorted(d.version for d in migrated.data_structures) == ["1.0.0", "2.0.0"]
+
+
+def test_a_dsd_is_not_asked_about_while_its_codelist_stays_in_its_major():
+    """Discrimination: kept, CL 1.1 becomes 1.1.0, in DSD 1.0's codelist's major, which FMR takes."""
+    assert _asked(_renumbered_codelist({"fmr.next-major": "keep"}), "DataStructure") == []
+
+
+def _msd(version: str, *attributes: tuple[str, str]) -> sl.MetadataStructure:
+    return sl.MetadataStructure(
+        id="MSD",
+        maintainer="AG",
+        version=version,
+        legacy_is_final=True,
+        name={"en": "m"},
+        attributes=[
+            sl.MetadataAttribute(id=a, concept=_CONCEPTS.ref_to(a), representation=sl.Facet(type=t))
+            for a, t in attributes
+        ],
+    )
+
+
+def test_an_msd_removing_an_attribute_is_asked_and_one_adding_an_attribute_is_not():
+    removes = sl.StructureMessage(
+        concept_schemes=[_CONCEPTS],
+        metadata_structures=[_msd("1.0", ("D", "String"), ("E", "String")), _msd("1.1", ("D", "String"))],
+    )
+    (question,) = _asked(sl.migration.plan(removes, target=_FMR), "MetadataStructure")
+    assert "AG:MSD 1.1 changes attribute E from the final 1.0" in question.question
+    adds = sl.StructureMessage(
+        concept_schemes=[_CONCEPTS],
+        metadata_structures=[_msd("1.0", ("D", "String")), _msd("1.1", ("D", "String"), ("E", "String"))],
+    )
+    assert _asked(sl.migration.plan(adds, target=_FMR), "MetadataStructure") == []
+
+
+def test_a_dsd_is_judged_only_for_fmr():
+    codelist = _codelist("1.0", "AB")
+    msg = sl.StructureMessage(
+        concept_schemes=[_CONCEPTS],
+        codelists=[codelist],
+        data_structures=[_dsd("1.0", codelist), _dsd("1.1", codelist, "DE")],
+    )
+    assert _asked(sl.migration.plan(msg, target=Target(version="3.0")), "DataStructure") == []

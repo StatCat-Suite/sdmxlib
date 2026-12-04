@@ -34,7 +34,7 @@ writes none of them with a version.
 import re
 from collections.abc import Iterator
 
-from sdmxlib.migration._types import Blocked, Change, Move, Omit, Option, Question, SetField
+from sdmxlib.migration._types import Blocked, Change, Move, Omit, Option, Question, RuleEntry, SetField, asked
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.ref import SupportsUrn, artefact_urn
 from sdmxlib.model.rewrite import annotation_urns
@@ -52,13 +52,93 @@ _LEGACY = re.compile(r"^(0|[1-9]\d*)(\.(0|[1-9]\d*))?$")
 
 type Finding = Change | Question | Blocked
 
+_OMIT = "left out of the result; references to it keep naming its 2.1 version"
+
+#: The version rules, for `rules`.
+CATALOGUE: tuple[RuleEntry, ...] = (
+    RuleEntry(
+        id="version.semantic",
+        title="Final version numbered for 3.0",
+        explanation="A final 2.1 version X.Y becomes X.Y.0, since SDMX 3.0 numbers versions in three parts.",
+        produces=("change",),
+        source="im",
+    ),
+    RuleEntry(
+        id="version.non-final",
+        title="Non-final version",
+        explanation=(
+            "A 2.1 version X.Y that is not final becomes a 3.0 draft, or a final version, or is left out, "
+            "as a person decides."
+        ),
+        produces=("question",),
+        source="im",
+        options={
+            "draft": "moves to X.Y.0-draft, a draft as in 2.1; references follow",
+            "final": "moves to X.Y.0, final from now on; references follow",
+            "omit": _OMIT,
+        },
+    ),
+    RuleEntry(
+        id="version.semantic-non-final",
+        title="Non-final three-part version",
+        explanation=(
+            "A 2.1 version X.Y.Z marked not final would read as final in SDMX 3.0, so it becomes a draft, "
+            "or stays final, or is left out, as a person decides."
+        ),
+        produces=("question",),
+        source="im",
+        options={
+            "draft": "moves to X.Y.Z-draft, a draft as in 2.1; references follow",
+            "final": "stays X.Y.Z, final from now on",
+            "omit": _OMIT,
+        },
+    ),
+    RuleEntry(
+        id="version.is-final-dropped",
+        title="isFinal flag removed",
+        explanation="SDMX 3.0 reads whether a version is final from its number, so the 2.1 isFinal flag is removed.",
+        produces=("change",),
+        source="im",
+    ),
+    RuleEntry(
+        id="version.2.1-only",
+        title="Version with no 3.0 form",
+        explanation=(
+            "A version such as 1.03 or 1.2.3.4 has no SDMX 3.0 form, so the artefact cannot move until it is given one."
+        ),
+        produces=("blocked",),
+        source="im",
+    ),
+    RuleEntry(
+        id="version.unit-scheme",
+        title="Organisation unit scheme at another version",
+        explanation=(
+            "SDMX 3.0 holds an organisation unit scheme only at version 1.0, so one at another version cannot "
+            "move until its units are in a scheme at 1.0."
+        ),
+        produces=("blocked",),
+        source="im",
+    ),
+    RuleEntry(
+        id="version.external",
+        title="Version of an artefact held elsewhere",
+        explanation=(
+            "The message references an artefact it does not hold, at a 2.1 version whose finality the plan "
+            "cannot see, so a person decides which 3.0 version its references name."
+        ),
+        produces=("question",),
+        source="im",
+        options={
+            "final": "references name X.Y.0",
+            "draft": "references name X.Y.0-draft",
+            "leave": "references keep X.Y, which resolves only where that version is loaded",
+        },
+    ),
+)
+
 #: Each rule here that asks, and the option ids its questions take, so a
 #: policy can be checked before any message is planned.
-QUESTIONS: dict[str, tuple[str, ...]] = {
-    "version.non-final": ("draft", "final", "omit"),
-    "version.semantic-non-final": ("draft", "final", "omit"),
-    "version.external": ("final", "draft", "leave"),
-}
+QUESTIONS: dict[str, tuple[str, ...]] = asked(CATALOGUE)
 
 
 def findings(msg: StructureMessage, *, annotation_refs: frozenset[str] = frozenset()) -> Iterator[Finding]:

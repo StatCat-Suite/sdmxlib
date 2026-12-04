@@ -19,6 +19,63 @@ Names that left the public API entirely: `Registry`, `FederatedCatalog`,
 
 ---
 
+## `Rule` declares a catalogue
+
+From 0.96.0, a caller's `sl.migration.Rule` declares a `RuleEntry` for each
+rule id its findings carry, in `catalogue=`, in place of `questions=`
+([GH-477](https://github.com/StatCat-Suite/sdmxlib/issues/477)). The entry's
+`options` name the option ids and what each does, and
+`sl.migration.rules(target)` lists it after the built-in rules:
+
+```python
+entry = sl.migration.RuleEntry(
+    id="local.keep",
+    title="Keep or leave out",
+    explanation="A person decides whether a local codelist is loaded.",
+    produces=("question",),
+    source="caller",
+    options={"keep": "sent as it is", "omit": "left out of the result"},
+)
+rule = sl.migration.Rule(find=lambda msg: iter(()), catalogue=[entry])
+```
+
+`Rule.questions` is now read from the catalogue.
+
+---
+
+## `agency.unnamed` blocks each agency
+
+From 0.96.0, a migration plan blocks each agency with no name in
+`agency_names` at the agency's own URN in the scheme that must declare it,
+such as `Agency=CA1:AGENCIES(1.0).QOL`
+([GH-480](https://github.com/StatCat-Suite/sdmxlib/issues/480)). A new
+scheme with no name is still blocked at the scheme. Each block's
+`Blocked.holds` lists the artefacts it holds back, and the scheme declares
+the agencies that have names. To find the unnamed agencies, read the blocks:
+
+```python
+unnamed = [b.urn for b in plan.blocked if b.rule == "agency.unnamed"]
+```
+
+`plan(..., unnamed="omit")` leaves those artefacts out instead, for a plan
+made to test or preview a load.
+
+---
+
+## `Plan.apply` returns an `Applied`
+
+From 0.96.0, `sl.migration.Plan.apply` returns an `Applied`
+([GH-478](https://github.com/StatCat-Suite/sdmxlib/issues/478)). The
+migrated message is `Applied.message`. `Applied.fates` gives each artefact's
+`Fate`: migrated to its new URN, omitted with the rule and reason, or added.
+`Applied.moves` maps each source URN that changed to its new one.
+
+```python
+migrated = plan.apply(answers).message
+```
+
+---
+
 ## The availability builders give the time dimension as a range
 
 From 0.89.0, `build_dataflow_constraint` and `build_component_availability`

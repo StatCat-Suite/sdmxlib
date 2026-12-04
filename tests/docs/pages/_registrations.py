@@ -1330,6 +1330,13 @@ def _upgrading() -> Generator[dict[str, Any]]:
             namespace["key"] = "ON"
             namespace["pinned_urn"] = dsd.urn
             namespace["latest_urn"] = sl.DataStructure.urn_for(agency="ECB", id="ECB_EXR1")
+            namespace["plan"] = sl.migration.plan(
+                sl.StructureMessage(codelists=[geo]),
+                target=sl.migration.Target(version="3.0"),
+                policy={"version.non-final": "final"},
+            )
+            answers: dict[str, str] = {}
+            namespace["answers"] = answers
             yield namespace
         finally:
             registry.close()

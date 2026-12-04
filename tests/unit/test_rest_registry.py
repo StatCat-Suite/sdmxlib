@@ -1,6 +1,7 @@
 """Unit tests for RestRegistry — no HTTP."""
 
 from http.cookiejar import CookieJar
+from typing import Literal
 
 import httpx2
 import pytest
@@ -8,6 +9,8 @@ import pytest
 import sdmxlib as sl
 from sdmxlib.api.client import SdmxClient
 from sdmxlib.api.providers import Provider, ProviderInfo
+from sdmxlib.api.resources import RESOURCES_21, RESOURCES_30
+from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.in_memory_registry import InMemoryRegistry
 from tests.support.narrow import present
 
@@ -259,6 +262,75 @@ def test_client_v30_collection_url_no_agency():
     url = client._collection_url("Dataflow", None)
     assert url == "https://example.com/sdmx/v2/structure/dataflow/*"
     client.close()
+
+
+def test_a_data_provider_scheme_is_requested_as_dataproviderscheme():
+    """GH-465: a registry refused `dataproviderorganisationscheme` with a 422."""
+    with SdmxClient("https://example.com/sdmx/v2", api="3.0") as v3:
+        url = v3._resource_url("DataProviderScheme", "IMF", "DATA_PROVIDERS", "1.0")
+        assert url == "https://example.com/sdmx/v2/structure/dataproviderscheme/IMF/DATA_PROVIDERS/1.0"
+    with SdmxClient("https://example.com/service", api="2.1") as v1:
+        url = v1._resource_url("DataProviderScheme", "IMF", "DATA_PROVIDERS", "1.0")
+        assert url == "https://example.com/service/dataproviderscheme/IMF/DATA_PROVIDERS/1.0"
+
+
+def test_a_data_constraint_is_a_contentconstraint_on_the_21_api():
+    with SdmxClient("https://example.com/service", api="2.1") as v1:
+        assert v1._collection_url("DataConstraint", "ECB") == "https://example.com/service/contentconstraint/ECB"
+    with SdmxClient("https://example.com/sdmx/v2", api="3.0") as v3:
+        assert v3._collection_url("DataConstraint", "ECB") == "https://example.com/sdmx/v2/structure/dataconstraint/ECB"
+
+
+#: The modelled maintainables one REST generation has no resource for. Exact,
+#: so a class moving in or out of either API fails here.
+_ONLY_21 = frozenset({"AttachmentConstraint", "HierarchicalCodelist", "StructureSet"})
+_ONLY_30 = frozenset(
+    {
+        "CategorySchemeMap",
+        "ConceptSchemeMap",
+        "Hierarchy",
+        "HierarchyAssociation",
+        "MetadataProviderScheme",
+        "MetadataProvisionAgreement",
+        "OrganisationSchemeMap",
+        "RepresentationMap",
+        "StructureMap",
+        "ValueList",
+    }
+)
+
+
+def _modelled_structure_classes() -> set[str]:
+    """Every public concrete maintainable's SDMX class, less MetadataSet (served under /metadata).
+
+    A concrete class assigns `sdmx_class`; an abstract base only declares it.
+    """
+    names = {
+        cls.sdmx_class
+        for cls in vars(sl).values()
+        if isinstance(cls, type) and issubclass(cls, MaintainableArtefact) and "sdmx_class" in vars(cls)
+    }
+    return names - {"MetadataSet"}
+
+
+@pytest.mark.parametrize(
+    ("api", "endpoint", "spec", "absent"),
+    [
+        ("2.1", "https://example.com/service", RESOURCES_21, _ONLY_30),
+        ("3.0", "https://example.com/sdmx/v2", RESOURCES_30, _ONLY_21),
+    ],
+)
+def test_every_modelled_class_requests_a_resource_its_api_names(
+    api: Literal["2.1", "3.0"], endpoint: str, spec: tuple[str, ...], absent: frozenset[str]
+):
+    """GH-465: each class's path is a resource the REST spec lists, or the class is absent there."""
+    classes = _modelled_structure_classes()
+    assert absent <= classes, f"{sorted(absent - classes)} are no longer modelled"
+    with SdmxClient(endpoint, api=api) as client:
+        wrong = {cls: client._resource_path(cls) for cls in classes - absent if client._resource_path(cls) not in spec}
+        assert wrong == {}
+        named = {cls for cls in absent if client._resource_path(cls) in spec}
+        assert named == set(), f"{sorted(named)} have a {api} resource; take them off the absent list"
 
 
 # ── Forwarded httpx2 options ───────────────────────────────────────────────────

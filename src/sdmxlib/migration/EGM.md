@@ -13,16 +13,41 @@ and, for an FMR target, the FMR rules
 
 ## Interface
 
-- `plan(msg, *, target, policy=None, annotation_refs=())` (`_plan.py`):
-  returns a `Plan`. `policy` maps a rule id to an option id and answers every
-  question of that rule. `annotation_refs` names annotation types whose
-  `title` is a reference (.Stat's `METADATA`): such a title follows moves, and
-  an artefact only it names gets a `version.external` question.
+- `plan(msg, *, target, policy=None, annotation_refs=(), agency_names=None,
+  unnamed="block")` (`_plan.py`): returns a `Plan`. `policy` maps a rule id
+  to an option id and answers every question of that rule. `annotation_refs`
+  names annotation types whose `title` is a reference (.Stat's `METADATA`):
+  such a title follows moves, and an artefact only it names gets a
+  `version.external` question. `unnamed="omit"` turns each `agency.unnamed`
+  block into changes leaving out what it holds back, run with the caller's
+  rules so every other rule sees them left out.
 - `Plan` (`_plan.py`): `target`, `changes`, `questions` (policy answers set
   on `Question.answer`), `blocked`, and `open`, the questions no policy
-  answered. `Plan.apply(answers=None, *, partial=False)` returns the migrated
-  message; `answers` maps a question key to an option id and overrides the
+  answered. `Plan.apply(answers=None, *, partial=False)` returns an
+  `Applied`; `answers` maps a question key to an option id and overrides the
   policy.
+- `Applied` and `Fate` (`_types.py`): `Applied.message` is the migrated
+  message; `Applied.fates` holds a `Fate` per source artefact, in message
+  order, then per artefact sdmxlib added, by URN. A fate is `migrated` (its
+  `new_urn` after every move is composed, perhaps unchanged), `omitted`
+  (`rule` and `reason` from the `Change` or chosen `Option` with the `Omit`)
+  or `added`, and lists the change keys (`rule@urn`) and answered questions
+  behind it: those about the artefact and those with an edit of it.
+  `Applied.moves` maps each migrated source URN that changed to its new one.
+  `Applied.moved(urn)` resolves any source URN, an artefact's or an item's,
+  through its owner's fate: the item id under the owner's new URN, None when
+  the owner was left out or the result lacks the item, and `ValueError` for
+  an owner the source did not hold (GH-483).
+  `Applied.expected` holds an `Expected` per URN of the result (GH-479): the
+  verdict the target registry is expected to give (`accepted`, `refused` or
+  `held` under another URN), the rule and reason, the refused artefact a
+  refusal `follows` by reference, and the `read_back` changes: the registry
+  rules' no-edit `Change`s and the chosen options' `Option.read_back`. Each
+  `Option` states its own outcome in `refuses`, `held_id` and `read_back`; an
+  open question counts as its one option with no edits.
+  Invariant: the source URNs are exactly the `migrated` and `omitted` fates,
+  and the result's URNs exactly the `new_urn`s of the `migrated` and `added`
+  ones (`tests/unit/test_migration_fates.py`).
 - `Target(version, allow=frozenset(), registry=None, rules=(),
   stated_defaults=frozenset())` (`_types.py`): `version` is `"3.0"`, `"3.1"`
   or `"json"`; `allow` holds the `Deviation`s the result may carry;
@@ -32,9 +57,18 @@ and, for an FMR target, the FMR rules
   rules=())` is SDMX-ML 3.0 with `non-ncname-parent`, a metadata attribute's
   `maxOccurs` stated, and FMR's rules, for a release in `FMR_RELEASES`
   (`"12.5.0"`).
-- `Rule(find, questions={})` (`_types.py`): a caller's rule. `find(msg)`
-  yields findings; `questions` maps each rule id its questions carry to the
-  option ids they take.
+- `Rule(find, catalogue=())` (`_types.py`): a caller's rule. `find(msg)`
+  yields findings; `catalogue` holds a `RuleEntry` for each rule id they
+  carry, and `Rule.questions` maps each one that asks to its option ids.
+- `rules(target)` (`_plan.py`): the catalogue, a `RuleEntry` per rule a plan
+  against `target` can produce: the built-in rules, the FMR ones only for an
+  FMR target, then the caller's rules' entries, each id once (GH-477). An
+  entry holds the id, a title and a one-sentence explanation for a data
+  owner, the kinds of finding it makes (`FindingKind`), each option id it can
+  offer with its consequence, its `RuleSource` (`im`, `format`, `registry`
+  or `caller`) and, for a registry rule, where the behaviour was recorded.
+  Each rule module declares its entries as `CATALOGUE`, and its `QUESTIONS`
+  is derived from them by `asked`.
 - `omit_agencies(*agencies)` (`_agencies.py`): a `Rule` whose
   `agency.omitted` changes leave out what the agencies maintain and,
   repeatedly, what references an artefact left out; a late-bound reference
@@ -46,7 +80,8 @@ and, for an FMR target, the FMR rules
   references; what a registry refuses when `urns` are missing. Both rules
   leave out by it.
 - `Change`, `Question`, `Option` and `Blocked` (`_types.py`): the findings.
-  A `Question.key` is `"<rule>@<urn>"`.
+  A `Question.key` is `"<rule>@<urn>"`. `Blocked.holds` lists the source
+  artefacts a block holds back beside its own URN.
 - `Move`, `SetField`, `Omit` and their union `Edit` (`_types.py`): what a
   `Change` or `Option` does when applied.
 - The version rules (`_versions.py`): `version.semantic`,
@@ -67,12 +102,25 @@ and, for an FMR target, the FMR rules
   dimension its codelist enumerates (change), or to each of several
   (question); unbound when there is none (change, no edit).
 - The FMR rules (`_fmr.py`), for an FMR target: `fmr.actual-constraint`,
-  `fmr.next-major` and `fmr.id-case` (questions; the next major blocked when
-  another version the message holds is that major), `fmr.id-case-clash`
+  `fmr.next-major` and `fmr.id-case` (questions; `fmr.next-major` asks once
+  per codelist, concept scheme, category scheme or value list and renumbers all its final versions, and is
+  blocked when a renumbered version is one the message holds as non-final;
+  `structure_findings` asks the same of a DSD or an MSD whose later version
+  changes its components incompatibly, judged on the versions the other
+  answers make, so `plan` runs it after them),
+  `fmr.id-case-clash`
   (blocked),
   `fmr.related-dimensions`, `fmr.related-measures`, `fmr.monolingual`,
   `fmr.bare-text-format`, `fmr.min-occurs` and `fmr.unbounded-occurs` (changes, no edit: what FMR serves back changed,
   checked path for path against the recording).
+- The FMR stability rule (`_fmr_stability.py`), for an FMR target:
+  `fmr.unstable-reference` (question), one per stable artefact (major 1 or
+  more, no suffix) that references a draft or a major-0 one. `plan` runs it
+  last, on the versions the other findings make: a change's move, else the
+  policy's answer, else the recommended option. `fmr.legacy-reference`
+  (question), on the same versions, one per semantic artefact that
+  references a two-part version held elsewhere, which `version.external`'s
+  `leave` makes (GH-488): `omit` (recommended) or `keep`, and refused.
 - The FMR constraint rules (`_fmr_constraints.py`), for an FMR target:
   `fmr.constraint-content` (question, one per constraint: FMR inverts an
   exclusion, drops a key set value's cascade and keeps one value of a key
@@ -117,14 +165,22 @@ and, for an FMR target, the FMR rules
   the agency scheme a sub-agency maintainer (`CA1.QOL`) needs, and extends
   a held `SDMX:AGENCIES` with each top-level agency (`UNICEF`) it lacks,
   named from `plan(..., agency_names=)`; `agency.unnamed` (blocked) when a
-  name is missing, since the IM requires one and the plan invents none. A
-  maintainer whose artefacts a caller's rule leaves out needs nothing.
+  name is missing, since the IM requires one and the plan invents none: one
+  block per agency at its URN in the declaring scheme (`Agency=CA1:AGENCIES(1.0).QOL`),
+  holding what it and its sub-agencies maintain, and one at a new scheme
+  with no name; the scheme still declares the named agencies. With
+  `unnamed="omit"`, `agency.unnamed` changes leave that out instead. On
+  `Target.fmr`, the 19 agencies an empty FMR 12.5.0 declares
+  (`FMR_ROOT_AGENCIES`) count as declared, and with no `SDMX:AGENCIES` in the
+  message the others go in a new one under FMR's name, which FMR adds to its
+  own. A maintainer whose artefacts a caller's rule leaves out needs nothing.
 - `conflicts(migrated, held)` (`_conflicts.py`): each final artefact the
   target holds at the same URN with other content, with `sl.diff`'s paths,
   checked after `apply` and before `submit` against holdings downloaded from
   the target. A path a registry normalises on load (`fmr.*` read-back
   changes) is its spelling, not a change.
-- `QUESTIONS` (`_plan.py`): every rule that asks, and its option ids.
+- `QUESTIONS` (`_plan.py`): every built-in rule that asks, and its option
+  ids, derived from the catalogue.
 
 ## Invariants
 
@@ -146,9 +202,20 @@ and, for an FMR target, the FMR rules
   question does not take, and an open question unless `partial=True`; `plan`
   refuses a policy for a rule no rule asks (`QUESTIONS` and the caller's
   rules' `questions`), and an option the rule does not take. It refuses a
-  caller's rule that claims a built-in rule id, or asks a question it did
-  not declare with the options it declared. A rule that asks nothing of one message is not refused,
+  caller's rule that claims a built-in rule id, asks a question it did
+  not declare with the options it declared, or makes a finding of a kind its
+  entry does not list.
+- Every finding a built-in rule makes has a catalogue entry that lists its
+  kind and every option it offers; `plan` raises `RuntimeError` otherwise, so
+  every test that plans a message checks the catalogue. A question may offer
+  fewer options than its entry lists. A rule that asks nothing of one message is not refused,
   so one policy serves a whole registry.
+- For an FMR target, `apply` refuses a migrated message in which a stable
+  artefact references an unstable one, unless that artefact's
+  `fmr.unstable-reference` question is kept or left open, and one in which a
+  semantic artefact references a two-part version the source message did not
+  hold, unless its `fmr.legacy-reference` question is: answers that differ
+  from the ones the plan judged with raise rather than reach FMR.
 - A finding about an artefact a `Change` leaves out is dropped from the plan:
   a `StructureSet` asks no version question.
 - The structure rules state nothing the writer would not do: they read
@@ -183,6 +250,16 @@ and, for an FMR target, the FMR rules
   `test_migration_measure_dimension.py`: caller rules and `omit_agencies`,
   the hierarchy associations, and both MeasureDimension remodels written
   and XSD-valid.
+- `tests/unit/test_migration_expected.py` and
+  `tests/integration/test_fmr_expected.py`: each verdict, `follows`,
+  `held` and `read_back`, and the verdicts held against FMR 12.5.0's recorded
+  answers to the registry-rules steps.
+- `tests/unit/test_migration_fmr_legacy.py`: `fmr.legacy-reference`, and
+  `test_fmr_expected.py` holding it to FMR's refusal of each semantic
+  referrer of a version it held at `1.0`.
+- `tests/unit/test_migration_catalogue.py`: the rule ids in the migration
+  code are exactly the catalogued ones, the catalogue's counts per target,
+  and `plan` refusing a finding its catalogue lacks.
 - `tests/unit/test_migration_omit.py`: `omit`, `referrers` and
   `outbound_refs`, late-bound references included.
 - `tests/unit/test_migration_versions.py` and

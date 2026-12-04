@@ -4,19 +4,27 @@
 makes on its own, the questions a person has to answer, and what cannot move.
 `Plan.apply` makes the changes and the chosen answers, moving each artefact's
 identity with `sl.rewrite` so every reference follows, and checks that the
-result is writable in the target format.
+result is writable in the target format. It returns the message with a
+`Fate` for each artefact (migrated to its new URN, omitted, or added), the
+old to new URN map, `Applied.moves`, and what the target registry is
+expected to do with each artefact of the result, `Applied.expected`.
 
     plan = sl.migration.plan(msg, target=sl.migration.Target(version="3.0"),
                              policy={"version.non-final": "draft"})
     for question in plan.open:
         print(question.key, [option.id for option in question.options])
-    migrated = plan.apply({"version.external@urn:...": "final"})
+    applied = plan.apply({"version.external@urn:...": "final"})
+    migrated, renamed = applied.message, applied.moves
 
-The rules are listed in `migration._versions` (versions),
+`rules(target)` lists the rules a plan against a target can produce, each
+with a title and an explanation for a data owner, the kinds of finding it
+makes and, for a rule that asks, what each option does. Their code is in
+`migration._versions` (versions),
 `migration._structure` (what the target format cannot carry),
 `migration._hierarchies` (the associations a 2.1 hierarchy needs) and
-`migration._fmr` and `migration._fmr_refusals` (what FMR does beyond the XSD,
-and the 3.0 constructs it refuses, for `Target.fmr("12.5.0")`). A caller adds
+`migration._fmr`, `migration._fmr_refusals` and `migration._fmr_stability`
+(what FMR does beyond the XSD, the 3.0 constructs it refuses, and the
+references from a final artefact it refuses, for `Target.fmr("12.5.0")`). A caller adds
 rules of their own with `Target(rules=...)`, such as `omit` and
 `omit_agencies`; `referrers` finds what leaving an artefact out takes with it.
 """
@@ -24,40 +32,57 @@ rules of their own with `Target(rules=...)`, such as `omit` and
 from sdmxlib.migration._agencies import omit_agencies
 from sdmxlib.migration._conflicts import Conflict, conflicts
 from sdmxlib.migration._omit import omit, referrers
-from sdmxlib.migration._plan import Plan, plan
+from sdmxlib.migration._plan import Plan, plan, rules
 from sdmxlib.migration._types import (
     Add,
+    Applied,
     Blocked,
     Change,
     Edit,
+    Expected,
+    Fate,
+    FateKind,
+    FindingKind,
     Move,
     Omit,
     Option,
     Question,
     Rule,
+    RuleEntry,
+    RuleSource,
     SetField,
     Target,
     Transform,
+    Verdict,
 )
 
 __all__ = [
     "Add",
+    "Applied",
     "Blocked",
     "Change",
     "Conflict",
     "Edit",
+    "Expected",
+    "Fate",
+    "FateKind",
+    "FindingKind",
     "Move",
     "Omit",
     "Option",
     "Plan",
     "Question",
     "Rule",
+    "RuleEntry",
+    "RuleSource",
     "SetField",
     "Target",
     "Transform",
+    "Verdict",
     "conflicts",
     "omit",
     "omit_agencies",
     "plan",
     "referrers",
+    "rules",
 ]

@@ -74,6 +74,34 @@ def test_a_later_version_that_only_adds_codes_is_a_minor():
     assert _outcome("codelist-1.1.0-adds")["refusal"] is None
 
 
+def test_a_version_is_judged_against_the_final_version_numbered_before_it():
+    """1.2.0 adds to 1.1.0 and is taken after 4.0.0, which it removes codes from (GH-468)."""
+    sent = _message("codelist-1.2.0-adds.xml").codelists["AG:CL_V"].codes.ids()
+    assert set(_message("codelist-1.1.0-adds.xml").codelists["AG:CL_V"].codes.ids()) < set(sent)
+    assert set(_message("codelist-4.0.0-removes.xml").codelists["AG:CL_V"].codes.ids()) - set(sent)
+    assert _outcome("codelist-1.2.0-adds")["refusal"] is None
+
+
+@pytest.mark.parametrize("kind", registry_rules.SCHEMES)
+def test_an_item_scheme_that_removes_items_needs_the_next_major(kind: str):
+    """GH-467: FMR versions a concept scheme, a category scheme and a value list as it does a codelist."""
+    assert _outcome(f"{kind}-1.0.0")["refusal"] is None
+    refusal = _outcome(f"{kind}-1.1.0-removes")["refusal"]
+    assert isinstance(refusal, str)
+    assert refusal.endswith("(1.1.0): Version is lower then the expected version of 2.0.0")
+    assert _outcome(f"{kind}-2.0.0-removes")["refusal"] is None
+
+
+@pytest.mark.parametrize(("referrer", "refused"), [("final", True), ("draft", True), ("zero", True), ("legacy", False)])
+def test_a_semantic_version_cannot_reference_a_legacy_one(referrer: str, *, refused: bool):
+    """A semantic referrer, stable or not, cannot reference a two-part version; a legacy one can (GH-466)."""
+    refusal = _outcome(f"reference-{referrer}-to-legacy")["refusal"]
+    assert (refusal is not None) == refused
+    if refusal is not None:
+        assert isinstance(refusal, str)
+        assert "Semantically versioned structure can not reference 2 part versioned structure" in refusal
+
+
 def test_related_dimensions_come_back_in_the_dsd_order():
     sent = _message("base.xml").data_structures["AG:DSD"].attributes["A1"].related_dimensions
     served = _message("back/AG-ml30.xml").data_structures["AG:DSD"].attributes["A1"].related_dimensions
@@ -117,3 +145,43 @@ def test_a_case_clash_replaces_a_legacy_version_and_is_refused_at_a_semantic_one
         "Semantically versioned structure can not be modified"
     )
     assert served["AG:CL_SEM"].codes.ids() == ["A", "B"]
+
+
+#: The structure probes FMR refused at 1.1.0 (GH-474); it took every other one there.
+_STRUCTURE_REFUSED = {
+    "dsd-adds-dimension",
+    "dsd-removes-dimension",
+    "dsd-reorders-dimensions",
+    "dsd-dimension-concept",
+    "dsd-dimension-codelist",
+    "dsd-dimension-codelist-major",
+    "dsd-adds-mandatory-attribute",
+    "dsd-removes-attribute",
+    "dsd-attribute-usage",
+    "dsd-attribute-type",
+    "dsd-attribute-attachment",
+    "dsd-adds-mandatory-measure",
+    "dsd-removes-measure",
+    "dsd-measure-type",
+    "msd-removes-attribute",
+    "msd-attribute-type",
+}
+
+_STRUCTURE_PROBES = [f"dsd-{p}" for p in registry_rules.DSD_CHANGES] + [f"msd-{p}" for p in registry_rules.MSD_CHANGES]
+
+
+def test_every_refused_structure_probe_is_one_the_recorder_sends():
+    assert set(_STRUCTURE_PROBES) > _STRUCTURE_REFUSED
+
+
+@pytest.mark.parametrize("probe", _STRUCTURE_PROBES)
+def test_a_structure_change_short_of_the_next_major_is_refused_or_taken_as_recorded(probe: str):
+    """GH-474: FMR versions a DSD and an MSD by whether a change is compatible, and takes each at 2.0.0."""
+    assert _outcome(f"{probe}-1.0.0")["refusal"] is None
+    refusal = _outcome(f"{probe}-1.1.0")["refusal"]
+    if probe in _STRUCTURE_REFUSED:
+        assert isinstance(refusal, str)
+        assert refusal.endswith("(1.1.0): Version is lower then the expected version of 2.0.0")
+    else:
+        assert refusal is None
+    assert _outcome(f"{probe}-2.0.0")["refusal"] is None

@@ -29,7 +29,17 @@ appear:
 import re
 from collections.abc import Iterator
 
-from sdmxlib.migration._types import Blocked, Change, Omit, Option, Question, SetField
+from sdmxlib.migration._types import (
+    Blocked,
+    Change,
+    Omit,
+    Option,
+    Question,
+    RuleEntry,
+    SetField,
+    asked,
+    registry_change,
+)
 from sdmxlib.migration._walk import fields
 from sdmxlib.model.annotations import Annotations
 from sdmxlib.model.base import MaintainableArtefact
@@ -40,8 +50,52 @@ from sdmxlib.model.urn import SdmxUrn
 
 type Finding = Change | Question | Blocked
 
+#: Where the metadata rules' behaviour was recorded.
+_EVIDENCE = "bench/fmr/registry_rules.py (read-back-metadata, external-without-uri)"
+
+#: The metadata rules, for `rules`.
+CATALOGUE: tuple[RuleEntry, ...] = (
+    registry_change(
+        "fmr.metadata-link",
+        "Metadata link dropped",
+        "FMR drops every link whose relationship is metadata.",
+        _EVIDENCE,
+    ),
+    registry_change(
+        "fmr.annotation-urls",
+        "Annotation URLs reduced to one",
+        "FMR keeps only an annotation's last URL, without its language.",
+        _EVIDENCE,
+    ),
+    registry_change(
+        "fmr.uri",
+        "Artefact URI dropped",
+        "FMR drops the URI of an artefact, of a metadata structure's attribute list and of a metadata attribute usage.",
+        _EVIDENCE,
+    ),
+    registry_change(
+        "fmr.external-reference",
+        "External reference flag cleared",
+        "FMR serves an artefact marked as an external reference as not external, with the content it was sent.",
+        _EVIDENCE,
+    ),
+    RuleEntry(
+        id="fmr.external-without-url",
+        title="External artefact with no URL",
+        explanation="FMR refuses an artefact marked as an external reference that gives no URL to find it at.",
+        produces=("question",),
+        source="registry",
+        options={
+            "internal": "sent as not external, as FMR serves every external artefact it takes",
+            "omit": "left out of the result",
+            "keep": "sent, and refused by FMR",
+        },
+        evidence=_EVIDENCE,
+    ),
+)
+
 #: Each rule here that asks, and the option ids its questions take.
-QUESTIONS: dict[str, tuple[str, ...]] = {"fmr.external-without-url": ("internal", "omit", "keep")}
+QUESTIONS: dict[str, tuple[str, ...]] = asked(CATALOGUE)
 
 
 #: The uris FMR drops: an artefact's own, an MSD attribute list's and a DSD's
@@ -113,7 +167,7 @@ def _external(artefact: MaintainableArtefact, urn: SdmxUrn[object]) -> Iterator[
                 edits=(SetField(urn=urn, name="is_external_reference", value=False),),
             ),
             Option(id="omit", consequence="left out of the result", edits=(Omit(urn=urn),)),
-            Option(id="keep", consequence="sent, and refused by FMR", edits=()),
+            Option(id="keep", consequence="sent, and refused by FMR", edits=(), refuses=(str(urn),)),
         ),
         recommended=None,
     )

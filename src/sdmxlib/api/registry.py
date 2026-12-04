@@ -4,6 +4,7 @@ import tempfile
 import threading
 from collections.abc import Sequence
 from contextlib import AbstractContextManager
+from datetime import date
 from pathlib import Path
 from typing import Literal, Never, Self, Unpack, cast, overload
 
@@ -25,6 +26,8 @@ from sdmxlib.api.submit import (
     results_of,
     submission_order,
     submit_url,
+    with_follows,
+    with_held,
 )
 from sdmxlib.formats import parse as _parse
 from sdmxlib.formats import serialize
@@ -36,6 +39,7 @@ from sdmxlib.local._scan import resolve_flow, scan_csv_into, scan_frame_into
 from sdmxlib.local.data_store import DuckDBDataStore, column_types
 from sdmxlib.local.registry import LocalRegistry
 from sdmxlib.model._binding import binding
+from sdmxlib.model.allowed import allowed_codes, attached_constraints
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.binding import DataflowBinding, DriftError, DriftIssue, _validate_binding
 from sdmxlib.model.dataflow import Dataflow
@@ -1428,6 +1432,35 @@ class RestRegistry:
 
     # ── Graph queries ─────────────────────────────────────────────────────────
 
+    def allowed_codes(self, dataflow: Dataflow, *, at: date | None = None) -> dict[str, frozenset[str]]:
+        """The codes the provider's Allowed constraints leave each component of *dataflow*.
+
+        Reads what refers to the flow (``references=all``, with the DSD's
+        codelists in full), then what refers to its DSD and to each provision
+        agreement for it (``references=parents``): the constraints attached
+        to any of them. A read the session already holds is not repeated. See
+        `sl.allowed_codes` for how the constraints combine and what *at* does.
+
+        Example:
+            with sl.RestRegistry(url) as reg:
+                flow = reg.get(sl.Dataflow.urn_for(agency="AG", id="DF", version="1.0.0"))
+                reg.allowed_codes(flow)["REF_AREA"]   # frozenset({'CA', 'US'})
+
+        Returns:
+            Each component id a constraint narrows, with the code ids left.
+
+        Raises:
+            KeyError: If the provider does not serve the flow.
+        """
+        urn = Dataflow.parse_urn(str(artefact_urn(dataflow)))
+        flow = self._read(urn, resolve="all", partial=False)
+        if flow.structure is not None:
+            self._read(flow.structure.urn, resolve="parents", partial=False)
+        for agreement in self._registry.get_all(ProvisionAgreement):
+            if agreement.dataflow is not None and str(agreement.dataflow.urn) == str(urn):
+                self._read(artefact_urn(agreement), resolve="parents", partial=False)
+        return allowed_codes(flow, attached_constraints(self._registry, flow), at=at)
+
     def check_binding_drift(self, binding: DataflowBinding) -> list[DriftIssue]:
         """Inspect ``binding`` for drift against this registry.
 
@@ -1567,8 +1600,11 @@ class FmrRegistry(RestRegistry):
             granularity: ``"artefact"``, one POST each, or ``"message"``.
 
         Returns:
-            A verdict per artefact sent. `SubmissionReport.verify` reads the
-            accepted ones back.
+            A verdict per artefact sent. A refusal that only follows another
+            names it (`SubmissionResult.follows`), and an artefact FMR holds
+            under its upper-cased id names that URN (`SubmissionResult.held`;
+            one read back for each unchanged one). `SubmissionReport.verify`
+            reads the accepted ones back.
 
         Raises:
             ValidationError: If the message cannot be written for *target*.
@@ -1586,7 +1622,8 @@ class FmrRegistry(RestRegistry):
             gone = {drop.urn for drop in dropped(msg, chosen.version)}
             sent = [str(artefact_urn(a)) for a in msg.all_artefacts() if str(artefact_urn(a)) not in gone]
             body = serialize(msg, version=chosen.version, validate=False, stated_defaults=chosen.stated_defaults)
-            return SubmissionReport(results_of(self._client.post_structures(url, body, action=action), sent))
+            response = self._client.post_structures(url, body, action=action)
+            return SubmissionReport(with_follows(with_held(results_of(response, sent), self)))
         gone = {drop.urn for drop in dropped(msg, chosen.version)}
         results: list[SubmissionResult] = []
         for artefact in submission_order(msg):
@@ -1600,4 +1637,4 @@ class FmrRegistry(RestRegistry):
             )
             response = self._client.post_structures(url, body, action=action)
             results.extend(results_of(response, [str(artefact_urn(artefact))]))
-        return SubmissionReport(tuple(results))
+        return SubmissionReport(with_follows(with_held(results, self)))

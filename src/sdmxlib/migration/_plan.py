@@ -1,6 +1,7 @@
 """`plan` a migration, then `Plan.apply` the answers to it (GH-399)."""
 
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
+from typing import Literal
 
 import attrs
 from attrs import field, frozen
@@ -9,25 +10,36 @@ from sdmxlib.migration import (
     _agencies,
     _fmr,
     _fmr_constraints,
+    _fmr_details,
     _fmr_metadata,
     _fmr_refusals,
+    _fmr_stability,
     _fmr_time,
     _hierarchies,
+    _omit,
     _structure,
     _versions,
 )
 from sdmxlib.migration._types import (
     Add,
+    Applied,
     Blocked,
     Change,
     Edit,
+    Expected,
+    Fate,
+    FateKind,
+    FindingKind,
     Move,
     Omit,
+    Option,
     Question,
     Rule,
+    RuleEntry,
     SetField,
     Target,
     Transform,
+    asked,
 )
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.collections import ArtefactList
@@ -40,6 +52,19 @@ from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.model.validation import check_serialisable
 
 type _Finding = Change | Question | Blocked
+
+
+@frozen
+class _Source:
+    """One finding behind `Plan.apply`'s edits: a `Change`, or a `Question` with the option chosen."""
+
+    key: str
+    rule: str
+    urn: str
+    reason: str
+    edits: tuple[Edit, ...]
+    #: The option chosen, for a question; None for a change.
+    option: str | None = None
 
 
 @frozen
@@ -60,7 +85,7 @@ _RULES: tuple[Callable[[StructureMessage, _Inputs], Iterator[_Finding]], ...] = 
     lambda msg, _given: _hierarchies.findings(msg),
     lambda msg, given: _fmr.findings(msg, given.target),
     lambda msg, given: _fmr_refusals.findings(msg, given.target),
-    lambda msg, given: _agencies.findings(msg, given.agency_names, given.omitted),
+    lambda msg, given: _agencies.findings(msg, given.agency_names, given.omitted, given.target.registry),
 )
 
 #: The transform each `Transform` edit names, from every rule module that has one.
@@ -95,8 +120,8 @@ class Plan:
         """The questions no policy answered."""
         return tuple(question for question in self.questions if question.answer is None)
 
-    def apply(self, answers: Mapping[str, str] | None = None, *, partial: bool = False) -> StructureMessage:
-        """The migrated message: the changes, plus each question's chosen option.
+    def apply(self, answers: Mapping[str, str] | None = None, *, partial: bool = False) -> Applied:
+        """The migrated message, the changes plus each question's chosen option, and each artefact's fate.
 
         An answer overrides the policy's for its question. Edits are made in
         one order: leave out, add, set fields, run transforms, then move identities with
@@ -111,7 +136,10 @@ class Plan:
                 no edit, so its artefact keeps its 2.1 version.
 
         Returns:
-            A new message; the planned one is left as it was.
+            The migrated message (a new one; the planned one is left as it
+            was) and a `Fate` for each artefact: migrated, with its URN
+            after every move; omitted, with the rule and reason; or added.
+            `Applied.moves` is the old to new URN map.
 
         Raises:
             ValueError: If an answer names a question the plan has not got,
@@ -120,13 +148,27 @@ class Plan:
                 artefact with different content.
             ValidationError: If the result cannot be written in the target
                 format, or the moves collide (`sl.rewrite`).
+
+        For an FMR target it also raises `ValueError` when the answers leave a
+        final artefact referencing a draft or a major-0 version that no
+        ``fmr.unstable-reference`` question was left open or kept for.
         """
-        sourced = [(f"{change.rule}@{change.urn}", edit) for change in self.changes for edit in change.edits]
-        sourced.extend(self._chosen(answers or {}, partial=partial))
+        sources = [
+            _Source(
+                key=f"{change.rule}@{change.urn}",
+                rule=change.rule,
+                urn=change.urn,
+                reason=change.reason,
+                edits=change.edits,
+            )
+            for change in self.changes
+        ]
+        sources.extend(self._chosen(answers or {}, partial=partial))
+        sourced = [(source.key, edit) for source in sources for edit in source.edits]
         edits = [edit for _, edit in sourced]
         omitted = {str(edit.urn) for edit in edits if isinstance(edit, Omit)}
-        added = [add.artefact for add in _distinct_adds(sourced, omitted)]
-        kept = _with_added(_without(self._msg, omitted), added)
+        adds = _distinct_adds(sourced, omitted)
+        kept = _with_added(_without(self._msg, omitted), [add.artefact for add in adds])
         fields: dict[str, dict[str, object]] = {}
         for edit in edits:
             if isinstance(edit, SetField) and str(edit.urn) not in omitted:
@@ -142,11 +184,66 @@ class Plan:
             if source is not None and source in moves and add.urn not in moves:
                 moves[add.urn] = attrs.evolve(add.urn, version=moves[source].version)
         migrated = rewrite(updated, moves, annotation_refs=self.annotation_refs)
+        if _is_fmr(self.target):
+            given = answers or {}
+            source = {str(artefact_urn(artefact)) for artefact in self._msg.all_artefacts()}
+            for rule, refused, wording in (
+                ("fmr.unstable-reference", _fmr_stability.refusals(migrated), _UNSTABLE),
+                ("fmr.legacy-reference", _fmr_stability.legacy_refusals(migrated, source), _LEGACY),
+            ):
+                _check_references(
+                    refused,
+                    moves,
+                    (q.urn for q in self.questions if q.rule == rule and given.get(q.key, q.answer) in {None, "keep"}),
+                    wording,
+                )
         check_serialisable(migrated, version=self.target.version, allow=self.target.allow)
-        return migrated
+        fates = _fates(self._msg, sources, omitted, adds, moves)
+        return Applied(message=migrated, fates=fates, expected=self._expected(migrated, fates, answers or {}))
 
-    def _chosen(self, answers: Mapping[str, str], *, partial: bool) -> Iterator[tuple[str, Edit]]:
-        """Each edit of each chosen option, with the key of the question that chose it."""
+    def _expected(
+        self, migrated: StructureMessage, fates: Mapping[str, Fate], answers: Mapping[str, str]
+    ) -> dict[str, Expected]:
+        """What the target is expected to do with each artefact of *migrated*, by its URN there.
+
+        An open question counts as its option with no edits, the artefact sent
+        as it is, when it has exactly one.
+        """
+        result = {fate.urn: fate.new_urn for fate in fates.values() if fate.new_urn is not None}
+        registry = {entry.id for entry in rules(self.target) if entry.source == "registry"}
+        read_back: dict[str, list[Change]] = {}
+        for change in self.changes:
+            if change.rule in registry and not change.edits and change.urn in result:
+                read_back.setdefault(result[change.urn], []).append(change)
+        verdicts: dict[str, Expected] = {}
+        for question in self.questions:
+            option = _option(question, answers.get(question.key, question.answer))
+            if option is not None:
+                for verdict in _verdicts(question, option, result):
+                    verdicts.setdefault(verdict.urn, verdict)
+                if question.urn in result:
+                    read_back.setdefault(result[question.urn], []).extend(option.read_back)
+        refused = [urn for urn, expected in verdicts.items() if expected.verdict == "refused"]
+        for referrer, referenced in _omit.referrers(migrated, refused).items():
+            verdicts.setdefault(
+                referrer,
+                Expected(
+                    urn=referrer,
+                    verdict="refused",
+                    reason=f"it references {referenced}, which the target refuses",
+                    follows=referenced,
+                ),
+            )
+        expected: dict[str, Expected] = {}
+        for artefact in migrated.all_artefacts():
+            urn = str(artefact_urn(artefact))
+            verdict = verdicts.get(urn, Expected(urn=urn, verdict="accepted"))
+            changes = () if verdict.verdict == "refused" else read_back.get(urn, ())
+            expected[urn] = attrs.evolve(verdict, read_back=changes)
+        return expected
+
+    def _chosen(self, answers: Mapping[str, str], *, partial: bool) -> Iterator[_Source]:
+        """Each answered question, with the option chosen and its edits."""
         by_key = {question.key: question for question in self.questions}
         unknown = sorted(set(answers) - set(by_key))
         if unknown:
@@ -158,8 +255,15 @@ class Plan:
             if choice is None:
                 unanswered.append(question.key)
                 continue
-            for edit in question.option(choice).edits:
-                yield question.key, edit
+            option = question.option(choice)
+            yield _Source(
+                key=question.key,
+                rule=question.rule,
+                urn=question.urn,
+                reason=option.consequence,
+                edits=option.edits,
+                option=choice,
+            )
         if unanswered and not partial:
             shown = ", ".join(unanswered[:3]) + (f" and {len(unanswered) - 3} more" if len(unanswered) > 3 else "")
             msg = f"{len(unanswered)} question(s) open: {shown}; answer them, or apply with partial=True"
@@ -173,6 +277,7 @@ def plan(
     policy: Mapping[str, str] | None = None,
     annotation_refs: Collection[str] = (),
     agency_names: Mapping[str, Mapping[str, str] | InternationalString] | None = None,
+    unnamed: Literal["block", "omit"] = "block",
 ) -> Plan:
     """Find what moving *msg* to *target* takes. Changes nothing.
 
@@ -194,6 +299,10 @@ def plan(
             and for each agency scheme the message lacks, under
             ``"CA1:AGENCIES"``. The IM requires both names, so a sub-agency
             with none is blocked (`migration._agencies`).
+        unnamed: ``"block"`` blocks each agency, and each new agency scheme,
+            with no name in *agency_names*. ``"omit"`` is for a plan made to
+            test or preview: it leaves out what each such block would hold
+            back, and what references that, as ``agency.unnamed`` changes.
 
     Returns:
         The plan: its changes, questions and blocked items.
@@ -202,24 +311,178 @@ def plan(
         ValueError: If the policy names a rule no rule asks, or an option that
             rule's questions do not take. A rule that asks nothing of this
             message is fine, so one policy serves every message of a registry.
-            Also if a caller's `Rule` claims a built-in rule id, or asks a
-            question its `questions` does not declare as asked.
+            Also if a caller's `Rule` claims a built-in rule id, asks a
+            question its `Rule.catalogue` does not declare with those options,
+            or makes a finding of a kind its entry does not list, or if
+            *unnamed* is neither ``"block"`` nor ``"omit"``.
     """
     types = frozenset(annotation_refs)
     names = {key: to_istring(value) for key, value in (agency_names or {}).items()}
     asks = _asks(target)
+    entries = {entry.id: entry for entry in rules(target)}
     callers = [finding for rule in target.rules for finding in _checked(rule, msg)]
+    if unnamed == "omit":
+        callers.extend(_described(_agencies.unnamed_omissions(msg, names, _omits(callers), target.registry), entries))
+    elif unnamed != "block":
+        error = f"unnamed={unnamed!r}: it takes 'block' or 'omit'"
+        raise ValueError(error)
     given = _Inputs(target=target, annotation_refs=types, agency_names=names, omitted=_omits(callers))
-    found = _without_omitted([*(finding for rule in _RULES for finding in rule(msg, given)), *callers])
-    questions = tuple(_answered(_of(found, Question), policy or {}, asks))
+    found = _without_omitted(
+        [*(finding for rule in _RULES for finding in _described(rule(msg, given), entries)), *callers]
+    )
+    changes = tuple(_of(found, Change))
+    questions = list(_answered(_of(found, Question), policy or {}, asks))
+    blocked = list(_of(found, Blocked))
+    if _is_fmr(target):
+        # A DSD or MSD is judged on the versions of what it references, which
+        # the item-scheme answers can move, and stability on every version
+        # the other findings make, so each runs once those are answered.
+        versions, omitted = _projection(changes, questions)
+        structures = list(_described(_fmr.structure_findings(msg, versions, omitted), entries))
+        questions.extend(_answered(_of(structures, Question), policy or {}, asks))
+        blocked.extend(_of(structures, Blocked))
+        versions, omitted = _projection(changes, questions)
+        stability = list(_described(_fmr_stability.findings(msg, versions, omitted), entries))
+        legacy = list(_described(_fmr_stability.legacy_findings(msg, versions, omitted), entries))
+        questions.extend(_answered([*stability, *legacy], policy or {}, asks))
     return Plan(
         target=target,
-        changes=tuple(_of(found, Change)),
-        questions=questions,
-        blocked=tuple(_of(found, Blocked)),
+        changes=changes,
+        questions=tuple(questions),
+        blocked=tuple(blocked),
         annotation_refs=types,
         msg=msg,
     )
+
+
+def _fates(
+    msg: StructureMessage,
+    sources: Sequence[_Source],
+    omitted: Collection[str],
+    adds: Sequence[Add],
+    moves: Mapping[SdmxUrn[object], SdmxUrn[object]],
+) -> dict[str, Fate]:
+    """A `Fate` for each artefact of *msg*, then for each of *adds* it did not hold.
+
+    The findings behind an artefact are those about it (`Change.urn`,
+    `Question.urn`) and those with an edit of it.
+    """
+    behind: dict[str, list[_Source]] = {}
+    for source in sources:
+        for urn in dict.fromkeys([source.urn, *(_edited(edit) for edit in source.edits)]):
+            behind.setdefault(urn, []).append(source)
+    fates: dict[str, Fate] = {}
+    for artefact in msg.all_artefacts():
+        held = artefact_urn(artefact)
+        text = str(held)
+        found = behind.get(text, [])
+        if text in omitted:
+            fates[text] = _fate(text, "omitted", None, found, _by(found, Omit, text))
+        else:
+            fates[text] = _fate(text, "migrated", str(moves.get(held, held)), found, None)
+    for add in adds:
+        text = str(add.urn)
+        if text not in fates:
+            found = behind.get(text, [])
+            fates[text] = _fate(text, "added", str(moves.get(add.urn, add.urn)), found, _by(found, Add, text))
+    return fates
+
+
+def _verdicts(question: Question, option: Option, result: Mapping[str, str]) -> Iterator[Expected]:
+    """What *option* expects the target to refuse or hold, by URN in the result *result* maps to."""
+    for urn in option.refuses:
+        if urn in result:
+            yield Expected(urn=result[urn], verdict="refused", rule=question.rule, reason=option.consequence)
+    if option.held_id is not None and question.urn in result:
+        new = result[question.urn]
+        held = str(attrs.evolve(SdmxUrn.parse(new), id=option.held_id))
+        yield Expected(urn=new, verdict="held", rule=question.rule, reason=option.consequence, held=held)
+
+
+def _option(question: Question, choice: str | None) -> Option | None:
+    """The option *choice* names, or for an open question the one option with no edits, if it has one."""
+    if choice is not None:
+        return question.option(choice)
+    as_sent = [option for option in question.options if not option.edits]
+    return as_sent[0] if len(as_sent) == 1 else None
+
+
+def _by(found: Sequence[_Source], kind: type[Omit | Add], urn: str) -> _Source | None:
+    """The first of *found* with a *kind* edit of *urn*: the finding that left it out or added it."""
+    return next((s for s in found if any(isinstance(e, kind) and str(e.urn) == urn for e in s.edits)), None)
+
+
+def _fate(urn: str, kind: FateKind, new_urn: str | None, found: Sequence[_Source], by: _Source | None) -> Fate:
+    return Fate(
+        urn=urn,
+        kind=kind,
+        new_urn=new_urn,
+        rule=by.rule if by is not None else None,
+        reason=by.reason if by is not None else None,
+        changes=tuple(dict.fromkeys(s.key for s in found if s.option is None)),
+        answers={s.key: s.option for s in found if s.option is not None},
+    )
+
+
+def _edited(edit: Edit) -> str:
+    """The URN of the artefact *edit* changes, as text."""
+    match edit:
+        case Move():
+            return str(edit.old)
+        case SetField() | Omit() | Transform() | Add():
+            return str(edit.urn)
+
+
+def _is_fmr(target: Target) -> bool:
+    return target.registry is not None and target.registry.startswith("fmr-")
+
+
+def _projection(changes: Iterable[Change], questions: Iterable[Question]) -> tuple[dict[str, str], frozenset[str]]:
+    """Each moved artefact's version, and the artefacts left out, as the plan stands.
+
+    A question counts at its answer, else at its recommended option; one with
+    neither makes no edit, as `apply` with ``partial=True`` makes none.
+    """
+    edits: list[Edit] = [edit for change in changes for edit in change.edits]
+    for question in questions:
+        choice = question.answer or question.recommended
+        if choice is not None:
+            edits.extend(question.option(choice).edits)
+    omitted = frozenset(str(edit.urn) for edit in edits if isinstance(edit, Omit))
+    moves = _composed([edit for edit in edits if isinstance(edit, Move)])
+    return {str(old): new.version for old, new in moves.items()}, omitted
+
+
+type _Pairs = Iterable[tuple[SdmxUrn[object], SdmxUrn[object]]]
+
+_UNSTABLE = "a final artefact that references a draft or a major-0 version"
+_LEGACY = "a semantic version that references a two-part version"
+
+
+def _check_references(
+    refused: _Pairs, moves: Mapping[SdmxUrn[object], SdmxUrn[object]], open_or_kept: Iterable[str], wording: str
+) -> None:
+    """Refuse each of *refused*, a referrer and what it references, that no question left as it is.
+
+    Raises:
+        ValueError: Naming each such reference, when answers given to `apply`
+            make one the plan did not ask about.
+    """
+    allowed = set()
+    for urn in open_or_kept:
+        parsed = SdmxUrn.parse(urn)
+        allowed.add(str(moves.get(parsed, parsed)))
+    unasked = [(r, t) for r, t in refused if str(r) not in allowed]
+    if unasked:
+        shown = "; ".join(
+            f"{r.agency}:{r.id}({r.version}) references {t.agency}:{t.id}({t.version})" for r, t in unasked[:3]
+        )
+        more = f" and {len(unasked) - 3} more" if len(unasked) > 3 else ""
+        msg = (
+            f"FMR refuses {wording}: {shown}{more}. "
+            "The answers make references the plan did not ask about; plan again with them as the policy"
+        )
+        raise ValueError(msg)
 
 
 def _composed(moves: Sequence[Move]) -> dict[SdmxUrn[object], SdmxUrn[object]]:
@@ -263,40 +526,120 @@ def _of[F: (Change, Question, Blocked)](found: Iterable[_Finding], kind: type[F]
 
 
 #: Every rule that asks, and the options its questions take.
-QUESTIONS: dict[str, tuple[str, ...]] = {
-    **_versions.QUESTIONS,
-    **_structure.QUESTIONS,
-    **_hierarchies.QUESTIONS,
-    **_fmr.QUESTIONS,
-    **_fmr_refusals.QUESTIONS,
-    **_fmr_constraints.QUESTIONS,
-    **_fmr_metadata.QUESTIONS,
-    **_fmr_time.QUESTIONS,
-}
+#: The built-in rules every plan can produce, in the order it runs them.
+_CATALOGUE: tuple[RuleEntry, ...] = (
+    *_versions.CATALOGUE,
+    *_structure.CATALOGUE,
+    *_hierarchies.CATALOGUE,
+    *_agencies.CATALOGUE,
+)
+
+#: The built-in rules a plan for an FMR target adds, in the order it runs them.
+_FMR_CATALOGUE: tuple[RuleEntry, ...] = (
+    *_fmr.CATALOGUE,
+    *_fmr_constraints.CATALOGUE,
+    *_fmr_metadata.CATALOGUE,
+    *_fmr_time.CATALOGUE,
+    *_fmr_details.CATALOGUE,
+    *_fmr_refusals.CATALOGUE,
+    *_fmr_stability.CATALOGUE,
+)
+
+#: Each built-in rule that asks, and the option ids its questions take.
+QUESTIONS: dict[str, tuple[str, ...]] = asked((*_CATALOGUE, *_FMR_CATALOGUE))
+
+#: Every built-in rule id.
+_BUILT_IN = frozenset(entry.id for entry in (*_CATALOGUE, *_FMR_CATALOGUE))
+
+
+def rules(target: Target) -> tuple[RuleEntry, ...]:
+    """The rules a plan against *target* can produce: the built-in ones, then each caller's rule's entries.
+
+    A rule of an FMR target's registry is listed only for an FMR target. A
+    caller's rule lists the entries its `Rule.catalogue` holds, each id once:
+    two `omit` rules declare ``artefact.omitted`` alike.
+
+    Example:
+        for entry in sl.migration.rules(sl.migration.Target.fmr("12.5.0")):
+            print(entry.id, entry.title, list(entry.options))
+
+    Args:
+        target: What the plan moves a message to.
+
+    Returns:
+        One entry per rule id, in the order the plan runs the rules.
+
+    Raises:
+        ValueError: If a caller's rule declares a built-in rule id, or two of
+            them declare one id differently.
+    """
+    callers: dict[str, RuleEntry] = {}
+    for rule in target.rules:
+        for entry in rule.catalogue:
+            if entry.id in _BUILT_IN:
+                msg = f"a caller's rule cannot declare {entry.id!r}, which is a built-in rule"
+                raise ValueError(msg)
+            if callers.setdefault(entry.id, entry) != entry:
+                msg = f"two of the target's rules declare {entry.id!r} differently"
+                raise ValueError(msg)
+    return (*_CATALOGUE, *(_FMR_CATALOGUE if _is_fmr(target) else ()), *callers.values())
 
 
 def _asks(target: Target) -> dict[str, tuple[str, ...]]:
     """Every rule the plan for *target* can ask: the built-in ones and the caller's."""
-    asks = dict(QUESTIONS)
-    for rule in target.rules:
-        for rule_id, options in rule.questions.items():
-            if rule_id in QUESTIONS:
-                msg = f"a caller's rule cannot ask {rule_id!r}, which is a built-in rule"
-                raise ValueError(msg)
-            asks[rule_id] = options
-    return asks
+    return {**QUESTIONS, **asked(rules(target))}
+
+
+def _kind(finding: _Finding) -> FindingKind:
+    match finding:
+        case Change():
+            return "change"
+        case Question():
+            return "question"
+        case Blocked():
+            return "blocked"
+
+
+def _described[F: _Finding](findings: Iterable[F], entries: Mapping[str, RuleEntry]) -> Iterator[F]:
+    """A built-in rule's *findings*, each checked against its catalogue entry.
+
+    A question may offer fewer options than the entry lists, as one leaves
+    out an option it cannot build.
+
+    Raises:
+        RuntimeError: If a finding's rule has no entry, the entry does not
+            list its kind, or a question offers an option the entry does not
+            list: the catalogue `rules` lists has fallen behind the rule.
+    """
+    for finding in findings:
+        entry = entries.get(finding.rule)
+        kind = _kind(finding)
+        if entry is None or kind not in entry.produces:
+            msg = f"{finding.rule!r} made a {kind}, which its catalogue entry does not list"
+            raise RuntimeError(msg)
+        if isinstance(finding, Question):
+            unlisted = [option.id for option in finding.options if option.id not in entry.options]
+            if unlisted:
+                msg = f"{finding.rule!r} offered {unlisted}, which its catalogue entry does not list"
+                raise RuntimeError(msg)
+        yield finding
 
 
 def _checked(rule: Rule, message: StructureMessage) -> Iterator[_Finding]:
-    """A caller's rule's findings, refusing a question it did not declare."""
+    """A caller's rule's findings, refusing a question it did not declare, and a finding its entry does not list."""
+    entries = {entry.id: entry for entry in rule.catalogue}
     for finding in rule.find(message):
+        entry = entries.get(finding.rule)
+        if entry is not None and _kind(finding) not in entry.produces:
+            msg = f"{finding.rule!r}: a caller's rule made a {_kind(finding)}, which its catalogue= entry does not list"
+            raise ValueError(msg)
         if isinstance(finding, Question):
-            asked = [option.id for option in finding.options]
+            offered = [option.id for option in finding.options]
             declared = rule.questions.get(finding.rule)
-            if declared is None or set(declared) != set(asked):
+            if declared is None or set(declared) != set(offered):
                 msg = (
-                    f"{finding.key}: a caller's rule asked {finding.rule!r} with options {asked}, "
-                    f"and its questions= declares {list(declared) if declared is not None else 'no such rule'}"
+                    f"{finding.key}: a caller's rule asked {finding.rule!r} with options {offered}, "
+                    f"and its catalogue= declares {list(declared) if declared is not None else 'no such rule'}"
                 )
                 raise ValueError(msg)
         yield finding

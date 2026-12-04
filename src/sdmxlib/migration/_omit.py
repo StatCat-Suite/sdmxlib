@@ -12,7 +12,7 @@ artefacts out that way:
 
 from collections.abc import Iterable, Iterator, Mapping
 
-from sdmxlib.migration._types import Change, Omit, Rule
+from sdmxlib.migration._types import Change, Omit, Rule, RuleEntry
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.outbound import outbound_refs
 from sdmxlib.model.ref import artefact_urn
@@ -21,6 +21,15 @@ from sdmxlib.model.version import late_binds
 
 #: The rule id of `omit`'s changes.
 RULE = "artefact.omitted"
+
+#: `omit`'s rule, for `rules`.
+ENTRY = RuleEntry(
+    id=RULE,
+    title="Artefact left out",
+    explanation="An artefact the caller names is left out, with every artefact that references it.",
+    produces=("change",),
+    source="caller",
+)
 
 
 def referrers(msg: StructureMessage, urns: Iterable[str]) -> dict[str, str]:
@@ -79,7 +88,7 @@ def omit(*urns: str, reason: str) -> Rule:
     def find(msg: StructureMessage) -> Iterator[Change]:
         return omitted(msg, dict.fromkeys(named, reason), RULE)
 
-    return Rule(find=find)
+    return Rule(find=find, catalogue=[ENTRY])
 
 
 def omitted(msg: StructureMessage, why: Mapping[str, str], rule: str) -> Iterator[Change]:

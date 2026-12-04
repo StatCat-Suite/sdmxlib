@@ -81,7 +81,7 @@ def _strip_everything(plan: sl.migration.Plan) -> dict[str, str]:
 @pytest.mark.parametrize("document", sorted(_DOCUMENTS))
 def test_stripped_and_omitted_nothing_the_ledger_removed_is_left(document: str):
     plan = sl.migration.plan(_DOCUMENTS[document](), target=_TARGET)
-    migrated = plan.apply(_strip_everything(plan))
+    migrated = plan.apply(_strip_everything(plan)).message
     written = etree.fromstring(sl.to_xml(migrated, version="3.0", allow=_TARGET.allow))
     left = {xpath for xpath in _ledger_xpaths(document) if written.xpath(xpath)}
     # The duplicate-maps XPath matches any second component map; stripping keeps distinct pairs.
@@ -94,8 +94,8 @@ def test_a_strip_keeps_the_artefact():
     plan = sl.migration.plan(maximal.message(), target=_TARGET)
     question = next(q for q in plan.questions if q.rule == "fmr.concept-role")
     answers = _strip_everything(plan)
-    stripped = plan.apply({**answers, question.key: "strip"})
-    omitted = plan.apply({**answers, question.key: "omit"})
+    stripped = plan.apply({**answers, question.key: "strip"}).message
+    omitted = plan.apply({**answers, question.key: "omit"}).message
     urn = question.urn.rsplit("(", 1)[0]
     held = {str(sl.artefact_urn(a)).rsplit("(", 1)[0] for a in stripped.all_artefacts()}
     gone = {str(sl.artefact_urn(a)).rsplit("(", 1)[0] for a in omitted.all_artefacts()}

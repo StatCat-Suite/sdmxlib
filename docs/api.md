@@ -612,6 +612,10 @@ Conforming editions of any shape, deterministic from a seed, for tests and stres
 
 ---
 
+::: sdmxlib.model.allowed.allowed_codes
+
+---
+
 ::: sdmxlib.model.base.AnnotableArtefact
 
 ---
@@ -1543,6 +1547,18 @@ Plan and apply a move of a structure message from SDMX 2.1 to 3.x: what changes 
 
 ---
 
+::: sdmxlib.migration.Applied
+
+---
+
+::: sdmxlib.migration.Fate
+
+---
+
+::: sdmxlib.migration.Expected
+
+---
+
 ::: sdmxlib.migration.Target
 
 ---
@@ -1564,6 +1580,14 @@ Plan and apply a move of a structure message from SDMX 2.1 to 3.x: what changes 
 ---
 
 ::: sdmxlib.migration.Rule
+
+---
+
+::: sdmxlib.migration.rules
+
+---
+
+::: sdmxlib.migration.RuleEntry
 
 ---
 

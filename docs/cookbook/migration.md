@@ -51,7 +51,7 @@ like `1` or `_T`, which the 3.0.0 XSD cannot name), plus the rules FMR
 ```python
 target = sl.migration.Target.fmr("12.5.0")
 plan = sl.migration.plan(msg, target=target)
-print(len(plan.questions))   # 10
+print(len(plan.questions))   # 11
 ```
 
 - `plan.changes` are made with no input: a final `1.0` becomes `1.0.0`, a
@@ -61,8 +61,16 @@ print(len(plan.questions))   # 10
   `1.0.0-draft`, `1.0.0`, or is left out.
 - `plan.blocked` cannot move, and each says what would let it.
 
-The rules are listed in the API reference under
-[Migration](../api.md#migration).
+`sl.migration.rules(target)` lists every rule a plan against the target can
+produce, with a title and a one-sentence explanation for a data owner, the
+kinds of finding it makes, what each of its options does, and whether the
+SDMX 3.0 information model, the target format or the target registry drives
+it:
+
+```python
+for entry in sl.migration.rules(target):
+    print(entry.id, entry.title, entry.produces, list(entry.options))
+```
 
 ## 3. Decide
 
@@ -74,13 +82,26 @@ error:
 plan = sl.migration.plan(
     msg,
     target=target,
-    policy={"version.non-final": "draft", "format.loss": "accept", "fmr.actual-constraint": "omit"},
+    policy={
+        "version.non-final": "draft",
+        "format.loss": "accept",
+        "fmr.actual-constraint": "omit",
+        "fmr.unstable-reference": "draft-referrer",
+    },
 )
 print([q.rule for q in plan.open])   # ['fmr.release-calendar']
 ```
 
-The last policy entry is FMR's: it refuses every Actual data constraint, so
-this policy leaves them out of the load. One question is left: FMR refuses a
+The last two policy entries are FMR's. It refuses every Actual data
+constraint, so this policy leaves them out of the load. It also refuses a
+final artefact that references a draft or a `0.x` version, which the
+`draft` answer makes of a final DSD over a non-final codelist, so this
+policy drafts the DSD too, with every final artefact that references it.
+`fmr.unstable-reference` judges the versions the other answers make; if
+answers given to `apply` make a reference it did not ask about, `apply`
+raises and asks for a new plan. FMR also refuses an artefact at a three-part
+version that references a two-part one, which `version.external` answered
+`leave` makes; `fmr.legacy-reference` asks about each such referrer. One question is left: FMR refuses a
 constraint with both a release calendar and cube regions, and the rule
 recommends nothing, since stripping the calendar loses it. Answer it, and
 override the policy for one artefact:
@@ -104,8 +125,22 @@ Two kinds of input come as arguments rather than answers:
   sub-agencies a maintainer such as `CA1.QOL` needs declared, and their
   parent's scheme if the message lacks it. When the message holds
   `SDMX:AGENCIES`, as a .Stat NSI space does, it also names each top-level
-  agency that scheme lacks, as `{"UNICEF": {...}}`. The IM requires every
-  name, and the plan invents none.
+  agency that scheme lacks, as `{"UNICEF": {...}}`. On `Target.fmr`, every
+  top-level agency an empty FMR does not declare needs a name, as
+  `{"STC": {...}}`, whether the message holds `SDMX:AGENCIES` or not; FMR
+  adds the agencies sent to its own. The IM requires every name, and the
+  plan invents none.
+
+An agency with no name is an `agency.unnamed` block at that agency, such as
+`Agency=CA1:AGENCIES(1.0).QOL`, and a new scheme with no name is one at the
+scheme. Each block's `holds` lists the artefacts it holds back: what the
+agency and its sub-agencies maintain. The scheme still declares the agencies
+that have names. A plan made only to test or preview a load can leave those
+artefacts out instead, with what references them:
+
+```python
+preview = sl.migration.plan(msg, target=target, agency_names={"CA1.QOL": {"en": "Quality of Life"}}, unnamed="omit")
+```
 
 A registry's own conventions go in rules of the caller's own, which the
 target hands to `plan` after the built-in ones. `omit_agencies` is one:
@@ -123,7 +158,7 @@ with it, each referrer with the URN it references, for example the DSDs an
 FMR `keep` answer brings down with a refused codelist:
 
 ```python
-blocked = [b.urn for b in plan.blocked]
+blocked = [urn for b in plan.blocked for urn in (b.urn, *b.holds)]
 target = sl.migration.Target.fmr("12.5.0", rules=[sl.migration.omit(*blocked, reason="blocked")])
 taken = sl.migration.referrers(msg, blocked)
 ```
@@ -155,13 +190,56 @@ identity with `sl.rewrite`, so every reference follows, and it checks that
 the result is writable for the target:
 
 ```python
-migrated = plan.apply(answers)
+applied = plan.apply(answers)
+migrated = applied.message
 print(sorted({a.version for a in migrated.all_artefacts()}))   # ['1.0', '1.0.0', '1.0.0-draft']
 ```
 
 The `1.0` left is the agency scheme's: SDMX-ML 3.x writes organisation
 schemes with no version. An open question refuses to apply unless
 `partial=True` says so.
+
+`applied.fates` says what happened to each artefact, by URN. A source
+artefact is `migrated`, with its URN in the result after every move, or
+`omitted`, with the rule and the reason. An artefact sdmxlib added, such as
+an agency scheme, is `added`. Each fate lists the changes and the answered
+questions behind it.
+
+`applied.moves` maps each source URN that changed to its new one. A data
+platform that keeps its data when the structures move, as a .Stat data
+space does on the way to FMR, re-links each dataflow and DSD through it,
+and consumers re-point their URLs and queries:
+
+```python
+for old, new in applied.moves.items():
+    print(old, "->", new)
+```
+
+An item moves with the artefact that holds it. A column mapping or a stored
+query can name a code, a concept or a dimension, and `applied.moved` resolves
+any source URN, an artefact's or an item's, to its URN in the result, or
+None when nothing in the result carries it:
+
+```python
+codelist = msg.codelists[0]
+code = codelist.ref_to(codelist.codes[0].id)
+new_code_urn = applied.moved(str(code.urn))
+```
+
+`applied.expected` says what the target registry is expected to do with
+each artefact of the result, by its URN there: accept it, refuse it, or hold
+it under another URN. A refusal names the rule and the answer behind it,
+such as `keep` on an `fmr.*` question, or the refused artefact it references
+(`follows`). An accepted artefact lists in `read_back` the changes the
+target makes to it, each a `Change` with its rule and the path `sl.diff`
+reports, so a load can be scored artefact by artefact before cutover:
+
+```python
+refused = [urn for urn, e in applied.expected.items() if e.verdict == "refused"]
+```
+
+An open question counts as its artefact sent as it is, so with
+`partial=True` an open `fmr.*` refusal is expected refused.
 
 ## 5. Check against the target
 
@@ -205,6 +283,24 @@ print(len(report.accepted), len(report.refused))   # 12 0
 
 `verify` is there because a 200 is not proof: FMR 12.4.2 reported success
 on a submission it had truncated.
+
+FMR refuses an artefact that references one it refused earlier in the same
+load: a dataflow whose DSD it refused, or a DSD using a concept of a refused
+scheme. Such a refusal names the one it follows in `follows`, so the refusals
+to act on are the ones with no `follows`:
+
+```python
+own = [result for result in report.refused if result.follows is None]
+print(f"{len(own)} refused, and {len(report.refused) - len(own)} more because of them")
+```
+
+An artefact sent with a lower-case id and answered `accept` to
+`fmr.id-case` is held, and served, under the upper-cased id. Its result
+names that URN in `held`, and `verify` reads it back from there.
+
+To score the load, compare each result with `applied.expected` at its URN:
+a refused result against an expected refusal, `follows` included, and a held
+one against the expected `held` URN.
 
 To compare what FMR serves with what was sent, read it back through FMR's
 SDMX REST 3.0 endpoint, `/sdmx/v2`. Through 2.1 every final artefact comes

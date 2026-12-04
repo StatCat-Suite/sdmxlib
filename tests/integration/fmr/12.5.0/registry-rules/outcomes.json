@@ -15,6 +15,25 @@
     "refusal": null,
     "status": 200
   },
+  "categoryscheme-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.categoryscheme.CategoryScheme=AG:CAT_V(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "categoryscheme-1.1.0-removes": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.categoryscheme.CategoryScheme=AG:CAT_V(1.1.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "categoryscheme-2.0.0-removes": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.categoryscheme.CategoryScheme=AG:CAT_V(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
   "codelist-1.0.0": {
     "accepted": [
       "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_V(1.0.0)"
@@ -33,6 +52,13 @@
     "accepted": [],
     "refusal": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_V(1.1.0): Version is lower then the expected version of 2.0.0",
     "status": 400
+  },
+  "codelist-1.2.0-adds": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_V(1.2.0)"
+    ],
+    "refusal": null,
+    "status": 200
   },
   "codelist-2.0.0-removes": {
     "accepted": [
@@ -81,10 +107,512 @@
     "refusal": null,
     "status": 200
   },
+  "conceptscheme-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_V(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "conceptscheme-1.1.0-removes": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_V(1.1.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "conceptscheme-2.0.0-removes": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_V(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-adds-attribute-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ADDS_ATTRIBUTE(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-adds-attribute-1.1.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ADDS_ATTRIBUTE(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-adds-attribute-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ADDS_ATTRIBUTE(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-adds-dimension-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ADDS_DIMENSION(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-adds-dimension-1.1.0": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ADDS_DIMENSION(1.1.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "dsd-adds-dimension-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ADDS_DIMENSION(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-adds-mandatory-attribute-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ADDS_MANDATORY_ATTRIBUTE(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-adds-mandatory-attribute-1.1.0": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ADDS_MANDATORY_ATTRIBUTE(1.1.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "dsd-adds-mandatory-attribute-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ADDS_MANDATORY_ATTRIBUTE(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-adds-mandatory-measure-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ADDS_MANDATORY_MEASURE(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-adds-mandatory-measure-1.1.0": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ADDS_MANDATORY_MEASURE(1.1.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "dsd-adds-mandatory-measure-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ADDS_MANDATORY_MEASURE(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-adds-measure-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ADDS_MEASURE(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-adds-measure-1.1.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ADDS_MEASURE(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-adds-measure-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ADDS_MEASURE(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-annotation-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ANNOTATION(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-annotation-1.1.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ANNOTATION(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-annotation-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ANNOTATION(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-attribute-attachment-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ATTRIBUTE_ATTACHMENT(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-attribute-attachment-1.1.0": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ATTRIBUTE_ATTACHMENT(1.1.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "dsd-attribute-attachment-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ATTRIBUTE_ATTACHMENT(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-attribute-type-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ATTRIBUTE_TYPE(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-attribute-type-1.1.0": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ATTRIBUTE_TYPE(1.1.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "dsd-attribute-type-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ATTRIBUTE_TYPE(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-attribute-usage-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ATTRIBUTE_USAGE(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-attribute-usage-1.1.0": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ATTRIBUTE_USAGE(1.1.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "dsd-attribute-usage-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ATTRIBUTE_USAGE(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-dimension-codelist-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_DIMENSION_CODELIST(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-dimension-codelist-1.1.0": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_DIMENSION_CODELIST(1.1.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "dsd-dimension-codelist-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_DIMENSION_CODELIST(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-dimension-codelist-major-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_DIMENSION_CODELIST_MAJOR(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-dimension-codelist-major-1.1.0": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_DIMENSION_CODELIST_MAJOR(1.1.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "dsd-dimension-codelist-major-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_DIMENSION_CODELIST_MAJOR(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-dimension-codelist-minor-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_DIMENSION_CODELIST_MINOR(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-dimension-codelist-minor-1.1.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_DIMENSION_CODELIST_MINOR(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-dimension-codelist-minor-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_DIMENSION_CODELIST_MINOR(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-dimension-concept-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_DIMENSION_CONCEPT(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-dimension-concept-1.1.0": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_DIMENSION_CONCEPT(1.1.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "dsd-dimension-concept-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_DIMENSION_CONCEPT(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-measure-type-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_MEASURE_TYPE(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-measure-type-1.1.0": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_MEASURE_TYPE(1.1.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "dsd-measure-type-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_MEASURE_TYPE(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-name-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_NAME(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-name-1.1.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_NAME(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-name-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_NAME(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-removes-attribute-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_REMOVES_ATTRIBUTE(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-removes-attribute-1.1.0": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_REMOVES_ATTRIBUTE(1.1.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "dsd-removes-attribute-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_REMOVES_ATTRIBUTE(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-removes-dimension-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_REMOVES_DIMENSION(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-removes-dimension-1.1.0": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_REMOVES_DIMENSION(1.1.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "dsd-removes-dimension-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_REMOVES_DIMENSION(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-removes-measure-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_REMOVES_MEASURE(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-removes-measure-1.1.0": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_REMOVES_MEASURE(1.1.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "dsd-removes-measure-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_REMOVES_MEASURE(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-reorders-dimensions-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_REORDERS_DIMENSIONS(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dsd-reorders-dimensions-1.1.0": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_REORDERS_DIMENSIONS(1.1.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "dsd-reorders-dimensions-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_REORDERS_DIMENSIONS(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
   "external-without-uri": {
     "accepted": [],
     "refusal": "Structure declares itself as being externally referenced but does not supply a URI. Structure: urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_EXTERNAL_BARE(1.0.0)",
     "status": 400
+  },
+  "msd-adds-attribute-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_ADDS_ATTRIBUTE(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "msd-adds-attribute-1.1.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_ADDS_ATTRIBUTE(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "msd-adds-attribute-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_ADDS_ATTRIBUTE(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "msd-adds-required-attribute-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_ADDS_REQUIRED_ATTRIBUTE(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "msd-adds-required-attribute-1.1.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_ADDS_REQUIRED_ATTRIBUTE(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "msd-adds-required-attribute-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_ADDS_REQUIRED_ATTRIBUTE(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "msd-attribute-type-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_ATTRIBUTE_TYPE(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "msd-attribute-type-1.1.0": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_ATTRIBUTE_TYPE(1.1.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "msd-attribute-type-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_ATTRIBUTE_TYPE(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "msd-name-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_NAME(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "msd-name-1.1.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_NAME(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "msd-name-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_NAME(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "msd-removes-attribute-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_REMOVES_ATTRIBUTE(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "msd-removes-attribute-1.1.0": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_REMOVES_ATTRIBUTE(1.1.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "msd-removes-attribute-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_REMOVES_ATTRIBUTE(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "probe-items": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_PROBE(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_PROBE(1.1.0)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_PROBE(2.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_PROBE_Q(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_P(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
   },
   "read-back": {
     "accepted": [
@@ -205,6 +733,120 @@
       "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_TF(1.0.0)",
       "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_TF(1.0.0)",
       "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_TF(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "reference-draft-to-draft": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_DRAFT_TO_DRAFT(1.0.0-draft)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "reference-draft-to-legacy": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_DRAFT_TO_LEGACY(1.0.0-draft): Semantically versioned structure can not reference 2 part versioned structure 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_REFERENCED_LEGACY(1.0)'",
+    "status": 400
+  },
+  "reference-draft-to-zero": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_DRAFT_TO_ZERO(1.0.0-draft)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "reference-final-to-draft": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_FINAL_TO_DRAFT(1.0.0): Illegal reference from semantic structure 'urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=AG:CS_FINAL_TO_DRAFT(1.0.0).C' to unstable structure 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_REFERENCED_DRAFT(1.0.0-draft)'. Semantically versioned structures must reference semantically versioned stable structures (no suffix)",
+    "status": 400
+  },
+  "reference-final-to-legacy": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_FINAL_TO_LEGACY(1.0.0): Semantically versioned structure can not reference 2 part versioned structure 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_REFERENCED_LEGACY(1.0)'",
+    "status": 400
+  },
+  "reference-final-to-zero": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_FINAL_TO_ZERO(1.0.0): Illegal reference from semantic structure 'urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=AG:CS_FINAL_TO_ZERO(1.0.0).C' to unstable structure 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_REFERENCED_ZERO(0.2.0)'. Semantically versioned structures must reference semantically versioned stable structures (no suffix)",
+    "status": 400
+  },
+  "reference-legacy-to-draft": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_LEGACY_TO_DRAFT(1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "reference-legacy-to-legacy": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_LEGACY_TO_LEGACY(1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "reference-legacy-to-zero": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_LEGACY_TO_ZERO(1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "reference-zero-to-draft": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_ZERO_TO_DRAFT(0.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "reference-zero-to-legacy": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_ZERO_TO_LEGACY(0.1.0): Semantically versioned structure can not reference 2 part versioned structure 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_REFERENCED_LEGACY(1.0)'",
+    "status": 400
+  },
+  "reference-zero-to-zero": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_ZERO_TO_ZERO(0.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "referenced-draft": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_REFERENCED_DRAFT(1.0.0-draft)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "referenced-legacy": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_REFERENCED_LEGACY(1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "referenced-zero": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_REFERENCED_ZERO(0.2.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "valuelist-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.ValueList=AG:VL_V(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "valuelist-1.1.0-removes": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.codelist.ValueList=AG:VL_V(1.1.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "valuelist-2.0.0-removes": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.ValueList=AG:VL_V(2.0.0)"
     ],
     "refusal": null,
     "status": 200

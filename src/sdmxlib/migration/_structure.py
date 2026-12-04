@@ -40,7 +40,7 @@ from collections.abc import Generator, Iterator
 import attrs
 
 from sdmxlib.formats.gaps import Gap, dropped, unrepresentable
-from sdmxlib.migration._types import Add, Blocked, Change, Omit, Option, Question, SetField, Target
+from sdmxlib.migration._types import Add, Blocked, Change, Omit, Option, Question, RuleEntry, SetField, Target, asked
 from sdmxlib.model.codelist import Code, Codelist
 from sdmxlib.model.concept import ConceptScheme
 from sdmxlib.model.constraint import DataConstraint
@@ -58,11 +58,85 @@ from sdmxlib.model.urn import SdmxUrn
 
 type Finding = Change | Question | Blocked
 
+#: The structure rules, for `rules`.
+CATALOGUE: tuple[RuleEntry, ...] = (
+    RuleEntry(
+        id="format.dropped",
+        title="Artefact type removed in 3.0",
+        explanation=(
+            "An artefact of a type SDMX 3.0 removed, such as a structure set or a hierarchical codelist, is left "
+            "out, and what it held is kept without it."
+        ),
+        produces=("change",),
+        source="format",
+    ),
+    RuleEntry(
+        id="format.converted",
+        title="Artefact written as another type",
+        explanation=(
+            "An artefact of a type the target format replaced, such as an attachment constraint, is written as "
+            "the type that replaced it, with the same content."
+        ),
+        produces=("change",),
+        source="format",
+    ),
+    RuleEntry(
+        id="format.loss",
+        title="Field the target format cannot hold",
+        explanation=(
+            "An artefact has a field the target format cannot hold, such as a constraint's reference period, so "
+            "it is sent without the field or left out, as a person decides."
+        ),
+        produces=("question",),
+        source="format",
+        options={
+            "accept": "written without the field",
+            "omit": "left out of the result; references to it keep naming it",
+        },
+    ),
+    RuleEntry(
+        id="metadataflow.targets",
+        title="Metadataflow targets",
+        explanation=(
+            "SDMX 3.0 requires a metadataflow to name what its metadata describes, which 2.1 put in the metadata "
+            "structure, so the targets are set on the flow, or the flow is blocked when they cannot be derived."
+        ),
+        produces=("change", "blocked"),
+        source="im",
+    ),
+    RuleEntry(
+        id="msd.target-layer",
+        title="Metadata targets and report structures",
+        explanation=(
+            "SDMX 3.0 replaced a metadata structure's targets and report structures with one list of attributes "
+            "and the flow's targets, so they are left out."
+        ),
+        produces=("change",),
+        source="im",
+    ),
+    RuleEntry(
+        id="structure.measure-dimension",
+        title="Measure dimension",
+        explanation=(
+            "SDMX 3.0 has no measure dimension, so it becomes a dimension over a codelist of its concepts, or "
+            "one measure per concept, or is blocked when neither can be built."
+        ),
+        produces=("question", "blocked"),
+        source="im",
+        options={
+            "dimension": (
+                "a dimension of the same id, enumerated by a new codelist of its concepts; data keys and "
+                "constraints keep their values"
+            ),
+            "measures": (
+                "one measure per concept in place of the primary measure; constraints lose their key values on it"
+            ),
+        },
+    ),
+)
+
 #: Each rule here that asks, and the option ids its questions take.
-QUESTIONS: dict[str, tuple[str, ...]] = {
-    "format.loss": ("accept", "omit"),
-    "structure.measure-dimension": ("dimension", "measures"),
-}
+QUESTIONS: dict[str, tuple[str, ...]] = asked(CATALOGUE)
 
 #: The gaps another rule covers, by artefact class (None for every class): the
 #: version rules (`legacy_is_final`), a whole class (`sdmx_class`, reported as

@@ -8,13 +8,16 @@ rebuild it with a rule's transform, add one, or leave it out.
 """
 
 from collections.abc import Callable, Iterable, Mapping
-from typing import Self
+from typing import Literal, Self
 
+import attrs
 from attrs import field, frozen
 
 from sdmxlib.formats.sdmx_ml._common import StatedDefault
+from sdmxlib.model._items import resolve_item
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.message import StructureMessage
+from sdmxlib.model.ref import artefact_urn
 from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.model.validation import Deviation
 
@@ -114,15 +117,26 @@ class Change:
 class Option:
     """One answer to a `Question`.
 
+    The last three attributes state what the target registry is expected to
+    do when the option is chosen, which `Applied.expected` reports.
+
     Attributes:
         id: The answer's id, such as ``"draft"``: what a caller passes.
         consequence: What choosing it does.
         edits: What `Plan.apply` does when it is chosen.
+        refuses: The source artefacts the target refuses, as URN text.
+        held_id: The id the target holds the question's artefact under,
+            when it is not the id sent; None otherwise.
+        read_back: What the target changes in the question's artefact, seen
+            on reading it back, each as a `Change` with no edits.
     """
 
     id: str
     consequence: str
     edits: tuple[Edit, ...] = field(converter=tuple)
+    refuses: tuple[str, ...] = field(default=(), converter=tuple)
+    held_id: str | None = None
+    read_back: tuple[Change, ...] = field(default=(), converter=tuple)
 
 
 @frozen
@@ -171,18 +185,218 @@ class Blocked:
         rule: The rule that found it.
         urn: The artefact, as text.
         reason: Why it cannot move, and what would let it.
+        holds: The source artefacts it holds back beside *urn*, as URN
+            text, such as each artefact an agency with no name maintains.
     """
 
     rule: str
     urn: str
     reason: str
+    holds: tuple[str, ...] = field(default=(), converter=tuple)
 
 
 type Finding = Change | Question | Blocked
 
+type FateKind = Literal["migrated", "omitted", "added"]
 
-def _to_questions(value: Mapping[str, Iterable[str]]) -> dict[str, tuple[str, ...]]:
-    return {rule: tuple(options) for rule, options in value.items()}
+
+@frozen
+class Fate:
+    """What `Plan.apply` did with one artefact.
+
+    Attributes:
+        urn: The artefact as the source message held it, or, for one
+            sdmxlib added, as added, as text.
+        kind: ``"migrated"`` (in the result, perhaps under a new URN),
+            ``"omitted"`` (left out) or ``"added"`` (in the result, and not in
+            the source).
+        new_urn: Its URN in the result, every move composed; the same as
+            *urn* when it did not move. None when omitted.
+        rule: For one omitted or added, the rule that left it out or added
+            it; None for one migrated.
+        reason: For one omitted, why: the `Change`'s reason, or the chosen
+            `Option`'s consequence; for one added, the same from the finding
+            that added it. None for one migrated.
+        changes: The key of each `Change` behind it, as ``rule@urn``.
+        answers: Each `Question` behind it that was answered, by key, with
+            the option chosen.
+    """
+
+    urn: str
+    kind: FateKind
+    new_urn: str | None
+    rule: str | None = None
+    reason: str | None = None
+    changes: tuple[str, ...] = field(default=(), converter=tuple)
+    answers: Mapping[str, str] = field(factory=dict, converter=dict)
+
+
+type Verdict = Literal["accepted", "refused", "held"]
+
+
+@frozen
+class Expected:
+    """What the target registry is expected to do with one artefact of the migrated message.
+
+    Attributes:
+        urn: The artefact's URN in the migrated message, as text.
+        verdict: ``"accepted"``; ``"refused"``; or ``"held"``, accepted under
+            another URN.
+        rule: For one refused or held, the rule that predicts it; None for
+            one refused because it follows another.
+        reason: For one refused or held, why.
+        held: For one held, the URN the target holds it under.
+        follows: For one refused because it references an artefact the
+            target refuses, that artefact's URN, as `SubmissionResult.follows`
+            names it.
+        read_back: For one accepted or held, what the target changes in it,
+            seen on reading it back: each `Change` with its rule and `path`,
+            as `sl.diff` reports the path.
+    """
+
+    urn: str
+    verdict: Verdict
+    rule: str | None = None
+    reason: str | None = None
+    held: str | None = None
+    follows: str | None = None
+    read_back: tuple[Change, ...] = field(default=(), converter=tuple)
+
+
+@frozen
+class Applied:
+    """The result of `Plan.apply`: the migrated message, and the fate of every artefact.
+
+    Attributes:
+        message: The migrated message.
+        fates: A `Fate` for each artefact of the source message, in its
+            order, then for each one sdmxlib added, by `Fate.urn`.
+        expected: What the target registry is expected to do with each
+            artefact of `message`, by its URN there.
+    """
+
+    message: StructureMessage
+    fates: Mapping[str, Fate] = field(converter=dict)
+    expected: Mapping[str, Expected] = field(converter=dict)
+    #: Each artefact of `message`, by its URN as text, for `moved`.
+    _held: dict[str, object] = field(init=False, repr=False, eq=False)
+
+    def __attrs_post_init__(self) -> None:
+        """Index the result's artefacts by URN."""
+        held = {str(artefact_urn(artefact)): artefact for artefact in self.message.all_artefacts()}
+        object.__setattr__(self, "_held", held)
+
+    def moved(self, urn: str) -> str | None:
+        """The URN in the result of what *urn* named in the source message, an artefact or an item.
+
+        An item, such as a code, a concept or a dimension, moves with the
+        artefact that holds it: the same item id under its owner's new URN.
+        A data platform's column mapping or a consumer's stored query that
+        names an item is re-pointed through this, while `moves` lists only
+        the artefacts.
+
+        Example:
+            applied.moved("urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=AG:CS(1.0).FREQ")
+            # 'urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=AG:CS(1.0.0).FREQ'
+
+        Args:
+            urn: A URN, as text, of an artefact the source message held or of
+                an item of one.
+
+        Returns:
+            The URN in the result, the same as *urn* where nothing moved; None
+            when nothing in the result carries it: its owner was left out, or
+            a remodel such as ``structure.measure-dimension`` replaced the item.
+
+        Raises:
+            ValueError: If *urn* is not an SDMX URN, or the source message did
+                not hold the artefact it names or holds it.
+        """
+        parsed = SdmxUrn.parse(urn)
+        owner = parsed.owner()
+        fate = self.fates.get(str(owner))
+        if fate is None or fate.kind == "added":
+            msg = f"{urn}: the source message did not hold {owner}"
+            raise ValueError(msg)
+        if fate.new_urn is None:
+            return None
+        new = SdmxUrn.parse(fate.new_urn)
+        moved = attrs.evolve(parsed, agency=new.agency, id=new.id, version=new.version)
+        if moved.item_id is not None and resolve_item(self._held, moved) is None:
+            return None
+        return str(moved)
+
+    @property
+    def moves(self) -> dict[str, str]:
+        """Old URN to new URN, for each source artefact the migration moved.
+
+        A data platform re-links a dataflow or DSD that changed id or
+        version through this map; an artefact that kept its URN is not in
+        it.
+        """
+        return {
+            fate.urn: fate.new_urn
+            for fate in self.fates.values()
+            if fate.kind == "migrated" and fate.new_urn is not None and fate.new_urn != fate.urn
+        }
+
+
+type FindingKind = Literal["change", "question", "blocked"]
+
+#: What drives a rule: the SDMX 3.0 information model, what the target format
+#: can carry, the target registry's recorded behaviour, or the caller's choice.
+type RuleSource = Literal["im", "format", "registry", "caller"]
+
+
+@frozen
+class RuleEntry:
+    """One rule in the catalogue `rules` lists, written for a data owner.
+
+    Attributes:
+        id: The rule id its findings carry, such as ``"version.non-final"``.
+        title: A short title.
+        explanation: One sentence on what the rule finds and what the
+            migration does about it.
+        produces: The kinds of finding the rule makes.
+        options: For a rule that asks, each option id it can offer and what
+            choosing it does; empty for one that asks nothing.
+        source: ``"im"`` for the SDMX 3.0 information model, ``"format"`` for
+            what the target format can carry, ``"registry"`` for what the
+            target registry (`Target.registry`) was recorded doing, and
+            ``"caller"`` for a choice the caller makes, such as `omit`.
+        evidence: Where a registry rule's behaviour was recorded; None for
+            the others.
+
+    Raises:
+        ValueError: If the rule asks and offers no options, or offers options
+            and does not ask.
+    """
+
+    id: str
+    title: str
+    explanation: str
+    produces: tuple[FindingKind, ...] = field(converter=tuple)
+    source: RuleSource
+    options: Mapping[str, str] = field(factory=dict, converter=dict)
+    evidence: str | None = None
+
+    def __attrs_post_init__(self) -> None:
+        """Check that the options agree with whether the rule asks."""
+        if ("question" in self.produces) != bool(self.options):
+            msg = f"{self.id}: a rule offers options exactly when it produces a question"
+            raise ValueError(msg)
+
+
+def registry_change(rule: str, title: str, explanation: str, evidence: str) -> RuleEntry:
+    """The entry of a registry rule that reports a change the registry makes, with no edit."""
+    return RuleEntry(
+        id=rule, title=title, explanation=explanation, produces=("change",), source="registry", evidence=evidence
+    )
+
+
+def asked(catalogue: Iterable[RuleEntry]) -> dict[str, tuple[str, ...]]:
+    """Each rule in *catalogue* that asks, and the option ids its questions take."""
+    return {entry.id: tuple(entry.options) for entry in catalogue if entry.options}
 
 
 @frozen
@@ -191,7 +405,8 @@ class Rule:
 
     `plan` runs it after its own rules and treats its findings as theirs: a
     `Change`'s edits are made, a `Question` is answered by `policy=` or
-    `Plan.apply`, and a `Blocked` is reported.
+    `Plan.apply`, and a `Blocked` is reported. `rules` lists its catalogue
+    after the built-in rules'.
 
     Example:
         def no_tests(msg):
@@ -201,17 +416,25 @@ class Rule:
                     yield Change(rule="local.test", urn=str(urn), path="", before=None,
                                  after=None, reason="a test codelist", edits=(Omit(urn=urn),))
 
-        target = Target.fmr("12.5.0", rules=[Rule(find=no_tests)])
+        entry = RuleEntry(id="local.test", title="Test codelist",
+                          explanation="A codelist whose id starts TEST_ is left out.",
+                          produces=("change",), source="caller")
+        target = Target.fmr("12.5.0", rules=[Rule(find=no_tests, catalogue=[entry])])
 
     Attributes:
         find: Yields the rule's findings for a message.
-        questions: Each rule id its questions carry, and the option ids they
-            take, as `QUESTIONS` holds them for the built-in rules. A
-            question of a rule id missing here is refused.
+        catalogue: An entry for each rule id its findings carry. A question
+            whose rule id has no entry, or whose options differ from the
+            entry's, is refused; a change or a block runs without one.
     """
 
     find: Callable[[StructureMessage], Iterable[Finding]] = field(eq=False)
-    questions: Mapping[str, tuple[str, ...]] = field(factory=dict, converter=_to_questions)
+    catalogue: tuple[RuleEntry, ...] = field(default=(), converter=tuple)
+
+    @property
+    def questions(self) -> dict[str, tuple[str, ...]]:
+        """Each rule id its questions carry, and the option ids they take."""
+        return asked(self.catalogue)
 
 
 @frozen

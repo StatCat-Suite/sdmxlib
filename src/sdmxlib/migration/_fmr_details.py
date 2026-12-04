@@ -22,7 +22,7 @@ edit: nothing sent in another form keeps them.
 
 from collections.abc import Iterator
 
-from sdmxlib.migration._types import Change
+from sdmxlib.migration._types import Change, RuleEntry, registry_change
 from sdmxlib.migration._walk import fields
 from sdmxlib.model.datastructure import DataStructure
 from sdmxlib.model.hierarchy import Hierarchy, Level
@@ -31,6 +31,49 @@ from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.metadatastructure import MetadataStructure
 from sdmxlib.model.ref import artefact_urn
 from sdmxlib.model.urn import SdmxUrn
+
+#: Where the structural details were recorded.
+_EVIDENCE = "tests/integration/fmr/12.5.0/3.0-maximal/"
+
+#: The structural-detail rules, for `rules`.
+CATALOGUE: tuple[RuleEntry, ...] = (
+    registry_change(
+        "fmr.optional-dimensions",
+        "Optional dimensions dropped",
+        "FMR drops the optional dimensions of an attribute's relationship.",
+        _EVIDENCE,
+    ),
+    registry_change(
+        "fmr.hierarchy-level",
+        "Hierarchy level dropped",
+        "FMR drops the level of a code in a hierarchy.",
+        _EVIDENCE,
+    ),
+    registry_change(
+        "fmr.frequency-format-mapping",
+        "Frequency format mappings dropped",
+        "FMR drops a structure map's frequency format mappings.",
+        _EVIDENCE,
+    ),
+    registry_change(
+        "fmr.fixed-value-map-values",
+        "Fixed value map values joined",
+        "FMR joins the values of a fixed value map into one, Y and Z as Y,Z.",
+        _EVIDENCE,
+    ),
+    registry_change(
+        "fmr.fixed-value-map-annotation",
+        "Fixed value map annotations moved",
+        "FMR moves a fixed value map's annotations onto its structure map.",
+        _EVIDENCE,
+    ),
+    registry_change(
+        "fmr.attribute-list-annotations",
+        "Attribute list annotations dropped",
+        "FMR drops the annotations of a metadata structure's attribute list.",
+        _EVIDENCE,
+    ),
+)
 
 
 def findings(msg: StructureMessage) -> Iterator[Change]:
