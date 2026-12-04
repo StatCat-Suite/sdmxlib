@@ -42,6 +42,13 @@ through `RestRegistry.query` (structures) and `RestRegistry.obs`
   applies `sl.allowed_codes` to the constraints attached to any of them. The
   session answers a repeat. FMR 12.5.0's SDMX-ML 2.1 output leaves out a DSD
   with no measure, which 2.1 cannot write.
+- `RestRegistry.availability(flow, *, key=None)` (`registry.py`): the
+  provider's availability query for the flow, `key` a partial key by
+  dimension id (GH-10). It asks `/availability/dataflow/...` on 3.0 and
+  `/availableconstraint/...` on 2.1, in `exact` mode for every component,
+  and returns an `AvailabilityConstraint`: 3.1's as answered, or 3.0's and
+  2.1's Actual constraint converted. A 404 is None. `LocalRegistry` has the
+  same call.
 - `RestRegistry.check_binding_drift` and `validate_binding` (`registry.py`):
   compare a `DataflowBinding` with what the registry serves.
 - `FmrRegistry` and `BearerToken` (`registry.py`): a `RestRegistry` for FMR.
@@ -174,5 +181,8 @@ through `RestRegistry.query` (structures) and `RestRegistry.obs`
   `tests/integration/test_fmr_allowed_codes.py`: `allowed_codes` reads the
   constraints on a flow, its DSD and its agreement, at a stub provider and
   against FMR 12.5.0.
+- `tests/unit/test_availability_by_key.py`: `availability(key=)` builds the
+  key, asks a stub provider, and reads each answer form; the local call
+  narrows a stored edition's dimensions by the key.
 - Run: `just test` (unit tests) and `just test-integration` (end-to-end
   tests replayed from recorded cassettes, no network).

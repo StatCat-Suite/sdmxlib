@@ -397,9 +397,24 @@ class InternationalString(Mapping[str, LocalisedString]):
         """The text held under `lang`, a tag already normalised; not checked.
 
         For loops that normalise one tag once and then look it up in each of
-        many strings, such as `Codelist.code_map`.
+        many strings.
         """
         return self._data.get(lang)
+
+    def _text_or_any(self, lang: str) -> str | None:
+        """A label's text: the one held under `lang`, else the first held, else None (GH-499).
+
+        `lang` is a tag already normalised, as for `_text`. The first held text
+        is the first in insertion order, so a partly translated codelist labels
+        each code in a language it has rather than by its id, and no language
+        is privileged. Every label builder uses this rule — `code_map`,
+        `column_labels`, the polars labels and the SDMX-JSON data writer — and
+        the SQL projections state it as ``coalesce(name[?], map_values(name)[1])``.
+        """
+        text = self._data.get(lang)
+        if text is not None:
+            return text
+        return next(iter(self._data.values()), None)
 
     @override
     def __contains__(self, lang: object, /) -> bool:

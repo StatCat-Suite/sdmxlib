@@ -99,6 +99,7 @@ from sdmxlib.model.validation import (
 )
 from sdmxlib.query import accessors as query_accessors
 from sdmxlib.query._expr import Cols, RowKind
+from sdmxlib.query._rest import availability_key
 from sdmxlib.query.accessors import ArtefactRow, ReportedAttributeRow
 from sdmxlib.query.observations import ObsQuery
 from sdmxlib.query.query import Query, Resolver, build
@@ -1710,25 +1711,57 @@ class EditionRegistry(SessionFactory):
         binding = self.get(DataflowBinding.urn_for(agency=urn.agency, id=urn.id, version=urn.version))
         return self.locate(binding) if isinstance(binding, DataflowBinding) else None
 
-    def availability(self, flow: Dataflow | Ref[Dataflow] | SdmxUrn[Dataflow]) -> AvailabilityConstraint | None:
-        """What data this dataflow holds: the stored answer to its unfiltered availability query.
+    def availability(
+        self,
+        flow: Dataflow | Ref[Dataflow] | SdmxUrn[Dataflow],
+        *,
+        key: Mapping[str, str | Collection[str]] | None = None,
+    ) -> AvailabilityConstraint | None:
+        """What data this dataflow holds, narrowed by `key`: its availability query.
 
-        The SDMX 3.1 `AvailabilityConstraint`, which `seal` stores at
-        publish: one cube region of the values each dimension holds, and the
-        observation count. Read from the store, so a server answers
+        The SDMX 3.1 `AvailabilityConstraint`: one cube region of the values
+        each dimension holds. Without `key` it is the answer `seal` stored at
+        publish, with the observation count, so a server answers
         ``/availability/<flow>/all/all`` without scanning the observations.
-        `build_component_availability` computes a filtered query, and reads
-        from here each dimension the filter leaves unconstrained.
+        With `key` it is computed, in ``exact`` mode for every dimension, by
+        `build_component_availability`, which reads from the stored answer
+        each dimension `key` leaves open. `RestRegistry.availability` asks a
+        provider the same question ([GH-10](https://github.com/StatCat-Suite/sdmxlib/issues/10)).
+
+        Example:
+            reg.availability(flow_urn, key={"FREQ": "A", "GEO": ["CA", "US"]})
 
         Args:
             flow: The dataflow, as an artefact, a `Ref`, or a URN.
+            key: Each key dimension's value or values; None, or a dimension
+                left out, is a wildcard.
 
         Returns:
-            The availability, or None when none is stored: the dataflow is not
-            bound here, or its edition was written with
+            The availability, or None when there is none: the dataflow is not
+            bound here, or, without `key`, its edition was written with
             ``availability=False``.
+
+        Raises:
+            ValueError: If `key` names a component that is no key dimension.
         """
-        return get_availability(self._require_open(), str(urn_of(flow)))
+        urn = Dataflow.parse_urn(str(urn_of(flow)))
+        if not key:
+            return get_availability(self._require_open(), str(urn))
+        dsd = self.dsd(urn)
+        if dsd is None or self.binding_for(urn) is None:
+            return None
+        from sdmxlib.builders.contentconstraint import build_component_availability  # noqa: PLC0415  (cycle)
+
+        dataflow = self.get(urn)
+        name = dataflow.name if isinstance(dataflow, Dataflow) else dsd.name
+        return build_component_availability(
+            self,
+            urn,
+            name=name,
+            key=availability_key(dsd, key, "3.0"),
+            component_id="all",
+            api="3.0",
+        ).to_availability_constraint()
 
     def locate(self, binding: DataflowBinding) -> DataflowBinding:
         """`binding` with its ``database_role`` naming the catalog its table is in here, attached.

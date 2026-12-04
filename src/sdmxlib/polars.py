@@ -20,7 +20,14 @@ from typing import Literal, Protocol, runtime_checkable
 
 import polars as pl
 
-from sdmxlib.model.datastructure import Attribute, DataStructure, Dimension, Measure, MeasureDimension
+from sdmxlib.model.datastructure import (
+    Attribute,
+    Component,
+    DataStructure,
+    Dimension,
+    Measure,
+    MeasureDimension,
+)
 from sdmxlib.model.istring import normalize_tag, tag_alias
 from sdmxlib.model.ref import Ref
 from sdmxlib.model.representation import Facet
@@ -359,6 +366,13 @@ def label(
     return df
 
 
+def _concept_label(component: Component, lang: str) -> str:
+    """A component's label: its concept's name in `lang`, else in the first language held, else its id (GH-499)."""
+    if isinstance(component.concept, Ref) and component.concept.resolved:
+        return component.concept().name._text_or_any(lang) or component.id
+    return component.id
+
+
 def _nothing_to_label(dsd: DataStructure, schema_cols: set[str], matched: list[str]) -> str:
     """Why a labelling call produced no column — the two cases are different.
 
@@ -411,9 +425,7 @@ def structure_frame(dsd: DataStructure, *, lang: str) -> pl.DataFrame:
     rows: list[dict[str, object]] = []
 
     for i, dim in enumerate(dsd.dimensions, start=1):
-        concept_label = dim.id
-        if isinstance(dim.concept, Ref) and dim.concept.resolved:
-            concept_label = dim.concept().name._text(lang) or dim.id
+        concept_label = _concept_label(dim, lang)
         cl = dim.resolved_enumeration
         cl_id = cl.id if cl is not None else None
         n_codes = len(cl) if cl is not None else 0
@@ -430,9 +442,7 @@ def structure_frame(dsd: DataStructure, *, lang: str) -> pl.DataFrame:
 
     if dsd.time_dimension is not None:
         td = dsd.time_dimension
-        concept_label = (
-            td.concept().name._text(lang) or td.id if isinstance(td.concept, Ref) and td.concept.resolved else td.id
-        )
+        concept_label = _concept_label(td, lang)
         rows.append(
             {
                 "component": td.id,
@@ -446,9 +456,7 @@ def structure_frame(dsd: DataStructure, *, lang: str) -> pl.DataFrame:
 
     if dsd.measure_dimension is not None:
         md = dsd.measure_dimension
-        concept_label = (
-            md.concept().name._text(lang) or md.id if isinstance(md.concept, Ref) and md.concept.resolved else md.id
-        )
+        concept_label = _concept_label(md, lang)
         cs = md.resolved_concept_scheme
         cl_id = cs.id if cs is not None else None
         n_codes = len(cs.concepts) if cs is not None else 0
@@ -464,10 +472,7 @@ def structure_frame(dsd: DataStructure, *, lang: str) -> pl.DataFrame:
         )
 
     for attr in dsd.attributes:
-        if isinstance(attr.concept, Ref) and attr.concept.resolved:
-            concept_label = attr.concept().name._text(lang) or attr.id
-        else:
-            concept_label = attr.id
+        concept_label = _concept_label(attr, lang)
         cl = attr.resolved_enumeration
         cl_id = cl.id if cl is not None else None
         n_codes = len(cl) if cl is not None else 0
@@ -483,10 +488,7 @@ def structure_frame(dsd: DataStructure, *, lang: str) -> pl.DataFrame:
         )
 
     for meas in dsd.measures:
-        if isinstance(meas.concept, Ref) and meas.concept.resolved:
-            concept_label = meas.concept().name._text(lang) or meas.id
-        else:
-            concept_label = meas.id
+        concept_label = _concept_label(meas, lang)
         rows.append(
             {
                 "component": meas.id,

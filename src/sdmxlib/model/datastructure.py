@@ -954,7 +954,7 @@ class DataStructure(MaintainableArtefact):
         result: dict[str, str] = {}
         for comp in [*self.dimensions, *self.attributes, *self.measures]:
             if isinstance(comp.concept, Ref) and comp.concept.resolved:
-                result[comp.id] = comp.concept_identity.name._text(key) or comp.id
+                result[comp.id] = comp.concept_identity.name._text_or_any(key) or comp.id
             else:
                 result[comp.id] = comp.id
         return result
