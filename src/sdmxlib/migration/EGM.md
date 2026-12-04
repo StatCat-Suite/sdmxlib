@@ -34,6 +34,10 @@ and, for an FMR target, the FMR rules
   or `added`, and lists the change keys (`rule@urn`) and answered questions
   behind it: those about the artefact and those with an edit of it.
   `Applied.moves` maps each migrated source URN that changed to its new one.
+  `Applied.moved(urn)` resolves any source URN, an artefact's or an item's,
+  through its owner's fate: the item id under the owner's new URN, None when
+  the owner was left out or the result lacks the item, and `ValueError` for
+  an owner the source did not hold (GH-483).
   `Applied.expected` holds an `Expected` per URN of the result (GH-479): the
   verdict the target registry is expected to give (`accepted`, `refused` or
   `held` under another URN), the rule and reason, the refused artefact a

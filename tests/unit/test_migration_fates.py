@@ -161,3 +161,58 @@ def test_the_expectations_are_exactly_the_artefacts_in_the_result(index: int):
     _msg, applied = _applied()[index]
     assert set(applied.expected) == {str(a.urn) for a in applied.message.all_artefacts()}
     assert all(urn == expected.urn for urn, expected in applied.expected.items())
+
+
+def _item(kind: str, artefact: sl.Codelist | sl.ConceptScheme | sl.DataStructure, item_id: str, version: str) -> str:
+    """The URN of *artefact*'s item *item_id*, a *kind*, with the owner at *version*."""
+    return f"urn:sdmx:org.sdmx.infomodel.{kind}=AG:{artefact.id}({version}).{item_id}"
+
+
+def test_moved_resolves_an_item_through_its_owners_move():
+    msg, codelist, dsd, _flow, _alone = _chain()
+    (concepts,) = msg.concept_schemes
+    applied = plan(msg, target=_3_0, policy={"version.non-final": "final"}).apply()
+    for kind, owner, item_id in (
+        ("codelist.Code", codelist, "A"),
+        ("conceptscheme.Concept", concepts, "D"),
+        ("datastructure.Dimension", dsd, "D"),
+    ):
+        assert applied.moved(_item(kind, owner, item_id, "1.0")) == _item(kind, owner, item_id, "1.0.0")
+
+
+def test_moved_on_an_artefact_is_its_entry_in_moves():
+    msg, codelist, *_ = _chain()
+    applied = plan(msg, target=_3_0, policy={"version.non-final": "final"}).apply()
+    assert applied.moved(str(codelist.urn)) == applied.moves[str(codelist.urn)] == _at(codelist, "1.0.0")
+
+
+def test_moved_keeps_the_urn_of_what_did_not_move():
+    msg, codelist, *_ = _chain()
+    applied = plan(msg, target=_3_0).apply(partial=True)
+    item = _item("codelist.Code", codelist, "A", "1.0")
+    assert applied.moved(item) == item
+
+
+def test_moved_is_none_for_an_item_of_an_artefact_left_out_or_an_item_the_result_lacks():
+    msg, codelist, *_ = _chain()
+    leave_out = Target(version="3.0", rules=[omit(str(codelist.urn), reason="held back")])
+    applied = plan(msg, target=leave_out, policy={"version.non-final": "final"}).apply()
+    assert applied.moved(_item("codelist.Code", codelist, "A", "1.0")) is None
+    kept = plan(msg, target=_3_0, policy={"version.non-final": "final"}).apply()
+    assert kept.moved(_item("codelist.Code", codelist, "NOPE", "1.0")) is None
+
+
+def test_moved_refuses_a_urn_the_source_did_not_hold():
+    msg, *_ = _chain()
+    applied = plan(msg, target=_3_0, policy={"version.non-final": "final"}).apply()
+    with pytest.raises(ValueError, match="did not hold"):
+        applied.moved("urn:sdmx:org.sdmx.infomodel.codelist.Code=AG:OTHER(1.0).A")
+    with pytest.raises(ValueError, match="Invalid SDMX URN"):
+        applied.moved("not a urn")
+
+
+def test_moved_refuses_an_artefact_the_migration_added():
+    _msg, applied = _applied()[3]
+    (added,) = [fate.urn for fate in applied.fates.values() if fate.kind == "added"]
+    with pytest.raises(ValueError, match="did not hold"):
+        applied.moved(added)

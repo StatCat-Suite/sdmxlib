@@ -215,6 +215,17 @@ for old, new in applied.moves.items():
     print(old, "->", new)
 ```
 
+An item moves with the artefact that holds it. A column mapping or a stored
+query can name a code, a concept or a dimension, and `applied.moved` resolves
+any source URN, an artefact's or an item's, to its URN in the result, or
+None when nothing in the result carries it:
+
+```python
+codelist = msg.codelists[0]
+code = codelist.ref_to(codelist.codes[0].id)
+new_code_urn = applied.moved(str(code.urn))
+```
+
 `applied.expected` says what the target registry is expected to do with
 each artefact of the result, by its URN there: accept it, refuse it, or hold
 it under another URN. A refusal names the rule and the answer behind it,
