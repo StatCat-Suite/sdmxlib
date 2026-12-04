@@ -425,11 +425,10 @@ _CHILD_TO_FIELD: dict[str, str | None] = {
     # 3.1's AvailabilityConstraintType requires both, one of each (#421).
     "ConstraintAttachment": "attachment",
     "CubeRegion": "region",
-    # SDMX-ML 2.1 wrapped reported metadata in a <Report> layer that SDMX 3.0
-    # removed; sdmxlib follows 3.0 and does not model it. It cannot be a
-    # write-boundary rule because there is nothing to require — the 2.1
-    # metadata format is out of scope, which `formats.serialize` states by
-    # refusing a MetadataMessage on 2.1 outright.
+    # SDMX-ML 2.1 wraps reported metadata in a <Report> layer that SDMX 3.0
+    # removed; sdmxlib follows 3.0 and does not model it. The 2.1 metadata
+    # reader and writer map each report to a MetadataSet (GH-25), so there is
+    # no model field for a write-boundary rule to require.
     "Report": None,
 }
 
@@ -479,8 +478,9 @@ def test_every_required_child_maps_to_a_model_field(version: str, class_name: st
     require — and knowing which of the two a failure is, before writing the
     fix, is the point of extracting the schema rather than reading errors.
 
-    2.1's `<Report>` layer is the one live example, and it is out of scope
-    rather than missing: SDMX 3.0 removed it and sdmxlib follows 3.0.
+    2.1's `<Report>` layer is the one live example, and it is mapped rather
+    than missing: SDMX 3.0 removed it, sdmxlib follows 3.0, and the 2.1
+    metadata reader and writer turn each report into a `MetadataSet` (GH-25).
     """
     import sdmxlib as sl
 

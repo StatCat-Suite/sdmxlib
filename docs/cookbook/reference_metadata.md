@@ -272,6 +272,34 @@ assert isinstance(parsed, sl.MetadataMessage)
 
 ---
 
+## SDMX-ML 2.1 reference metadata
+
+A .Stat NSI and other 2.1 registries serve reference metadata as SDMX-ML 2.1
+GenericMetadata, which reports metadata in a `Report` layer SDMX 3.0 removed.
+`sl.parse` reads it and `sl.to_xml(msg, version="2.1")` writes it:
+
+- **Reading.** A 2.1 report describes one object, so the reports of a set that
+  say the same thing become one `MetadataSet` with each report's target. A
+  set with several groups of reports becomes `<setID>-1`, `<setID>-2`, … What
+  3.0 has no place for is dropped and listed in `parsed.lost`: a target that
+  is a data key, a data set, a constraint or a report period, a set that
+  names only an MSD, and the set's `action`, reporting period and publication
+  date. A set with no name is named after its id, tagged `und`, and listed in
+  `parsed.assumed`. `sl.parse(data, lossless=True)` raises on either.
+- **Writing.** Each set becomes one 2.1 set with one report per target. The
+  report, target and reference-value ids come from the set's MSD, so its
+  metadataflow and MSD must be resolved: from the MSD's 2.1 report layer
+  when it was read from 2.1, else from the layer sdmxlib writes for a 3.x
+  MSD.
+
+```python
+xml_21 = sl.to_xml(msg, version="2.1")
+again = sl.parse(xml_21)
+assert isinstance(again, sl.MetadataMessage)
+```
+
+---
+
 ## Metadataflow vs MetadataProvisionAgreement
 
 `MetadataSet.structure` accepts a Metadataflow (typical) or a
@@ -526,5 +554,5 @@ under = (
   via a typed builder (e.g. `reg.metadata(metadataflow).attached_to(urn)
   .fetch()`). The model and wire-format support is in place; the HTTP
   helper is deferred until validated against a real provider.
-- SDMX-ML 2.1 GenericMetadata (the v2.1 envelope used a heavyweight
-  `ReportStructure` apparatus that 3.0 dropped; sdmxlib targets 3.0).
+- SDMX-ML 2.1 structure-specific metadata (`SDMXMetadataStructureSpecific.xsd`).
+  2.1 *generic* metadata reads and writes, as below.

@@ -21,7 +21,8 @@ _FOOTER = "a message footer carries a registry's error or warning messages; sdmx
 #: The unwritten element pairs under a header (or the footer), by version.
 ELEMENTS: dict[str, dict[tuple[str, str], str]] = {
     version: {
-        ("mes:Header", "mes:DataProvider"): _DATA,
+        # 2.1 names a metadata message's provider as a data provider (#421, GH-25).
+        ("mes:Header", "mes:DataProvider"): _METADATA if version == "2.1" else _DATA,
         ("mes:Header", "mes:ReportingBegin"): _DATA,
         ("mes:Header", "mes:ReportingEnd"): _DATA,
         ("mes:Header", "mes:EmbargoDate"): _DATA,
@@ -31,9 +32,11 @@ ELEMENTS: dict[str, dict[tuple[str, str], str]] = {
         ("mes:Header", "mes:Structure"): _METADATA,
         ("mes:Structure", "com:Structure"): _METADATA,
         ("mes:Structure", "com:StructureUsage"): _METADATA,
-        ("mes:Structure", provision): _DATA,
+        # 2.1 provisions metadata with a ProvisionAgreement (GH-25).
+        ("mes:Structure", provision): _METADATA if version == "2.1" else _DATA,
         ("mes:Structure", "footer:Footer"): _FOOTER,
-        # 2.1 has no metadata provider: its reference metadata is out of scope (#471).
+        # 2.1 has no metadata provider element: a metadata message names its
+        # provider as a data provider, above.
         **({} if version == "2.1" else {("mes:Header", "mes:MetadataProvider"): _METADATA}),
     }
     # 2.1's schema spells it ProvisionAgrement.

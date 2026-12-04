@@ -259,7 +259,8 @@ class LossyReadError(SdmxParseError):
 
     The document is valid, but the model either has nowhere to put some of it
     (`StructureMessage.lost`, `MetadataMessage.lost`) or had to supply a value
-    the document omitted (`StructureMessage.assumed`). By default both are recorded and the read
+    the document omitted (`StructureMessage.assumed`, `MetadataMessage.assumed`). By default both are
+    recorded and the read
     succeeds. A caller that would rather stop than continue on something other
     than what the document said, a pipeline that round-trips documents, asks
     for this instead.
@@ -276,7 +277,7 @@ class LossyReadError(SdmxParseError):
 
     def __init__(self, message: StructureMessage | MetadataMessage) -> None:
         self.lost = message.lost
-        self.assumed = message.assumed if isinstance(message, StructureMessage) else ()
+        self.assumed = message.assumed
         self.message = message
         found: list[object] = [*self.lost, *self.assumed]
         n = len(found)
@@ -3975,8 +3976,8 @@ def check_metadata_serialisable(msg: MetadataMessage, *, version: str | None = N
 
     Args:
         msg: The message about to be serialised.
-        version: Target wire form — ``"3.0"`` or ``"json"``. When given, also
-            checks constraints that hold in one and not the other.
+        version: Target wire form — ``"2.1"``, ``"3.0"`` or ``"json"``. When
+            given, also checks constraints that hold in one and not the others.
 
     Raises:
         ValidationError: If any set cannot be represented on the wire.

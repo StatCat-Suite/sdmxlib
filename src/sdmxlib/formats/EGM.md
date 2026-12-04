@@ -22,8 +22,9 @@ target format cannot carry.
   other XML root raise `SdmxParseError` naming what was found. A `ValidationError`
   raised outside any per-artefact refusal becomes an `SdmxParseError`. With
   `lossless=True` it raises `LossyReadError` for a `StructureMessage` with
-  `lost` or `assumed` entries, and for a `MetadataMessage` with `lost`
-  entries.
+  `lost` or `assumed` entries, and for a `MetadataMessage` with `lost` or
+  `assumed` entries. A metadata message reads from SDMX-ML 2.1 or 3.0 or
+  SDMX-JSON.
 - `serialize(msg, *, version="2.1", pretty_print=False, validate=True, allow=frozenset(), stated_defaults=frozenset())`
   (`__init__.py`): writes bytes, picking the writer from the message type.
   For a `StructureMessage` it raises `ValueError` for an unknown version, then
@@ -36,8 +37,9 @@ target format cannot carry.
   `"MetadataAttribute/@maxOccurs"` writes `maxOccurs="1"`, which FMR 12.5.0
   reads as unbounded when absent (GH-443). SDMX-ML 3.0 and 3.1 structure
   messages only: elsewhere, and for a name the type lacks, `ValueError`.
-  `to_xml(msg, *, version="2.1", ...)` writes SDMX-ML, and always writes a
-  `MetadataMessage` as 3.0. `to_json(msg, ...)` writes SDMX-JSON 2.0.
+  A `MetadataMessage` writes as SDMX-ML 2.1 or 3.0 or SDMX-JSON.
+  `to_xml(msg, *, version=None, ...)` writes SDMX-ML: by default 2.1 for a
+  structure message and 3.0 for a metadata message. `to_json(msg, ...)` writes SDMX-JSON 2.0.
 - `StructureFormat` and `sniff(head)` (`structure_format.py`): the structure
   media types a registry serves, and the version a body's first bytes declare
   (an SDMX-ML root namespace, an SDMX-JSON `meta.schema` URL), read without

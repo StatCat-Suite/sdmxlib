@@ -975,11 +975,39 @@ _ENTRIES: tuple[_Entry, ...] = (
         carried=_has("release_calendar"),
     ),
     _Entry(
-        targets=("3.0", "3.1"),
+        targets=("2.1", "3.0", "3.1"),
         applies_to=MetadataSet,
         field="attributes[].value_type",
         reason="GenericMetadata carries a reported value as element text with no type marker",
         carried=lambda obj: bool(getattr(obj, "attributes", ())),
+    ),
+    # SDMX-ML 2.1's metadata set is annotable, not maintainable: it has a
+    # `setID` and names, and none of a maintainable's other fields (GH-25).
+    # The reader takes the agency from the set's structure, and the version
+    # is the model's default.
+    _Entry(
+        targets=("2.1",),
+        applies_to=MetadataSet,
+        field="maintainer",
+        reason="a 2.1 metadata set has no agency; the reader takes its structure's",
+        carried=lambda obj: isinstance(obj, MetadataSet) and obj.agency_id != obj.structure.urn.agency,
+    ),
+    _Entry(
+        targets=("2.1",),
+        applies_to=MetadataSet,
+        field="version",
+        reason="a 2.1 metadata set has no version; the reader gives it 1.0.0",
+        carried=lambda obj: isinstance(obj, MetadataSet) and obj.version != "1.0.0",
+    ),
+    *(
+        _Entry(
+            targets=("2.1",),
+            applies_to=MetadataSet,
+            field=name,
+            reason="SDMX-ML 2.1's MetadataSetType is annotable, not maintainable, and has no such field",
+            carried=_has(name),
+        )
+        for name in ("description", "uri", "links", "is_external_reference", "service_url", "structure_url")
     ),
     # SDMX 3.0 restructured the MSD. `MetadataTarget` and `ReportStructure`
     # are 2.1 constructs and appear in **no** 3.0 or 3.1 schema — 3.0 replaced

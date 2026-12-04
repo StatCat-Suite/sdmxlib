@@ -45,6 +45,8 @@ from sdmxlib.formats.sdmx_ml._common import STATED_DEFAULTS, StatedDefault
 from sdmxlib.formats.sdmx_ml21.namespaces import MES as _MES_21
 from sdmxlib.formats.sdmx_ml21.reader import read as _read_21
 from sdmxlib.formats.sdmx_ml21.writer import write_kept as _write_21_kept
+from sdmxlib.formats.sdmx_ml21.metadata import read as _read_metadata_21
+from sdmxlib.formats.sdmx_ml21.metadata import write as _write_metadata_21
 from sdmxlib.formats.sdmx_ml30.metadata import read as _read_metadata_30
 from sdmxlib.formats.sdmx_ml30.metadata import write as _write_metadata_30
 from sdmxlib.formats.sdmx_ml30.namespaces import MES as _MES_30
@@ -207,9 +209,18 @@ def parse(
         # raises has interned nothing (#435).
         if registry is not None:
             registry.add_all(msg.all_artefacts())
-    elif lossless and msg.lost:
+    elif lossless and (msg.lost or msg.assumed):
         raise LossyReadError(msg)
     return msg
+
+
+def _read_metadata(data: bytes, detected: str) -> MetadataMessage:
+    """A reference-metadata message in the format *detected* names."""
+    readers = {"json": _read_metadata_json, "3.0": _read_metadata_30, "2.1": _read_metadata_21}
+    if detected not in readers:
+        msg = f"Metadata messages are not supported for {detected!r}"
+        raise SdmxParseError(msg)
+    return readers[detected](data)
 
 
 def _dispatch(data: bytes, *, version: str | None) -> StructureMessage | MetadataMessage:
@@ -224,12 +235,7 @@ def _dispatch(data: bytes, *, version: str | None) -> StructureMessage | Metadat
         raise SdmxParseError(msg)
 
     if kind == "metadata":
-        if detected == "json":
-            return _read_metadata_json(data)
-        if detected == "3.0":
-            return _read_metadata_30(data)
-        msg = f"Metadata messages are not supported for {detected!r}"
-        raise SdmxParseError(msg)
+        return _read_metadata(data, detected)
 
     # Structure message
     if detected == "json":
@@ -282,8 +288,10 @@ def serialize(
     Args:
         msg: The message to serialise.
         version: Wire format — ``"2.1"`` (default), ``"3.0"`` or ``"3.1"``
-            (SDMX-ML XML), or ``"json"`` (SDMX-JSON 2.0). MetadataMessage requires ``"3.0"``
-            or ``"json"`` (SDMX-ML 2.1 GenericMetadata is out of scope).
+            (SDMX-ML XML), or ``"json"`` (SDMX-JSON 2.0). A MetadataMessage
+            takes ``"2.1"``, ``"3.0"`` or ``"json"``; SDMX-ML 2.1 writes each
+            set as one report, with the report layer of its metadata
+            structure, which must be resolved.
         pretty_print: If True, indent the output.
         validate: Run `check_serialisable` first, raising ``ValidationError``
             (accumulated across all artefacts) before any bytes are produced.
@@ -314,7 +322,9 @@ def serialize(
             return _write_metadata_json(msg, pretty_print=pretty_print)
         if version == "3.0":
             return _write_metadata_30(msg, pretty_print=pretty_print)
-        err = f"MetadataMessage cannot be serialised as {version!r} (use '3.0' or 'json')"
+        if version == "2.1":
+            return _write_metadata_21(msg, pretty_print=pretty_print)
+        err = f"MetadataMessage cannot be serialised as {version!r} (use '2.1', '3.0' or 'json')"
         raise ValueError(err)
 
     writers = {"json": _write_json_kept, "2.1": _write_21_kept, "3.0": _write_30_kept, "3.1": _write_31_kept}
@@ -358,7 +368,7 @@ def _check_stated_defaults(
 def to_xml(
     msg: StructureMessage | MetadataMessage,
     *,
-    version: str = "2.1",
+    version: str | None = None,
     pretty_print: bool = False,
     validate: bool = True,
     allow: Collection[Deviation] = frozenset(),
@@ -366,12 +376,12 @@ def to_xml(
 ) -> bytes:
     """Serialise a Structure or Metadata message to SDMX-ML XML bytes.
 
-    MetadataMessage requires ``version="3.0"`` (SDMX-ML 2.1 GenericMetadata
-    is intentionally not supported). See `serialize` for ``validate``,
-    ``allow`` and ``stated_defaults``.
+    *version* defaults to ``"2.1"`` for a structure message and ``"3.0"`` for
+    a metadata message. See `serialize` for the versions each takes and for
+    ``validate``, ``allow`` and ``stated_defaults``.
     """
-    if isinstance(msg, MetadataMessage) and version != "3.0":
-        version = "3.0"
+    if version is None:
+        version = "3.0" if isinstance(msg, MetadataMessage) else "2.1"
     return serialize(
         msg,
         version=version,

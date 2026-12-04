@@ -29,6 +29,7 @@ strings*, not ``<Ref>`` containers — a key difference from 2.1):
   with the same id, not a values list on a single attribute.
 """
 
+from collections.abc import Iterator
 from datetime import datetime
 from typing import cast
 
@@ -39,7 +40,7 @@ from sdmxlib.formats._tags import texts, xml_tag, xml_texts
 from sdmxlib.formats.sdmx_ml._common import flag
 from sdmxlib.formats.sdmx_ml._header import read_metadata_header, write_header
 from sdmxlib.model.collections import ArtefactList, ItemList
-from sdmxlib.model.errors import SdmxParseError
+from sdmxlib.model.errors import ReadGap, SdmxParseError
 from sdmxlib.model.istring import InternationalString
 from sdmxlib.model.link import Link
 from sdmxlib.model.message import MetadataMessage
@@ -352,9 +353,32 @@ def _read_metadata_set(el: etree._Element) -> MetadataSet:
     )
 
 
+#: The ``SetAttributeGroup`` attributes `MetadataSet` has no field for (GH-25).
+_UNMODELLED = ("action", "reportingBegin", "reportingEnd", "publicationYear", "publicationPeriod")
+
+
+def _unmodelled(el: etree._Element, ms: MetadataSet) -> Iterator[ReadGap]:
+    for attribute in _UNMODELLED:
+        if el.get(attribute) is not None:
+            yield ReadGap(
+                urn=str(ms.urn),
+                construct=f"mes:MetadataSet/@{attribute}",
+                count=1,
+                reason="MetadataSet has no field for it",
+            )
+
+
 def read(data: bytes) -> MetadataMessage:
-    """Parse SDMX-ML 3.0 ``<mes:GenericMetadata>`` bytes into a MetadataMessage."""
+    """Parse SDMX-ML 3.0 ``<mes:GenericMetadata>`` bytes into a MetadataMessage.
+
+    A set's ``action``, reporting period and publication year or period are
+    dropped, since `MetadataSet` has no field for them, and recorded in
+    `MetadataMessage.lost`.
+    """
     root = etree.fromstring(data)
-    sets = [_read_metadata_set(el) for el in root.findall(_m("MetadataSet"))]
-    header, lost = read_metadata_header(root, com=COM)
-    return MetadataMessage(metadata_sets=ArtefactList(sets), header=header, lost=() if lost is None else (lost,))
+    elements = root.findall(_m("MetadataSet"))
+    sets = [_read_metadata_set(el) for el in elements]
+    header, header_gap = read_metadata_header(root, com=COM)
+    lost = [*([] if header_gap is None else [header_gap])]
+    lost.extend(gap for el, ms in zip(elements, sets, strict=True) for gap in _unmodelled(el, ms))
+    return MetadataMessage(metadata_sets=ArtefactList(sets), header=header, lost=tuple(lost))

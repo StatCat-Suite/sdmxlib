@@ -3,7 +3,8 @@
 ## Overview
 
 This package is the SDMX-ML 2.1 structure reader and writer (lxml), with the
-translations between 2.1 and 3.x. Synthetic StructureSets and MSD report
+translations between 2.1 and 3.x, and the 2.1 GenericMetadata reader and
+writer (`metadata.py`). Synthetic StructureSets and MSD report
 layers, which the writer creates, carry marker annotations and are removed on
 read. The writer merges metadata providers into data provider schemes, and the
 reader splits them back out. The writer flattens extending codelists, and
@@ -21,6 +22,20 @@ extends others (`_plain`).
 - `write_kept(msg, *, pretty_print=False) -> bytes` (`writer.py`): writes a
   message that has already been narrowed. It flattens codelist extensions and
   applies `with_providers_merged` and `hierarchy_containers`.
+- `metadata.read(data) -> MetadataMessage` and `metadata.write(msg, *,
+  pretty_print=False) -> bytes` (`metadata.py`, GH-25): 2.1 reference
+  metadata, reached through `formats.parse` and `serialize(version="2.1")`.
+  On read, the reports of a set with the same report structure and content
+  become one `MetadataSet` with each report's target; several such groups are
+  `<setID>-1`, `<setID>-2`, …. A set naming only an MSD, a target value with
+  no URN, a target combining several values, and the set's `action`,
+  reporting dates and publication year or period go to `lost`; a set with no
+  name is named after its id under `und`, in `assumed`. On write, each set is
+  one 2.1 set with one report per target, with the report, target and
+  reference-value ids `layer(ms)` takes from the set's MSD: its 2.1 report
+  layer, else the synthetic one the structure writer writes for a 3.x MSD.
+  A set whose MSD is not resolved, or none of whose report structures
+  reports all its attributes, raises `ValidationError`.
 - `with_providers_merged`, `split_provider_schemes`, `data_provider_urn` and
   `metadata_provider_urn` (`_providers.py`): fold metadata providers into a
   marked 2.1 `DataProviderScheme`, and split them back out on read. A
@@ -64,3 +79,6 @@ extends others (`_plain`).
 - Run: `just test` (unit tests) and `just check` (lint and typecheck).
 - Writer output is validated against the vendored 2.1 XSD
   (`tests/support/xsd.py`).
+- `tests/unit/test_metadata_ml21.py`: 2.1 metadata written XSD-valid and
+  read back equal, the report layer taken from the MSD, and each read loss
+  and assumption on a hand-written document the XSD accepts.
