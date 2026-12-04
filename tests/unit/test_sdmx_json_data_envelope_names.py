@@ -222,9 +222,9 @@ def test_envelope_falls_back_to_dsd_when_dataflow_unresolved() -> None:
     assert "description" not in doc["data"]["structures"][0]
 
 
-def test_envelope_omits_name_when_nothing_localizable() -> None:
-    """Neither the dataflow nor the DSD has a name in ``lang`` — the envelope
-    omits ``name`` rather than emitting an empty string, and keeps ``names``.
+def test_envelope_names_in_another_language_when_none_in_lang() -> None:
+    """Neither the dataflow nor the DSD has a name in ``lang``: the envelope
+    names the flow in the language it has (GH-499), and keeps ``names``.
 
     Both have *a* name: neither can lack one (#492)."""
     cl = Codelist(
@@ -260,7 +260,7 @@ def test_envelope_omits_name_when_nothing_localizable() -> None:
         )
     )
     doc = msgspec.json.decode(out)
-    assert "name" not in doc["data"]["structures"][0]
+    assert doc["data"]["structures"][0]["name"] == "Flux"
     assert doc["data"]["structures"][0]["names"] == {"fr": "Flux"}
 
 
@@ -303,3 +303,41 @@ def test_envelope_with_names_still_schema_valid_v1() -> None:
         )
     )
     assert_valid_sdmx_json(out, compile_json_schema("data", version="1.0"))
+
+
+def test_a_value_with_no_name_in_lang_is_named_in_the_language_it_has() -> None:
+    """GH-499: a French message over an English-only codelist named every value by its id.
+
+    The value is named in English, its own code id never standing in while a
+    name exists; `column_labels` applies the same rule to the concepts.
+    """
+    concept = Concept(id="FREQ", name={"en": "Frequency"})
+    cl = Codelist(id="CL", maintainer="T", version="1.0", name={"en": "F"}, codes=[Code(id="A", name={"en": "Annual"})])
+    dsd = DataStructure(
+        id="DSD",
+        maintainer="T",
+        version="1.0",
+        name={"en": "Structure"},
+        dimensions=[
+            Dimension(id="FREQ", representation=Ref[Codelist].to(cl), concept=Ref.of(concept_ref("FREQ").urn, concept))
+        ],
+        measures=[Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],
+    )
+    flow = Dataflow(id="DF", maintainer="T", version="1.0", name={"en": "Flow"}, structure=Ref[DataStructure].to(dsd))
+    binding = DataflowBinding.from_dsd(dsd, dataflow=Ref[Dataflow].to(flow), schema="d", table="o")
+    batch = pa.record_batch({"FREQ": ["A"], "OBS_VALUE": [1.0]})
+    out = b"".join(
+        write_v2(
+            [batch],
+            dsd,
+            binding.dataflow,
+            message_id="m",
+            prepared=datetime(2026, 6, 17, tzinfo=UTC),
+            sender_id="S",
+            lang="fr",
+        )
+    )
+    doc = msgspec.json.decode(out)
+    (dimension,) = doc["data"]["structures"][0]["dimensions"]["observation"]
+    assert (dimension["name"], dimension["values"][0]["name"]) == ("Frequency", "Annual")
+    assert dsd.column_labels(lang="fr")["FREQ"] == "Frequency"
