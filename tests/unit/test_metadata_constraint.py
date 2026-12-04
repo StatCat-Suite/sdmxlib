@@ -130,22 +130,38 @@ def test_sdmx_json_refuses_what_its_2_1_cannot_attach_to():
         serialize(StructureMessage(metadata_constraints=[constraint]), version="json")
 
 
-def test_a_read_into_a_store_refuses_what_it_cannot_hold_and_keeps_the_rest():
-    """The store has no kind for a metadata constraint yet; the read records it refused and stores the rest."""
+def test_a_read_into_a_store_keeps_a_metadata_constraint():
     flow = _flow(_msd(layered=False))
+    constraint = _constraint(_on_flow(flow), _region("FREQ", "A"), _region("FREQ", "M", include=False))
     msg = StructureMessage(
-        metadata_structures=[_msd(layered=False)],
-        metadataflows=[flow],
-        metadata_constraints=[_constraint(_on_flow(flow))],
+        metadata_structures=[_msd(layered=False)], metadataflows=[flow], metadata_constraints=[constraint]
     )
     data = serialize(msg, version="3.0", validate=False)
     with sl.LocalRegistry(":memory:") as reg:
         back = parse(data, registry=reg, strict=False)
         assert isinstance(back, StructureMessage)
-        (refusal,) = back.refused
-        assert refusal.urn.endswith("MetadataConstraint=AG:MC(1.0)")
-        assert "no table for a metadata constraint" in refusal.reason
-        assert reg.get(flow.urn) is not None
+        assert back.refused == ()
+        assert reg.get(constraint.urn) == constraint
+
+
+def test_the_query_language_reaches_a_stored_metadata_constraint():
+    flow = _flow(_msd(layered=False))
+    constraint = _constraint(_on_flow(flow), _region("FREQ", "A"), _region("FREQ", "M", include=False))
+    q = sl.q
+    with sl.LocalRegistry(":memory:") as reg:
+        reg.add_all([_msd(layered=False), flow, constraint])
+        assert reg.query(q.metadataflow.metadata_constraints).ids() == ["MC"]
+        assert reg.query(q.metadata_constraint.metadataflows).ids() == [flow.id]
+        excluded = q.metadata_target_region.values
+        assert reg.query(q.metadata_constraint).filter(
+            q.metadata_constraint.target_regions.values.value == "M"
+        ).ids() == ["MC"]
+        regions = (
+            reg.query(q.metadata_target_region)
+            .filter(excluded.value == "M")
+            .select(q.metadata_target_region.is_included)
+        )
+        assert regions.collect()["is_included"].to_list() == [False]
 
 
 def test_sdmx_json_2_0_reads_what_2_1_removed():
@@ -176,3 +192,22 @@ def test_sdmx_json_2_0_reads_what_2_1_removed():
         assert read.attachment.alternatives == attachment.alternatives
         assert read.attachment.queryable_data_sources == attachment.queryable_data_sources
         assert read.regions == constraint.regions
+
+
+def test_key_value_holds_both_region_kinds_and_a_filter_keeps_the_cube_regions():
+    """A target region's values share `region_key_value` with a cube region's; the upgrade note's filter splits them."""
+    flow = _flow(_msd(layered=False))
+    metadata = _constraint(_on_flow(flow), _region("FREQ", "A"))
+    data = sl.DataConstraint(
+        id="DC",
+        maintainer="AG",
+        name={"en": "dc"},
+        regions=[sl.CubeRegion(keys=[sl.KeyValue(dimension_id="FREQ", values=["Q"])])],
+    )
+    q = sl.q
+    with sl.LocalRegistry(":memory:") as reg:
+        reg.add_all([_msd(layered=False), flow, metadata, data])
+        everything = reg.query(q.key_value).select(q.key_value.value).collect()["value"].to_list()
+        cube = reg.query(q.key_value).filter(q.key_value.region.is_included.is_not_null())
+        assert sorted(everything) == ["A", "Q"]
+        assert cube.select(q.key_value.value).collect()["value"].to_list() == ["Q"]

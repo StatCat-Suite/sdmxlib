@@ -60,6 +60,9 @@ from sdmxlib.model.constraint import (
     DataKeySet,
     DataSetReference,
     KeyValue,
+    MetadataConstraint,
+    MetadataConstraintAttachment,
+    MetadataTargetRegion,
     QueryableDataSource,
     ReferencePeriod,
     RegionValue,
@@ -1200,15 +1203,15 @@ def _reference_period(row: object) -> ReferencePeriod | None:
     return ReferencePeriod(start_period=start, end_period=end)
 
 
-def _release_calendar(row: object) -> ReleaseCalendar | None:
-    """The constraint's reported release calendar, or `None`.
+def _release_calendar(row: object, at: int) -> ReleaseCalendar | None:
+    """The constraint's reported release calendar, or `None`: `row`'s three columns from `at`.
 
     Any one of the three columns being set means a calendar was reported —
     unlike a reference period, the parts are independently optional.
     """
-    if not isinstance(row, tuple) or all(value is None for value in row[3:6]):
+    if not isinstance(row, tuple) or all(value is None for value in row[at : at + 3]):
         return None
-    return ReleaseCalendar(periodicity=row[3], offset=row[4], tolerance=row[5])
+    return ReleaseCalendar(periodicity=row[at], offset=row[at + 1], tolerance=row[at + 2])
 
 
 def _read_constraint_attachment(conn: duckdb.DuckDBPyConnection, urn: str) -> ConstraintAttachment:
@@ -1231,13 +1234,6 @@ def _read_constraint_attachment(conn: duckdb.DuckDBPyConnection, urn: str) -> Co
         """,
         [urn],
     ).fetchall()
-    queryable = conn.execute(
-        """
-        SELECT data_url, is_rest_datasource, is_web_service_datasource, wsdl_url, wadl_url
-        FROM data_constraint_queryable_source WHERE constraint_urn = ? ORDER BY ordinal
-        """,
-        [urn],
-    ).fetchall()
     return ConstraintAttachment(
         data_provider=Ref[DataProvider].unresolved(DataProvider.parse_urn(provider_urn)) if provider_urn else None,
         data_sets=tuple(
@@ -1252,16 +1248,7 @@ def _read_constraint_attachment(conn: duckdb.DuckDBPyConnection, urn: str) -> Co
         provision_agreements=attached(
             "SELECT provision_urn FROM data_constraint_provision WHERE constraint_urn = ? ORDER BY ordinal"
         ),
-        queryable_data_sources=tuple(
-            QueryableDataSource(
-                data_url=data_url,
-                is_rest_datasource=is_rest,
-                is_web_service_datasource=is_ws,
-                wsdl_url=wsdl,
-                wadl_url=wadl,
-            )
-            for data_url, is_rest, is_ws, wsdl, wadl in queryable
-        ),
+        queryable_data_sources=_read_queryable_sources(conn, "data_constraint_queryable_source", urn),
     )
 
 
@@ -1285,7 +1272,7 @@ def _read_data_constraint(conn: duckdb.DuckDBPyConnection, urn: str, meta: Spine
     )
     constraint_type = cc_row[0] if cc_row else "Allowed"
     reference_period = _reference_period(cc_row)
-    release_calendar = _release_calendar(cc_row)
+    release_calendar = _release_calendar(cc_row, 3)
 
     attachment = _read_constraint_attachment(conn, urn)
 
@@ -1301,6 +1288,87 @@ def _read_data_constraint(conn: duckdb.DuckDBPyConnection, urn: str, meta: Spine
         release_calendar=release_calendar,
         annotations=anns,
         links=links.get(urn, ()),
+    )
+
+
+def _read_metadata_constraint(conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineRow) -> MetadataConstraint:
+    """Read a MetadataConstraint from relational tables (GH-23)."""
+    name, desc = _read_name_and_description(conn, urn)
+    links = _links_of(conn, urn, meta)
+    row = first(
+        conn.execute(
+            """
+            SELECT release_periodicity, release_offset, release_tolerance,
+                   attachment_metadata_provider_urn, simple_data_sources
+            FROM metadata_constraint WHERE urn = ?
+            """,
+            [urn],
+        )
+    )
+    provider_urn, sources = row[3:] if row is not None else (None, None)
+
+    def attached(table: str, column: str) -> tuple[Ref[object], ...]:
+        # `table` and `column` are literals below, never input.
+        rows = conn.execute(f"SELECT {column} FROM {table} WHERE constraint_urn = ? ORDER BY ordinal", [urn]).fetchall()
+        return tuple(Ref[object].unresolved(SdmxUrn.parse(target)) for (target,) in rows)
+
+    attachment = MetadataConstraintAttachment(
+        metadata_provider=Ref[object].unresolved(SdmxUrn.parse(provider_urn)) if provider_urn else None,
+        metadata_sets=attached("metadata_constraint_metadata_set", "metadata_set_urn"),
+        simple_data_sources=tuple(sources or ()),
+        metadata_structures=attached("metadata_constraint_msd", "msd_urn"),
+        metadataflows=attached("metadata_constraint_metadataflow", "metadataflow_urn"),
+        metadata_provision_agreements=attached("metadata_constraint_provision", "provision_urn"),
+        queryable_data_sources=_read_queryable_sources(conn, "metadata_constraint_queryable_source", urn),
+    )
+    region_rows = conn.execute(
+        """
+        SELECT region_idx, is_included, valid_from, valid_to FROM metadata_target_region
+        WHERE constraint_urn = ? ORDER BY region_idx
+        """,
+        [urn],
+    ).fetchall()
+    regions = tuple(
+        MetadataTargetRegion(
+            include=is_included,
+            components=tuple(
+                _read_value_sets(conn, urn, "region_idx", region_idx, "region_selection", "region_key_value")[1]
+            ),
+            valid_from=valid_from,
+            valid_to=valid_to,
+        )
+        for region_idx, is_included, valid_from, valid_to in region_rows
+    )
+    return MetadataConstraint(
+        **_spine_kwargs_21(meta),
+        name=name,
+        description=desc,
+        attachment=attachment,
+        regions=regions,
+        release_calendar=_release_calendar(row, 0),
+        annotations=_read_annotations_subtree(conn, urn).get(urn, Annotations.EMPTY),
+        links=links.get(urn, ()),
+    )
+
+
+def _read_queryable_sources(conn: duckdb.DuckDBPyConnection, table: str, urn: str) -> tuple[QueryableDataSource, ...]:
+    """A constraint's queryable data sources, in order, from `table`: a literal at each caller."""
+    rows = conn.execute(
+        f"""
+        SELECT data_url, is_rest_datasource, is_web_service_datasource, wsdl_url, wadl_url
+        FROM {table} WHERE constraint_urn = ? ORDER BY ordinal
+        """,
+        [urn],
+    ).fetchall()
+    return tuple(
+        QueryableDataSource(
+            data_url=data_url,
+            is_rest_datasource=is_rest,
+            is_web_service_datasource=is_ws,
+            wsdl_url=wsdl,
+            wadl_url=wadl,
+        )
+        for data_url, is_rest, is_ws, wsdl, wadl in rows
     )
 
 
@@ -2608,6 +2676,7 @@ _READER_DISPATCH: dict[str, Callable[..., object]] = {
     "Hierarchy": _read_hierarchy,
     "HierarchyAssociation": _read_hierarchy_association,
     "DataConstraint": _read_data_constraint,
+    "MetadataConstraint": _read_metadata_constraint,
     "CategoryScheme": _read_category_scheme,
     "Categorisation": _read_categorisation,
     "ProvisionAgreement": _read_provision_agreement,

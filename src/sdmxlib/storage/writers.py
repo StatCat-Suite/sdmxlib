@@ -34,6 +34,8 @@ from sdmxlib.model.constraint import (
     DataConstraint,
     DataKeySet,
     KeyValue,
+    MetadataConstraint,
+    QueryableDataSource,
     TimeRange,
 )
 from sdmxlib.model.dataflow import Dataflow
@@ -721,6 +723,17 @@ _CASCADE: Final[dict[str, tuple[str, ...]]] = {
         "DELETE FROM data_constraint_data_set WHERE constraint_urn = ?",
         "DELETE FROM data_constraint_queryable_source WHERE constraint_urn = ?",
         "DELETE FROM data_constraint WHERE urn = ?",
+    ),
+    "MetadataConstraint": (
+        "DELETE FROM region_key_value WHERE constraint_urn = ?",
+        "DELETE FROM region_selection WHERE constraint_urn = ?",
+        "DELETE FROM metadata_target_region WHERE constraint_urn = ?",
+        "DELETE FROM metadata_constraint_msd WHERE constraint_urn = ?",
+        "DELETE FROM metadata_constraint_metadataflow WHERE constraint_urn = ?",
+        "DELETE FROM metadata_constraint_provision WHERE constraint_urn = ?",
+        "DELETE FROM metadata_constraint_metadata_set WHERE constraint_urn = ?",
+        "DELETE FROM metadata_constraint_queryable_source WHERE constraint_urn = ?",
+        "DELETE FROM metadata_constraint WHERE urn = ?",
     ),
     "RepresentationMap": (
         "DELETE FROM representation_map_source WHERE representation_map_urn = ?",
@@ -1677,32 +1690,7 @@ def put_data_constraint(
             (urn, str(ds.data_provider.urn), "attachment_data_set_provider", i)
             for i, ds in enumerate(attachment.data_sets)
         )
-    if attachment.queryable_data_sources:
-        _execute_bulk_insert(
-            conn,
-            "data_constraint_queryable_source",
-            [
-                "constraint_urn",
-                "ordinal",
-                "data_url",
-                "is_rest_datasource",
-                "is_web_service_datasource",
-                "wsdl_url",
-                "wadl_url",
-            ],
-            [
-                [
-                    urn,
-                    i,
-                    source.data_url,
-                    source.is_rest_datasource,
-                    source.is_web_service_datasource,
-                    source.wsdl_url,
-                    source.wadl_url,
-                ]
-                for i, source in enumerate(attachment.queryable_data_sources)
-            ],
-        )
+    _put_queryable_sources(conn, "data_constraint_queryable_source", urn, attachment.queryable_data_sources)
 
     for region_idx, region in enumerate(cc.regions):
         conn.execute(
@@ -1714,6 +1702,104 @@ def put_data_constraint(
     _put_data_key_sets(conn, urn, cc.data_key_sets)
 
     _put_part_annotations(conn, urn, "regions", cc.regions)
+    _put_refs(conn, refs)
+
+
+#: As `_ATTACHED_KINDS`, for a metadata constraint (GH-23).
+_METADATA_ATTACHED_KINDS: Final = (
+    ("metadata_constraint_msd", "msd_urn", "attachment_msd", "metadata_structures"),
+    ("metadata_constraint_metadataflow", "metadataflow_urn", "attachment_metadataflow", "metadataflows"),
+    ("metadata_constraint_provision", "provision_urn", "attachment_provision", "metadata_provision_agreements"),
+    ("metadata_constraint_metadata_set", "metadata_set_urn", "attachment_metadata_set", "metadata_sets"),
+)
+
+
+def _put_queryable_sources(
+    conn: duckdb.DuckDBPyConnection, table: str, urn: str, sources: Sequence[QueryableDataSource]
+) -> None:
+    """A constraint's queryable data sources, in order, into `table`: a literal at each caller."""
+    if not sources:
+        return
+    _execute_bulk_insert(
+        conn,
+        table,
+        [
+            "constraint_urn",
+            "ordinal",
+            "data_url",
+            "is_rest_datasource",
+            "is_web_service_datasource",
+            "wsdl_url",
+            "wadl_url",
+        ],
+        [
+            [
+                urn,
+                i,
+                source.data_url,
+                source.is_rest_datasource,
+                source.is_web_service_datasource,
+                source.wsdl_url,
+                source.wadl_url,
+            ]
+            for i, source in enumerate(sources)
+        ],
+    )
+
+
+def put_metadata_constraint(
+    conn: duckdb.DuckDBPyConnection, mc: MetadataConstraint, *, source_registry: str | None = None
+) -> None:
+    """Write a MetadataConstraint to relational tables (GH-23)."""
+    urn = str(artefact_urn(mc))
+
+    _delete_artefact_cascade(conn, urn, "MetadataConstraint")
+    _put_spine(conn, urn, "MetadataConstraint", mc, source_registry=source_registry)
+    _put_artefact_text_and_annotations(conn, urn, mc)
+
+    attachment = mc.attachment
+    provider_urn = str(attachment.metadata_provider.urn) if attachment.metadata_provider is not None else None
+    calendar = mc.release_calendar
+    conn.execute(
+        """
+        INSERT INTO metadata_constraint (
+            urn, release_periodicity, release_offset, release_tolerance,
+            attachment_metadata_provider_urn, simple_data_sources
+        )
+        VALUES (?, ?, ?, ?, ?, ?)
+        """,
+        [
+            urn,
+            calendar.periodicity if calendar else None,
+            calendar.offset if calendar else None,
+            calendar.tolerance if calendar else None,
+            provider_urn,
+            list(attachment.simple_data_sources),
+        ],
+    )
+
+    refs: list[tuple[str, str, str, int | None]] = []
+    if provider_urn is not None:
+        refs.append((urn, provider_urn, "attachment_metadata_provider", None))
+    for table, column, role, attached in _METADATA_ATTACHED_KINDS:
+        targets = [str(ref.urn) for ref in getattr(attachment, attached)]
+        if targets:
+            _execute_bulk_insert(
+                conn, table, ["constraint_urn", "ordinal", column], [[urn, i, t] for i, t in enumerate(targets)]
+            )
+            refs.extend((urn, target, role, i) for i, target in enumerate(targets))
+    _put_queryable_sources(conn, "metadata_constraint_queryable_source", urn, attachment.queryable_data_sources)
+
+    for region_idx, region in enumerate(mc.regions):
+        conn.execute(
+            """
+            INSERT INTO metadata_target_region (constraint_urn, region_idx, is_included, valid_from, valid_to)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            [urn, region_idx, region.include, region.valid_from, region.valid_to],
+        )
+        _put_value_sets(conn, urn, _REGION_SETS, region_idx, region.components)
+
     _put_refs(conn, refs)
 
 
@@ -2792,6 +2878,7 @@ _WRITER_DISPATCH: dict[type, Callable[..., None]] = {
     Hierarchy: put_hierarchy,
     HierarchyAssociation: put_hierarchy_association,
     DataConstraint: put_data_constraint,
+    MetadataConstraint: put_metadata_constraint,
     CategoryScheme: put_category_scheme,
     Categorisation: put_categorisation,
     ProvisionAgreement: put_provision_agreement,
@@ -2829,7 +2916,6 @@ _WRITER_DISPATCH: dict[type, Callable[..., None]] = {
 #: done to stop.
 _NOT_PERSISTED: Final[dict[str, str]] = {
     "AttachmentConstraint": "an SDMX 2.1 artefact whose 3.0 form is a DataConstraint (#395)",
-    "MetadataConstraint": "the store has no table for a metadata constraint yet (GH-23)",
 }
 
 

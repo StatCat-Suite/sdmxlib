@@ -136,6 +136,7 @@ EDGES: tuple[Edge, ...] = (
     Edge("spine", "structure_map", "urn", "artefact", "urn"),
     Edge("spine", "metadata_provision_agreement", "urn", "artefact", "urn"),
     Edge("spine", "data_constraint", "urn", "artefact", "urn"),
+    Edge("spine", "metadata_constraint", "urn", "artefact", "urn"),
     Edge("spine", "hierarchy_association", "urn", "artefact", "urn"),
     # Outward, declared only where an accessor needs it. `"artefact"` would be
     # the obvious name for the hop back, but `categorisation.artefact` is
@@ -158,6 +159,7 @@ EDGES: tuple[Edge, ...] = (
     Edge("organisation_scheme_map", "artefact", "urn", "organisation_scheme_map", "urn", optional=True),
     Edge("structure_map", "artefact", "urn", "structure_map", "urn", optional=True),
     Edge("data_constraint", "artefact", "urn", "data_constraint", "urn", optional=True),
+    Edge("metadata_constraint", "artefact", "urn", "metadata_constraint", "urn", optional=True),
     Edge("hierarchy_association", "artefact", "urn", "hierarchy_association", "urn", optional=True),
     Edge(
         "metadata_provision_agreement",
@@ -453,6 +455,53 @@ EDGES: tuple[Edge, ...] = (
         "cube_region",
         ("constraint_urn", "region_idx"),
         inverse="key_values",
+        # A value row may be a metadata target region's (GH-23).
+        optional=True,
+    ),
+    # ── metadata_constraint: the metadata mirror of the above (GH-23) ──────
+    # Laid out as `data_constraint` is: the provider a column, each attachment
+    # kind a table. A metadata target region's values are `region_key_value`
+    # rows under its constraint's URN, as a cube region's are, so the same
+    # table reaches either region kind by its own edge. The inverse from a
+    # metadataflow is `metadata_constraints`, since `constraints` on the spine
+    # is the data constraints', so the accessor is `metadata_constraints` too.
+    Edge(
+        "metadata_provider",
+        "metadata_constraint",
+        "attachment_metadata_provider_urn",
+        "metadata_provider",
+        "provider_urn",
+        optional=True,
+    ),
+    *(
+        Edge("constraint", table, "constraint_urn", "metadata_constraint", "urn", inverse=inverse)
+        for table, inverse in (
+            ("metadata_constraint_msd", "msds"),
+            ("metadata_constraint_metadataflow", "metadataflows"),
+            ("metadata_constraint_provision", "metadata_provision_agreements"),
+            ("metadata_constraint_metadata_set", "metadata_sets"),
+        )
+    ),
+    Edge("msd", "metadata_constraint_msd", "msd_urn", "artefact", "urn"),
+    Edge(
+        "metadataflow",
+        "metadata_constraint_metadataflow",
+        "metadataflow_urn",
+        "artefact",
+        "urn",
+        inverse="metadata_constraints",
+    ),
+    Edge("metadata_provision_agreement", "metadata_constraint_provision", "provision_urn", "artefact", "urn"),
+    Edge("metadata_set", "metadata_constraint_metadata_set", "metadata_set_urn", "artefact", "urn"),
+    Edge("constraint", "metadata_target_region", "constraint_urn", "artefact", "urn", inverse="target_regions"),
+    Edge(
+        "target_region",
+        "region_key_value",
+        ("constraint_urn", "region_idx"),
+        "metadata_target_region",
+        ("constraint_urn", "region_idx"),
+        inverse="values",
+        optional=True,
     ),
     # ── hierarchy_association ──────────────────────────────────────────────
     # Three slots, already columns on the extension — never blocked, contrary

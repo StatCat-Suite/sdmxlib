@@ -204,7 +204,10 @@ from sdmxlib._duckdb import first
 #: 2.52 names an unsealed edition's ``_meta`` keys as manifest 3.0 does
 #: (GH-250): ``edition_id`` and ``previous``, where 2.51 had
 #: ``publication_token`` and ``previous_token``.
-SCHEMA_VERSION = "2.52"
+#:
+#: 2.53 stores a `MetadataConstraint` (GH-23): ``metadata_constraint``, a
+#: table per attachment kind, and ``metadata_target_region``.
+SCHEMA_VERSION = "2.53"
 
 
 #: The `Representation` sum type, as columns — **defined once and interpolated
@@ -1111,6 +1114,71 @@ CREATE TABLE IF NOT EXISTS data_constraint_queryable_source (
     PRIMARY KEY (constraint_urn, ordinal)
 );
 
+-- A `MetadataConstraint` (GH-23): the metadata mirror of `data_constraint`,
+-- always Allowed. Its provider is a column for the reason `data_constraint`
+-- gives, and each attachment kind it may name several of has a table of its
+-- own below, keyed by position.
+CREATE TABLE IF NOT EXISTS metadata_constraint (
+    urn                 TEXT PRIMARY KEY,
+    release_periodicity TEXT,
+    release_offset      TEXT,
+    release_tolerance   TEXT,
+    attachment_metadata_provider_urn  TEXT,
+    simple_data_sources               TEXT[]
+);
+
+CREATE TABLE IF NOT EXISTS metadata_constraint_msd (
+    constraint_urn  TEXT NOT NULL,
+    ordinal         INT NOT NULL,
+    msd_urn         TEXT NOT NULL,
+    PRIMARY KEY (constraint_urn, ordinal)
+);
+
+CREATE TABLE IF NOT EXISTS metadata_constraint_metadataflow (
+    constraint_urn     TEXT NOT NULL,
+    ordinal            INT NOT NULL,
+    metadataflow_urn   TEXT NOT NULL,
+    PRIMARY KEY (constraint_urn, ordinal)
+);
+
+CREATE TABLE IF NOT EXISTS metadata_constraint_provision (
+    constraint_urn  TEXT NOT NULL,
+    ordinal         INT NOT NULL,
+    provision_urn   TEXT NOT NULL,
+    PRIMARY KEY (constraint_urn, ordinal)
+);
+
+CREATE TABLE IF NOT EXISTS metadata_constraint_metadata_set (
+    constraint_urn     TEXT NOT NULL,
+    ordinal            INT NOT NULL,
+    metadata_set_urn   TEXT NOT NULL,
+    PRIMARY KEY (constraint_urn, ordinal)
+);
+
+CREATE TABLE IF NOT EXISTS metadata_constraint_queryable_source (
+    constraint_urn             TEXT NOT NULL,
+    ordinal                    INT NOT NULL,
+    data_url                   TEXT NOT NULL,
+    is_rest_datasource         BOOLEAN NOT NULL,
+    is_web_service_datasource  BOOLEAN NOT NULL,
+    wsdl_url                   TEXT,
+    wadl_url                   TEXT,
+    PRIMARY KEY (constraint_urn, ordinal)
+);
+
+-- A metadata constraint's regions. Their value sets are rows of
+-- `region_selection` and `region_key_value`, keyed by the constraint's URN
+-- and `region_idx` as a cube region's are; a metadata region's are never
+-- keys (`is_key` false).
+CREATE TABLE IF NOT EXISTS metadata_target_region (
+    constraint_urn  TEXT NOT NULL,
+    region_idx      INT NOT NULL,
+    is_included     BOOLEAN NOT NULL DEFAULT TRUE,
+    valid_from      TEXT,
+    valid_to        TEXT,
+    PRIMARY KEY (constraint_urn, region_idx)
+);
+
 CREATE TABLE IF NOT EXISTS cube_region (
     constraint_urn  TEXT NOT NULL,
     region_idx      INT NOT NULL,
@@ -1453,6 +1521,13 @@ ALL_TABLES: frozenset[str] = frozenset(
         "data_constraint_provision",
         "data_constraint_data_set",
         "data_constraint_queryable_source",
+        "metadata_constraint",
+        "metadata_constraint_msd",
+        "metadata_constraint_metadataflow",
+        "metadata_constraint_provision",
+        "metadata_constraint_metadata_set",
+        "metadata_constraint_queryable_source",
+        "metadata_target_region",
         "cube_region",
         "region_key_value",
         "region_selection",

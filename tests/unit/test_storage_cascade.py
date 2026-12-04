@@ -239,7 +239,7 @@ _NOT_IN_MAXIMAL: dict[str, str] = {
 
 
 def _maximal_artefacts() -> list[SupportsUrn]:
-    return list(maximal.stored_message().all_artefacts())
+    return list(maximal.message().all_artefacts())
 
 
 def test_the_maximal_fixture_reaches_every_writer_kind_but_the_listed_ones() -> None:

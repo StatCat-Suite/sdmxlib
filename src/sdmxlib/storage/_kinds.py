@@ -17,7 +17,7 @@ from sdmxlib.model.binding import DataflowBinding
 from sdmxlib.model.category import Categorisation, CategoryScheme
 from sdmxlib.model.codelist import Codelist
 from sdmxlib.model.concept import ConceptScheme
-from sdmxlib.model.constraint import DataConstraint
+from sdmxlib.model.constraint import DataConstraint, MetadataConstraint
 from sdmxlib.model.dataflow import Dataflow
 from sdmxlib.model.datastructure import DataStructure
 from sdmxlib.model.hierarchy import HierarchicalCodelist, Hierarchy, HierarchyAssociation
@@ -61,6 +61,7 @@ ARTEFACT_KINDS: tuple[ArtefactKind, ...] = (
     ArtefactKind(Hierarchy, "Hierarchy"),
     ArtefactKind(HierarchyAssociation, "HierarchyAssociation"),
     ArtefactKind(DataConstraint, "DataConstraint"),
+    ArtefactKind(MetadataConstraint, "MetadataConstraint"),
     ArtefactKind(CategoryScheme, "CategoryScheme"),
     ArtefactKind(Categorisation, "Categorisation"),
     ArtefactKind(ProvisionAgreement, "ProvisionAgreement"),

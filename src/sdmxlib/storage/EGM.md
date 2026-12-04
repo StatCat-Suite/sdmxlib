@@ -25,7 +25,7 @@ of the store that edition ships (`_trim.py`).
 - `sdmx_cursor`, `use_sdmx`, `sdmx_catalog`, `connection_is_read_only` and
   `holds_rows` (`schema.py`): helpers for connections and catalogs.
 - `put_codelist`, `put_value_list`, `put_data_structure`, `put_dataflow`,
-  `put_concept_scheme`, `put_hierarchy`, `put_data_constraint`,
+  `put_concept_scheme`, `put_hierarchy`, `put_data_constraint`, `put_metadata_constraint`,
   `put_category_scheme`, `put_categorisation`, `put_provision_agreement`,
   `put_agency_scheme` and the other `put_*` functions (`writers.py`): write one
   artefact. Each takes an optional `source_registry=`. `put_version_rewrite`
@@ -33,8 +33,8 @@ of the store that edition ships (`_trim.py`).
 - `put_artefact` (`writers.py`): the dispatching writer `LocalRegistry` calls.
   It picks the writer up the class's MRO, stores a registered class without a
   dedicated writer as spine and text only, and raises `TypeError` for a class
-  the store does not persist (`AttachmentConstraint`, and `MetadataConstraint`
-  until GH-23's storage step). `unstorable(artefact)` says so beforehand. `drop_artefact` deletes an artefact and its child
+  the store does not persist (`AttachmentConstraint`). `unstorable(artefact)`
+  says so beforehand. `drop_artefact` deletes an artefact and its child
   rows and returns whether it existed.
 - `put_availability(conn, dataflow_urn, availability)` (`writers.py`): stores
   a dataflow's `AvailabilityConstraint`, keyed by the dataflow URN, in place of
@@ -115,7 +115,7 @@ of the store that edition ships (`_trim.py`).
 - The store holds language tags in the form `normalize_tag` returns, and the
   readers trust them (`InternationalString._from_normalized`). `_tags.py`'s
   `stale_tags` finds any that is not, for `check_edition` (GH-280).
-- `SCHEMA_VERSION` (`schema.py`, currently `"2.52"`) is written to
+- `SCHEMA_VERSION` (`schema.py`, currently `"2.53"`) is written to
   `sdmx._meta` with `INSERT OR REPLACE`. statcatlib reads it, so changing it
   affects that repo.
 - `create_schema` drops lines that start with `--`, splits the DDL on `;`, and

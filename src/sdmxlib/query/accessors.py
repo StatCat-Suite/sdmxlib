@@ -43,7 +43,7 @@ from sdmxlib.model.category import CategoryScheme
 from sdmxlib.model.codelist import Code
 from sdmxlib.model.collections import Maintainable
 from sdmxlib.model.concept import ConceptScheme
-from sdmxlib.model.constraint import DataConstraint
+from sdmxlib.model.constraint import DataConstraint, MetadataConstraint
 from sdmxlib.model.dataflow import Dataflow
 from sdmxlib.model.datastructure import DataStructure
 from sdmxlib.model.hierarchy import HierarchicalCode, HierarchyAssociation
@@ -291,6 +291,24 @@ class CubeRegionRow(RowKind):
 
 class KeyValueRow(RowKind):
     """One permitted value of one component within a cube region."""
+
+    __slots__ = ()
+
+
+class MetadataConstraintRow(RowKind):
+    """A constraint on the values reported metadata may take."""
+
+    __slots__ = ()
+
+
+class MetadataTargetRegionRow(RowKind):
+    """One included or excluded set of metadata attribute values."""
+
+    __slots__ = ()
+
+
+class MetadataValueRow(RowKind):
+    """One value of one metadata attribute within a metadata target region."""
 
     __slots__ = ()
 
@@ -1307,6 +1325,8 @@ class _Metadataflow[R: RowKind](_Maintainable[R, Metadataflow]):
     metadata_provision_agreements = _Late(
         lambda: _ManyMetadataProvisionAgreement[R](("metadata_provision_agreements", "spine"))
     )
+    #: The metadata constraints attached to this flow (GH-23).
+    metadata_constraints = _Late(lambda: _ManyMetadataConstraint[R](("metadata_constraints", "constraint", "spine")))
 
 
 class _Contact[R: RowKind](Cols[R, Never]):
@@ -1936,6 +1956,103 @@ class _ManyDataConstraint[P: RowKind](_DataConstraint[P], FanOut[P, DataConstrai
 # carries `spine` (#422).
 
 
+class _MetadataValue[R: RowKind](Cols[R, Never]):
+    """One value a metadata target region names for one metadata attribute (GH-23).
+
+    A `region_key_value` row, as a cube region's value is, so `q.key_value`
+    returns these rows too. `q.key_value.region.is_included.is_not_null()`
+    keeps the cube regions' alone.
+    """
+
+    __slots__ = ()
+    __table__ = "region_key_value"
+    __id__ = "value"
+    __key__ = ("constraint_urn", "region_idx", "component_id", "value")
+
+    #: The metadata attribute's id.
+    component: Str[R] = col("region_key_value", "component_id")
+    value: Str[R] = col("region_key_value", "value")
+    #: False when the value set excludes this value.
+    is_included: Bool[R] = bcol("region_key_value", "is_included")
+    target_region = _Late(lambda: _MetadataTargetRegion[R](("target_region",)))
+
+
+class _ManyMetadataValue[P: RowKind](_MetadataValue[P], FanOut[P, MetadataValueRow]):
+    """`metadata_target_region.values`."""
+
+    __slots__ = ()
+
+
+class _MetadataTargetRegion[R: RowKind](Cols[R, Never]):
+    """One `MetadataTargetRegion` — the values a metadata constraint includes or excludes (GH-23).
+
+    As a cube region, `is_included` decides whether its values are allowed or
+    excluded, and it is keyed `(constraint_urn, region_idx)`.
+    """
+
+    __slots__ = ()
+    __table__ = "metadata_target_region"
+    __id__ = "region_idx"
+    __key__ = ("constraint_urn", "region_idx")
+
+    index: Num[R] = ncol("metadata_target_region", "region_idx")
+    is_included: Bool[R] = bcol("metadata_target_region", "is_included")
+    valid_from: Str[R] = col("metadata_target_region", "valid_from")
+    valid_to: Str[R] = col("metadata_target_region", "valid_to")
+    constraint = _Late(lambda: _MetadataConstraint[R](("constraint",)))
+    values: _ManyMetadataValue[R] = many("values", _ManyMetadataValue)
+
+
+class _ManyMetadataTargetRegion[P: RowKind](_MetadataTargetRegion[P], FanOut[P, MetadataTargetRegionRow]):
+    """`metadata_constraint.target_regions`."""
+
+    __slots__ = ()
+
+
+class _ManyAttachedMsd[P: RowKind](_Msd[P], FanOut[P, MsdRow]):
+    """`metadata_constraint.msds` — the metadata structures a constraint is attached to."""
+
+    __slots__ = ()
+
+
+class _ManyAttachedMetadataflow[P: RowKind](_Metadataflow[P], FanOut[P, MetadataflowRow]):
+    """`metadata_constraint.metadataflows` — the metadataflows a constraint is attached to."""
+
+    __slots__ = ()
+
+
+class _MetadataConstraint[R: RowKind](_Maintainable[R, MetadataConstraint]):
+    """A `MetadataConstraint` — the values reported metadata may take (GH-23).
+
+    The metadata mirror of `_DataConstraint`: a provider is a to-one edge, and
+    the structures, metadataflows, agreements and metadata sets it attaches to
+    are each a fan-out through a table of its own.
+    """
+
+    __slots__ = ()
+    __constraint__ = ("artefact_type", ("MetadataConstraint",))
+
+    msds: _ManyAttachedMsd[R] = many(("metadata_constraint", "msds", "msd"), _ManyAttachedMsd)
+    metadataflows: _ManyAttachedMetadataflow[R] = many(
+        ("metadata_constraint", "metadataflows", "metadataflow"), _ManyAttachedMetadataflow
+    )
+    metadata_provision_agreements: _ManyMetadataProvisionAgreement[R] = many(
+        ("metadata_constraint", "metadata_provision_agreements", "metadata_provision_agreement"),
+        _ManyMetadataProvisionAgreement,
+    )
+    metadata_sets: _ManyMetadataSet[R] = many(
+        ("metadata_constraint", "metadata_sets", "metadata_set"), _ManyMetadataSet
+    )
+    metadata_provider: _MetadataProvider[R] = edge(("metadata_constraint", "metadata_provider"), "_MetadataProvider")
+    target_regions: _ManyMetadataTargetRegion[R] = many("target_regions", _ManyMetadataTargetRegion)
+
+
+class _ManyMetadataConstraint[P: RowKind](_MetadataConstraint[P], FanOut[P, MetadataConstraintRow]):
+    """`metadataflow.metadata_constraints` — what may be reported against this flow."""
+
+    __slots__ = ()
+
+
 class _HierarchyAssociation[R: RowKind](_Maintainable[R, HierarchyAssociation]):
     """A `HierarchyAssociation` — this hierarchy organises that object, here.
 
@@ -2043,6 +2160,10 @@ class _Q:
     representation_map: _RepresentationMap[RepresentationMapRow] = _RepresentationMap[RepresentationMapRow]()
     data_constraint: _DataConstraint[DataConstraintRow] = _DataConstraint[DataConstraintRow]()
     cube_region: _CubeRegion[CubeRegionRow] = _CubeRegion[CubeRegionRow]()
+    metadata_constraint: _MetadataConstraint[MetadataConstraintRow] = _MetadataConstraint[MetadataConstraintRow]()
+    metadata_target_region: _MetadataTargetRegion[MetadataTargetRegionRow] = _MetadataTargetRegion[
+        MetadataTargetRegionRow
+    ]()
     key_value: _KeyValue[KeyValueRow] = _KeyValue[KeyValueRow]()
     hierarchy_association: _HierarchyAssociation[HierarchyAssociationRow] = _HierarchyAssociation[
         HierarchyAssociationRow
