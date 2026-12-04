@@ -102,6 +102,32 @@ implicit-reexport = false
 # form (28 sites remain, all in `tests/`). Measured 0 findings when enabled.
 unused-type-ignore = true
 
+# ── pyrefly 1.5 ───────────────────────────────────────────────────────────
+# Four rules 1.5 added, measured when the bump landed (counts: src / tests /
+# bench). The same release's `not-a-type` found a real defect, fixed in code:
+# annotations written `str` inside a class with a `.str` namespace method
+# resolved to the method, so `inspect.signature` showed `<property object>`.
+#
+# TEMPORARY in src/ — come off one at a time, each in its own PR:
+# 1,320 / 2,153 / 51 — every *use* of a value typed `Any`, at the boundaries
+# CLAUDE.md allows it (629 in `storage/readers.py`, duckdb rows). The literal
+# `Any` tokens are ratcheted by `just check-any`; this counts their reach.
+explicit-any-use = false
+# 579 / 1,857 / 75 — a value with an implicit `Any` inside, mostly from
+# msgspec, lxml and duckdb, which ship no precise types.
+partially-unknown-type = false
+#
+# Standing subtractions:
+# 98 / 131 / 0 — `_name` read outside its class: the check ruff's SLF001
+# makes, off for the reason CLAUDE.md records (rule 5 of the public/private
+# barrier: it cannot see package boundaries, and it measured 0% true
+# positives).
+protected-access = false
+# 78 / 127 / 0 — a type unknown because it came from an error already
+# reported or suppressed (mostly pyarrow's untyped surface): a duplicate of
+# the finding at its source.
+unknown-from-error = false
+
 
 # ── tests/ ────────────────────────────────────────────────────────────────
 # The same two subtractions basedpyright carried per test directory (#347),
