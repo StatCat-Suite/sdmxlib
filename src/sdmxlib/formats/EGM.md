@@ -34,7 +34,9 @@ target format cannot carry.
   resolved; one 2.1 cannot tell from a data constraint carries the
   `sdmxlib:metadata-constraint` mark; an Actual one is refused on read; its
   target-object values, metadata key sets and metadata-set attachment are
-  `LOSSES` rows. SDMX-JSON leaves it out (`gaps.dropped`) until its step.
+  `LOSSES` rows. SDMX-JSON 2.0 reads every attachment alternative; its
+  writer writes what SDMX-JSON 2.1 has too, as SDMX-ML 3.1 does: no release
+  calendar, metadata sets or data sources.
 - `serialize(msg, *, version="2.1", pretty_print=False, validate=True, allow=frozenset(), stated_defaults=frozenset())`
   (`__init__.py`): writes bytes, picking the writer from the message type.
   For a `StructureMessage` it raises `ValueError` for an unknown version, then

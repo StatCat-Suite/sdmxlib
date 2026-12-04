@@ -253,6 +253,24 @@ _DECLARED: dict[str, dict[_Pair, str]] = {
             if version == "2.0"
             else {}
         ),
+        **(
+            dict.fromkeys(
+                (
+                    ("MetadataConstraintAttachmentType", "metadataSets"),
+                    ("MetadataConstraintAttachmentType", "simpleDataSources"),
+                    ("MetadataConstraintAttachmentType", "queryableDataSources"),
+                ),
+                "held: a metadata constraint's metadata sets and data sources, which the reader keeps — "
+                "`test_metadata_constraint.py::test_sdmx_json_2_0_reads_what_2_1_removed` — and `validate` "
+                "refuses to write, as SDMX-JSON 2.1 removed them (GH-23)",
+            )
+            if version == "2.0"
+            else {}
+        ),
+        ("MetadataAttributeValueSetType", "include"): (
+            "held: a metadata attribute's excluded values, read and written — "
+            "`test_metadata_constraint.py::test_sdmx_json_2_0_reads_what_2_1_removed` (GH-23)"
+        ),
     }
     for version in _VERSIONS
 }

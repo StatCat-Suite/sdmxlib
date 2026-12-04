@@ -3785,8 +3785,12 @@ _METADATA_ATTACHMENT_VERSIONS = {
 def _check_metadata_attachment_in(
     attachment: MetadataConstraintAttachment, path: str, version: str, issues: list[ValidationIssue]
 ) -> None:
-    """Refuse what of a metadata constraint's attachment *version* has no element for (GH-23)."""
-    if version not in {"2.1", "3.0", "3.1"}:
+    """Refuse what of a metadata constraint's attachment *version* has no element for (GH-23).
+
+    SDMX-JSON is checked as 3.1 is: its output validates against SDMX-JSON 2.1
+    too, which removed the same alternatives.
+    """
+    if version not in {"2.1", "3.0", "3.1", "json"}:
         return
     for name, versions in _METADATA_ATTACHMENT_VERSIONS.items():
         if getattr(attachment, name) and version not in versions:

@@ -65,6 +65,7 @@ from sdmxlib.formats.sdmx_json._structure_dto import (
     MemberValueJson,
     MetadataAttributeJson,
     MetadataAttributeUsageJson,
+    MetadataConstraintJson,
     MetadataflowJson,
     MetadataProviderSchemeJson,
     MetadataProvisionAgreementJson,
@@ -112,6 +113,9 @@ from sdmxlib.model.constraint import (
     DataKey,
     DataKeySet,
     KeyValue,
+    MetadataConstraint,
+    MetadataConstraintAttachment,
+    MetadataTargetRegion,
     QueryableDataSource,
     RegionValue,
     TimeBound,
@@ -1154,6 +1158,64 @@ def from_data_constraint(cc: DataConstraintJson, maintainer: Agency) -> DataCons
         links=read_links(cc.links),
         valid_from=parse_dt(cc.valid_from),
         valid_to=parse_dt(cc.valid_to),
+    )
+
+
+def from_metadata_constraint(mc: MetadataConstraintJson, maintainer: Agency) -> MetadataConstraint:
+    """A ``MetadataConstraintType`` (GH-23), every attachment alternative 2.0 allows."""
+    attach = mc.constraint_attachment
+
+    def refs(urns: list[str] | None) -> tuple[Ref[object], ...]:
+        found = (resolve_any_urn(urn) for urn in urns or ())
+        return tuple(ref for ref in found if ref is not None)
+
+    attachment = (
+        MetadataConstraintAttachment()
+        if attach is None
+        else MetadataConstraintAttachment(
+            metadata_provider=resolve_any_urn(attach.metadata_provider)
+            if attach.metadata_provider is not None
+            else None,
+            metadata_sets=refs(attach.metadata_sets),
+            simple_data_sources=tuple(attach.simple_data_sources or ()),
+            metadata_structures=refs(attach.metadata_structures),
+            metadataflows=refs(attach.metadataflows),
+            metadata_provision_agreements=refs(attach.metadata_provision_agreements),
+            queryable_data_sources=tuple(
+                QueryableDataSource(
+                    data_url=source.data_url,
+                    is_rest_datasource=source.is_rest_datasource,
+                    is_web_service_datasource=source.is_web_service_datasource,
+                    wsdl_url=source.wsdl_url,
+                    wadl_url=source.wadl_url,
+                )
+                for source in attach.queryable_data_sources or ()
+            ),
+        )
+    )
+    return MetadataConstraint(
+        id=mc.id,
+        maintainer=maintainer,
+        version=version_of(mc),
+        name=ingest_istr(mc.name, mc.names, "name"),
+        description=ingest_istr(mc.description, mc.descriptions, "description"),
+        attachment=attachment,
+        regions=tuple(
+            MetadataTargetRegion(
+                include=region.include is not False,
+                components=tuple(from_component_value_set(c) for c in region.components),
+                valid_from=region.valid_from,
+                valid_to=region.valid_to,
+            )
+            for region in mc.metadata_target_regions or []
+        ),
+        annotations=ingest_annotations(mc.annotations),
+        is_external_reference=bool(mc.is_external_reference),
+        is_partial_language=bool(mc.is_partial_language),
+        uri=read_uri(mc.links),
+        links=read_links(mc.links),
+        valid_from=parse_dt(mc.valid_from),
+        valid_to=parse_dt(mc.valid_to),
     )
 
 

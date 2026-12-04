@@ -115,14 +115,19 @@ def test_3_x_refuses_what_its_attachment_cannot_name(version: str):
         serialize(StructureMessage(metadata_constraints=[constraint]), version="3.1")
 
 
-def test_sdmx_json_leaves_a_metadata_constraint_out():
-    msg = StructureMessage(
-        metadata_constraints=[
-            _constraint(sl.MetadataConstraintAttachment(simple_data_sources=("https://example.org/m.xml",)))
-        ]
-    )
-    (dropped,) = sl.formats.gaps.dropped(msg, "json")
-    assert dropped.urn.endswith("MetadataConstraint=AG:MC(1.0)")
+def test_sdmx_json_reads_back_what_it_writes():
+    flow = _flow(_msd(layered=False))
+    constraint = _constraint(_on_flow(flow), _region("FREQ", "A"), _region("FREQ", "M", include=False))
+    back = parse(serialize(StructureMessage(metadata_constraints=[constraint]), version="json"))
+    assert isinstance(back, StructureMessage)
+    (read,) = back.metadata_constraints
+    assert (read.attachment.metadataflows[0].urn, read.regions) == (flow.urn, constraint.regions)
+
+
+def test_sdmx_json_refuses_what_its_2_1_cannot_attach_to():
+    constraint = _constraint(sl.MetadataConstraintAttachment(simple_data_sources=("https://example.org/m.xml",)))
+    with pytest.raises(ValidationError, match="simple_data_sources"):
+        serialize(StructureMessage(metadata_constraints=[constraint]), version="json")
 
 
 def test_a_read_into_a_store_refuses_what_it_cannot_hold_and_keeps_the_rest():
@@ -141,3 +146,33 @@ def test_a_read_into_a_store_refuses_what_it_cannot_hold_and_keeps_the_rest():
         assert refusal.urn.endswith("MetadataConstraint=AG:MC(1.0)")
         assert "no table for a metadata constraint" in refusal.reason
         assert reg.get(flow.urn) is not None
+
+
+def test_sdmx_json_2_0_reads_what_2_1_removed():
+    """SDMX-JSON 2.0 attaches to metadata sets and data sources, which 2.1 removed; each is read, as is an exclusion."""
+    metadata_set = sl.Ref[object].unresolved(
+        sl.SdmxUrn.parse("urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataSet=AG:MDS(1.0.0)")
+    )
+    region = MetadataTargetRegion(
+        components=(ComponentValueSet(component_id="FREQ", values=["A"], include=False),),
+    )
+    for attachment in (
+        sl.MetadataConstraintAttachment(metadata_sets=(metadata_set,)),
+        sl.MetadataConstraintAttachment(simple_data_sources=("https://example.org/m.xml",)),
+        sl.MetadataConstraintAttachment(
+            metadata_structures=(sl.Ref.to(_msd(layered=False)),),
+            queryable_data_sources=(
+                sl.model.QueryableDataSource(
+                    data_url="https://example.org/rest", is_rest_datasource=True, is_web_service_datasource=False
+                ),
+            ),
+        ),
+    ):
+        constraint = _constraint(attachment, region)
+        written = serialize(StructureMessage(metadata_constraints=[constraint]), version="json", validate=False)
+        back = parse(written)
+        assert isinstance(back, StructureMessage)
+        (read,) = back.metadata_constraints
+        assert read.attachment.alternatives == attachment.alternatives
+        assert read.attachment.queryable_data_sources == attachment.queryable_data_sources
+        assert read.regions == constraint.regions

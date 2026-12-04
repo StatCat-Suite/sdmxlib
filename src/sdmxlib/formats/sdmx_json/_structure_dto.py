@@ -44,6 +44,7 @@ from sdmxlib.model.constraint import (
     CubeRegion,
     DataConstraint,
     DataKeySet,
+    MetadataConstraint,
     QueryableDataSource,
     RegionValue,
     TimeBound,
@@ -1623,6 +1624,87 @@ def to_data_key_set(key_set: DataKeySet) -> DataKeySetJson:
     )
 
 
+class MetadataConstraintAttachmentJson(WireStruct, rename=_camel_rename):
+    #: `MetadataConstraintAttachmentType` is a oneOf: a provider, metadata sets,
+    #: simple data sources, or one structure kind with queryable sources beside
+    #: it (GH-23). All are read and written; `check_serialisable` refuses
+    #: metadata sets and the data sources before a write, since the output
+    #: validates against 2.1 too, which removed them.
+    metadata_provider: str | None = None
+    metadata_sets: list[str] | None = None
+    simple_data_sources: list[str] | None = None
+    metadata_structures: list[str] | None = None
+    metadataflows: list[str] | None = None
+    metadata_provision_agreements: list[str] | None = None
+    queryable_data_sources: list[QueryableDataSourceJson] | None = None
+
+    def __post_init__(self) -> None:
+        """The schema's ``oneOf``: what the constraint attaches to.
+
+        Raises:
+            ValueError: If it attaches to nothing, or to several kinds.
+        """
+        one_of(
+            "a constraintAttachment",
+            metadataProvider=self.metadata_provider,
+            metadataSets=self.metadata_sets,
+            simpleDataSources=self.simple_data_sources,
+            metadataStructures=self.metadata_structures,
+            metadataflows=self.metadataflows,
+            metadataProvisionAgreements=self.metadata_provision_agreements,
+        )
+
+
+class MetadataTargetRegionJson(WireStruct, rename=_camel_rename):
+    #: As `CubeRegionJson.include`: only false is written (#503).
+    include: bool | None = None
+    components: list[ComponentValueSetJson] = msgspec.field(default_factory=list)
+    valid_from: str | None = None
+    valid_to: str | None = None
+
+
+class MetadataConstraintJson(MaintainableJson):
+    """``MetadataConstraintType`` (GH-23): Allowed only, so no role is written."""
+
+    constraint_attachment: MetadataConstraintAttachmentJson | None = None
+    metadata_target_regions: list[MetadataTargetRegionJson] | None = None
+
+
+def to_metadata_constraint(mc: MetadataConstraint) -> MetadataConstraintJson:
+    attach = mc.attachment
+
+    def urns(refs: tuple[Ref[object], ...]) -> list[str] | None:
+        return [str(ref.urn) for ref in refs] or None
+
+    attachment = (
+        None
+        if attach.is_empty
+        else MetadataConstraintAttachmentJson(
+            metadata_provider=_ref_urn(attach.metadata_provider),
+            metadata_sets=urns(attach.metadata_sets),
+            simple_data_sources=list(attach.simple_data_sources) or None,
+            metadata_structures=urns(attach.metadata_structures),
+            metadataflows=urns(attach.metadataflows),
+            metadata_provision_agreements=urns(attach.metadata_provision_agreements),
+            queryable_data_sources=[to_queryable_data_source(q) for q in attach.queryable_data_sources] or None,
+        )
+    )
+    return MetadataConstraintJson(
+        **_maint_fields(mc),
+        constraint_attachment=attachment,
+        metadata_target_regions=[
+            MetadataTargetRegionJson(
+                include=None if region.include else False,
+                components=[to_component_value_set(c) for c in region.components],
+                valid_from=region.valid_from,
+                valid_to=region.valid_to,
+            )
+            for region in mc.regions
+        ]
+        or None,
+    )
+
+
 # ── Hierarchy + HierarchyAssociation ─────────────────────────────────────────
 
 
@@ -2192,6 +2274,7 @@ class StructureDataJson(WireStruct, rename=_camel_rename):
     categorisations: list[CategorisationJson] | None = None
     provision_agreements: list[ProvisionAgreementJson] | None = None
     data_constraints: list[DataConstraintJson] | None = None
+    metadata_constraints: list[MetadataConstraintJson] | None = None
     hierarchies: list[HierarchyJson] | None = None
     hierarchy_associations: list[HierarchyAssociationJson] | None = None
     metadata_structures: list[MetadataStructureJson] | None = None

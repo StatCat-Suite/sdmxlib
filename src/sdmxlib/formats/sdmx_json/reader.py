@@ -19,7 +19,7 @@ from sdmxlib.model.category import Categorisation, CategoryScheme
 from sdmxlib.model.codelist import Codelist, GeographicCodelist, GeoGridCodelist
 from sdmxlib.model.collections import ArtefactList, SupportsId
 from sdmxlib.model.concept import ConceptScheme
-from sdmxlib.model.constraint import DataConstraint
+from sdmxlib.model.constraint import DataConstraint, MetadataConstraint
 from sdmxlib.model.dataflow import Dataflow
 from sdmxlib.model.datastructure import (
     DataStructure,
@@ -75,6 +75,7 @@ from ._structure_ingest import (
     from_geographic_codelist,
     from_hierarchy,
     from_hierarchy_association,
+    from_metadata_constraint,
     from_metadata_provider_scheme,
     from_metadata_provision_agreement,
     from_metadata_structure,
@@ -331,6 +332,20 @@ def _read_constraints(
     )
 
 
+def _read_metadata_constraints(
+    data: StructureDataJson,
+    agencies: dict[str, Agency],
+    refused: list[Refusal],
+) -> list[MetadataConstraint]:
+    dtos = data.metadata_constraints or []
+    return _each(
+        dtos,
+        lambda mc: from_metadata_constraint(mc, _resolve_agency(mc.agency_id, agencies)),
+        MetadataConstraint,
+        refused,
+    )
+
+
 def _read_structure_sets(
     data: StructureDataJson,
     agencies: dict[str, Agency],
@@ -557,6 +572,7 @@ def _build(
     categorisations = _read_categorisations(payload, agencies, refused)
     provision_agreements = _read_provision_agreements(payload, agencies, refused)
     constraints = _read_constraints(payload, agencies, refused)
+    metadata_constraints = _read_metadata_constraints(payload, agencies, refused)
     rep_maps, struct_maps, concept_scheme_maps, category_scheme_maps, organisation_scheme_maps = _read_structure_sets(
         payload, agencies, refused
     )
@@ -572,6 +588,12 @@ def _build(
         _index_artefact(index, msd, MetadataStructure)
     metadataflows = _read_metadataflows(payload, agencies, refused)
     metadata_provision_agreements = _read_metadata_provision_agreements(payload, agencies, refused)
+    # Indexed so a reference to one resolves within the document: a metadata
+    # provision agreement's flow, and a metadata constraint's attachment (GH-23).
+    for mdf in metadataflows:
+        _index_artefact(index, mdf, Metadataflow)
+    for mpa in metadata_provision_agreements:
+        _index_artefact(index, mpa, MetadataProvisionAgreement)
 
     msg = StructureMessage(
         header=header,
@@ -589,6 +611,7 @@ def _build(
         data_consumer_schemes=ArtefactList(data_consumer_schemes),
         organisation_unit_schemes=ArtefactList(organisation_unit_schemes),
         constraints=ArtefactList(constraints),
+        metadata_constraints=ArtefactList(metadata_constraints),
         representation_maps=ArtefactList(rep_maps),
         structure_maps=ArtefactList(struct_maps),
         concept_scheme_maps=ArtefactList(concept_scheme_maps),
@@ -625,6 +648,7 @@ SECTIONS: dict[str, type[MaintainableArtefact]] = {
     "categorisations": Categorisation,
     "provision_agreements": ProvisionAgreement,
     "data_constraints": DataConstraint,
+    "metadata_constraints": MetadataConstraint,
     "hierarchies": Hierarchy,
     "hierarchy_associations": HierarchyAssociation,
     "metadata_structures": MetadataStructure,
