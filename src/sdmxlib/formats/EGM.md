@@ -37,11 +37,12 @@ target format cannot carry.
   `LOSSES` rows. SDMX-JSON 2.0 reads every attachment alternative; its
   writer writes what SDMX-JSON 2.1 has too, as SDMX-ML 3.1 does: no release
   calendar, metadata sets or data sources.
-- A `ReportingTaxonomy` (GH-24) reads and writes in SDMX-ML 2.1, 3.0 and 3.1,
-  a category's structures and flows as `<Ref>` in 2.1 and URN text in 3.x.
-  The 2.1 writer puts `ReportingTaxonomies` after `StructureSets`, which it
-  places before the first later section present. SDMX-JSON leaves one out
-  (`gaps.dropped`) and its reader refuses one by name until its step.
+- A `ReportingTaxonomy` (GH-24) reads and writes in SDMX-ML 2.1, 3.0 and 3.1
+  and SDMX-JSON, a category's structures and flows as `<Ref>` in 2.1, URN
+  text in 3.x and URN strings under `structuralMetadata` /
+  `provisioningMetadata` in SDMX-JSON. The 2.1 writer puts
+  `ReportingTaxonomies` after `StructureSets`, which it places before the
+  first later section present.
 - `serialize(msg, *, version="2.1", pretty_print=False, validate=True, allow=frozenset(), stated_defaults=frozenset())`
   (`__init__.py`): writes bytes, picking the writer from the message type.
   For a `StructureMessage` it raises `ValueError` for an unknown version, then

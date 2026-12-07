@@ -1930,6 +1930,199 @@
         ]
       }
     ],
+    "reportingTaxonomies": [
+      {
+        "id": "RT",
+        "agencyID": "AG",
+        "version": "1.0",
+        "name": "RT-NAME-en",
+        "names": {
+          "en": "RT-NAME-en",
+          "fr": "RT-NAME-fr"
+        },
+        "description": "RT-DESC-en",
+        "descriptions": {
+          "en": "RT-DESC-en",
+          "fr": "RT-DESC-fr"
+        },
+        "validFrom": "2020-01-01T00:00:00+00:00",
+        "validTo": "2030-12-31T00:00:00+00:00",
+        "annotations": [
+          {
+            "id": "RT-ANN",
+            "title": "RT-TITLE",
+            "type": "RT-TYPE",
+            "text": "RT-TEXT-en",
+            "texts": {
+              "en": "RT-TEXT-en",
+              "fr": "RT-TEXT-fr"
+            },
+            "links": [
+              {
+                "href": "https://example.org/RT",
+                "rel": "self"
+              },
+              {
+                "href": "https://example.org/RT/fr",
+                "rel": "self",
+                "urn": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_ANNOTATED(1.0)",
+                "hreflang": "fr",
+                "type": "PDF"
+              }
+            ],
+            "value": "RT-VALUE"
+          }
+        ],
+        "isExternalReference": true,
+        "isPartialLanguage": true,
+        "links": [
+          {
+            "rel": "self",
+            "urn": "urn:sdmx:org.sdmx.infomodel.categoryscheme.ReportingTaxonomy=AG:RT(1.0)"
+          },
+          {
+            "href": "https://example.org/uri/RT",
+            "rel": "describedby"
+          },
+          {
+            "href": "https://example.org/link/RT",
+            "rel": "metadata",
+            "urn": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LINKED(1.0)",
+            "hreflang": "en",
+            "type": "PDF"
+          },
+          {
+            "href": "https://example.org/alternate/RT",
+            "rel": "alternate"
+          }
+        ],
+        "isPartial": true,
+        "reportingCategories": [
+          {
+            "id": "RC_TOP",
+            "name": "RC-TOP-NAME-en",
+            "names": {
+              "en": "RC-TOP-NAME-en",
+              "fr": "RC-TOP-NAME-fr"
+            },
+            "description": "RC-TOP-DESC-en",
+            "descriptions": {
+              "en": "RC-TOP-DESC-en",
+              "fr": "RC-TOP-DESC-fr"
+            },
+            "reportingCategories": [
+              {
+                "id": "RC_SUB",
+                "name": "RC-SUB-NAME-en",
+                "names": {
+                  "en": "RC-SUB-NAME-en",
+                  "fr": "RC-SUB-NAME-fr"
+                },
+                "description": "RC-SUB-DESC-en",
+                "descriptions": {
+                  "en": "RC-SUB-DESC-en",
+                  "fr": "RC-SUB-DESC-fr"
+                },
+                "structuralMetadata": [
+                  "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD(1.0)",
+                  "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD(1.0)"
+                ],
+                "annotations": [
+                  {
+                    "id": "RC-SUB-ANN",
+                    "title": "RC-SUB-TITLE",
+                    "type": "RC-SUB-TYPE",
+                    "text": "RC-SUB-TEXT-en",
+                    "texts": {
+                      "en": "RC-SUB-TEXT-en",
+                      "fr": "RC-SUB-TEXT-fr"
+                    },
+                    "links": [
+                      {
+                        "href": "https://example.org/RC-SUB",
+                        "rel": "self"
+                      },
+                      {
+                        "href": "https://example.org/RC-SUB/fr",
+                        "rel": "self",
+                        "urn": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_ANNOTATED(1.0)",
+                        "hreflang": "fr",
+                        "type": "PDF"
+                      }
+                    ],
+                    "value": "RC-SUB-VALUE"
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://example.org/uri/rc-sub",
+                    "rel": "describedby"
+                  },
+                  {
+                    "href": "https://example.org/link/rc-sub",
+                    "rel": "metadata",
+                    "urn": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LINKED(1.0)",
+                    "hreflang": "en",
+                    "type": "PDF"
+                  },
+                  {
+                    "href": "https://example.org/alternate/rc-sub",
+                    "rel": "alternate"
+                  }
+                ]
+              }
+            ],
+            "provisioningMetadata": [
+              "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF(1.0)",
+              "urn:sdmx:org.sdmx.infomodel.metadatastructure.Metadataflow=AG:MDF(1.0)"
+            ],
+            "annotations": [
+              {
+                "id": "RC-TOP-ANN",
+                "title": "RC-TOP-TITLE",
+                "type": "RC-TOP-TYPE",
+                "text": "RC-TOP-TEXT-en",
+                "texts": {
+                  "en": "RC-TOP-TEXT-en",
+                  "fr": "RC-TOP-TEXT-fr"
+                },
+                "links": [
+                  {
+                    "href": "https://example.org/RC-TOP",
+                    "rel": "self"
+                  },
+                  {
+                    "href": "https://example.org/RC-TOP/fr",
+                    "rel": "self",
+                    "urn": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_ANNOTATED(1.0)",
+                    "hreflang": "fr",
+                    "type": "PDF"
+                  }
+                ],
+                "value": "RC-TOP-VALUE"
+              }
+            ],
+            "links": [
+              {
+                "href": "https://example.org/uri/rc-top",
+                "rel": "describedby"
+              },
+              {
+                "href": "https://example.org/link/rc-top",
+                "rel": "metadata",
+                "urn": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LINKED(1.0)",
+                "hreflang": "en",
+                "type": "PDF"
+              },
+              {
+                "href": "https://example.org/alternate/rc-top",
+                "rel": "alternate"
+              }
+            ]
+          }
+        ]
+      }
+    ],
     "dataStructures": [
       {
         "id": "DSD",

@@ -48,6 +48,7 @@ from sdmxlib.model.organisation import (
 from sdmxlib.model.provision import ProvisionAgreement
 from sdmxlib.model.ref import SupportsUrn, artefact_urn
 from sdmxlib.model.registry import SupportsAddAll
+from sdmxlib.model.reporting import ReportingTaxonomy
 from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.model.valuelist import ValueList
 
@@ -83,6 +84,7 @@ from ._structure_ingest import (
     from_organisation_scheme_map,
     from_organisation_unit_scheme,
     from_provision_agreement,
+    from_reporting_taxonomy,
     from_representation_map,
     from_structure_map,
     from_value_list,
@@ -255,6 +257,21 @@ def _read_category_schemes(
     dtos = data.category_schemes or []
     return _each(
         dtos, lambda csj: from_category_scheme(csj, _resolve_agency(csj.agency_id, agencies)), CategoryScheme, refused
+    )
+
+
+# ── ReportingTaxonomies ───────────────────────────────────────────────────────
+
+
+def _read_reporting_taxonomies(
+    data: StructureDataJson, agencies: dict[str, Agency], refused: list[Refusal]
+) -> list[ReportingTaxonomy]:
+    dtos = data.reporting_taxonomies or []
+    return _each(
+        dtos,
+        lambda rtj: from_reporting_taxonomy(rtj, _resolve_agency(rtj.agency_id, agencies)),
+        ReportingTaxonomy,
+        refused,
     )
 
 
@@ -594,6 +611,8 @@ def _build(
         _index_artefact(index, mdf, Metadataflow)
     for mpa in metadata_provision_agreements:
         _index_artefact(index, mpa, MetadataProvisionAgreement)
+    # Last: a category names structures and flows of any kind, all indexed by now.
+    reporting_taxonomies = _read_reporting_taxonomies(payload, agencies, refused)
 
     msg = StructureMessage(
         header=header,
@@ -603,6 +622,7 @@ def _build(
         data_structures=ArtefactList(data_structures),
         dataflows=ArtefactList(dataflows),
         category_schemes=ArtefactList(category_schemes),
+        reporting_taxonomies=ArtefactList(reporting_taxonomies),
         categorisations=ArtefactList(categorisations),
         provision_agreements=ArtefactList(provision_agreements),
         agency_schemes=ArtefactList(agency_schemes),
@@ -643,6 +663,7 @@ SECTIONS: dict[str, type[MaintainableArtefact]] = {
     "value_lists": ValueList,
     "concept_schemes": ConceptScheme,
     "category_schemes": CategoryScheme,
+    "reporting_taxonomies": ReportingTaxonomy,
     "data_structures": DataStructure,
     "dataflows": Dataflow,
     "categorisations": Categorisation,

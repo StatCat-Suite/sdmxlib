@@ -75,6 +75,8 @@ from sdmxlib.formats.sdmx_json._structure_dto import (
     OrganisationUnitJson,
     OrganisationUnitSchemeJson,
     ProvisionAgreementJson,
+    ReportingCategoryJson,
+    ReportingTaxonomyJson,
     Representation,
     RepresentationMapJson,
     StructureMapJson,
@@ -171,6 +173,7 @@ from sdmxlib.model.organisation import (
 )
 from sdmxlib.model.provision import ProvisionAgreement
 from sdmxlib.model.ref import Ref
+from sdmxlib.model.reporting import ReportingCategory, ReportingTaxonomy
 from sdmxlib.model.representation import Facet, SentinelValue
 from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.model.validation import SdmxConformanceError
@@ -473,6 +476,16 @@ def from_concept_scheme(csj: ConceptSchemeJson, maintainer: Agency) -> ConceptSc
     )
 
 
+def _urn_refs(urns: list[str] | None) -> tuple[Ref[object], ...]:
+    """Each URN in *urns* as a `Ref`, skipping anything that is not a URN.
+
+    For the lists of references whose target can be any artefact: a
+    constraint's attachment, a reporting category's structures and flows.
+    """
+    found = (resolve_any_urn(u) for u in urns or [])
+    return tuple(ref for ref in found if ref is not None)
+
+
 # ── CategoryScheme ───────────────────────────────────────────────────────────
 
 
@@ -504,6 +517,42 @@ def from_category_scheme(csj: CategorySchemeJson, maintainer: Agency) -> Categor
         links=read_links(csj.links),
         valid_from=parse_dt(csj.valid_from),
         valid_to=parse_dt(csj.valid_to),
+    )
+
+
+# ── ReportingTaxonomy ────────────────────────────────────────────────────────
+
+
+def from_reporting_category(cat: ReportingCategoryJson) -> ReportingCategory:
+    return ReportingCategory(
+        id=cat.id,
+        name=ingest_istr(cat.name, cat.names, "name"),
+        description=ingest_istr(cat.description, cat.descriptions, "description"),
+        categories=ItemList([from_reporting_category(c) for c in cat.reporting_categories or []]),
+        structures=_urn_refs(cat.structural_metadata),
+        flows=_urn_refs(cat.provisioning_metadata),
+        annotations=ingest_annotations(cat.annotations),
+        uri=read_uri(cat.links),
+        links=read_links(cat.links),
+    )
+
+
+def from_reporting_taxonomy(rtj: ReportingTaxonomyJson, maintainer: Agency) -> ReportingTaxonomy:
+    return ReportingTaxonomy(
+        id=rtj.id,
+        maintainer=maintainer,
+        version=version_of(rtj),
+        name=ingest_istr(rtj.name, rtj.names, "name"),
+        description=ingest_istr(rtj.description, rtj.descriptions, "description"),
+        categories=ItemList([from_reporting_category(c) for c in rtj.reporting_categories or []]),
+        annotations=ingest_annotations(rtj.annotations),
+        is_external_reference=bool(rtj.is_external_reference),
+        is_partial_language=bool(rtj.is_partial_language),
+        is_partial=bool(rtj.is_partial),
+        uri=read_uri(rtj.links),
+        links=read_links(rtj.links),
+        valid_from=parse_dt(rtj.valid_from),
+        valid_to=parse_dt(rtj.valid_to),
     )
 
 
@@ -1028,17 +1077,12 @@ def from_constraint_attachment(ca: ConstraintAttachmentJson | None) -> Constrain
     """
     if ca is None:
         return ConstraintAttachment()
-
-    def refs(urns: list[str] | None) -> tuple[Ref[object], ...]:
-        found = (resolve_any_urn(urn) for urn in urns or ())
-        return tuple(ref for ref in found if ref is not None)
-
     return ConstraintAttachment(
         data_provider=resolve_any_urn(ca.data_provider) if ca.data_provider is not None else None,
         simple_data_sources=tuple(ca.simple_data_sources or ()),
-        data_structures=refs(ca.data_structures),
-        dataflows=refs(ca.dataflows),
-        provision_agreements=refs(ca.provision_agreements),
+        data_structures=_urn_refs(ca.data_structures),
+        dataflows=_urn_refs(ca.dataflows),
+        provision_agreements=_urn_refs(ca.provision_agreements),
         queryable_data_sources=tuple(
             QueryableDataSource(
                 data_url=source.data_url,
@@ -1164,11 +1208,6 @@ def from_data_constraint(cc: DataConstraintJson, maintainer: Agency) -> DataCons
 def from_metadata_constraint(mc: MetadataConstraintJson, maintainer: Agency) -> MetadataConstraint:
     """A ``MetadataConstraintType`` (GH-23), every attachment alternative 2.0 allows."""
     attach = mc.constraint_attachment
-
-    def refs(urns: list[str] | None) -> tuple[Ref[object], ...]:
-        found = (resolve_any_urn(urn) for urn in urns or ())
-        return tuple(ref for ref in found if ref is not None)
-
     attachment = (
         MetadataConstraintAttachment()
         if attach is None
@@ -1176,11 +1215,11 @@ def from_metadata_constraint(mc: MetadataConstraintJson, maintainer: Agency) -> 
             metadata_provider=resolve_any_urn(attach.metadata_provider)
             if attach.metadata_provider is not None
             else None,
-            metadata_sets=refs(attach.metadata_sets),
+            metadata_sets=_urn_refs(attach.metadata_sets),
             simple_data_sources=tuple(attach.simple_data_sources or ()),
-            metadata_structures=refs(attach.metadata_structures),
-            metadataflows=refs(attach.metadataflows),
-            metadata_provision_agreements=refs(attach.metadata_provision_agreements),
+            metadata_structures=_urn_refs(attach.metadata_structures),
+            metadataflows=_urn_refs(attach.metadataflows),
+            metadata_provision_agreements=_urn_refs(attach.metadata_provision_agreements),
             queryable_data_sources=tuple(
                 QueryableDataSource(
                     data_url=source.data_url,

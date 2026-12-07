@@ -23,13 +23,13 @@ Names that left the public API entirely: `Registry`, `FederatedCatalog`,
 
 From 0.96.0, a reporting taxonomy is a `sl.ReportingTaxonomy` of
 `sl.ReportingCategory` items in `StructureMessage.reporting_taxonomies`, read
-and written in SDMX-ML 2.1, 3.0 and 3.1
+and written in SDMX-ML 2.1, 3.0 and 3.1 and SDMX-JSON
 ([GH-24](https://github.com/StatCat-Suite/sdmxlib/issues/24)). It was refused
 on read as unmodelled; read it from `reporting_taxonomies` now. A category
 holds `structures` (data and metadata structures) or `flows` (dataflows and
-metadataflows), never both, as the schema's choice allows. SDMX-JSON and the
-local store do not hold one yet: the SDMX-JSON writer leaves it out, its
-reader and `sl.parse(data, registry=local)` record it in `refused`.
+metadataflows), never both, as the schema's choice allows. The local store
+does not hold one yet: `sl.parse(data, registry=local)` records it in
+`refused`.
 
 ---
 

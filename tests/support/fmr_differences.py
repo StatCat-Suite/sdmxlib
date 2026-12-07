@@ -74,12 +74,6 @@ RULES: tuple[Rule[Kind], ...] = (
         "the SDMX-JSON 1.0 reader refuses 1.0's contentConstraints and hierarchicalCodelists by name (#489)",
     ),
     Rule(
-        r"REFUSED ReportingTaxonomy: sdmxlib does not yet read a ReportingTaxonomy from SDMX-JSON",
-        r".+-maximal:json20",
-        "reader-limit",
-        "the SDMX-JSON reader refuses a reporting taxonomy by name until GH-24's SDMX-JSON step",
-    ),
-    Rule(
         r"MISSING ReportingTaxonomy AG:RT\(1\.0\)",
         r".+-maximal:json10",
         "fmr-drops",
