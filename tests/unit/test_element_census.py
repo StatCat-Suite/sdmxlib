@@ -85,7 +85,6 @@ _UNWRITTEN_30: dict[tuple[str, str], str] = {
             "CustomTypeSchemes",
             "NamePersonalisationSchemes",
             "Processes",
-            "ReportingTaxonomyMaps",
             "RulesetSchemes",
             "TransformationSchemes",
             "UserDefinedOperatorSchemes",
@@ -160,10 +159,7 @@ _UNWRITTEN_21: dict[tuple[str, str], str] = {
     **{("str:HierarchicalCode", f"str:{child}"): _ALIAS_FORM for child in ("CodeID", "CodelistAliasRef")},
     # A data set's provider, spelled as `<URN>` rather than `<Ref>`.
     ("com:DataProvider", "URN"): _URN_FORM,
-    **{
-        ("str:StructureSet", f"str:{child}"): _loss(f"str:StructureSet/str:{child}")
-        for child in ("HybridCodelistMap", "ReportingTaxonomyMap")
-    },
+    ("str:StructureSet", "str:HybridCodelistMap"): _loss("str:StructureSet/str:HybridCodelistMap"),
     # A 2.1 content constraint on metadata, read as a MetadataConstraint (GH-23).
     ("str:ConstraintAttachment", "str:MetadataSet"): _loss("str:ConstraintAttachment/str:MetadataSet"),
     ("str:ContentConstraint", "str:MetadataKeySet"): _loss("str:MetadataKeySet"),

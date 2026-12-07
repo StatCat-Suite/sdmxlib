@@ -19,7 +19,7 @@ Names that left the public API entirely: `Registry`, `FederatedCatalog`,
 
 ---
 
-## `ReportingTaxonomy` is read and stored
+## `ReportingTaxonomy` and `ReportingTaxonomyMap` are read and stored
 
 From 0.96.0, a reporting taxonomy is a `sl.ReportingTaxonomy` of
 `sl.ReportingCategory` items in `StructureMessage.reporting_taxonomies`, read
@@ -35,6 +35,15 @@ naming another class under either is refused as it is built.
 `sl.q.category` is, with what each names as `dsds`, `msds`, `dataflows` and
 `metadataflows`. `reporting_categories` on `sl.q.dsd`, `sl.q.msd`,
 `sl.q.dataflow` and `sl.q.metadataflow` goes the other way.
+
+A `sl.ReportingTaxonomyMap` in `StructureMessage.reporting_taxonomy_maps`
+maps one taxonomy's categories onto another's, as the other item scheme maps
+do: `source`, `target` and `ItemMap` pairs. It is read and written in every
+format (in SDMX-ML 2.1 as a member of a `StructureSet`, named `<map>@<set>`
+like the other 2.1 maps) where it was refused in 3.x and SDMX-JSON and
+reported lost in 2.1. `LocalRegistry` stores it, and
+`sl.q.reporting_taxonomy_map` reaches its `source`, `target` and
+`item_maps`.
 
 ---
 

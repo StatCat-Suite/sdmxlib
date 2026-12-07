@@ -1211,6 +1211,44 @@
             </str:Target>
           </str:OrganisationMap>
         </str:OrganisationSchemeMap>
+        <str:ReportingTaxonomyMap id="RTM" uri="https://example.org/uri/RTM">
+          <com:Annotations>
+            <com:Annotation id="RTM-ANN">
+              <com:AnnotationTitle>RTM-TITLE</com:AnnotationTitle>
+              <com:AnnotationType>RTM-TYPE</com:AnnotationType>
+              <com:AnnotationURL>https://example.org/RTM</com:AnnotationURL>
+              <com:AnnotationText xml:lang="en">RTM-TEXT-en</com:AnnotationText>
+              <com:AnnotationText xml:lang="fr">RTM-TEXT-fr</com:AnnotationText>
+            </com:Annotation>
+          </com:Annotations>
+          <com:Name xml:lang="en">RTM-NAME-en</com:Name>
+          <com:Name xml:lang="fr">RTM-NAME-fr</com:Name>
+          <com:Description xml:lang="en">RTM-DESC-en</com:Description>
+          <com:Description xml:lang="fr">RTM-DESC-fr</com:Description>
+          <str:Source>
+            <Ref agencyID="AG" id="RT" version="1.0" class="ReportingTaxonomy" package="categoryscheme"/>
+          </str:Source>
+          <str:Target>
+            <Ref agencyID="AG" id="RT" version="1.0" class="ReportingTaxonomy" package="categoryscheme"/>
+          </str:Target>
+          <str:ReportingCategoryMap>
+            <com:Annotations>
+              <com:Annotation id="RCMAP-ANN">
+                <com:AnnotationTitle>RCMAP-TITLE</com:AnnotationTitle>
+                <com:AnnotationType>RCMAP-TYPE</com:AnnotationType>
+                <com:AnnotationURL>https://example.org/RCMAP</com:AnnotationURL>
+                <com:AnnotationText xml:lang="en">RCMAP-TEXT-en</com:AnnotationText>
+                <com:AnnotationText xml:lang="fr">RCMAP-TEXT-fr</com:AnnotationText>
+              </com:Annotation>
+            </com:Annotations>
+            <str:Source>
+              <Ref id="RC_TOP"/>
+            </str:Source>
+            <str:Target>
+              <Ref id="RC_TOP.RC_SUB"/>
+            </str:Target>
+          </str:ReportingCategoryMap>
+        </str:ReportingTaxonomyMap>
       </str:StructureSet>
       <str:StructureSet id="SS_SYNTHETIC" agencyID="AG" version="1.0" validFrom="2020-01-01T00:00:00+00:00" validTo="2030-12-31T00:00:00+00:00" isExternalReference="true" serviceURL="https://example.org/registry/CSM" structureURL="https://example.org/structure/CSM.xml">
         <com:Annotations>

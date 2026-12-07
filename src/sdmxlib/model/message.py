@@ -33,6 +33,7 @@ from sdmxlib.model.mapping import (
     CategorySchemeMap,
     ConceptSchemeMap,
     OrganisationSchemeMap,
+    ReportingTaxonomyMap,
     RepresentationMap,
     StructureMap,
     StructureSet,
@@ -140,6 +141,9 @@ class StructureMessage:
     structure_maps: ArtefactList[StructureMap] = field(factory=ArtefactList, converter=_to_artefact_list)
     concept_scheme_maps: ArtefactList[ConceptSchemeMap] = field(factory=ArtefactList, converter=_to_artefact_list)
     category_scheme_maps: ArtefactList[CategorySchemeMap] = field(factory=ArtefactList, converter=_to_artefact_list)
+    reporting_taxonomy_maps: ArtefactList[ReportingTaxonomyMap] = field(
+        factory=ArtefactList, converter=_to_artefact_list
+    )
     organisation_scheme_maps: ArtefactList[OrganisationSchemeMap] = field(
         factory=ArtefactList, converter=_to_artefact_list
     )
@@ -295,6 +299,7 @@ class StructureMessage:
             *self.structure_maps,
             *self.concept_scheme_maps,
             *self.category_scheme_maps,
+            *self.reporting_taxonomy_maps,
             *self.organisation_scheme_maps,
             *self.hierarchies,
             *self.hierarchy_associations,

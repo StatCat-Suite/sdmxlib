@@ -327,6 +327,44 @@ class CategorySchemeMap(MaintainableArtefact):
 
 
 @frozen(unsafe_hash=False)
+class ReportingTaxonomyMap(MaintainableArtefact):
+    """Maps one reporting taxonomy to another, reporting category by category.
+
+    SDMX calls each pair a ``ReportingCategoryMap``; it is an `ItemMap` as for
+    the other scheme maps.
+    """
+
+    sdmx_package: ClassVar[str] = "structuremapping"
+    sdmx_class: ClassVar[str] = "ReportingTaxonomyMap"
+    msg_field: ClassVar[str] = "reporting_taxonomy_maps"
+
+    id: str = field(validator=id_type)
+    maintainer: Agency = field(converter=_to_agency, validator=maintained_by)
+    version: str = field(default="1.0", validator=version_type)
+    name: InternationalString = field(converter=_to_istring, validator=named, kw_only=True)
+    description: InternationalString = field(factory=InternationalString, converter=_to_istring)
+    source: Ref[object] | None = field(converter=to_optional_ref, default=None, validator=refuse_urn_text)
+    target: Ref[object] | None = field(converter=to_optional_ref, default=None, validator=refuse_urn_text)
+    maps: tuple[ItemMap, ...] = field(factory=tuple, converter=tuple)
+    annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
+    valid_from: datetime | None = field(default=None, converter=as_utc)
+    valid_to: datetime | None = field(default=None, converter=as_utc)
+    #: SDMX ``@uri`` — an external link describing this artefact, not an
+    #: identifier. See `MaintainableArtefact.uri` (#238).
+    uri: str | None = None
+    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
+    #: SDMX ``@isExternalReference``, ``@serviceURL``, ``@structureURL`` — see
+    #: `MaintainableArtefact` (#422).
+    is_external_reference: bool = False
+    service_url: str | None = None
+    structure_url: str | None = None
+    #: SDMX 3.1 ``@isPartialLanguage``: some text is missing a language the
+    #: rest carries (#422).
+    is_partial_language: bool = False
+
+
+@frozen(unsafe_hash=False)
 class OrganisationSchemeMap(MaintainableArtefact):
     """Maps one organisation scheme to another, organisation by organisation.
 
@@ -685,9 +723,9 @@ class StructureMap(MaintainableArtefact):
 #: differing only in the member types of ``source``/``target`` and ``maps`` — so
 #: the writers take this union rather than a Protocol, keeping the concrete
 #: member types recoverable at each branch.
-type SchemeMap = RepresentationMap | ConceptSchemeMap | CategorySchemeMap | OrganisationSchemeMap
+type SchemeMap = RepresentationMap | ItemSchemeMap
 #: The subset SDMX 3.0 writes through ``ItemSchemeMapType`` (no RepresentationMap).
-type ItemSchemeMap = ConceptSchemeMap | CategorySchemeMap | OrganisationSchemeMap
+type ItemSchemeMap = ConceptSchemeMap | CategorySchemeMap | OrganisationSchemeMap | ReportingTaxonomyMap
 
 
 @frozen(unsafe_hash=False)

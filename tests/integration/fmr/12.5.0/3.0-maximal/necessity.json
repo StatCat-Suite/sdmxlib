@@ -138,6 +138,12 @@
   },
   {
     "accepted": [],
+    "refusal": "No support for reading structure 'ReportingTaxonomyMaps' in version '3.0'",
+    "status": 501,
+    "xpath": "//*[local-name()='ReportingTaxonomyMaps']"
+  },
+  {
+    "accepted": [],
     "refusal": "Unexpected XML element : Structure/Structures/StructureMaps/StructureMap/EpochMap/Link",
     "status": 400,
     "xpath": "//*[local-name()='StructureMap']/*[local-name()='EpochMap']"

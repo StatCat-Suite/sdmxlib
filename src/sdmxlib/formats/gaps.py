@@ -58,6 +58,7 @@ from sdmxlib.model.mapping import (
     CategorySchemeMap,
     ConceptSchemeMap,
     OrganisationSchemeMap,
+    ReportingTaxonomyMap,
     RepresentationMap,
     StructureMap,
     StructureSet,
@@ -478,6 +479,7 @@ _ANNOTATION_SITES: tuple[tuple[type, str], ...] = (
     (ConceptSchemeMap, "maps[]."),
     (CategorySchemeMap, "maps[]."),
     (OrganisationSchemeMap, "maps[]."),
+    (ReportingTaxonomyMap, "maps[]."),
     (StructureMap, "maps[]."),
 )
 
@@ -1141,7 +1143,7 @@ _ENTRIES: tuple[_Entry, ...] = (
             reason="SDMX-ML 2.1's item maps have no validity",
             carried=_any_map_has(field),
         )
-        for cls in (ConceptSchemeMap, CategorySchemeMap, OrganisationSchemeMap)
+        for cls in (ConceptSchemeMap, CategorySchemeMap, OrganisationSchemeMap, ReportingTaxonomyMap)
         for field in ("valid_from", "valid_to")
     ),
     _Entry(

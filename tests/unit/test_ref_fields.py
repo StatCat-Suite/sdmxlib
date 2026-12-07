@@ -69,7 +69,7 @@ def _ref_fields() -> list[tuple[type, attrs.Attribute[object]]]:
 
 def test_every_ref_field_is_counted() -> None:
     """Exact, so a new `Ref` field is noticed here and given the same treatment."""
-    assert len(_ref_fields()) == 58, "a Ref-typed field was added or removed — check it below, then update the count"
+    assert len(_ref_fields()) == 60, "a Ref-typed field was added or removed — check it below, then update the count"
 
 
 @pytest.mark.parametrize(

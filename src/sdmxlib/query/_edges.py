@@ -132,6 +132,7 @@ EDGES: tuple[Edge, ...] = (
     Edge("spine", "representation_map", "urn", "artefact", "urn"),
     Edge("spine", "concept_scheme_map", "urn", "artefact", "urn"),
     Edge("spine", "category_scheme_map", "urn", "artefact", "urn"),
+    Edge("spine", "reporting_taxonomy_map", "urn", "artefact", "urn"),
     Edge("spine", "organisation_scheme_map", "urn", "artefact", "urn"),
     Edge("spine", "structure_map", "urn", "artefact", "urn"),
     Edge("spine", "metadata_provision_agreement", "urn", "artefact", "urn"),
@@ -159,6 +160,7 @@ EDGES: tuple[Edge, ...] = (
     Edge("representation_map", "artefact", "urn", "representation_map", "urn", optional=True),
     Edge("concept_scheme_map", "artefact", "urn", "concept_scheme_map", "urn", optional=True),
     Edge("category_scheme_map", "artefact", "urn", "category_scheme_map", "urn", optional=True),
+    Edge("reporting_taxonomy_map", "artefact", "urn", "reporting_taxonomy_map", "urn", optional=True),
     Edge("organisation_scheme_map", "artefact", "urn", "organisation_scheme_map", "urn", optional=True),
     Edge("structure_map", "artefact", "urn", "structure_map", "urn", optional=True),
     Edge("data_constraint", "artefact", "urn", "data_constraint", "urn", optional=True),
@@ -690,6 +692,8 @@ EDGES: tuple[Edge, ...] = (
     Edge("target", "concept_scheme_map", "target_urn", "artefact", "urn", optional=True),
     Edge("source", "category_scheme_map", "source_urn", "artefact", "urn", optional=True),
     Edge("target", "category_scheme_map", "target_urn", "artefact", "urn", optional=True),
+    Edge("source", "reporting_taxonomy_map", "source_urn", "artefact", "urn", optional=True),
+    Edge("target", "reporting_taxonomy_map", "target_urn", "artefact", "urn", optional=True),
     # An organisation scheme map's ends are any organisation scheme, some of
     # them unmodelled, so they land on the spine and no one scheme class (#448).
     Edge("source", "organisation_scheme_map", "source_urn", "artefact", "urn", optional=True),

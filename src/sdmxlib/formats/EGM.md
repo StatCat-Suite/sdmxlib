@@ -42,7 +42,10 @@ target format cannot carry.
   text in 3.x and URN strings under `structuralMetadata` /
   `provisioningMetadata` in SDMX-JSON. The 2.1 writer puts
   `ReportingTaxonomies` after `StructureSets`, which it places before the
-  first later section present.
+  first later section present. A `ReportingTaxonomyMap` is a 2.1
+  `StructureSet` member with `ReportingCategoryMap` pairs, a 3.x
+  `ReportingTaxonomyMaps` entry and an SDMX-JSON `reportingTaxonomyMaps`
+  entry, read and written as the other item scheme maps are.
 - `serialize(msg, *, version="2.1", pretty_print=False, validate=True, allow=frozenset(), stated_defaults=frozenset())`
   (`__init__.py`): writes bytes, picking the writer from the message type.
   For a `StructureMessage` it raises `ValueError` for an unknown version, then

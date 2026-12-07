@@ -1456,6 +1456,44 @@
         </str:ItemMap>
       </str:OrganisationSchemeMap>
     </str:OrganisationSchemeMaps>
+    <str:ReportingTaxonomyMaps>
+      <str:ReportingTaxonomyMap id="RTM@SS" uri="https://example.org/uri/RTM" agencyID="AG" version="1.0" isExternalReference="true" serviceURL="https://example.org/registry/SS" structureURL="https://example.org/structure/SS.xml" validFrom="2020-01-01T00:00:00+00:00" validTo="2030-12-31T00:00:00+00:00">
+        <com:Annotations>
+          <com:Annotation id="RTM-ANN">
+            <com:AnnotationTitle>RTM-TITLE</com:AnnotationTitle>
+            <com:AnnotationType>RTM-TYPE</com:AnnotationType>
+            <com:AnnotationURL>https://example.org/RTM</com:AnnotationURL>
+            <com:AnnotationURL xml:lang="fr">https://example.org/RTM/fr</com:AnnotationURL>
+            <com:AnnotationText xml:lang="en">RTM-TEXT-en</com:AnnotationText>
+            <com:AnnotationText xml:lang="fr">RTM-TEXT-fr</com:AnnotationText>
+            <com:AnnotationValue>RTM-VALUE</com:AnnotationValue>
+          </com:Annotation>
+        </com:Annotations>
+        <com:Link rel="metadata" url="https://example.org/link/RTM" urn="urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LINKED(1.0)" type="PDF"/>
+        <com:Link rel="alternate" url="https://example.org/alternate/RTM"/>
+        <com:Name xml:lang="en">RTM-NAME-en</com:Name>
+        <com:Name xml:lang="fr">RTM-NAME-fr</com:Name>
+        <com:Description xml:lang="en">RTM-DESC-en</com:Description>
+        <com:Description xml:lang="fr">RTM-DESC-fr</com:Description>
+        <str:Source>urn:sdmx:org.sdmx.infomodel.categoryscheme.ReportingTaxonomy=AG:RT(1.0)</str:Source>
+        <str:Target>urn:sdmx:org.sdmx.infomodel.categoryscheme.ReportingTaxonomy=AG:RT(1.0)</str:Target>
+        <str:ItemMap validFrom="2020-01-01" validTo="2030-12-31">
+          <com:Annotations>
+            <com:Annotation id="RCMAP-ANN">
+              <com:AnnotationTitle>RCMAP-TITLE</com:AnnotationTitle>
+              <com:AnnotationType>RCMAP-TYPE</com:AnnotationType>
+              <com:AnnotationURL>https://example.org/RCMAP</com:AnnotationURL>
+              <com:AnnotationURL xml:lang="fr">https://example.org/RCMAP/fr</com:AnnotationURL>
+              <com:AnnotationText xml:lang="en">RCMAP-TEXT-en</com:AnnotationText>
+              <com:AnnotationText xml:lang="fr">RCMAP-TEXT-fr</com:AnnotationText>
+              <com:AnnotationValue>RCMAP-VALUE</com:AnnotationValue>
+            </com:Annotation>
+          </com:Annotations>
+          <str:SourceValue>RC_TOP</str:SourceValue>
+          <str:TargetValue>RC_TOP.RC_SUB</str:TargetValue>
+        </str:ItemMap>
+      </str:ReportingTaxonomyMap>
+    </str:ReportingTaxonomyMaps>
     <str:Hierarchies>
       <str:Hierarchy id="H@HCL" agencyID="AG" version="1.0" uri="https://example.org/uri/H" validFrom="2020-01-01T00:00:00+00:00" validTo="2030-12-31T00:00:00+00:00" isExternalReference="true" serviceURL="https://example.org/registry/HCL" structureURL="https://example.org/structure/HCL.xml" hasFormalLevels="true">
         <com:Annotations>

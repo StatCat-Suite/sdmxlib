@@ -75,6 +75,7 @@ from sdmxlib.model.mapping import (
     MapDataType,
     MapEndpoint,
     OrganisationSchemeMap,
+    ReportingTaxonomyMap,
     RepresentationMap,
     RepresentationMapping,
     ResolvePeriod,
@@ -818,7 +819,7 @@ class V3Reader:
             refused,
         )
 
-    def _read_item_scheme_maps[T: (ConceptSchemeMap, CategorySchemeMap, OrganisationSchemeMap)](
+    def _read_item_scheme_maps[T: (ConceptSchemeMap, CategorySchemeMap, OrganisationSchemeMap, ReportingTaxonomyMap)](
         self,
         structures: etree._Element,
         container_tag: str,
@@ -1300,6 +1301,14 @@ class V3Reader:
             agencies,
             refused,
         )
+        reporting_taxonomy_maps = self._read_item_scheme_maps(
+            structures,
+            "ReportingTaxonomyMaps",
+            "ReportingTaxonomyMap",
+            ReportingTaxonomyMap,
+            agencies,
+            refused,
+        )
         organisation_scheme_maps = self._read_item_scheme_maps(
             structures,
             "OrganisationSchemeMaps",
@@ -1348,6 +1357,7 @@ class V3Reader:
             concept_scheme_maps=ArtefactList(concept_scheme_maps),
             category_scheme_maps=ArtefactList(category_scheme_maps),
             organisation_scheme_maps=ArtefactList(organisation_scheme_maps),
+            reporting_taxonomy_maps=ArtefactList(reporting_taxonomy_maps),
             hierarchies=ArtefactList(hierarchies),
             hierarchy_associations=ArtefactList(hierarchy_associations),
             metadata_structures=ArtefactList(metadata_structures),

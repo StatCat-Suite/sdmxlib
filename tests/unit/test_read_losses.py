@@ -100,7 +100,6 @@ def _dangling_level(doc: etree._Element, v: str) -> None:
 
 _INJECT: dict[str, Callable[[etree._Element, str], None]] = {
     "str:StructureSet/str:HybridCodelistMap": _child("//str:StructureSet", "str:HybridCodelistMap"),
-    "str:StructureSet/str:ReportingTaxonomyMap": _child("//str:StructureSet", "str:ReportingTaxonomyMap"),
     "str:HierarchicalCode/str:Level": _dangling_level,
     # A 2.1 metadata constraint's constructs with no 3.x form (GH-23).
     "str:MetadataTargetRegion/com:KeyValue": _child(
@@ -203,7 +202,6 @@ _UNMODELLED = {
         "CustomTypeScheme",
         "NamePersonalisationScheme",
         "Process",
-        "ReportingTaxonomyMap",
         "RulesetScheme",
         "TransformationScheme",
         "UserDefinedOperatorScheme",
@@ -212,7 +210,7 @@ _UNMODELLED = {
 }
 #: 3.1's AvailabilityConstraint was here until #421 modelled it, and
 #: DataConsumerScheme and OrganisationUnitScheme until #469, and
-#: MetadataConstraint until GH-23, and ReportingTaxonomy until GH-24.
+#: MetadataConstraint until GH-23, and ReportingTaxonomy and ReportingTaxonomyMap until GH-24.
 _UNMODELLED["3.1"] = _UNMODELLED["3.0"]
 
 

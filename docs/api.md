@@ -1219,6 +1219,10 @@ SDMX 3.x's enumeration that is not a codelist; a component's enumerated represen
 
 ---
 
+::: sdmxlib.model.mapping.ReportingTaxonomyMap
+
+---
+
 ### Annotations and links
 
 ::: sdmxlib.model.annotations.Annotation

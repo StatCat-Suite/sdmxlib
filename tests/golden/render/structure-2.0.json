@@ -4607,6 +4607,112 @@
         ]
       }
     ],
+    "reportingTaxonomyMaps": [
+      {
+        "id": "RTM@SS",
+        "agencyID": "AG",
+        "version": "1.0",
+        "name": "RTM-NAME-en",
+        "names": {
+          "en": "RTM-NAME-en",
+          "fr": "RTM-NAME-fr"
+        },
+        "description": "RTM-DESC-en",
+        "descriptions": {
+          "en": "RTM-DESC-en",
+          "fr": "RTM-DESC-fr"
+        },
+        "validFrom": "2020-01-01T00:00:00+00:00",
+        "validTo": "2030-12-31T00:00:00+00:00",
+        "annotations": [
+          {
+            "id": "RTM-ANN",
+            "title": "RTM-TITLE",
+            "type": "RTM-TYPE",
+            "text": "RTM-TEXT-en",
+            "texts": {
+              "en": "RTM-TEXT-en",
+              "fr": "RTM-TEXT-fr"
+            },
+            "links": [
+              {
+                "href": "https://example.org/RTM",
+                "rel": "self"
+              },
+              {
+                "href": "https://example.org/RTM/fr",
+                "rel": "self",
+                "urn": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_ANNOTATED(1.0)",
+                "hreflang": "fr",
+                "type": "PDF"
+              }
+            ],
+            "value": "RTM-VALUE"
+          }
+        ],
+        "isExternalReference": true,
+        "isPartialLanguage": true,
+        "links": [
+          {
+            "rel": "self",
+            "urn": "urn:sdmx:org.sdmx.infomodel.structuremapping.ReportingTaxonomyMap=AG:RTM@SS(1.0)"
+          },
+          {
+            "href": "https://example.org/uri/RTM",
+            "rel": "describedby"
+          },
+          {
+            "href": "https://example.org/link/RTM",
+            "rel": "metadata",
+            "urn": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LINKED(1.0)",
+            "hreflang": "en",
+            "type": "PDF"
+          },
+          {
+            "href": "https://example.org/alternate/RTM",
+            "rel": "alternate"
+          }
+        ],
+        "source": "urn:sdmx:org.sdmx.infomodel.categoryscheme.ReportingTaxonomy=AG:RT(1.0)",
+        "target": "urn:sdmx:org.sdmx.infomodel.categoryscheme.ReportingTaxonomy=AG:RT(1.0)",
+        "itemMaps": [
+          {
+            "sourceValue": {
+              "value": "RC_TOP"
+            },
+            "targetValue": "RC_TOP.RC_SUB",
+            "annotations": [
+              {
+                "id": "RCMAP-ANN",
+                "title": "RCMAP-TITLE",
+                "type": "RCMAP-TYPE",
+                "text": "RCMAP-TEXT-en",
+                "texts": {
+                  "en": "RCMAP-TEXT-en",
+                  "fr": "RCMAP-TEXT-fr"
+                },
+                "links": [
+                  {
+                    "href": "https://example.org/RCMAP",
+                    "rel": "self"
+                  },
+                  {
+                    "href": "https://example.org/RCMAP/fr",
+                    "rel": "self",
+                    "urn": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_ANNOTATED(1.0)",
+                    "hreflang": "fr",
+                    "type": "PDF"
+                  }
+                ],
+                "value": "RCMAP-VALUE"
+              }
+            ],
+            "validFrom": "2020-01-01T00:00:00Z",
+            "validTo": "2030-12-31T00:00:00Z"
+          }
+        ]
+      }
+    ],
     "structureMaps": [
       {
         "id": "SM@SS",

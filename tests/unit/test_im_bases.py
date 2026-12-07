@@ -79,7 +79,7 @@ def _missing(classes: Iterable[type], base: type) -> list[str]:
 
 #: How many attrs model classes sit beneath each base: exact, so a class that
 #: gains or loses a base is a reviewed change.
-_COUNTS = {"AnnotableArtefact": 68, "IdentifiableArtefact": 57, "NameableArtefact": 44, "MaintainableArtefact": 32}
+_COUNTS = {"AnnotableArtefact": 69, "IdentifiableArtefact": 58, "NameableArtefact": 45, "MaintainableArtefact": 33}
 
 
 @pytest.mark.parametrize("base", _BASES, ids=lambda base: base.__name__)

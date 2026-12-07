@@ -73,6 +73,7 @@ from sdmxlib.model.mapping import (
     MapDataType,
     MapEndpoint,
     OrganisationSchemeMap,
+    ReportingTaxonomyMap,
     RepresentationMap,
     RepresentationMapping,
     StructureMap,
@@ -2158,6 +2159,21 @@ def to_organisation_scheme_map(catm: OrganisationSchemeMap) -> OrganisationSchem
     )
 
 
+class ReportingTaxonomyMapJson(MaintainableJson):
+    source: str | None = None
+    target: str | None = None
+    item_maps: list[ItemMapJson] | None = None
+
+
+def to_reporting_taxonomy_map(rtm: ReportingTaxonomyMap) -> ReportingTaxonomyMapJson:
+    return ReportingTaxonomyMapJson(
+        **_maint_fields(rtm),
+        source=_ref_urn(rtm.source),
+        target=_ref_urn(rtm.target),
+        item_maps=[_item_map(m) for m in rtm.maps] or None,
+    )
+
+
 class StructureMapJson(MaintainableJson):
     source: str | None = None
     target: str | None = None
@@ -2332,6 +2348,7 @@ class StructureDataJson(WireStruct, rename=_camel_rename):
     concept_scheme_maps: list[ConceptSchemeMapJson] | None = None
     category_scheme_maps: list[CategorySchemeMapJson] | None = None
     organisation_scheme_maps: list[OrganisationSchemeMapJson] | None = None
+    reporting_taxonomy_maps: list[ReportingTaxonomyMapJson] | None = None
 
 
 class StructureMessageJson(WireStruct):

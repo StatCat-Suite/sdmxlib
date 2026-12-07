@@ -130,7 +130,7 @@ def test_every_nameable_class_requires_its_name_and_refuses_a_blank_one(cls: typ
 
 def test_the_sweep_sees_every_nameable_class() -> None:
     """Exact: 30 maintainables and 6 items; a new one changes this and is then swept above."""
-    assert (len(_maintainables()), len(_NAMEABLE_ITEMS)) == (32, 7)
+    assert (len(_maintainables()), len(_NAMEABLE_ITEMS)) == (33, 7)
 
 
 def test_an_agency_is_the_nameable_item_left_to_validate() -> None:

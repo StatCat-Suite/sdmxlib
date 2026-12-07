@@ -118,6 +118,7 @@ _BARE_ARTEFACTS: dict[str, Callable[[], object]] = {
     "structure_maps": lambda: sl.StructureMap(id="X", **_base()),
     "concept_scheme_maps": lambda: sl.ConceptSchemeMap(id="X", **_base()),
     "category_scheme_maps": lambda: sl.CategorySchemeMap(id="X", **_base()),
+    "reporting_taxonomy_maps": lambda: sl.ReportingTaxonomyMap(id="X", **_base()),
     "organisation_scheme_maps": lambda: sl.OrganisationSchemeMap(id="X", **_base()),
     "representation_maps": lambda: sl.RepresentationMap(id="X", **_base()),
     "constraints": lambda: sl.DataConstraint(id="X", **_base()),

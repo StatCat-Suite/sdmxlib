@@ -42,7 +42,7 @@ def _is_frozen(cls: type) -> bool:
 
 def test_the_sweep_sees_every_model_class():
     """Exact, so a class added or lost moves it: the sweeps below say nothing about a class they miss."""
-    assert len(_model_classes()) == 115
+    assert len(_model_classes()) == 116
 
 
 def test_every_model_class_is_frozen():
@@ -64,5 +64,5 @@ def test_the_frozen_check_can_fail():
 
 def test_every_artefact_is_unhashable():
     artefacts = [cls for cls in _model_classes() if issubclass(cls, MaintainableArtefact)]
-    assert len(artefacts) == 32
+    assert len(artefacts) == 33
     assert [cls.__qualname__ for cls in artefacts if cls.__hash__ is not None] == []

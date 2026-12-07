@@ -40,5 +40,11 @@
     "refusal": "Error while creating structure: urn:sdmx:org.sdmx.infomodel.registry.ProvisionAgreement=AG:MPA(1.0)\nURN 'urn:sdmx:org.sdmx.infomodel.metadatastructure.Metadataflow=AG:MDF(1.0)' is not of expected type 'Dataflow'",
     "status": 400,
     "xpath": "//*[local-name()='ProvisionAgreement'][*[local-name()='StructureUsage']/Ref[@class='Metadataflow']]"
+  },
+  {
+    "accepted": [],
+    "refusal": "Can not process XML 'Structure/Structures/StructureSets/StructureSet/ReportingTaxonomyMap' ReportingTaxonomyMap is not supported",
+    "status": 501,
+    "xpath": "//*[local-name()='StructureSet']/*[local-name()='ReportingTaxonomyMap']"
   }
 ]

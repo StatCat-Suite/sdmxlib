@@ -77,6 +77,7 @@ from sdmxlib.formats.sdmx_json._structure_dto import (
     ProvisionAgreementJson,
     ReportingCategoryJson,
     ReportingTaxonomyJson,
+    ReportingTaxonomyMapJson,
     Representation,
     RepresentationMapJson,
     StructureMapJson,
@@ -149,6 +150,7 @@ from sdmxlib.model.mapping import (
     MapDataType,
     MapEndpoint,
     OrganisationSchemeMap,
+    ReportingTaxonomyMap,
     RepresentationMap,
     RepresentationMapping,
     ResolvePeriod,
@@ -1614,6 +1616,26 @@ def from_organisation_scheme_map(catm: OrganisationSchemeMapJson, maintainer: Ag
         links=read_links(catm.links),
         valid_from=parse_dt(catm.valid_from),
         valid_to=parse_dt(catm.valid_to),
+    )
+
+
+def from_reporting_taxonomy_map(rtm: ReportingTaxonomyMapJson, maintainer: Agency) -> ReportingTaxonomyMap:
+    return ReportingTaxonomyMap(
+        id=rtm.id,
+        maintainer=maintainer,
+        version=version_of(rtm),
+        name=ingest_istr(rtm.name, rtm.names, "name"),
+        description=ingest_istr(rtm.description, rtm.descriptions, "description"),
+        source=resolve_any_urn(rtm.source),
+        target=resolve_any_urn(rtm.target),
+        maps=tuple(from_item_map(m) for m in rtm.item_maps or []),
+        annotations=ingest_annotations(rtm.annotations),
+        is_external_reference=bool(rtm.is_external_reference),
+        is_partial_language=bool(rtm.is_partial_language),
+        uri=read_uri(rtm.links),
+        links=read_links(rtm.links),
+        valid_from=parse_dt(rtm.valid_from),
+        valid_to=parse_dt(rtm.valid_to),
     )
 
 

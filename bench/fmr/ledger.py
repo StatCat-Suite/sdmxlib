@@ -250,6 +250,13 @@ ADJUSTMENTS: tuple[Adjustment, ...] = (
         "StructureUsageReferenceType admits one, and FMR expects a Dataflow",
     ),
     # FMR has no reader for the construct.
+    Adjustment(
+        "2.1",
+        "maximal",
+        _el("StructureSet", "ReportingTaxonomyMap"),
+        "fmr-gap",
+        "FMR 12.4.2 and 12.5.0 refuse a 2.1 ReportingTaxonomyMap: 'ReportingTaxonomyMap is not supported' (GH-24)",
+    ),
     *(
         Adjustment(
             "3.0",
@@ -265,6 +272,8 @@ ADJUSTMENTS: tuple[Adjustment, ...] = (
             # GH-23's metadata constraints, in both documents.
             ("maximal", "MetadataConstraints"),
             ("shape", "MetadataConstraints"),
+            # GH-24's reporting taxonomy map.
+            ("maximal", "ReportingTaxonomyMaps"),
         )
     ),
     *(
