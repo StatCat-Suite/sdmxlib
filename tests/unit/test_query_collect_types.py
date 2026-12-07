@@ -55,7 +55,7 @@ UNPOPULATED: dict[str, str] = {}
 
 #: How many roots build objects, and how many refuse. Asserted rather than
 #: derived so that moving one across the line is a visible change.
-BUILDING_ROOTS = 29
+BUILDING_ROOTS = 30
 REFUSING_ROOTS = 23
 
 

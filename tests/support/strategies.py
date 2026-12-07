@@ -40,6 +40,7 @@ from sdmxlib.model.mapping import (
     ConceptSchemeMap,
     ItemMap,
     OrganisationSchemeMap,
+    ReportingTaxonomyMap,
     RepresentationMap,
     RepresentationMapping,
     StructureMap,
@@ -57,6 +58,7 @@ from sdmxlib.model.metadatastructure import (
 from sdmxlib.model.organisation import Agency, AgencyScheme, Contact, DataProvider, DataProviderScheme
 from sdmxlib.model.provision import ProvisionAgreement
 from sdmxlib.model.ref import Ref
+from sdmxlib.model.reporting import ReportingTaxonomy
 from sdmxlib.model.representation import DataType, Facet
 from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.model.validation import _XML_FORBIDDEN
@@ -1236,6 +1238,26 @@ def category_scheme_maps(draw: st.DrawFn) -> CategorySchemeMap:
         ),
         target=Ref[CategoryScheme].unresolved(
             CategoryScheme.urn_for(agency=agency, id=draw(ncname_ids()), version="1.0")
+        ),
+        maps=tuple(ItemMap(source_id=s, target_id=t) for s, t in pairs),
+    )
+
+
+@st.composite
+def reporting_taxonomy_maps(draw: st.DrawFn) -> ReportingTaxonomyMap:
+    """A ReportingTaxonomyMap pairing reporting categories across two taxonomies."""
+    agency = draw(agency_ids())
+    pairs = draw(st.lists(st.tuples(ncname_ids(max_size=6), ncname_ids(max_size=6)), min_size=1, max_size=3))
+    return ReportingTaxonomyMap(
+        id=draw(ncname_ids()),
+        maintainer=agency,
+        version=draw(versions()),
+        name=draw(names()),
+        source=Ref[ReportingTaxonomy].unresolved(
+            ReportingTaxonomy.urn_for(agency=agency, id=draw(ncname_ids()), version="1.0")
+        ),
+        target=Ref[ReportingTaxonomy].unresolved(
+            ReportingTaxonomy.urn_for(agency=agency, id=draw(ncname_ids()), version="1.0")
         ),
         maps=tuple(ItemMap(source_id=s, target_id=t) for s, t in pairs),
     )

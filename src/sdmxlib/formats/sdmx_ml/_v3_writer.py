@@ -90,6 +90,7 @@ from sdmxlib.model.mapping import (
     ItemSchemeMap,
     MapDataType,
     OrganisationSchemeMap,
+    ReportingTaxonomyMap,
     RepresentationMap,
     RepresentationMapping,
     StructureMap,
@@ -565,7 +566,7 @@ class V3Writer:
             etree.SubElement(el, self._s("Target")).text = target
 
     def _write_item_scheme_map(self, parent: etree._Element, tag: str, sm: ItemSchemeMap) -> None:
-        """3.0 ItemScheme-map writer for the concept, category and organisation scheme maps.
+        """3.0 ItemScheme-map writer for the concept, category, organisation scheme and reporting taxonomy maps.
 
         Per v3.0 ``ItemSchemeMapType``: Source/Target are URN-text refs, inner
         pairs are ``<str:ItemMap>`` with ``<str:SourceValue>`` and
@@ -744,6 +745,9 @@ class V3Writer:
 
     def _write_organisation_scheme_map(self, parent: etree._Element, osm: OrganisationSchemeMap) -> None:
         self._write_item_scheme_map(parent, "OrganisationSchemeMap", osm)
+
+    def _write_reporting_taxonomy_map(self, parent: etree._Element, rtm: ReportingTaxonomyMap) -> None:
+        self._write_item_scheme_map(parent, "ReportingTaxonomyMap", rtm)
 
     def _write_concept_roles(self, parent: etree._Element, roles: tuple[str, ...]) -> None:
         """Emit one <str:ConceptRole> per role, referencing SDMX:CROSS_DOMAIN_CONCEPTS(1.0).
@@ -1504,6 +1508,10 @@ class V3Writer:
             (
                 "OrganisationSchemeMaps",
                 [section_entry(lambda m: m.organisation_scheme_maps, self._write_organisation_scheme_map)],
+            ),
+            (
+                "ReportingTaxonomyMaps",
+                [section_entry(lambda m: m.reporting_taxonomy_maps, self._write_reporting_taxonomy_map)],
             ),
             ("Hierarchies", [section_entry(lambda m: m.hierarchies, self._write_hierarchy)]),
             (

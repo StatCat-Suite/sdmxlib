@@ -51,6 +51,7 @@ from sdmxlib.model.mapping import (
     EpochMap,
     MapDataType,
     OrganisationSchemeMap,
+    ReportingTaxonomyMap,
     RepresentationMap,
     StructureMap,
     StructureSet,
@@ -757,6 +758,10 @@ _CASCADE: Final[dict[str, tuple[str, ...]]] = {
     "CategorySchemeMap": (
         "DELETE FROM item_map WHERE map_urn = ?",
         "DELETE FROM category_scheme_map WHERE urn = ?",
+    ),
+    "ReportingTaxonomyMap": (
+        "DELETE FROM item_map WHERE map_urn = ?",
+        "DELETE FROM reporting_taxonomy_map WHERE urn = ?",
     ),
     "OrganisationSchemeMap": (
         "DELETE FROM item_map WHERE map_urn = ?",
@@ -2439,7 +2444,7 @@ def put_representation_map(
 
 def _put_map_body(
     conn: duckdb.DuckDBPyConnection,
-    artefact: ConceptSchemeMap | CategorySchemeMap | OrganisationSchemeMap | StructureMap,
+    artefact: ConceptSchemeMap | CategorySchemeMap | OrganisationSchemeMap | ReportingTaxonomyMap | StructureMap,
     *,
     kind: str,
     parent_table: str,
@@ -2542,6 +2547,24 @@ def put_category_scheme_map(
         csm,
         kind="CategorySchemeMap",
         parent_table="category_scheme_map",
+        child_table="item_map",
+        child_owner_column="map_urn",
+    )
+
+
+def put_reporting_taxonomy_map(
+    conn: duckdb.DuckDBPyConnection, rtm: ReportingTaxonomyMap, *, source_registry: str | None = None
+) -> None:
+    """Write a ReportingTaxonomyMap to `reporting_taxonomy_map` + `item_map` (GH-24)."""
+    urn = str(artefact_urn(rtm))
+    _delete_artefact_cascade(conn, urn, "ReportingTaxonomyMap")
+    _put_spine(conn, urn, "ReportingTaxonomyMap", rtm, source_registry=source_registry)
+    _put_artefact_text_and_annotations(conn, urn, rtm)
+    _put_map_body(
+        conn,
+        rtm,
+        kind="ReportingTaxonomyMap",
+        parent_table="reporting_taxonomy_map",
         child_table="item_map",
         child_owner_column="map_urn",
     )
@@ -2979,6 +3002,7 @@ _WRITER_DISPATCH: dict[type, Callable[..., None]] = {
     RepresentationMap: put_representation_map,
     ConceptSchemeMap: put_concept_scheme_map,
     CategorySchemeMap: put_category_scheme_map,
+    ReportingTaxonomyMap: put_reporting_taxonomy_map,
     OrganisationSchemeMap: put_organisation_scheme_map,
     StructureMap: put_structure_map,
     MetadataStructure: put_metadata_structure,

@@ -372,10 +372,11 @@ def test_the_uncovered_slots_are_named_rather_than_forgotten() -> None:
         # sources: covered synthetically by the maximal-fixture census and
         # `test_metadata_constraint.py`.
         "metadata_constraints",
-        # Gained a slot in GH-24. **Not yet probed** against the corpus's
-        # sources: covered synthetically by the maximal-fixture census and
-        # `test_reporting_taxonomy.py`.
+        # Gained slots in GH-24. **Not yet probed** against the corpus's
+        # sources: covered synthetically by the maximal-fixture census,
+        # `test_reporting_taxonomy.py` and `test_reporting_taxonomy_map.py`.
         "reporting_taxonomies",
+        "reporting_taxonomy_maps",
         # No swept registry serves one: every `organisationschememap` endpoint
         # answers 404 or 422 (#448). Covered by the maximal fixture and
         # `test_organisation_scheme_map.py`.

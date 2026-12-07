@@ -51,6 +51,7 @@ from sdmxlib.model.mapping import (
     CategorySchemeMap,
     ConceptSchemeMap,
     OrganisationSchemeMap,
+    ReportingTaxonomyMap,
     RepresentationMap,
     StructureMap,
 )
@@ -334,6 +335,12 @@ class ConceptSchemeMapRow(RowKind):
 
 class CategorySchemeMapRow(RowKind):
     """A category-to-category map between two schemes."""
+
+    __slots__ = ()
+
+
+class ReportingTaxonomyMapRow(RowKind):
+    """A reporting-category-to-reporting-category map between two taxonomies."""
 
     __slots__ = ()
 
@@ -1719,8 +1726,8 @@ class _ItemMap[R: RowKind](Cols[R, Never]):
     lands on the shared maintainable rather than on any one class: all live in
     `artefact`, so an edge each would all be `artefact.item_maps` and the
     reverse hop would be ambiguous. Rooting at `q.concept_scheme_map`,
-    `q.category_scheme_map` or `q.organisation_scheme_map` is what picks a
-    kind (#395).
+    `q.category_scheme_map`, `q.organisation_scheme_map` or
+    `q.reporting_taxonomy_map` is what picks a kind (#395).
     """
 
     __slots__ = ()
@@ -1735,7 +1742,7 @@ class _ItemMap[R: RowKind](Cols[R, Never]):
 
 
 class _ManyItemMap[P: RowKind](_ItemMap[P], FanOut[P, ItemMapRow]):
-    """`item_maps` of a concept, category or organisation scheme map."""
+    """`item_maps` of a concept, category, organisation scheme or reporting taxonomy map."""
 
     __slots__ = ()
 
@@ -2124,6 +2131,17 @@ class _ReportingTaxonomy[R: RowKind](_Maintainable[R, ReportingTaxonomy]):
     categories: _ManyReportingCategory[R] = many(("reporting_taxonomy", "categories"), _ManyReportingCategory)
 
 
+class _ReportingTaxonomyMap[R: RowKind](_Maintainable[R, ReportingTaxonomyMap]):
+    """A `ReportingTaxonomyMap` — how one taxonomy's reporting categories map to another's (GH-24)."""
+
+    __slots__ = ()
+    __constraint__ = ("artefact_type", ("ReportingTaxonomyMap",))
+
+    source: _ReportingTaxonomy[R] = edge(("reporting_taxonomy_map", "source"), "_ReportingTaxonomy")
+    target: _ReportingTaxonomy[R] = edge(("reporting_taxonomy_map", "target"), "_ReportingTaxonomy")
+    item_maps: _ManyItemMap[R] = many("item_maps", _ManyItemMap)
+
+
 class _HierarchyAssociation[R: RowKind](_Maintainable[R, HierarchyAssociation]):
     """A `HierarchyAssociation` — this hierarchy organises that object, here.
 
@@ -2246,6 +2264,9 @@ class _Q:
     ]()
     concept_scheme_map: _ConceptSchemeMap[ConceptSchemeMapRow] = _ConceptSchemeMap[ConceptSchemeMapRow]()
     category_scheme_map: _CategorySchemeMap[CategorySchemeMapRow] = _CategorySchemeMap[CategorySchemeMapRow]()
+    reporting_taxonomy_map: _ReportingTaxonomyMap[ReportingTaxonomyMapRow] = _ReportingTaxonomyMap[
+        ReportingTaxonomyMapRow
+    ]()
     organisation_scheme_map: _OrganisationSchemeMap[OrganisationSchemeMapRow] = _OrganisationSchemeMap[
         OrganisationSchemeMapRow
     ]()

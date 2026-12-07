@@ -89,6 +89,7 @@ from tests.support.strategies import (
     metadataflows,
     organisation_scheme_maps,
     provision_agreements,
+    reporting_taxonomy_maps,
     representation_maps,
     structure_maps,
 )
@@ -467,6 +468,7 @@ _REGISTRY: dict[str, tuple[Callable[[], st.SearchStrategy[object]], str]] = {
     "StructureMap": (structure_maps, "structure_maps"),
     "ConceptSchemeMap": (concept_scheme_maps, "concept_scheme_maps"),
     "CategorySchemeMap": (category_scheme_maps, "category_scheme_maps"),
+    "ReportingTaxonomyMap": (reporting_taxonomy_maps, "reporting_taxonomy_maps"),
     "OrganisationSchemeMap": (organisation_scheme_maps, "organisation_scheme_maps"),
     "DataProviderScheme": (data_provider_schemes, "data_provider_schemes"),
     "HierarchyAssociation": (hierarchy_associations, "hierarchy_associations"),

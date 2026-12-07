@@ -278,6 +278,7 @@ _RULE_XSD_TYPE = {
     "structure_maps": "StructureMapType",
     "concept_scheme_maps": "ConceptSchemeMapType",
     "category_scheme_maps": "CategorySchemeMapType",
+    "reporting_taxonomy_maps": "ReportingTaxonomyMapType",
     "organisation_scheme_maps": "OrganisationSchemeMapType",
     "representation_maps": "RepresentationMapType",
 }
@@ -385,6 +386,7 @@ _ARTEFACT_XSD_TYPE = {
     "StructureMap": "StructureMapType",
     "ConceptSchemeMap": "ConceptSchemeMapType",
     "CategorySchemeMap": "CategorySchemeMapType",
+    "ReportingTaxonomyMap": "ReportingTaxonomyMapType",
     "OrganisationSchemeMap": "OrganisationSchemeMapType",
     "RepresentationMap": "RepresentationMapType",
     "MetadataSet": "MetadataSetType",
@@ -416,6 +418,7 @@ _CHILD_TO_FIELD: dict[str, str | None] = {
     "ConceptMap": "maps",
     "CategoryMap": "maps",
     "OrganisationMap": "maps",
+    "ReportingCategoryMap": "maps",
     # MetadataProvisionAgreementType's two required refs.
     "Metadataflow": "metadataflow",
     "MetadataProvider": "metadata_provider",
@@ -440,6 +443,7 @@ _MAP_CLASSES = {
     "ConceptSchemeMap",
     "CategorySchemeMap",
     "OrganisationSchemeMap",
+    "ReportingTaxonomyMap",
     "RepresentationMap",
     "Categorisation",
 }

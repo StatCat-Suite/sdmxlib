@@ -60,6 +60,7 @@ from sdmxlib.model.mapping import (
     ItemMap,
     MapDataType,
     OrganisationSchemeMap,
+    ReportingTaxonomyMap,
     RepresentationMap,
     RepresentationMapping,
     StructureMap,
@@ -795,6 +796,7 @@ type _StructureSetContents = tuple[
     list[ConceptSchemeMap],
     list[CategorySchemeMap],
     list[OrganisationSchemeMap],
+    list[ReportingTaxonomyMap],
     StructureSet | None,
 ]
 
@@ -809,6 +811,7 @@ def _read_structure_sets(
     list[ConceptSchemeMap],
     list[CategorySchemeMap],
     list[OrganisationSchemeMap],
+    list[ReportingTaxonomyMap],
     list[StructureSet],
 ]:
     """Unwrap 2.1 ``<str:StructureSets>`` into the top-level map lists.
@@ -830,7 +833,7 @@ def _read_structure_sets(
     """
     container = structures.find("str:StructureSets", namespaces=_NS)
     if container is None:
-        return [], [], [], [], [], []
+        return [], [], [], [], [], [], []
 
     def one(ss_el: etree._Element) -> _StructureSetContents:
         rep_maps: list[RepresentationMap] = []
@@ -838,6 +841,7 @@ def _read_structure_sets(
         concept_scheme_maps: list[ConceptSchemeMap] = []
         category_scheme_maps: list[CategorySchemeMap] = []
         organisation_scheme_maps: list[OrganisationSchemeMap] = []
+        reporting_taxonomy_maps: list[ReportingTaxonomyMap] = []
         # A wrapper this library invented on a previous write is not an
         # artefact — reifying it would turn a downgrade into an assertion
         # that its maps belong together, and block the trip back to 3.0 over
@@ -938,6 +942,26 @@ def _read_structure_sets(
                 )
             )
 
+        for rtm_el in ss_el.findall("str:ReportingTaxonomyMap", namespaces=_NS):
+            source_ref, target_ref = _read_source_target_refs(rtm_el)
+            item_maps = [
+                ItemMap(source_id=p.source_id, target_id=p.target_id, annotations=p.annotations)
+                for p in _read_id_pair_maps(rtm_el, "ReportingCategoryMap", ItemMap)
+            ]
+            reporting_taxonomy_maps.append(
+                ReportingTaxonomyMap(
+                    id=held.own(required(rtm_el, "id")),
+                    uri=rtm_el.get("uri"),
+                    **held.maintainable(),
+                    name=_helpers.read_istring(rtm_el),
+                    description=_helpers.read_istring(rtm_el, "Description"),
+                    annotations=_helpers.read_annotations(rtm_el),
+                    source=source_ref,
+                    target=target_ref,
+                    maps=tuple(item_maps),
+                )
+            )
+
         for dsm_el in ss_el.findall("str:StructureMap", namespaces=_NS):
             source_ref, target_ref = _read_source_target_refs(dsm_el)
             comp_maps = [
@@ -961,7 +985,15 @@ def _read_structure_sets(
             )
 
         if synthetic:
-            return rep_maps, struct_maps, concept_scheme_maps, category_scheme_maps, organisation_scheme_maps, None
+            return (
+                rep_maps,
+                struct_maps,
+                concept_scheme_maps,
+                category_scheme_maps,
+                organisation_scheme_maps,
+                reporting_taxonomy_maps,
+                None,
+            )
 
         # Whatever this container contributed is what it groups. Refs rather
         # than values, so each map stays single-sourced at top level. A value
@@ -973,6 +1005,7 @@ def _read_structure_sets(
             *concept_scheme_maps,
             *category_scheme_maps,
             *organisation_scheme_maps,
+            *reporting_taxonomy_maps,
         ]
         structure_set = StructureSet(
             id=ss_id,
@@ -993,7 +1026,15 @@ def _read_structure_sets(
             valid_to=held.valid_to,
             **held.reference_attrs,
         )
-        return rep_maps, struct_maps, concept_scheme_maps, category_scheme_maps, organisation_scheme_maps, structure_set
+        return (
+            rep_maps,
+            struct_maps,
+            concept_scheme_maps,
+            category_scheme_maps,
+            organisation_scheme_maps,
+            reporting_taxonomy_maps,
+            structure_set,
+        )
 
     built = build_each_xml(container.findall("str:StructureSet", namespaces=_NS), one, StructureSet, refused)
     return (
@@ -1002,7 +1043,8 @@ def _read_structure_sets(
         [m for b in built for m in b[2]],
         [m for b in built for m in b[3]],
         [m for b in built for m in b[4]],
-        [b[5] for b in built if b[5] is not None],
+        [m for b in built for m in b[5]],
+        [b[6] for b in built if b[6] is not None],
     )
 
 
@@ -1580,9 +1622,15 @@ def _read(data: bytes, index: dict[str, object]) -> StructureMessage:
     constraints = _helpers.read_constraints(structures, agencies, refused)
     metadata_constraints = _helpers.read_content_metadata_constraints(structures, agencies, refused)
     attachment_constraints = _read_attachment_constraints(structures, agencies, refused)
-    rep_maps, struct_maps, concept_scheme_maps, category_scheme_maps, organisation_scheme_maps, structure_sets = (
-        _read_structure_sets(structures, agencies, refused)
-    )
+    (
+        rep_maps,
+        struct_maps,
+        concept_scheme_maps,
+        category_scheme_maps,
+        organisation_scheme_maps,
+        reporting_taxonomy_maps,
+        structure_sets,
+    ) = _read_structure_sets(structures, agencies, refused)
     hierarchies, hierarchical_codelists = _read_hierarchies(structures, agencies, refused)
 
     msg = StructureMessage(
@@ -1612,6 +1660,7 @@ def _read(data: bytes, index: dict[str, object]) -> StructureMessage:
         concept_scheme_maps=ArtefactList(concept_scheme_maps),
         category_scheme_maps=ArtefactList(category_scheme_maps),
         organisation_scheme_maps=ArtefactList(organisation_scheme_maps),
+        reporting_taxonomy_maps=ArtefactList(reporting_taxonomy_maps),
         hierarchies=ArtefactList(hierarchies),
         structure_sets=ArtefactList(structure_sets),
         hierarchical_codelists=ArtefactList(hierarchical_codelists),

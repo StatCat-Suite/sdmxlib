@@ -25,7 +25,7 @@ of the store that edition ships (`_trim.py`).
 - `sdmx_cursor`, `use_sdmx`, `sdmx_catalog`, `connection_is_read_only` and
   `holds_rows` (`schema.py`): helpers for connections and catalogs.
 - `put_codelist`, `put_value_list`, `put_data_structure`, `put_dataflow`,
-  `put_concept_scheme`, `put_hierarchy`, `put_data_constraint`, `put_metadata_constraint`, `put_reporting_taxonomy`,
+  `put_concept_scheme`, `put_hierarchy`, `put_data_constraint`, `put_metadata_constraint`, `put_reporting_taxonomy`, `put_reporting_taxonomy_map`,
   `put_category_scheme`, `put_categorisation`, `put_provision_agreement`,
   `put_agency_scheme` and the other `put_*` functions (`writers.py`): write one
   artefact. Each takes an optional `source_registry=`. `put_version_rewrite`

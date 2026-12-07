@@ -148,7 +148,7 @@ def test_every_adjustment_kind_is_described() -> None:
 
 
 #: How many adjustments hold for each FMR version; 12.5.0 reads MetadataAttributeUsage.
-_ADJUSTMENT_COUNTS = {"12.4.2": 40, "12.5.0": 39}
+_ADJUSTMENT_COUNTS = {"12.4.2": 42, "12.5.0": 41}
 
 
 @_FMR

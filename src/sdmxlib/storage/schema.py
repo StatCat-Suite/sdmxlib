@@ -210,7 +210,9 @@ from sdmxlib._duckdb import first
 #:
 #: 2.54 stores a `ReportingTaxonomy` (GH-24): ``reporting_category``, laid
 #: out as ``category``, a table per kind of artefact a category names, and
-#: ``reporting_taxonomy``, the extension row its categories hang off.
+#: ``reporting_taxonomy``, the extension row its categories hang off; and a
+#: `ReportingTaxonomyMap`, ``reporting_taxonomy_map`` with its pairs in
+#: ``item_map``.
 SCHEMA_VERSION = "2.54"
 
 
@@ -1434,6 +1436,14 @@ CREATE TABLE IF NOT EXISTS category_scheme_map (
     target_urn  TEXT
 );
 
+-- A `ReportingTaxonomyMap` (GH-24): its pairs are `item_map` rows, as the
+-- other scheme maps' are.
+CREATE TABLE IF NOT EXISTS reporting_taxonomy_map (
+    urn         TEXT PRIMARY KEY,
+    source_urn  TEXT,
+    target_urn  TEXT
+);
+
 -- Its ends are any organisation scheme: agencies, data or metadata
 -- providers, or a data consumer or organisation unit scheme, unmodelled (#448).
 CREATE TABLE IF NOT EXISTS organisation_scheme_map (
@@ -1614,6 +1624,7 @@ ALL_TABLES: frozenset[str] = frozenset(
         "representation_mapping",
         "concept_scheme_map",
         "category_scheme_map",
+        "reporting_taxonomy_map",
         "organisation_scheme_map",
         "structure_map",
         "item_map",

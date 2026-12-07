@@ -55,6 +55,7 @@ from ._structure_dto import (
     to_organisation_unit_scheme,
     to_provision_agreement,
     to_reporting_taxonomy,
+    to_reporting_taxonomy_map,
     to_representation_map,
     to_structure_map,
     to_value_list,
@@ -80,6 +81,8 @@ def _write_structure_set_maps(msg: StructureMessage) -> dict[str, list[Any]]:
         out["categorySchemeMaps"] = [to_category_scheme_map(catm) for catm in msg.category_scheme_maps]
     if msg.organisation_scheme_maps:
         out["organisationSchemeMaps"] = [to_organisation_scheme_map(osm) for osm in msg.organisation_scheme_maps]
+    if msg.reporting_taxonomy_maps:
+        out["reportingTaxonomyMaps"] = [to_reporting_taxonomy_map(rtm) for rtm in msg.reporting_taxonomy_maps]
     if msg.structure_maps:
         out["structureMaps"] = [to_structure_map(sm) for sm in msg.structure_maps]
     return out

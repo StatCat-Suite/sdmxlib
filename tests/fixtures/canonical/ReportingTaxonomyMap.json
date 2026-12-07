@@ -1,0 +1,108 @@
+{
+  "$class": "ReportingTaxonomyMap",
+  "annotations": [
+    {
+      "$class": "Annotation",
+      "id": "RTM-ANN",
+      "text": {
+        "en": "RTM-TEXT-en",
+        "fr": "RTM-TEXT-fr"
+      },
+      "title": "RTM-TITLE",
+      "type": "RTM-TYPE",
+      "urls": [
+        {
+          "$class": "AnnotationURL",
+          "lang": null,
+          "type": null,
+          "url": "https://example.org/RTM",
+          "urn": null
+        },
+        {
+          "$class": "AnnotationURL",
+          "lang": "fr",
+          "type": "PDF",
+          "url": "https://example.org/RTM/fr",
+          "urn": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_ANNOTATED(1.0)"
+        }
+      ],
+      "value": "RTM-VALUE"
+    }
+  ],
+  "description": {
+    "en": "RTM-DESC-en",
+    "fr": "RTM-DESC-fr"
+  },
+  "id": "RTM@SS",
+  "is_external_reference": true,
+  "is_partial_language": true,
+  "links": [
+    {
+      "$class": "Link",
+      "hreflang": "en",
+      "rel": "metadata",
+      "type": "PDF",
+      "url": "https://example.org/link/RTM",
+      "urn": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LINKED(1.0)"
+    },
+    {
+      "$class": "Link",
+      "hreflang": null,
+      "rel": "alternate",
+      "type": null,
+      "url": "https://example.org/alternate/RTM",
+      "urn": null
+    }
+  ],
+  "maintainer": "AG",
+  "maps": [
+    {
+      "$class": "ItemMap",
+      "annotations": [
+        {
+          "$class": "Annotation",
+          "id": "RCMAP-ANN",
+          "text": {
+            "en": "RCMAP-TEXT-en",
+            "fr": "RCMAP-TEXT-fr"
+          },
+          "title": "RCMAP-TITLE",
+          "type": "RCMAP-TYPE",
+          "urls": [
+            {
+              "$class": "AnnotationURL",
+              "lang": null,
+              "type": null,
+              "url": "https://example.org/RCMAP",
+              "urn": null
+            },
+            {
+              "$class": "AnnotationURL",
+              "lang": "fr",
+              "type": "PDF",
+              "url": "https://example.org/RCMAP/fr",
+              "urn": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_ANNOTATED(1.0)"
+            }
+          ],
+          "value": "RCMAP-VALUE"
+        }
+      ],
+      "source_id": "RC_TOP",
+      "target_id": "RC_TOP.RC_SUB",
+      "valid_from": "2020-01-01",
+      "valid_to": "2030-12-31"
+    }
+  ],
+  "name": {
+    "en": "RTM-NAME-en",
+    "fr": "RTM-NAME-fr"
+  },
+  "service_url": "https://example.org/registry/SS",
+  "source": "urn:sdmx:org.sdmx.infomodel.categoryscheme.ReportingTaxonomy=AG:RT(1.0)",
+  "structure_url": "https://example.org/structure/SS.xml",
+  "target": "urn:sdmx:org.sdmx.infomodel.categoryscheme.ReportingTaxonomy=AG:RT(1.0)",
+  "uri": "https://example.org/uri/RTM",
+  "valid_from": "2020-01-01T00:00:00.000000Z",
+  "valid_to": "2030-12-31T00:00:00.000000Z",
+  "version": "1.0"
+}

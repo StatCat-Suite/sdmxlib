@@ -88,6 +88,7 @@ from sdmxlib.model.mapping import (
     ItemMap,
     MapDataType,
     OrganisationSchemeMap,
+    ReportingTaxonomyMap,
     RepresentationMap,
     RepresentationMapping,
     ResolvePeriod,
@@ -1438,23 +1439,6 @@ def message() -> StructureMessage:
             )
         )
     )
-    # The other 2.1 container (#239), absent for the same reason: the 2.1
-    # census found `related_structures` neither written nor read, and
-    # `isFinal` not read (#422).
-    structure_set = StructureSet(
-        **_without_links(
-            _maintainable_21(
-                "SS",
-                maps=(
-                    Ref.to(representation_map),
-                    Ref.to(structure_map),
-                    Ref.to(concept_scheme_map),
-                    Ref.to(organisation_scheme_map),
-                ),
-                related_structures=(Ref.to(dsd),),
-            )
-        )
-    )
     # A taxonomy's categories name flows or structures, never both (GH-24):
     # the top one each kind of flow, the nested one each kind of structure.
     reporting_taxonomy = ReportingTaxonomy(
@@ -1485,6 +1469,44 @@ def message() -> StructureMessage:
             ],
         )
     )
+    # Within the one taxonomy, its top category onto its nested one: a map's
+    # ends are taxonomies, and its pairs name categories in each (GH-24).
+    reporting_taxonomy_map = ReportingTaxonomyMap(
+        **_maintainable(
+            "RTM",
+            **_IN_SS,
+            id="RTM@SS",
+            source=Ref.to(reporting_taxonomy),
+            target=Ref.to(reporting_taxonomy),
+            maps=[
+                ItemMap(
+                    source_id="RC_TOP",
+                    target_id="RC_TOP.RC_SUB",
+                    annotations=_annotations("RCMAP"),
+                    valid_from=date(2020, 1, 1),
+                    valid_to=date(2030, 12, 31),
+                )
+            ],
+        )
+    )
+    # The other 2.1 container (#239), absent for the same reason: the 2.1
+    # census found `related_structures` neither written nor read, and
+    # `isFinal` not read (#422).
+    structure_set = StructureSet(
+        **_without_links(
+            _maintainable_21(
+                "SS",
+                maps=(
+                    Ref.to(representation_map),
+                    Ref.to(structure_map),
+                    Ref.to(concept_scheme_map),
+                    Ref.to(organisation_scheme_map),
+                    Ref.to(reporting_taxonomy_map),
+                ),
+                related_structures=(Ref.to(dsd),),
+            )
+        )
+    )
     return StructureMessage(
         header=_header(),
         codelists=[codelist, extended, geographic, grid],
@@ -1506,6 +1528,7 @@ def message() -> StructureMessage:
         structure_maps=[structure_map],
         concept_scheme_maps=[concept_scheme_map],
         organisation_scheme_maps=[organisation_scheme_map],
+        reporting_taxonomy_maps=[reporting_taxonomy_map],
         hierarchies=[hierarchy],
         hierarchical_codelists=[hierarchical_codelist],
         structure_sets=[structure_set],

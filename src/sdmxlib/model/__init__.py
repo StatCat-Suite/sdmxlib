@@ -37,6 +37,7 @@ from sdmxlib.model.constraint import (
 )
 from sdmxlib.model.mapping import (
     CategorySchemeMap,
+    ReportingTaxonomyMap,
     ComponentMap,
     DatePatternMap,
     EpochMap,
@@ -269,6 +270,7 @@ __all__ = [
     "ReportedAttributeValue",
     "ReportingCategory",
     "ReportingTaxonomy",
+    "ReportingTaxonomyMap",
     "Representation",
     "RepresentationMap",
     "RepresentationMapping",

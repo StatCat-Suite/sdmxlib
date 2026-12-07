@@ -99,6 +99,7 @@ from sdmxlib.model.mapping import (
     MapDataType,
     MapEndpoint,
     OrganisationSchemeMap,
+    ReportingTaxonomyMap,
     RepresentationMap,
     RepresentationMapping,
     ResolvePeriod,
@@ -2155,10 +2156,10 @@ def _read_map_parts(
     return *ends, [(str(a), str(b), vf, vt) for a, b, vf, vt in pairs]
 
 
-def _read_item_scheme_map[T: (ConceptSchemeMap, CategorySchemeMap, OrganisationSchemeMap)](
+def _read_item_scheme_map[T: (ConceptSchemeMap, CategorySchemeMap, OrganisationSchemeMap, ReportingTaxonomyMap)](
     conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineRow, cls: type[T], parent_table: str
 ) -> T | None:
-    """Read a concept, category or organisation scheme map from spine + `parent_table` + item_map."""
+    """Read an item scheme map of any of the four kinds from spine + `parent_table` + item_map."""
     parts = _read_map_parts(conn, urn, parent_table=parent_table)
     if parts is None:
         return None
@@ -2193,6 +2194,12 @@ def _read_concept_scheme_map(conn: duckdb.DuckDBPyConnection, urn: str, meta: Sp
 
 def _read_category_scheme_map(conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineRow) -> CategorySchemeMap | None:
     return _read_item_scheme_map(conn, urn, meta, CategorySchemeMap, "category_scheme_map")
+
+
+def _read_reporting_taxonomy_map(
+    conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineRow
+) -> ReportingTaxonomyMap | None:
+    return _read_item_scheme_map(conn, urn, meta, ReportingTaxonomyMap, "reporting_taxonomy_map")
 
 
 def _read_organisation_scheme_map(
@@ -2757,6 +2764,7 @@ _READER_DISPATCH: dict[str, Callable[..., object]] = {
     "RepresentationMap": _read_representation_map,
     "ConceptSchemeMap": _read_concept_scheme_map,
     "CategorySchemeMap": _read_category_scheme_map,
+    "ReportingTaxonomyMap": _read_reporting_taxonomy_map,
     "OrganisationSchemeMap": _read_organisation_scheme_map,
     "StructureMap": _read_structure_map,
     "MetadataStructure": _read_metadata_structure,

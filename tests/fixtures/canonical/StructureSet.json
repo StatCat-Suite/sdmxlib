@@ -42,7 +42,8 @@
     "urn:sdmx:org.sdmx.infomodel.structuremapping.RepresentationMap=AG:RM@SS(1.0)",
     "urn:sdmx:org.sdmx.infomodel.structuremapping.StructureMap=AG:SM@SS(1.0)",
     "urn:sdmx:org.sdmx.infomodel.structuremapping.ConceptSchemeMap=AG:CSM@SS(1.0)",
-    "urn:sdmx:org.sdmx.infomodel.structuremapping.OrganisationSchemeMap=AG:OSM@SS(1.0)"
+    "urn:sdmx:org.sdmx.infomodel.structuremapping.OrganisationSchemeMap=AG:OSM@SS(1.0)",
+    "urn:sdmx:org.sdmx.infomodel.structuremapping.ReportingTaxonomyMap=AG:RTM@SS(1.0)"
   ],
   "name": {
     "en": "SS-NAME-en",

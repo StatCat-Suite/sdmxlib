@@ -30,6 +30,7 @@ from sdmxlib.model.mapping import (
     CategorySchemeMap,
     ConceptSchemeMap,
     OrganisationSchemeMap,
+    ReportingTaxonomyMap,
     RepresentationMap,
     StructureMap,
 )
@@ -85,6 +86,7 @@ from ._structure_ingest import (
     from_organisation_unit_scheme,
     from_provision_agreement,
     from_reporting_taxonomy,
+    from_reporting_taxonomy_map,
     from_representation_map,
     from_structure_map,
     from_value_list,
@@ -426,6 +428,17 @@ def _read_structure_sets(
     )
 
 
+def _read_reporting_taxonomy_maps(
+    data: StructureDataJson, agencies: dict[str, Agency], refused: list[Refusal]
+) -> list[ReportingTaxonomyMap]:
+    return _each(
+        data.reporting_taxonomy_maps,
+        lambda rtm: from_reporting_taxonomy_map(rtm, _resolve_agency(rtm.agency_id, agencies)),
+        ReportingTaxonomyMap,
+        refused,
+    )
+
+
 # ── Hierarchies ──────────────────────────────────────────────────────────────
 
 
@@ -613,6 +626,7 @@ def _build(
         _index_artefact(index, mpa, MetadataProvisionAgreement)
     # Last: a category names structures and flows of any kind, all indexed by now.
     reporting_taxonomies = _read_reporting_taxonomies(payload, agencies, refused)
+    reporting_taxonomy_maps = _read_reporting_taxonomy_maps(payload, agencies, refused)
 
     msg = StructureMessage(
         header=header,
@@ -637,6 +651,7 @@ def _build(
         concept_scheme_maps=ArtefactList(concept_scheme_maps),
         category_scheme_maps=ArtefactList(category_scheme_maps),
         organisation_scheme_maps=ArtefactList(organisation_scheme_maps),
+        reporting_taxonomy_maps=ArtefactList(reporting_taxonomy_maps),
         hierarchies=ArtefactList(hierarchies),
         hierarchy_associations=ArtefactList(hierarchy_associations),
         metadata_structures=ArtefactList(metadata_structures),
@@ -680,6 +695,7 @@ SECTIONS: dict[str, type[MaintainableArtefact]] = {
     "concept_scheme_maps": ConceptSchemeMap,
     "category_scheme_maps": CategorySchemeMap,
     "organisation_scheme_maps": OrganisationSchemeMap,
+    "reporting_taxonomy_maps": ReportingTaxonomyMap,
 }
 
 

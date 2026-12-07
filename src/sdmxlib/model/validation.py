@@ -82,6 +82,7 @@ from sdmxlib.model.mapping import (
     EpochMap,
     MapDataType,
     OrganisationSchemeMap,
+    ReportingTaxonomyMap,
     RepresentationMap,
     RepresentationMapping,
     StructureMap,
@@ -3298,6 +3299,8 @@ _REQUIRED_CONTENT: tuple[tuple[str, str, str, frozenset[str]], ...] = (
     ("organisation_scheme_maps", "target", "Target", _ALL_ML),
     ("category_scheme_maps", "source", "Source", _ALL_ML),
     ("category_scheme_maps", "target", "Target", _ALL_ML),
+    ("reporting_taxonomy_maps", "source", "Source", _ALL_ML),
+    ("reporting_taxonomy_maps", "target", "Target", _ALL_ML),
     # A RepresentationMap is written as a 2.1 <CodelistMap>, whose ends are
     # <Source>/<Target>, and as a 3.x <RepresentationMap>, whose ends are a
     # choice of <SourceCodelist>|<SourceDataType> and the target equivalent.
@@ -3867,7 +3870,13 @@ def _check_wildcards_in_json(msg: StructureMessage, version: str, issues: list[V
 
 #: What SDMX-ML 2.1 nests in a container: a hierarchy, or one of the maps.
 type _Nested = (
-    Hierarchy | RepresentationMap | StructureMap | ConceptSchemeMap | CategorySchemeMap | OrganisationSchemeMap
+    Hierarchy
+    | RepresentationMap
+    | StructureMap
+    | ConceptSchemeMap
+    | CategorySchemeMap
+    | OrganisationSchemeMap
+    | ReportingTaxonomyMap
 )
 
 
@@ -3890,6 +3899,7 @@ def _check_containers_in_21(msg: StructureMessage, version: str, issues: list[Va
         *msg.concept_scheme_maps,
         *msg.organisation_scheme_maps,
         *msg.category_scheme_maps,
+        *msg.reporting_taxonomy_maps,
     ]
     by_urn = {str(artefact_urn(member)): member for member in nested}
     containers: list[tuple[HierarchicalCodelist | StructureSet, str, tuple[Ref[object], ...]]] = [

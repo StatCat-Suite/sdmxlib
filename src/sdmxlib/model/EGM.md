@@ -110,13 +110,15 @@ hierarchical roll-ups.
   `ConceptScheme`/`Concept` (`concept.py`), `Dataflow` (`dataflow.py`),
   `CategoryScheme`/`Categorisation` (`category.py`),
   `ReportingTaxonomy`/`ReportingCategory` (`reporting.py`; a category names
-  structures or flows, never both, GH-24), `DataConstraint`,
+  data or metadata structures, or dataflows or metadataflows, never both,
+  GH-24), `DataConstraint`,
   `AttachmentConstraint` and `MetadataConstraint` with its
   `MetadataConstraintAttachment` and `MetadataTargetRegion` (`constraint.py`;
   Allowed only, one attachment alternative, at most two regions, GH-23),
   `StructureMap`,
   `StructureSet`, `RepresentationMap`, `ConceptSchemeMap`,
-  `CategorySchemeMap` and `OrganisationSchemeMap` (`mapping.py`),
+  `CategorySchemeMap`, `OrganisationSchemeMap` and `ReportingTaxonomyMap`
+  (`mapping.py`),
   `Hierarchy`, `HierarchyAssociation` and `HierarchicalCodelist`
   (`hierarchy.py`), `ValueList` (`valuelist.py`), the agency, provider,
   consumer and unit schemes (`organisation.py`), `ProvisionAgreement`

@@ -269,5 +269,5 @@ def test_every_pair_of_sibling_roots_is_told_apart(registry) -> None:
 
 
 #: Ordered pairs of distinct `sl.q` maintainable roots over `sdmx.artefact`:
-#: 25 discriminated roots, each against the other 24.
-_SIBLING_PAIRS = 600
+#: 26 discriminated roots, each against the other 25.
+_SIBLING_PAIRS = 650

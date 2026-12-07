@@ -61,6 +61,7 @@ from sdmxlib.model.mapping import (
     ItemMap,
     MapEndpoint,
     OrganisationSchemeMap,
+    ReportingTaxonomyMap,
     RepresentationMap,
     RepresentationMapping,
     SourceValue,
@@ -653,6 +654,12 @@ def _write_category_scheme_map(parent: etree._Element, csm: CategorySchemeMap) -
     )
 
 
+def _write_reporting_taxonomy_map(parent: etree._Element, rtm: ReportingTaxonomyMap) -> None:
+    _helpers.write_scheme_map(
+        parent, "ReportingTaxonomyMap", rtm, "ReportingCategoryMap", ends=(rtm.source, rtm.target), pairs=rtm.maps
+    )
+
+
 class _MappedStructures:
     """Resolves a StructureMap's endpoints against the message being written.
 
@@ -793,7 +800,14 @@ def _write_representation_mapping(parent: etree._Element, comp_map: ComponentMap
 
 
 #: The map classes 2.1 writes inside a ``<str:StructureSet>``.
-type _Map = RepresentationMap | StructureMap | ConceptSchemeMap | CategorySchemeMap | OrganisationSchemeMap
+type _Map = (
+    RepresentationMap
+    | StructureMap
+    | ConceptSchemeMap
+    | CategorySchemeMap
+    | OrganisationSchemeMap
+    | ReportingTaxonomyMap
+)
 
 
 def _write_set_members(
@@ -832,6 +846,8 @@ def _write_map_into(el: etree._Element, m: object, structures: _MappedStructures
         _write_category_scheme_map(el, m)
     elif isinstance(m, OrganisationSchemeMap):
         _write_organisation_scheme_map(el, m)
+    elif isinstance(m, ReportingTaxonomyMap):
+        _write_reporting_taxonomy_map(el, m)
     elif isinstance(m, StructureMap):
         _write_structure_map(el, m, structures, local)
 
@@ -853,6 +869,7 @@ def _write_structure_sets(parent: etree._Element, msg: StructureMessage) -> None
         *msg.concept_scheme_maps,
         *msg.category_scheme_maps,
         *msg.organisation_scheme_maps,
+        *msg.reporting_taxonomy_maps,
         *msg.structure_maps,
     ]
     by_urn = {str(artefact_urn(m)): m for m in all_maps}
@@ -1416,6 +1433,7 @@ def _write_document(msg: StructureMessage, *, pretty_print: bool) -> bytes:
                 msg.concept_scheme_maps,
                 msg.category_scheme_maps,
                 msg.organisation_scheme_maps,
+                msg.reporting_taxonomy_maps,
                 msg.structure_sets,
             )
         ):
@@ -1432,6 +1450,7 @@ def _write_document(msg: StructureMessage, *, pretty_print: bool) -> bytes:
             msg.concept_scheme_maps,
             msg.category_scheme_maps,
             msg.organisation_scheme_maps,
+            msg.reporting_taxonomy_maps,
             msg.structure_sets,
         )
     ):

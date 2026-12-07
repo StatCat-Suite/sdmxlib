@@ -294,6 +294,7 @@ _ONLY_30 = frozenset(
         "MetadataProvisionAgreement",
         "OrganisationSchemeMap",
         "RepresentationMap",
+        "ReportingTaxonomyMap",
         "StructureMap",
         "ValueList",
     }
