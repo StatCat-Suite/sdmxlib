@@ -95,6 +95,7 @@ from sdmxlib.model.organisation import (
 )
 from sdmxlib.model.provision import ProvisionAgreement
 from sdmxlib.model.ref import Ref, SupportsUrn, artefact_urn
+from sdmxlib.model.reporting import ReportingCategory, ReportingTaxonomy
 from sdmxlib.model.representation import Facet, SentinelValue
 from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.model.valuelist import ValueList
@@ -841,6 +842,51 @@ def to_category_scheme(cs: CategoryScheme) -> CategorySchemeJson:
         **_maint_fields(cs),
         is_partial=cs.is_partial or None,
         categories=[to_category(c) for c in cs.categories] or None,
+    )
+
+
+# ── ReportingTaxonomy ────────────────────────────────────────────────────────
+
+
+class ReportingCategoryJson(WireStruct, rename=_camel_rename):
+    id: str
+    name: str | None = None
+    names: dict[str, str] | None = None
+    description: str | None = None
+    descriptions: dict[str, str] | None = None
+    reporting_categories: list[ReportingCategoryJson] | None = None  # recursive nesting
+    #: Data and metadata structures, as URNs; `provisioning_metadata` is the
+    #: schema's other arm of the choice.
+    structural_metadata: list[str] | None = None
+    #: Dataflows and metadataflows, as URNs.
+    provisioning_metadata: list[str] | None = None
+    annotations: list[Annotation] | None = None
+    #: Carries this artefact's ``@uri`` under ``rel="describedby"`` (#238).
+    links: list[Link] | None = None
+
+
+class ReportingTaxonomyJson(ItemSchemeJson):
+    reporting_categories: list[ReportingCategoryJson] | None = None
+
+
+def to_reporting_category(cat: ReportingCategory) -> ReportingCategoryJson:
+    name, names = emit_istr(cat.name)
+    desc, descs = emit_istr(cat.description)
+    return ReportingCategoryJson(
+        id=cat.id, name=name, names=names, description=desc, descriptions=descs,
+        reporting_categories=[to_reporting_category(c) for c in cat.categories] or None,
+        structural_metadata=[str(r.urn) for r in cat.structures] or None,
+        provisioning_metadata=[str(r.urn) for r in cat.flows] or None,
+        annotations=emit_annotations(cat.annotations),
+        links=uri_links(cat),
+    )  # fmt: skip
+
+
+def to_reporting_taxonomy(rt: ReportingTaxonomy) -> ReportingTaxonomyJson:
+    return ReportingTaxonomyJson(
+        **_maint_fields(rt),
+        is_partial=rt.is_partial or None,
+        reporting_categories=[to_reporting_category(c) for c in rt.categories] or None,
     )
 
 
@@ -2269,6 +2315,7 @@ class StructureDataJson(WireStruct, rename=_camel_rename):
     value_lists: list[ValueListJson] | None = None
     concept_schemes: list[ConceptSchemeJson] | None = None
     category_schemes: list[CategorySchemeJson] | None = None
+    reporting_taxonomies: list[ReportingTaxonomyJson] | None = None
     data_structures: list[DataStructureJson] | None = None
     dataflows: list[DataflowJson] | None = None
     categorisations: list[CategorisationJson] | None = None

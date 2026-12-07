@@ -1573,12 +1573,6 @@ _NO_SUCH_CLASS: dict[str, dict[type, str]] = {
 }
 
 
-# SDMX-JSON 2.0 has reporting taxonomies; sdmxlib's SDMX-JSON reader and
-# writer do not read or write them yet, so one is left out rather than dropped
-# unsaid (GH-24).
-_NO_SUCH_CLASS["json"][ReportingTaxonomy] = "sdmxlib does not yet write a ReportingTaxonomy in SDMX-JSON"
-
-
 def _follow(urns: list[str], references: list[list[str]], out: dict[str, DroppedArtefact], target: str) -> None:
     """Leave out, repeatedly until nothing changes, whatever references something left out."""
     changed = True

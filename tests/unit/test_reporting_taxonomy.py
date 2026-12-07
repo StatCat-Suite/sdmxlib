@@ -1,11 +1,13 @@
-"""`ReportingTaxonomy`: read and written in SDMX-ML 2.1, 3.0 and 3.1 (GH-24).
+"""`ReportingTaxonomy`: read and written in SDMX-ML 2.1, 3.0 and 3.1 and SDMX-JSON (GH-24).
 
 The maximal fixture carries one through the censuses; these tests pin what
 is particular to it: a category names structures or flows, never both, each
-spelled in 2.1 as a `<Ref>` and in 3.x as URN text, and categories nest.
+spelled in 2.1 as a `<Ref>`, in 3.x as URN text and in SDMX-JSON as a URN
+string, and categories nest.
 """
 
 import functools
+import json
 from typing import Literal
 
 import pytest
@@ -13,6 +15,8 @@ from lxml import etree
 
 import sdmxlib as sl
 from sdmxlib.model.message import StructureMessage
+from tests.support.json_schema import SchemaVersion as JsonSchemaVersion
+from tests.support.json_schema import assert_valid_sdmx_json, compile_json_schema
 from tests.support.xsd import assert_valid_sdmx_ml, compile_structure_schema
 
 pytestmark = pytest.mark.unit
@@ -93,11 +97,27 @@ def test_two_siblings_sharing_an_id_are_refused():
         sl.ReportingTaxonomy(id="RT", maintainer="AG", name={"en": "rt"}, categories=[twin, twin])
 
 
-def test_sdmx_json_leaves_a_taxonomy_out_until_it_reads_one():
-    """GH-24's SDMX-JSON step is to come: the writer says what it leaves out, the reader what it refuses."""
-    msg = StructureMessage(reporting_taxonomies=[_taxonomy()])
-    (dropped,) = sl.dropped(msg, "json")
-    assert dropped.reason == "sdmxlib does not yet write a ReportingTaxonomy in SDMX-JSON"
+@pytest.mark.parametrize("schema", ["2.0", "2.1"])
+def test_a_taxonomy_round_trips_valid_in_sdmx_json(schema: JsonSchemaVersion):
+    """The writer's one output validates against SDMX-JSON 2.0 and 2.1, which both define the type."""
+    taxonomy = _taxonomy()
+    written = sl.to_json(StructureMessage(reporting_taxonomies=[taxonomy]))
+    assert_valid_sdmx_json(written, compile_json_schema("structure", schema))
+    back = sl.parse(written)
+    assert isinstance(back, StructureMessage)
+    assert (back.reporting_taxonomies[0], back.refused, back.lost) == (taxonomy, (), ())
+
+
+def test_sdmx_json_spells_each_arm_of_the_choice_as_its_own_key():
+    """`structuralMetadata` and `provisioningMetadata`, URN strings, on the category that names them."""
+    written = sl.to_json(StructureMessage(reporting_taxonomies=[_taxonomy()]))
+    (taxonomy,) = json.loads(written)["data"]["reportingTaxonomies"]
+    (flows, empty) = taxonomy["reportingCategories"]
+    (structures,) = flows["reportingCategories"]
+    assert flows["provisioningMetadata"] == [str(_FLOW), str(_MDF)]
+    assert structures["structuralMetadata"] == [str(_DSD), str(_MSD)]
+    assert {"structuralMetadata", "provisioningMetadata", "reportingCategories"}.isdisjoint(empty)
+    assert sl.dropped(StructureMessage(reporting_taxonomies=[_taxonomy()]), "json") == ()
 
 
 def test_a_read_into_a_store_refuses_a_taxonomy_and_keeps_the_rest():
