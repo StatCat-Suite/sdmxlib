@@ -92,7 +92,7 @@ two spaces, but a reader MUST NOT depend on the layout.
 | `created_at` | required | When the manifest was written: an RFC 3339 timestamp in UTC. |
 | `producer` | required | What sealed the edition: a `Producer`. |
 | `sdmxlib_version` | required | The version of sdmxlib that wrote the manifest. |
-| `schema_version` | required | The store schema of `metadata.duckdb`, such as `"2.53"` (§4). |
+| `schema_version` | required | The store schema of `metadata.duckdb`, such as `"2.54"` (§4). |
 | `duckdb_version` | required | The DuckDB release that wrote the DuckDB files, such as `"2.0.0"`. |
 | `duckdb_storage_version` | required | The newest storage version among `metadata.duckdb` and `tables.ducklake`, the integer each file's header records (§4). |
 | `ducklake_version` | required | The DuckLake extension that wrote `tables.ducklake`, or `null` for an edition without one. |

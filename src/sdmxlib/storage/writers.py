@@ -70,6 +70,7 @@ from sdmxlib.model.organisation import (
 from sdmxlib.model.provision import ProvisionAgreement
 from sdmxlib.model.ref import Ref, SupportsUrn
 from sdmxlib.model.registry import artefact_urn
+from sdmxlib.model.reporting import ReportingTaxonomy
 from sdmxlib.model.representation import Facet
 from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.model.valuelist import ValueList
@@ -654,6 +655,14 @@ _CASCADE: Final[dict[str, tuple[str, ...]]] = {
     "ValueList": ("DELETE FROM value_item WHERE value_list_urn = ?",),
     "ConceptScheme": ("DELETE FROM concept WHERE scheme_urn = ?",),
     "CategoryScheme": ("DELETE FROM category WHERE scheme_urn = ?",),
+    "ReportingTaxonomy": (
+        "DELETE FROM reporting_category_dsd WHERE taxonomy_urn = ?",
+        "DELETE FROM reporting_category_msd WHERE taxonomy_urn = ?",
+        "DELETE FROM reporting_category_dataflow WHERE taxonomy_urn = ?",
+        "DELETE FROM reporting_category_metadataflow WHERE taxonomy_urn = ?",
+        "DELETE FROM reporting_category WHERE taxonomy_urn = ?",
+        "DELETE FROM reporting_taxonomy WHERE urn = ?",
+    ),
     "Categorisation": ("DELETE FROM categorisation WHERE urn = ?",),
     "Hierarchy": (
         "DELETE FROM hierarchy_node WHERE hierarchy_urn = ?",
@@ -1912,6 +1921,85 @@ def put_category_scheme(
     ann_batch.flush(conn)
 
 
+#: Each class a reporting category may name, with its table, its column there,
+#: and the `artefact_ref` role of the edge (GH-24).
+_REPORTING_TARGETS: Final[dict[str, tuple[str, str, str]]] = {
+    "DataStructure": ("reporting_category_dsd", "dsd_urn", "reporting_structure"),
+    "MetadataStructure": ("reporting_category_msd", "msd_urn", "reporting_structure"),
+    "Dataflow": ("reporting_category_dataflow", "dataflow_urn", "reporting_flow"),
+    "Metadataflow": ("reporting_category_metadataflow", "metadataflow_urn", "reporting_flow"),
+}
+
+
+def put_reporting_taxonomy(
+    conn: duckdb.DuckDBPyConnection, rt: ReportingTaxonomy, *, source_registry: str | None = None
+) -> None:
+    """Write a ReportingTaxonomy to artefact, `reporting_category` and a table per kind it names (GH-24)."""
+    urn = str(artefact_urn(rt))
+
+    _delete_artefact_cascade(conn, urn, "ReportingTaxonomy")
+    _put_spine(conn, urn, "ReportingTaxonomy", rt, source_registry=source_registry)
+    ann_batch = _AnnotationBatch(urn)
+    _put_artefact_text_and_annotations(conn, urn, rt, ann_batch)
+    conn.execute("INSERT INTO reporting_taxonomy (urn) VALUES (?)", [urn])
+
+    category_prefix = _item_urn_prefix(rt, urn, "ReportingCategory")
+    category_rows: list[list[object]] = []
+    targets: dict[str, list[list[object]]] = {}
+    refs: list[tuple[str, str, str, int | None]] = []
+    for position, row in enumerate(tree_rows(rt)):
+        cat = row.node
+        cat_urn = category_prefix + row.path
+        category_rows.append(
+            [
+                cat_urn,
+                urn,
+                cat.id,
+                row.path,
+                row.parent_path,
+                position,
+                _istring_to_map(cat.name),
+                _istring_to_map(cat.description),
+                row.depth,
+                row.ancestor_ids,
+                row.ancestor_paths,
+                cat.uri,
+            ]
+        )
+        ann_batch.add(cat_urn, cat.annotations, cat.links)
+        # The model allows one list or the other, and only the four classes.
+        for ordinal, ref in enumerate((*cat.structures, *cat.flows)):
+            table, _column, role = _REPORTING_TARGETS[ref.urn.artefact_class]
+            targets.setdefault(table, []).append([urn, cat_urn, ordinal, str(ref.urn)])
+            refs.append((urn, str(ref.urn), role, None))
+
+    if category_rows:
+        _execute_bulk_insert(
+            conn,
+            "reporting_category",
+            [
+                "category_urn",
+                "taxonomy_urn",
+                "category_id",
+                "path",
+                "parent_path",
+                "position",
+                "name",
+                "description",
+                "depth",
+                "ancestor_ids",
+                "ancestor_paths",
+                "uri",
+            ],
+            category_rows,
+        )
+    for table, column, _role in _REPORTING_TARGETS.values():
+        if rows := targets.get(table):
+            _execute_bulk_insert(conn, table, ["taxonomy_urn", "category_urn", "ordinal", column], rows)
+    ann_batch.flush(conn)
+    _put_refs(conn, refs)
+
+
 def put_categorisation(
     conn: duckdb.DuckDBPyConnection, cat: Categorisation, *, source_registry: str | None = None
 ) -> None:
@@ -2880,6 +2968,7 @@ _WRITER_DISPATCH: dict[type, Callable[..., None]] = {
     DataConstraint: put_data_constraint,
     MetadataConstraint: put_metadata_constraint,
     CategoryScheme: put_category_scheme,
+    ReportingTaxonomy: put_reporting_taxonomy,
     Categorisation: put_categorisation,
     ProvisionAgreement: put_provision_agreement,
     AgencyScheme: put_agency_scheme,
@@ -2916,7 +3005,6 @@ _WRITER_DISPATCH: dict[type, Callable[..., None]] = {
 #: done to stop.
 _NOT_PERSISTED: Final[dict[str, str]] = {
     "AttachmentConstraint": "an SDMX 2.1 artefact whose 3.0 form is a DataConstraint (#395)",
-    "ReportingTaxonomy": "the store has no table for a reporting taxonomy yet (GH-24)",
 }
 
 

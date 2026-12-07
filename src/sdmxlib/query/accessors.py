@@ -66,6 +66,7 @@ from sdmxlib.model.organisation import (
     OrganisationUnitScheme,
 )
 from sdmxlib.model.provision import ProvisionAgreement
+from sdmxlib.model.reporting import ReportingTaxonomy
 from sdmxlib.query._expr import (
     AnyCol,
     AnyCols,
@@ -309,6 +310,12 @@ class MetadataTargetRegionRow(RowKind):
 
 class MetadataValueRow(RowKind):
     """One value of one metadata attribute within a metadata target region."""
+
+    __slots__ = ()
+
+
+class ReportingCategoryRow(RowKind):
+    """One category within a reporting taxonomy."""
 
     __slots__ = ()
 
@@ -981,6 +988,10 @@ class _Dsd[R: RowKind](_Maintainable[R, DataStructure]):
     dataflows: _ManyDataflow[R] = many(("dataflows", "spine"), _ManyDataflow)
     #: Group descriptors — partial keys that attributes attach to.
     groups: _ManyGroup[R] = many("groups", _ManyGroup)
+    #: The reporting categories that name this structure (GH-24).
+    reporting_categories = _Late(
+        lambda: _ManyReportingCategory[R](("data_structure", "reporting_categories", "category"))
+    )
 
 
 class _Dataflow[R: RowKind](_Maintainable[R, Dataflow]):
@@ -1013,6 +1024,8 @@ class _Dataflow[R: RowKind](_Maintainable[R, Dataflow]):
     #: The agreements covering this flow — built lazily (`_Late`) once
     #: `_ManyProvisionAgreement` exists, which needs `_Dataflow` in turn.
     provision_agreements = _Late(lambda: _ManyProvisionAgreement[R](("provision_agreements", "spine")))
+    #: The reporting categories that name this flow (GH-24).
+    reporting_categories = _Late(lambda: _ManyReportingCategory[R](("dataflow", "reporting_categories", "category")))
 
 
 class _MetadataTarget[R: RowKind](Cols[R, Never]):
@@ -1305,6 +1318,10 @@ class _Msd[R: RowKind](_Maintainable[R, MetadataStructure]):
     #: Sets structured by this MSD. Bound late — `_ManyMetadataSet` is a
     #: maintainable and cannot be named here.
     metadata_sets = _Late(lambda: _ManyMetadataSet[R](("metadata_sets", "spine")))
+    #: The reporting categories that name this structure (GH-24).
+    reporting_categories = _Late(
+        lambda: _ManyReportingCategory[R](("metadata_structure", "reporting_categories", "category"))
+    )
 
 
 class _Metadataflow[R: RowKind](_Maintainable[R, Metadataflow]):
@@ -1327,6 +1344,10 @@ class _Metadataflow[R: RowKind](_Maintainable[R, Metadataflow]):
     )
     #: The metadata constraints attached to this flow (GH-23).
     metadata_constraints = _Late(lambda: _ManyMetadataConstraint[R](("metadata_constraints", "constraint", "spine")))
+    #: The reporting categories that name this flow (GH-24).
+    reporting_categories = _Late(
+        lambda: _ManyReportingCategory[R](("metadataflow", "reporting_categories", "category"))
+    )
 
 
 class _Contact[R: RowKind](Cols[R, Never]):
@@ -1908,13 +1929,13 @@ class _ManyCubeRegion[P: RowKind](_CubeRegion[P], FanOut[P, CubeRegionRow]):
 
 
 class _ManyAttachedDataflow[P: RowKind](_Dataflow[P], FanOut[P, DataflowRow]):
-    """`data_constraint.dataflows` — the flows a constraint is attached to (#422)."""
+    """`data_constraint.dataflows` and `reporting_category.dataflows`: the flows attached or named."""
 
     __slots__ = ()
 
 
 class _ManyAttachedDsd[P: RowKind](_Dsd[P], FanOut[P, DsdRow]):
-    """`data_constraint.dsds` — the data structures a constraint is attached to (#422)."""
+    """`data_constraint.dsds` and `reporting_category.dsds`: the data structures attached or named."""
 
     __slots__ = ()
 
@@ -2010,13 +2031,13 @@ class _ManyMetadataTargetRegion[P: RowKind](_MetadataTargetRegion[P], FanOut[P, 
 
 
 class _ManyAttachedMsd[P: RowKind](_Msd[P], FanOut[P, MsdRow]):
-    """`metadata_constraint.msds` — the metadata structures a constraint is attached to."""
+    """`metadata_constraint.msds` and `reporting_category.msds`: the metadata structures attached or named."""
 
     __slots__ = ()
 
 
 class _ManyAttachedMetadataflow[P: RowKind](_Metadataflow[P], FanOut[P, MetadataflowRow]):
-    """`metadata_constraint.metadataflows` — the metadataflows a constraint is attached to."""
+    """`metadata_constraint.metadataflows` and `reporting_category.metadataflows`: those attached or named."""
 
     __slots__ = ()
 
@@ -2051,6 +2072,56 @@ class _ManyMetadataConstraint[P: RowKind](_MetadataConstraint[P], FanOut[P, Meta
     """`metadataflow.metadata_constraints` — what may be reported against this flow."""
 
     __slots__ = ()
+
+
+class _ReportingCategory[R: RowKind](Cols[R, Never]):
+    """One `reporting_category` row — a part of a reporting framework (GH-24).
+
+    A tree shaped as `_Category`, keyed by path. What it names is a fan-out
+    per kind: a category names data and metadata structures, or dataflows and
+    metadataflows, so two of the four are empty on any one category.
+    """
+
+    __slots__ = ()
+    __table__ = "reporting_category"
+    __id__ = "category_id"
+    __key__ = ("category_urn",)
+
+    urn: Str[R] = col("reporting_category", "category_urn")
+    name: Localised[R] = label("reporting_category", "name")
+    description: Localised[R] = label("reporting_category", "description")
+    id: Str[R] = col("reporting_category", "category_id")
+    uri: Str[R] = col("reporting_category", "uri")
+    #: The category's dotted path — its identity in the taxonomy, as `category.nested_id`.
+    nested_id: Str[R] = col("reporting_category", "path")
+    depth: Num[R] = ncol("reporting_category", "depth")
+    position: Num[R] = ncol("reporting_category", "position")
+    taxonomy = _Late(lambda: _ReportingTaxonomy[R](("taxonomy", "spine")))
+    ancestors = _Late(lambda: _ManyReportingCategory[R](("ancestors",)))
+    descendants = _Late(lambda: _ManyReportingCategory[R](("descendants",)))
+    children = _Late(lambda: _ManyReportingCategory[R](("children",)))
+    parent = _Late(lambda: _ReportingCategory[R](("parent",)))
+    dsds: _ManyAttachedDsd[R] = many(("dsds", "dsd", "spine"), _ManyAttachedDsd)
+    msds: _ManyAttachedMsd[R] = many(("msds", "msd", "spine"), _ManyAttachedMsd)
+    dataflows: _ManyAttachedDataflow[R] = many(("dataflows", "dataflow", "spine"), _ManyAttachedDataflow)
+    metadataflows: _ManyAttachedMetadataflow[R] = many(
+        ("metadataflows", "metadataflow", "spine"), _ManyAttachedMetadataflow
+    )
+
+
+class _ManyReportingCategory[P: RowKind](_ReportingCategory[P], FanOut[P, ReportingCategoryRow]):
+    """`reporting_taxonomy.categories`, a category's tree, and what names a structure or flow."""
+
+    __slots__ = ()
+
+
+class _ReportingTaxonomy[R: RowKind](_Maintainable[R, ReportingTaxonomy]):
+    """A reporting taxonomy — how a reporting framework is composed (GH-24)."""
+
+    __slots__ = ()
+    __constraint__ = ("artefact_type", ("ReportingTaxonomy",))
+
+    categories: _ManyReportingCategory[R] = many(("reporting_taxonomy", "categories"), _ManyReportingCategory)
 
 
 class _HierarchyAssociation[R: RowKind](_Maintainable[R, HierarchyAssociation]):
@@ -2149,6 +2220,8 @@ class _Q:
     hierarchy: _Hierarchy[HierarchyRow] = _Hierarchy[HierarchyRow]()
     hcode: _HCode[HCodeRow] = _HCode[HCodeRow]()
     category: _Category[CategoryRow] = _Category[CategoryRow]()
+    reporting_taxonomy: _ReportingTaxonomy[ArtefactRow] = _ReportingTaxonomy[ArtefactRow]()
+    reporting_category: _ReportingCategory[ReportingCategoryRow] = _ReportingCategory[ReportingCategoryRow]()
     categorisation: _Categorisation[CategorisationRow] = _Categorisation[CategorisationRow]()
     msd: _Msd[MsdRow] = _Msd[MsdRow]()
     metadataflow: _Metadataflow[MetadataflowRow] = _Metadataflow[MetadataflowRow]()

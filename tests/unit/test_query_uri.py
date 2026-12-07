@@ -53,7 +53,7 @@ _EXPECTED: dict[str, Callable[[StructureMessage], _Pairs]] = {
 
 @pytest.fixture(scope="module")
 def stored() -> Iterator[tuple[sl.LocalRegistry, StructureMessage]]:
-    msg = maximal.stored_message()
+    msg = maximal.message()
     with sl.LocalRegistry(":memory:") as reg:
         reg.add_all(msg.all_artefacts())
         yield reg, msg

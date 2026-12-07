@@ -390,11 +390,6 @@ _INHERIT_NONE = CodeSelection(
 )
 
 
-def stored_message() -> StructureMessage:
-    """`message()` without what the store has no kind for yet: a reporting taxonomy, until GH-24's storage step."""
-    return attrs.evolve(message(), reporting_taxonomies=[])
-
-
 def message() -> StructureMessage:
     """The maximal message. One artefact per slot, every field populated."""
     codelist = Codelist(

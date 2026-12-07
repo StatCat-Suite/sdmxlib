@@ -129,6 +129,7 @@ from sdmxlib.model.organisation import (
 )
 from sdmxlib.model.provision import ProvisionAgreement
 from sdmxlib.model.ref import Ref
+from sdmxlib.model.reporting import ReportingCategory, ReportingTaxonomy
 from sdmxlib.model.representation import Facet, enumeration_ref
 from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.model.validation import SdmxConformanceError
@@ -1613,6 +1614,73 @@ def _read_category_scheme(conn: duckdb.DuckDBPyConnection, urn: str, meta: Spine
     )
 
 
+def _read_reporting_taxonomy(conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineRow) -> ReportingTaxonomy:
+    """Read a ReportingTaxonomy from spine, `reporting_category` and the tables of what it names (GH-24)."""
+    name, desc = _read_name_and_description(conn, urn)
+    annotations_by_owner = _read_annotations_subtree(conn, urn)
+    links = _links_of(conn, urn, meta)
+
+    rows = conn.execute(
+        """
+        SELECT category_urn, category_id, path, parent_path, name, description, uri
+        FROM reporting_category WHERE taxonomy_urn = ?
+        ORDER BY position
+        """,
+        [urn],
+    ).fetchall()
+    # Each category's references in their place in its list; the model's
+    # choice puts them all in `structures` or all in `flows`.
+    named = conn.execute(
+        """
+        SELECT category_urn, ordinal, target_urn, kind FROM (
+            SELECT taxonomy_urn, category_urn, ordinal, dsd_urn AS target_urn, 'structure' AS kind
+            FROM reporting_category_dsd
+            UNION ALL
+            SELECT taxonomy_urn, category_urn, ordinal, msd_urn, 'structure' FROM reporting_category_msd
+            UNION ALL
+            SELECT taxonomy_urn, category_urn, ordinal, dataflow_urn, 'flow' FROM reporting_category_dataflow
+            UNION ALL
+            SELECT taxonomy_urn, category_urn, ordinal, metadataflow_urn, 'flow' FROM reporting_category_metadataflow
+        )
+        WHERE taxonomy_urn = ?
+        ORDER BY category_urn, ordinal
+        """,
+        [urn],
+    ).fetchall()
+    structures: dict[str, list[Ref[object]]] = {}
+    flows: dict[str, list[Ref[object]]] = {}
+    for cat_urn, _ordinal, target, kind in named:
+        (structures if kind == "structure" else flows).setdefault(cat_urn, []).append(
+            Ref[object].unresolved(SdmxUrn.parse(target))
+        )
+
+    pending: dict[str, partial[ReportingCategory]] = {}
+    children_map: dict[str | None, list[str]] = {}
+    for cat_urn, cat_id, path, parent_path, c_name, c_desc, cat_uri in rows:
+        pending[path] = partial(
+            ReportingCategory,
+            id=cat_id,
+            name=_map_to_istring(c_name),
+            description=_map_to_istring(c_desc),
+            structures=tuple(structures.get(cat_urn, ())),
+            flows=tuple(flows.get(cat_urn, ())),
+            annotations=annotations_by_owner.get(cat_urn, Annotations.EMPTY),
+            links=links.get(cat_urn, ()),
+            uri=cat_uri,
+        )
+        children_map.setdefault(parent_path, []).append(path)
+
+    return ReportingTaxonomy(
+        **_spine_kwargs_21(meta),
+        is_partial=meta["is_partial"],
+        name=name,
+        description=desc,
+        categories=_assemble(children_map, lambda path, kids: pending[path](categories=kids)),
+        annotations=annotations_by_owner.get(urn, Annotations.EMPTY),
+        links=links.get(urn, ()),
+    )
+
+
 def _read_categorisation(conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineRow) -> Categorisation | None:
     """Read a Categorisation from spine + extension."""
     name, desc = _read_name_and_description(conn, urn)
@@ -2678,6 +2746,7 @@ _READER_DISPATCH: dict[str, Callable[..., object]] = {
     "DataConstraint": _read_data_constraint,
     "MetadataConstraint": _read_metadata_constraint,
     "CategoryScheme": _read_category_scheme,
+    "ReportingTaxonomy": _read_reporting_taxonomy,
     "Categorisation": _read_categorisation,
     "ProvisionAgreement": _read_provision_agreement,
     "AgencyScheme": _read_agency_scheme,

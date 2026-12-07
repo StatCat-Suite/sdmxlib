@@ -15,6 +15,7 @@ from lxml import etree
 
 import sdmxlib as sl
 from sdmxlib.model.message import StructureMessage
+from tests.support import maximal
 from tests.support.json_schema import SchemaVersion as JsonSchemaVersion
 from tests.support.json_schema import assert_valid_sdmx_json, compile_json_schema
 from tests.support.xsd import assert_valid_sdmx_ml, compile_structure_schema
@@ -120,13 +121,86 @@ def test_sdmx_json_spells_each_arm_of_the_choice_as_its_own_key():
     assert sl.dropped(StructureMessage(reporting_taxonomies=[_taxonomy()]), "json") == ()
 
 
-def test_a_read_into_a_store_refuses_a_taxonomy_and_keeps_the_rest():
-    """The store has no table for one until GH-24's storage step."""
-    codelist = sl.Codelist(id="CL", maintainer="AG", name={"en": "cl"}, codes=[sl.Code(id="A", name={"en": "a"})])
-    data = sl.to_xml(StructureMessage(codelists=[codelist], reporting_taxonomies=[_taxonomy()]), version="3.0")
+@pytest.mark.parametrize(
+    ("arm", "urn"),
+    [("structures", _FLOW), ("flows", _DSD), ("structures", sl.Codelist.urn_for(agency="AG", id="CL"))],
+)
+def test_a_category_naming_another_class_under_an_arm_is_refused(arm: str, urn: sl.SdmxUrn[object]):
+    """Structures are data or metadata structures, flows data or metadata flows, as the IM's associations say."""
+    with pytest.raises(ValueError, match=f"names a {urn.artefact_class} under {arm}"):
+        sl.ReportingCategory(
+            id="X",
+            name={"en": "x"},
+            structures=[_ref(urn)] if arm == "structures" else [],
+            flows=[_ref(urn)] if arm == "flows" else [],
+        )
+
+
+def test_a_taxonomy_is_stored_and_read_back_whole():
+    """Written as XML, read into a store, and got back equal, with nothing refused."""
+    taxonomy = _taxonomy()
+    data = sl.to_xml(StructureMessage(reporting_taxonomies=[taxonomy]), version="3.0")
     with sl.LocalRegistry(":memory:") as reg:
-        back = sl.parse(data, registry=reg, strict=False)
+        back = sl.parse(data, registry=reg)
         assert isinstance(back, StructureMessage)
-        (refusal,) = back.refused
-        assert "no table for a reporting taxonomy" in refusal.reason
-        assert reg.get(codelist.urn) is not None
+        assert back.refused == ()
+        assert reg.get(taxonomy.urn) == taxonomy
+
+
+def _named(reg: sl.LocalRegistry, fan_out: str) -> dict[str, list[str]]:
+    """Each category's nested id → the ids `fan_out` reaches from it, sorted."""
+    category = sl.q.reporting_category
+    targets = getattr(category, fan_out)
+    frame = reg.query(category).select(category.nested_id, ids=targets.id.list()).collect()
+    return {row["nested_id"]: sorted(row["ids"]) for row in frame.iter_rows(named=True)}
+
+
+def test_each_fan_out_reaches_only_its_own_kind():
+    """RC_TOP names a dataflow and a metadataflow; each fan-out returns its one."""
+    with sl.LocalRegistry(":memory:") as reg:
+        reg.add_all(maximal.message().all_artefacts())
+        assert _named(reg, "dataflows") == {"RC_TOP": ["DF"], "RC_TOP.RC_SUB": []}
+        assert _named(reg, "metadataflows") == {"RC_TOP": ["MDF"], "RC_TOP.RC_SUB": []}
+        assert _named(reg, "dsds") == {"RC_TOP": [], "RC_TOP.RC_SUB": ["DSD"]}
+        assert _named(reg, "msds") == {"RC_TOP": [], "RC_TOP.RC_SUB": ["MSD"]}
+
+
+@pytest.mark.parametrize(
+    ("root", "named"),
+    [("dataflow", {"DF": ["RC_TOP"]}), ("metadataflow", {"MDF": ["RC_TOP"]}), ("dsd", {"DSD": ["RC_TOP.RC_SUB"]})],
+)
+def test_a_structure_or_flow_reaches_the_categories_naming_it(root: str, named: dict[str, list[str]]):
+    accessor = getattr(sl.q, root)
+    with sl.LocalRegistry(":memory:") as reg:
+        reg.add_all(maximal.message().all_artefacts())
+        frame = reg.query(accessor).select(accessor.id, paths=accessor.reporting_categories.nested_id.list()).collect()
+        assert {row["id"]: sorted(row["paths"]) for row in frame.iter_rows(named=True)} == named
+
+
+def test_an_msd_not_named_reaches_no_category():
+    """The fixture's second MSD is named by no category: the reverse edge keeps the two apart."""
+    msd = sl.q.msd
+    with sl.LocalRegistry(":memory:") as reg:
+        reg.add_all(maximal.message().all_artefacts())
+        frame = reg.query(msd).select(msd.id, paths=msd.reporting_categories.nested_id.list()).collect()
+        assert {row["id"]: sorted(row["paths"]) for row in frame.iter_rows(named=True)} == {
+            "MSD": ["RC_TOP.RC_SUB"],
+            "MSD_DSD": [],
+        }
+
+
+def test_a_taxonomy_s_categories_are_a_tree_in_the_query_language():
+    category = sl.q.reporting_category
+    with sl.LocalRegistry(":memory:") as reg:
+        reg.add(_taxonomy())
+        frame = (
+            reg.query(category)
+            .filter(category.taxonomy.id == "RT")
+            .select(category.nested_id, category.depth, parent=category.parent.id)
+            .collect()
+        )
+        assert frame.sort("nested_id").rows() == [
+            ("EMPTY", 0, None),
+            ("FLOWS", 0, None),
+            ("FLOWS.STRUCTURES", 1, "FLOWS"),
+        ]

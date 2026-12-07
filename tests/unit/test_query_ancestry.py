@@ -35,6 +35,7 @@ from sdmxlib.model.concept import Concept, ConceptScheme
 from sdmxlib.model.hierarchy import HierarchicalCode, Hierarchy
 from sdmxlib.model.metadatastructure import MetadataAttribute, MetadataStructure
 from sdmxlib.model.organisation import Agency
+from sdmxlib.model.reporting import ReportingCategory, ReportingTaxonomy
 from sdmxlib.query._edges import EDGES
 from sdmxlib.query._expr import Pred
 from sdmxlib.query.accessors import CodeRow, q
@@ -239,7 +240,7 @@ def test_ancestor_ids_are_referentially_intact(reg: sl.LocalRegistry) -> None:
     later is covered here on the day it is declared rather than the day
     someone remembers this test.
 
-    Every one of the five relations is populated, and the row count asserted
+    Every one of the six relations is populated, and the row count asserted
     before the dangling count. An empty table satisfies "no dangling ids"
     vacuously, which would read as coverage of `concept` and
     `metadata_attribute` while testing neither — the failure mode
@@ -277,6 +278,18 @@ def test_ancestor_ids_are_referentially_intact(reg: sl.LocalRegistry) -> None:
             name={"en": "Subjects"},
             categories=[
                 Category(id="ECON", name={"en": "Economy"}, categories=[Category(id="PRICES", name={"en": "P"})])
+            ],
+        )
+    )
+    reg.add(
+        ReportingTaxonomy(
+            id="RT",
+            maintainer=Agency(id="ESTAT"),
+            name={"en": "Report"},
+            categories=[
+                ReportingCategory(
+                    id="ECON", name={"en": "Economy"}, categories=[ReportingCategory(id="PRICES", name={"en": "P"})]
+                )
             ],
         )
     )

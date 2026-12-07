@@ -41,6 +41,7 @@ from sdmxlib.model.organisation import (
     OrganisationUnitScheme,
 )
 from sdmxlib.model.provision import ProvisionAgreement
+from sdmxlib.model.reporting import ReportingTaxonomy
 from sdmxlib.model.valuelist import ValueList
 
 
@@ -63,6 +64,7 @@ ARTEFACT_KINDS: tuple[ArtefactKind, ...] = (
     ArtefactKind(DataConstraint, "DataConstraint"),
     ArtefactKind(MetadataConstraint, "MetadataConstraint"),
     ArtefactKind(CategoryScheme, "CategoryScheme"),
+    ArtefactKind(ReportingTaxonomy, "ReportingTaxonomy"),
     ArtefactKind(Categorisation, "Categorisation"),
     ArtefactKind(ProvisionAgreement, "ProvisionAgreement"),
     ArtefactKind(AgencyScheme, "AgencyScheme"),
