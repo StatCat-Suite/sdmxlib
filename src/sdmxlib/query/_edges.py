@@ -138,6 +138,9 @@ EDGES: tuple[Edge, ...] = (
     Edge("spine", "data_constraint", "urn", "artefact", "urn"),
     Edge("spine", "metadata_constraint", "urn", "artefact", "urn"),
     Edge("spine", "hierarchy_association", "urn", "artefact", "urn"),
+    Edge("spine", "reporting_taxonomy", "urn", "artefact", "urn"),
+    Edge("spine", "data_structure", "urn", "artefact", "urn"),
+    Edge("spine", "metadata_structure", "urn", "artefact", "urn"),
     # Outward, declared only where an accessor needs it. `"artefact"` would be
     # the obvious name for the hop back, but `categorisation.artefact` is
     # already taken by the artefact a categorisation *categorises* — a real
@@ -161,6 +164,11 @@ EDGES: tuple[Edge, ...] = (
     Edge("data_constraint", "artefact", "urn", "data_constraint", "urn", optional=True),
     Edge("metadata_constraint", "artefact", "urn", "metadata_constraint", "urn", optional=True),
     Edge("hierarchy_association", "artefact", "urn", "hierarchy_association", "urn", optional=True),
+    # Reached only for what hangs off them: a reporting taxonomy's categories,
+    # and the reporting categories naming a structure (GH-24).
+    Edge("reporting_taxonomy", "artefact", "urn", "reporting_taxonomy", "urn", optional=True),
+    Edge("data_structure", "artefact", "urn", "data_structure", "urn", optional=True),
+    Edge("metadata_structure", "artefact", "urn", "metadata_structure", "urn", optional=True),
     Edge(
         "metadata_provision_agreement",
         "artefact",
@@ -197,6 +205,9 @@ EDGES: tuple[Edge, ...] = (
     Edge("codelist", "code", "codelist_urn", "artefact", "urn", inverse="codes"),
     Edge("scheme", "concept", "scheme_urn", "artefact", "urn", inverse="concepts"),
     Edge("scheme", "category", "scheme_urn", "artefact", "urn", inverse="categories"),
+    # A reporting taxonomy's categories (GH-24), off its extension row: on the
+    # spine, `categories` is a category scheme's.
+    Edge("taxonomy", "reporting_category", "taxonomy_urn", "reporting_taxonomy", "urn", inverse="categories"),
     # A concept's *default* representation. Distinct from a component's own
     # `codelist`, and the pair is why `dsd -> codelist` has two routes with
     # different answers — see the evidence file, "Two routes to a codelist".
@@ -280,6 +291,26 @@ EDGES: tuple[Edge, ...] = (
         ("scheme_urn", "ancestor_paths"),
         "category",
         ("scheme_urn", "path"),
+        inverse="descendants",
+        optional=True,
+        member_of=1,
+        member_ids=("ancestor_ids", "category_id"),
+    ),
+    Edge(
+        "parent",
+        "reporting_category",
+        ("taxonomy_urn", "parent_path"),
+        "reporting_category",
+        ("taxonomy_urn", "path"),
+        inverse="children",
+        optional=True,
+    ),
+    Edge(
+        "ancestors",
+        "reporting_category",
+        ("taxonomy_urn", "ancestor_paths"),
+        "reporting_category",
+        ("taxonomy_urn", "path"),
         inverse="descendants",
         optional=True,
         member_of=1,
@@ -502,6 +533,26 @@ EDGES: tuple[Edge, ...] = (
         ("constraint_urn", "region_idx"),
         inverse="values",
         optional=True,
+    ),
+    # ── reporting_category: what a category names (GH-24) ─────────────────
+    # A table per kind, each pointing at its kind's extension table: a hop
+    # onto the spine joins by URN and filters on no type, and the extension
+    # holds one kind. It also gives each kind's way back a table of its own,
+    # so all four are `reporting_categories`.
+    *(
+        edge
+        for table, column, kind, back, extension in (
+            ("reporting_category_dsd", "dsd_urn", "dsds", "dsd", "data_structure"),
+            ("reporting_category_msd", "msd_urn", "msds", "msd", "metadata_structure"),
+            ("reporting_category_dataflow", "dataflow_urn", "dataflows", "dataflow", "dataflow"),
+            ("reporting_category_metadataflow", "metadataflow_urn", "metadataflows", "metadataflow", "metadataflow"),
+        )
+        for edge in (
+            # The taxonomy holding the reference: the row's owner, unexposed.
+            Edge(None, table, "taxonomy_urn", "artefact", "urn"),
+            Edge("category", table, "category_urn", "reporting_category", "category_urn", inverse=kind),
+            Edge(back, table, column, extension, "urn", inverse="reporting_categories"),
+        )
     ),
     # ── hierarchy_association ──────────────────────────────────────────────
     # Three slots, already columns on the extension — never blocked, contrary

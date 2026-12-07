@@ -20,6 +20,11 @@ from sdmxlib.model.organisation import Agency, _to_agency, _to_annotations, _to_
 from sdmxlib.model.ref import Ref, refuse_urn_text, to_refs
 from sdmxlib.model.urn import ParsesUrn
 
+#: What a category's `structures` may name: the IM's `StructuralMetadata`, a structure.
+STRUCTURES: tuple[str, ...] = ("DataStructure", "MetadataStructure")
+#: What a category's `flows` may name: the IM's `ProvisioningMetadata`, a structure usage.
+FLOWS: tuple[str, ...] = ("Dataflow", "Metadataflow")
+
 
 @frozen(unsafe_hash=False)
 class ReportingCategory(NameableArtefact, ParsesUrn):
@@ -55,10 +60,11 @@ class ReportingCategory(NameableArtefact, ParsesUrn):
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
 
     def __attrs_post_init__(self) -> None:
-        """``ReportingCategoryType`` is a choice: structures or flows, never both.
+        """``ReportingCategoryType`` is a choice of structures or flows, each of two classes.
 
         Raises:
-            ValueError: If the category names both.
+            ValueError: If the category names both, or names something else
+                under either.
         """
         if self.structures and self.flows:
             msg = (
@@ -66,6 +72,14 @@ class ReportingCategory(NameableArtefact, ParsesUrn):
                 "SDMX allows one or the other (ReportingCategoryType's choice)"
             )
             raise ValueError(msg)
+        for name, refs, allowed in (("structures", self.structures, STRUCTURES), ("flows", self.flows, FLOWS)):
+            for ref in refs:
+                if ref.urn.artefact_class not in allowed:
+                    msg = (
+                        f"reporting category {self.id!r} names a {ref.urn.artefact_class} under {name}; "
+                        f"SDMX allows {' or '.join(allowed)} there"
+                    )
+                    raise ValueError(msg)
 
 
 @frozen(unsafe_hash=False)

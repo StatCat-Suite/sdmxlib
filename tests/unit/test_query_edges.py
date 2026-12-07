@@ -535,6 +535,7 @@ NOT_EDGES: dict[tuple[str, str], str] = {
     ),
     ("annotation", "annotation_id"): "the annotation's own identifier",
     ("category", "category_id"): "the category's own identifier",
+    ("reporting_category", "category_id"): "the reporting category's own identifier",
     ("code", "code_id"): "the code's own identifier",
     ("concept", "concept_id"): "the concept's own identifier",
     ("hierarchy_node", "node_id"): "the node's own identifier",

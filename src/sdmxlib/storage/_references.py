@@ -39,6 +39,7 @@ from sdmxlib.model.hierarchy import HierarchicalCode, Level
 from sdmxlib.model.mapping import DatePatternMap, EpochMap, FrequencyFormatMapping
 from sdmxlib.model.metadatastructure import MetadataAttribute
 from sdmxlib.model.organisation import Agency, DataConsumer, DataProvider, MetadataProvider, OrganisationUnit
+from sdmxlib.model.reporting import ReportingCategory
 from sdmxlib.query._edges import EDGES
 
 
@@ -72,6 +73,7 @@ STORED_ITEMS: tuple[StoredItems, ...] = (
     StoredItems(MetadataProvider, "metadata_provider", "scheme_urn", "provider_id"),
     StoredItems(OrganisationUnit, "organisation_unit", "scheme_urn", "unit_id"),
     StoredItems(Category, "category", "scheme_urn", "path"),
+    StoredItems(ReportingCategory, "reporting_category", "taxonomy_urn", "path"),
     StoredItems(Code, "code", "codelist_urn", "code_id"),
     StoredItems(Concept, "concept", "scheme_urn", "concept_id"),
     StoredItems(Dimension, "dsd_component", "dsd_urn", "component_id", "component_type = 'Dimension'"),
@@ -112,6 +114,10 @@ class Unresolved:
 NOT_REFERENCES: dict[tuple[str, str], str] = {
     ("organisation_contact", "owner_urn"): "the organisation the contact belongs to, its row's owner",
     ("annotation", "owner_urn"): "what the annotation is on, its row's owner",
+    **{
+        (f"reporting_category_{kind}", "category_urn"): "the category naming the target, an item of the row's owner"
+        for kind in ("dsd", "msd", "dataflow", "metadataflow")
+    },
 }
 
 #: Reference columns that are not declared edges, as ``(table, column)`` →

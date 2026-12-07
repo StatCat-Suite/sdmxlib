@@ -19,7 +19,7 @@ Names that left the public API entirely: `Registry`, `FederatedCatalog`,
 
 ---
 
-## `ReportingTaxonomy` is read
+## `ReportingTaxonomy` is read and stored
 
 From 0.96.0, a reporting taxonomy is a `sl.ReportingTaxonomy` of
 `sl.ReportingCategory` items in `StructureMessage.reporting_taxonomies`, read
@@ -27,9 +27,14 @@ and written in SDMX-ML 2.1, 3.0 and 3.1 and SDMX-JSON
 ([GH-24](https://github.com/StatCat-Suite/sdmxlib/issues/24)). It was refused
 on read as unmodelled; read it from `reporting_taxonomies` now. A category
 holds `structures` (data and metadata structures) or `flows` (dataflows and
-metadataflows), never both, as the schema's choice allows. The local store
-does not hold one yet: `sl.parse(data, registry=local)` records it in
-`refused`.
+metadataflows), never both, as the schema's choice allows, and a category
+naming another class under either is refused as it is built.
+
+`LocalRegistry` stores one, and the query language reaches it:
+`sl.q.reporting_taxonomy.categories` and `sl.q.reporting_category`, a tree as
+`sl.q.category` is, with what each names as `dsds`, `msds`, `dataflows` and
+`metadataflows`. `reporting_categories` on `sl.q.dsd`, `sl.q.msd`,
+`sl.q.dataflow` and `sl.q.metadataflow` goes the other way.
 
 ---
 
@@ -66,9 +71,9 @@ goes the other way. A target region's values are rows of the table a cube
 region's are, so `sl.q.key_value` now returns them too. Keep only the cube
 regions' with `.filter(sl.q.key_value.region.is_included.is_not_null())`.
 
-The store schema is **2.53**. A reader opens only its own schema version, so
-seal every edition again with 0.96.0; an edition sealed at 2.52 is refused
-with `StoreSchemaError`.
+The store schema is **2.54**, which also holds a reporting taxonomy. A reader
+opens only its own schema version, so seal every edition again with 0.96.0;
+an edition sealed at 2.52 is refused with `StoreSchemaError`.
 
 `parse(..., registry=)` no longer raises `TypeError` for an artefact a store
 has no kind for, an `AttachmentConstraint`: it records it refused and stores

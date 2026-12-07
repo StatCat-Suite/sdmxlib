@@ -375,9 +375,8 @@ def test_the_check_builds_no_artefact(tmp_path: Path, monkeypatch: pytest.Monkey
 
 #: Item classes the loading check registers that the store does not keep,
 #: so neither check can see one: a metadata structure's targets and report
-#: structures have no table, and a reporting category none until GH-24's
-#: storage step.
-_UNSTORED = {"MetadataTarget", "ReportStructure", "ReportingCategory"}
+#: structures have no table.
+_UNSTORED = {"MetadataTarget", "ReportStructure"}
 
 
 def test_the_stored_items_are_the_items_the_loading_check_registers() -> None:
@@ -394,7 +393,7 @@ def test_the_stored_items_are_the_items_the_loading_check_registers() -> None:
             registered.add(item.sdmx_class)
             pending.append(item)
     assert {s.item.sdmx_class for s in STORED_ITEMS} == registered - _UNSTORED
-    assert len(STORED_ITEMS) == 20
+    assert len(STORED_ITEMS) == 21
 
 
 @cache

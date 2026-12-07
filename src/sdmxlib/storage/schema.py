@@ -207,7 +207,11 @@ from sdmxlib._duckdb import first
 #:
 #: 2.53 stores a `MetadataConstraint` (GH-23): ``metadata_constraint``, a
 #: table per attachment kind, and ``metadata_target_region``.
-SCHEMA_VERSION = "2.53"
+#:
+#: 2.54 stores a `ReportingTaxonomy` (GH-24): ``reporting_category``, laid
+#: out as ``category``, a table per kind of artefact a category names, and
+#: ``reporting_taxonomy``, the extension row its categories hang off.
+SCHEMA_VERSION = "2.54"
 
 
 #: The `Representation` sum type, as columns — **defined once and interpolated
@@ -552,6 +556,70 @@ CREATE TABLE IF NOT EXISTS category (
 );
 
 CREATE INDEX IF NOT EXISTS idx_category_scheme ON category(scheme_urn);
+
+-- A `ReportingTaxonomy` (GH-24). Its own columns are all on the spine; the
+-- row gives the query language a table for `categories` to hang off, which
+-- the spine cannot, since a category scheme's edge already has the name.
+CREATE TABLE IF NOT EXISTS reporting_taxonomy (
+    urn  TEXT PRIMARY KEY
+);
+
+-- A `ReportingTaxonomy`'s categories, laid out as `category`: keyed by path,
+-- with ancestry baked.
+CREATE TABLE IF NOT EXISTS reporting_category (
+    category_urn    TEXT PRIMARY KEY,
+    taxonomy_urn    TEXT NOT NULL,
+    category_id     TEXT NOT NULL,
+    path            TEXT NOT NULL,
+    parent_path     TEXT,
+    position        INT,
+    name            MAP(VARCHAR, VARCHAR),
+    description     MAP(VARCHAR, VARCHAR),
+    depth           SMALLINT NOT NULL DEFAULT 0,
+    ancestor_ids    TEXT[],
+    ancestor_paths  TEXT[],
+    uri             TEXT,
+    UNIQUE (taxonomy_urn, path)
+);
+
+CREATE INDEX IF NOT EXISTS idx_reporting_category_taxonomy ON reporting_category(taxonomy_urn);
+
+-- What a reporting category names, a table per kind so each query edge
+-- reaches one kind: a fan-out joins the spine by URN alone. `taxonomy_urn` is
+-- the artefact holding the reference, `category_urn` the category in it.
+-- `ordinal` is the reference's place in its list (`structures` or `flows`),
+-- so a DSD and an MSD named in one list come back in their order.
+CREATE TABLE IF NOT EXISTS reporting_category_dsd (
+    taxonomy_urn  TEXT NOT NULL,
+    category_urn  TEXT NOT NULL,
+    ordinal       INT NOT NULL,
+    dsd_urn       TEXT NOT NULL,
+    PRIMARY KEY (category_urn, ordinal)
+);
+
+CREATE TABLE IF NOT EXISTS reporting_category_msd (
+    taxonomy_urn  TEXT NOT NULL,
+    category_urn  TEXT NOT NULL,
+    ordinal       INT NOT NULL,
+    msd_urn       TEXT NOT NULL,
+    PRIMARY KEY (category_urn, ordinal)
+);
+
+CREATE TABLE IF NOT EXISTS reporting_category_dataflow (
+    taxonomy_urn  TEXT NOT NULL,
+    category_urn  TEXT NOT NULL,
+    ordinal       INT NOT NULL,
+    dataflow_urn  TEXT NOT NULL,
+    PRIMARY KEY (category_urn, ordinal)
+);
+
+CREATE TABLE IF NOT EXISTS reporting_category_metadataflow (
+    taxonomy_urn  TEXT NOT NULL,
+    category_urn      TEXT NOT NULL,
+    ordinal           INT NOT NULL,
+    metadataflow_urn  TEXT NOT NULL,
+    PRIMARY KEY (category_urn, ordinal)
+);
 
 CREATE TABLE IF NOT EXISTS agency (
     agency_urn      TEXT PRIMARY KEY,
@@ -1497,6 +1565,12 @@ ALL_TABLES: frozenset[str] = frozenset(
         "code_selection_member",
         "concept",
         "category",
+        "reporting_taxonomy",
+        "reporting_category",
+        "reporting_category_dsd",
+        "reporting_category_msd",
+        "reporting_category_dataflow",
+        "reporting_category_metadataflow",
         "agency",
         "organisation_contact",
         "data_provider",
