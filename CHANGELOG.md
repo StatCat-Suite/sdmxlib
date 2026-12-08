@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.96.1] - 2026-12-08
+
+### Features
+
+- **storage**: Upgrade a 2.52 or 2.53 store to schema 2.54 in place (GH-510)
+
 ## [0.96.0] - 2026-12-08
 
 ### Breaking Changes
