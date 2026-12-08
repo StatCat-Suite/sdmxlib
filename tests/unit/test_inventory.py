@@ -35,6 +35,8 @@ from sdmxlib.inventory import (
     schema,
     sha256_hex,
     supersede_pending,
+    supersede_schema,
+    supersede_schema_all,
     validate_root,
 )
 from sdmxlib.inventory._format import generate_schemas
@@ -294,6 +296,79 @@ def test_retired_editions_become_tombstones_and_only_reinstate_records_them() ->
     assert remaining == ()
     with pytest.raises(TransitionError):
         retire(kept, [_B], now=NOW)
+
+
+# ── the end of a schema rollout (spec §9.2 step 5; GH-515) ──────────────────
+
+
+def _rolled_out(product: str = "14100287") -> Leaf:
+    """A product live at 2.52 (`_A`) and at 2.53 (`_B`, built on `_A`)."""
+    return _sealed(_sealed(None, _A, None, product=product), _B, _A, schema_version="2.53", product=product)
+
+
+def test_supersede_schema_moves_the_old_schemas_head_to_superseded() -> None:
+    leaf = supersede_schema(_rolled_out(), _SCHEMA, now=_LATER)
+    assert _states(leaf) == {_A: "superseded", _B: "live"}
+    assert head(leaf, _SCHEMA) is None
+    assert present(head(leaf, "2.53")).edition_id == _B
+    old = next(e for e in leaf.editions if e.edition_id == _A)
+    assert old.state_changed_at == _LATER
+
+
+def test_supersede_schema_refuses_to_leave_a_product_without_a_head() -> None:
+    with pytest.raises(TransitionError, match=rf"{_A} is its only live edition, at schema 2\.52") as raised:
+        supersede_schema(_sealed(None, _A, None), _SCHEMA, now=NOW)
+    assert raised.value.rule == "head"
+    # A superseded entry at another schema is no head.
+    with pytest.raises(TransitionError) as raised:
+        supersede_schema(supersede_schema(_rolled_out(), _SCHEMA, now=NOW), "2.53", now=NOW)
+    assert raised.value.rule == "head"
+
+
+def test_supersede_schema_refuses_a_schema_with_no_live_entry() -> None:
+    with pytest.raises(TransitionError, match=r"no live edition at schema 2\.51") as raised:
+        supersede_schema(_rolled_out(), "2.51", now=NOW)
+    assert raised.value.rule == "state"
+    with pytest.raises(ValueError, match="names no time zone"):
+        supersede_schema(_rolled_out(), _SCHEMA, now=NOW.replace(tzinfo=None))
+
+
+def test_supersede_schema_all_supersedes_what_it_can_and_reports_the_rest() -> None:
+    leaves = {
+        "rolled": _rolled_out("rolled"),
+        "stranded": _sealed(None, _A, None, product="stranded"),
+        "new-only": _sealed(None, _C, None, schema_version="2.53", product="new-only"),
+    }
+    changed, refused = supersede_schema_all(leaves, _SCHEMA, now=NOW)
+    assert list(changed) == ["rolled"]
+    assert _states(changed["rolled"]) == {_A: "superseded", _B: "live"}
+    assert list(refused) == [f"stranded/{_A}"]
+    assert "no head" in refused[f"stranded/{_A}"]
+
+
+def test_a_superseded_old_schema_entry_retires_and_is_a_rollback_target() -> None:
+    """The entry follows §11.6 retention, and `rollback` takes it as `to` once its schema has a head again."""
+    leaf = supersede_schema(_rolled_out(), _SCHEMA, now=NOW)
+    kept, stones = retire(leaf, [_A], now=_LATER)
+    assert _states(kept) == {_B: "live"}
+    assert [(t.edition_id, t.retired_at) for t in stones] == [(_A, _LATER)]
+    # An edition at the old schema built on the new schema's head goes live there again.
+    again = _sealed(leaf, _C, _B)
+    assert _states(again) == {_A: "superseded", _B: "live", _C: "live"}
+    back = rollback(again, schema_version=_SCHEMA, if_live=_C, to=_A, now=_LATER)
+    assert _states(back) == {_A: "live", _B: "live", _C: "withdrawn"}
+    # With no head at the old schema, rollback has no live edition to withdraw.
+    with pytest.raises(TransitionError) as raised:
+        rollback(leaf, schema_version=_SCHEMA, if_live=_A, to=_A, now=_LATER)
+    assert raised.value.rule == "if-live"
+
+
+def test_an_old_schema_edition_embargoed_on_the_superseded_head_is_refused_at_release() -> None:
+    leaf = _sealed(_rolled_out(), _C, _A, embargo=True)
+    leaf = supersede_schema(leaf, _SCHEMA, now=NOW)
+    with pytest.raises(TransitionError, match=rf"{_C} is built on {_A}, which is superseded") as raised:
+        release(leaf, _C, now=NOW)
+    assert raised.value.rule == "fast-forward"
 
 
 # ── reading ────────────────────────────────────────────────────────────────

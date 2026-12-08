@@ -137,6 +137,32 @@ class _StructureArtefactsOnly(FileBackend):
         return super().commit(base, stripped, retired=retired, embargo=embargo, kind=kind)
 
 
+class _KeepsBaseStates(FileBackend):
+    """A sabotaged backend that writes each recorded entry in the state its base version holds, adding only new ones."""
+
+    @override
+    def commit(
+        self,
+        base: Snapshot | None,
+        leaves: Mapping[str, Leaf],
+        *,
+        retired: Sequence[Tombstone] | None = None,
+        embargo: bool | None = None,
+        kind: EventKind = "seal",
+    ) -> Snapshot:
+        held: Mapping[str, Leaf] = {} if base is None else base.leaves
+        kept: dict[str, Leaf] = {}
+        for p, leaf in leaves.items():
+            states = {e.edition_id: e.state for e in held[p].editions} if p in held else {}
+            kept[p] = msgspec.structs.replace(
+                leaf,
+                editions=tuple(
+                    msgspec.structs.replace(e, state=states.get(e.edition_id, e.state)) for e in leaf.editions
+                ),
+            )
+        return super().commit(base, kept, retired=retired, embargo=embargo, kind=kind)
+
+
 @pytest.mark.parametrize(
     ("sabotaged", "failing"),
     [
@@ -144,6 +170,7 @@ class _StructureArtefactsOnly(FileBackend):
         (_GoesBack, "check_a_reader_finds_newer_versions_and_never_goes_back"),
         (_DropsRouting, "check_the_routing_fields_survive_a_commit_and_a_reinstate"),
         (_StructureArtefactsOnly, "check_the_routing_fields_survive_a_commit_and_a_reinstate"),
+        (_KeepsBaseStates, "check_a_schema_rollout_supersedes_the_old_schemas_entries"),
     ],
 )
 def test_a_backend_breaking_the_protocol_fails_its_check(

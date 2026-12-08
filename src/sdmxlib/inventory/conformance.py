@@ -41,6 +41,7 @@ from sdmxlib.inventory._format import (
     History,
     InventoryError,
     Leaf,
+    LeafEntry,
     PartialRecord,
     Root,
     Tombstone,
@@ -62,6 +63,8 @@ from sdmxlib.inventory._rules import (
     repairable,
     retire,
     rollback,
+    supersede_schema,
+    supersede_schema_all,
 )
 from sdmxlib.storage.schema import SCHEMA_VERSION as _STORE_SCHEMA_VERSION
 
@@ -164,7 +167,14 @@ def _edition(n: int) -> str:
 
 
 def _sealed(
-    leaf: Leaf | None, product: str, edition: str, previous: str | None, *, embargo: bool = False, at: int = 0
+    leaf: Leaf | None,
+    product: str,
+    edition: str,
+    previous: str | None,
+    *,
+    embargo: bool = False,
+    at: int = 0,
+    schema_version: str = SCHEMA_VERSION,
 ) -> Leaf:
     now = _T0 + timedelta(minutes=at)
     return record(
@@ -175,7 +185,7 @@ def _sealed(
         edition_id=edition,
         previous=previous,
         manifest_sha256="0" * 64,
-        schema_version=SCHEMA_VERSION,
+        schema_version=schema_version,
         embargo=embargo,
         now=now,
         release_at=now if embargo else None,
@@ -420,6 +430,59 @@ def check_the_routing_fields_survive_a_commit_and_a_reinstate(new: Callable[[], 
         raise _fail(msg)
 
 
+#: The schema the rollout check moves its products from, to `SCHEMA_VERSION`.
+_OLD_SCHEMA = "2.0"
+
+
+def _entry_of(snapshot: Snapshot | None, product: str, edition: str) -> LeafEntry:
+    leaf = _present(snapshot, f"reading {product}").leaves.get(product)
+    entry = None if leaf is None else next((e for e in leaf.editions if e.edition_id == edition), None)
+    if entry is None:
+        msg = f"{product} records no {edition}"
+        raise _fail(msg)
+    return entry
+
+
+def check_a_schema_rollout_supersedes_the_old_schemas_entries(new: Callable[[], Backend]) -> None:
+    """A rollout's first edition builds on the old schema's live one, and the old head is then superseded (spec §9.2).
+
+    The superseded entry retires as any superseded entry does (§11.6), and a
+    product whose only live entry is at the old schema is refused.
+    """
+    backend = new()
+    old_p, new_p, old_q = _edition(1), _edition(2), _edition(3)
+    first = {
+        "p": _sealed(None, "p", old_p, None, schema_version=_OLD_SCHEMA),
+        "q": _sealed(None, "q", old_q, None, schema_version=_OLD_SCHEMA),
+    }
+    base = backend.commit(None, first)
+    rolled = backend.commit(base, {"p": _sealed(base.leaves["p"], "p", new_p, old_p, at=1)})
+    if (_entry_of(rolled, "p", old_p).state, _entry_of(rolled, "p", new_p).state) != ("live", "live"):
+        msg = f"{new_p} at schema {SCHEMA_VERSION}, built on {old_p} at {_OLD_SCHEMA}, did not go live beside it"
+        raise _fail(msg)
+    held = _present(backend.head(), "after the rollout's first edition")
+    changed, refused = supersede_schema_all(held.leaves, _OLD_SCHEMA, now=_T0 + 2 * _MINUTE)
+    if list(changed) != ["p"] or list(refused) != [f"q/{old_q}"]:
+        msg = f"superseding schema {_OLD_SCHEMA} changed {list(changed)} and refused {list(refused)}"
+        raise _fail(msg)
+    _refused(lambda: supersede_schema(held.leaves["q"], _OLD_SCHEMA, now=_T0), "head")
+    superseded = backend.commit(held, changed, kind="release")
+    for snapshot, who in ((backend.head(), "a fresh reader"), (backend.reader().refresh(), "a new reader")):
+        found = (_entry_of(snapshot, "p", old_p).state, _entry_of(snapshot, "p", new_p).state)
+        if found != ("superseded", "live"):
+            msg = f"{who} read {old_p} and {new_p} as {found} after the old schema was superseded"
+            raise _fail(msg)
+        if _entry_of(snapshot, "q", old_q).state != "live":
+            msg = f"{who} read q's {old_q} as moved after its supersede was refused"
+            raise _fail(msg)
+    kept, stones = retire(superseded.leaves["p"], [old_p], now=_T0 + timedelta(days=1))
+    backend.commit(superseded, {"p": kept}, retired=stones, kind="retire")
+    after = _present(backend.head(), "after the retire")
+    if [(t.product_id, t.edition_id) for t in after.retired] != [("p", old_p)]:
+        msg = f"the superseded old-schema entry did not retire; the tombstones are {after.retired}"
+        raise _fail(msg)
+
+
 def _three_versions(backend: Backend) -> int:
     """Commit three versions, adding products p1 to p3; return the newest's seq."""
     snapshot = None
@@ -450,6 +513,7 @@ CHECKS = (
     check_fast_forward_and_conditional_rollback,
     check_a_withdrawn_edition_is_never_released_again,
     check_the_routing_fields_survive_a_commit_and_a_reinstate,
+    check_a_schema_rollout_supersedes_the_old_schemas_entries,
 )
 
 
