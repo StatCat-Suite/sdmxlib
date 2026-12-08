@@ -192,6 +192,25 @@ def test_a_new_schemas_first_edition_may_build_on_the_old_schemas_live_one() -> 
     assert _states(leaf) == {_A: "live", _B: "live"}
 
 
+def test_a_new_schemas_first_edition_is_recorded_embargoed_and_released_on_the_old_schemas_live_one() -> None:
+    """GH-514: the fast-forward check at release accepts a ``previous`` live at another schema."""
+    leaf = _sealed(_sealed(None, _A, None), _B, _A, schema_version="2.53", embargo=True)
+    assert _states(leaf) == {_A: "live", _B: "embargoed"}
+    changed, refused = release_due({"14100287": leaf}, NOW)
+    assert refused == {}
+    assert _states(changed["14100287"]) == {_A: "live", _B: "live"}
+    assert present(head(changed["14100287"], "2.53")).previous == _A
+
+
+def test_a_new_schemas_first_edition_built_on_a_superseded_edition_is_refused_at_release() -> None:
+    """Discrimination for the case above: ``previous`` must be live at the other schema, not merely recorded."""
+    leaf = _sealed(_sealed(_sealed(None, _A, None), _B, _A), _C, _A, schema_version="2.53", embargo=True)
+    assert _states(leaf) == {_A: "superseded", _B: "live", _C: "embargoed"}
+    with pytest.raises(TransitionError, match=rf"{_C} is built on {_A}, which is superseded") as raised:
+        release(leaf, _C, now=NOW)
+    assert raised.value.rule == "fast-forward"
+
+
 def test_an_embargoed_edition_releases_only_when_due_or_explicitly() -> None:
     leaf = _sealed(_sealed(None, _A, None), _B, _A, embargo=True)
     assert _states(leaf) == {_A: "live", _B: "embargoed"}

@@ -66,7 +66,8 @@ type Rule = Literal["fast-forward", "if-live", "not-due", "state", "head", "tomb
 """The rule a refused transition breaks: `TransitionError.rule`.
 
 - ``fast-forward``: the edition is not built on the live edition at its
-  schema, or on the same base as the edition it supersedes.
+  schema; with none there, on nothing or on a live edition at another
+  schema; or on the same base as the edition it supersedes.
 - ``if-live``: the live edition is not the one a rollback names.
 - ``not-due``: an embargoed edition's ``release_at`` has not passed.
 - ``state``: the entry is not in a state the operation moves from.
