@@ -63,9 +63,12 @@ from sdmxlib.inventory._rules import (
     retire,
     rollback,
 )
+from sdmxlib.storage.schema import SCHEMA_VERSION as _STORE_SCHEMA_VERSION
 
-#: The schema every check's editions are written at.
-SCHEMA_VERSION = "2.52"
+#: The schema every check's editions are written at: the current store schema,
+#: which `LiveInventory` reads by default.
+SCHEMA_VERSION = _STORE_SCHEMA_VERSION
+
 
 _T0 = datetime(2026, 10, 9, 12, 30, tzinfo=UTC)
 _MINUTE = timedelta(minutes=1)

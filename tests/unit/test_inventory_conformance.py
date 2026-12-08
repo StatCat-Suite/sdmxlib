@@ -18,6 +18,7 @@ from sdmxlib.inventory import (
     Root,
     Tombstone,
     change_list,
+    conformance,
     decode_leaf,
     decode_root,
     encode,
@@ -33,6 +34,7 @@ from sdmxlib.inventory.conformance import (
     run,
     run_history,
 )
+from sdmxlib.storage import schema
 from tests.support.inventory_backends import DeltaBackend, FileBackend
 
 pytestmark = pytest.mark.unit
@@ -296,3 +298,8 @@ def test_a_writer_breaking_a_history_rule_fails_its_check(
     counter = itertools.count()
     with pytest.raises(AssertionError):
         check(lambda: sabotaged(tmp_path / f"c{next(counter)}"))
+
+
+def test_the_checks_write_editions_at_the_current_store_schema() -> None:
+    """A dependent's default `LiveInventory` reads the editions the checks write (GH-509)."""
+    assert conformance.SCHEMA_VERSION == schema.SCHEMA_VERSION
