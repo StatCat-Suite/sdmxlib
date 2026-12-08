@@ -18,6 +18,13 @@ of the store that edition ships (`_trim.py`).
   version, which statcatlib also reads.
 - `migrate` (`schema.py`): drops the `sdmx` schema with `CASCADE` and calls
   `create_schema` again.
+- `upgrade_schema(conn)` (`schema.py`, exported from `sdmxlib.storage`):
+  brings a store at a version in `UPGRADABLE_FROM` (2.52, 2.53) to
+  `SCHEMA_VERSION` in place (GH-510). In one transaction it runs the DDL,
+  compares the store's columns, indexes and views with a fresh store's, and
+  stamps `schema_version`; it returns the version it found. A store at
+  `SCHEMA_VERSION` is left alone. Another version raises `StoreSchemaError`,
+  a read-only connection `ReadOnlySchemaError`.
 - `schema_exists`, `get_schema_version` and `meta_value` (`schema.py`): read
   `_meta`.
 - `check_scan_integrity`, `ScanIntegrityError`, `StoreSchemaError` and
@@ -138,12 +145,21 @@ of the store that edition ships (`_trim.py`).
   `STORAGE_VERSION` option of `ATTACH`).
 - `migrate` deletes all stored data. Call it only on an empty store or with
   `rebuild=True`.
+- `upgrade_schema` keeps every row. A version joins `UPGRADABLE_FROM` only
+  when its tables are a subset of the current ones, each shaped as now, or
+  when the upgrade gains the statements that reshape them; the shape check
+  rolls back an upgrade that leaves the store unlike a fresh one. Its tests
+  read stores written by the release at each version
+  (`tests/fixtures/stores/`, written by `tools/make_store_fixture.py`).
 
 ## Side Effects
 
 - `create_schema` runs `CREATE SCHEMA` and `CREATE TABLE` DDL, sets
   `search_path='sdmx'` and upserts `_meta`.
 - `migrate` runs `DROP SCHEMA sdmx CASCADE`, which deletes all stored data.
+- `upgrade_schema` runs `CREATE TABLE`, `CREATE INDEX` and `CREATE OR REPLACE
+  VIEW` DDL and updates `_meta` in one transaction, and opens an in-memory
+  DuckDB once per process for the fresh store it compares against.
 - `put_*` writers `DELETE` the artefact's rows, then `INSERT` the new ones.
   The spine write (`_put_spine`) stamps `fetched_at` when `source_registry` is
   given, and issues a `RuntimeWarning` when it overwrites a row that carries a

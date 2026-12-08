@@ -136,6 +136,7 @@ from sdmxlib.storage.schema import (
     migrate,
     schema_exists,
     sdmx_catalog,
+    upgrade_schema,
     use_sdmx,
 )
 
@@ -2579,6 +2580,7 @@ class LocalRegistry(EditionRegistry):
         previous: str | None = None,
         resume: str | None = None,
         carry: Collection[str] | None = None,
+        upgrade: bool = False,
         source_registry: str | None = None,
         resolve_cache_items: int = DEFAULT_RESOLVE_CACHE_ITEMS,
     ) -> Self:
@@ -2603,6 +2605,13 @@ class LocalRegistry(EditionRegistry):
         copied too, so the builder keeps what it does not rebuild; `carry`
         names the path prefixes to copy instead.
 
+        With `upgrade`, a `previous` edition on a store schema in
+        `sdmxlib.storage.schema.UPGRADABLE_FROM` can be extended too: its
+        copied ``metadata.duckdb`` is brought to this build's schema in place
+        by `sdmxlib.storage.schema.upgrade_schema`, keeping every artefact,
+        and the sealed edition is left as it was. Without it, opening the copy
+        refuses such an edition with `StoreSchemaError`.
+
         A product has one unsealed edition at a time: starting another while
         one exists is refused, naming it.
 
@@ -2619,6 +2628,8 @@ class LocalRegistry(EditionRegistry):
             carry: With `previous`, the path prefixes of the previous
                 edition's files outside the lake to copy in; by default every
                 file its manifest lists at tier ``lazy``.
+            upgrade: With `previous`, upgrade the copy of its store when it
+                is on an earlier schema `upgrade_schema` takes.
             source_registry: Provenance tag for the artefacts added.
             resolve_cache_items: As the constructor.
 
@@ -2629,6 +2640,8 @@ class LocalRegistry(EditionRegistry):
             ManifestError: If `previous` is not a sealed edition of this
                 product, `resume` is not an unsealed one, or the product
                 already has an unsealed edition and `resume` is not given.
+            StoreSchemaError: If `previous` is on another store schema, and
+                `upgrade` is not given or `upgrade_schema` cannot take it.
             ValueError: If both `previous` and `resume` are given.
         """
         product = Path(path)
@@ -2654,6 +2667,9 @@ class LocalRegistry(EditionRegistry):
                 if (source / name).exists():
                     shutil.copyfile(source / name, edition / name)
             _carry(source, edition, extended, carry)
+            if upgrade:
+                with duckdb.connect(str(edition / METADATA_NAME)) as copied:
+                    upgrade_schema(copied)
         else:
             edition.mkdir(parents=True)
         (product / "data").mkdir(exist_ok=True)

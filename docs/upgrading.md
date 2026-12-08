@@ -84,6 +84,20 @@ The store schema is **2.54**, which also holds a reporting taxonomy. A reader
 opens only its own schema version, so seal every edition again with 0.96.0;
 an edition sealed at 2.52 is refused with `StoreSchemaError`.
 
+From 0.96.1, a store at 2.52 or 2.53 can be upgraded to 2.54 in place, every
+row kept, without its sources
+([GH-510](https://github.com/StatCat-Suite/sdmxlib/issues/510)). To extend
+an edition sealed at 2.52, pass `upgrade=True`:
+`LocalRegistry.build(product, previous=edition_id, upgrade=True)` upgrades
+the copy of its `metadata.duckdb` the new edition starts from and leaves the
+sealed edition as it is; seal the new edition as usual. For any other
+writable store, `sdmxlib.storage.upgrade_schema(conn)` upgrades the store a
+read-write DuckDB connection reads, in one transaction, and returns the
+version it found. It refuses a read-only connection with
+`ReadOnlySchemaError`, and a store at a version outside
+`sdmxlib.storage.schema.UPGRADABLE_FROM` with `StoreSchemaError`. Upgrade a
+copy of a sealed edition, never the edition itself.
+
 `parse(..., registry=)` no longer raises `TypeError` for an artefact a store
 has no kind for, an `AttachmentConstraint`: it records it refused and stores
 the rest.

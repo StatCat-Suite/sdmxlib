@@ -8,7 +8,9 @@ importable by cataloglib for shared-database workflows.
 `create_exclusive` creates a file complete before it is visible and fsynced,
 for the manifest, the Inventory's documents and any writer that must never
 replace a file another created. `JsonValue` is the type of a free-form JSON
-value in a manifest or an Inventory root.
+value in a manifest or an Inventory root. `upgrade_schema` brings a writable
+store on an earlier schema in `schema.UPGRADABLE_FROM` to the current one in
+place.
 
 Example:
     import duckdb
@@ -23,7 +25,7 @@ Example:
 from sdmxlib.storage import lazy, readers, schema, writers
 from sdmxlib.storage._files import create_exclusive
 from sdmxlib.storage._manifest import JsonValue
-from sdmxlib.storage.schema import create_schema
+from sdmxlib.storage.schema import create_schema, upgrade_schema
 
 __all__ = [
     "JsonValue",
@@ -32,5 +34,6 @@ __all__ = [
     "lazy",
     "readers",
     "schema",
+    "upgrade_schema",
     "writers",
 ]

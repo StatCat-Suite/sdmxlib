@@ -82,7 +82,7 @@ def _not_typer(source: str) -> list[str]:
 def test_the_scripts_are_counted() -> None:
     """20 scripts have a `__main__` guard; a new one changes this number on purpose."""
     scripts = _scripts()
-    assert len(scripts) == 20, scripts
+    assert len(scripts) == 21, scripts
     assert set(EXEMPT) <= set(scripts), "an exemption names a script that no longer exists"
     assert set(BY_PATH) <= set(scripts), "BY_PATH names a script that no longer exists"
 
