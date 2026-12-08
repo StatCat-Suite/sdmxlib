@@ -2,6 +2,42 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.96.0] - 2026-12-08
+
+### Breaking Changes
+
+- **migration**: Plan.apply reports each artefact's fate and the old to new URN map (GH-478)
+- **migration**: Agency.unnamed blocks each agency, with what it holds back, and plan(unnamed="omit") leaves it out (GH-480)
+- **migration**: Sl.migration.rules(target) lists each rule with a title, an explanation and its options, and Rule declares a catalogue (GH-477)
+- **model**: MetadataConstraint read and written in SDMX-ML 2.1, 3.0 and 3.1; a store refuses what it cannot hold (GH-23)
+- **storage**: Store and query MetadataConstraint; store schema 2.53 (GH-23)
+- Label a value with no name in the asked language in a language it has (GH-499)
+- **storage**: Store and query ReportingTaxonomy; store schema 2.54 (GH-24)
+
+### Features
+
+- **api**: Name the refusal a submission refusal follows, and the URN FMR holds an artefact under (GH-481)
+- **migration**: Applied.expected predicts what the target does with each migrated artefact (GH-479)
+- **migration**: Ask about a semantic version that references a two-part version held elsewhere on an FMR target (GH-488)
+- **migration**: Applied.moved resolves an artefact or item URN to its URN in the result (GH-483)
+- **model**: Sl.allowed_codes applies a structure's Allowed constraints to its components' codes (GH-491)
+- **api**: RestRegistry.allowed_codes reads the constraints on a flow, its DSD and its agreements (GH-491)
+- **formats**: Read and write SDMX-ML 2.1 reference metadata, each report a MetadataSet (GH-25)
+- **formats**: Read and write MetadataConstraint in SDMX-JSON (GH-23)
+- **model**: ReportingTaxonomy read and written in SDMX-ML 2.1, 3.0 and 3.1 (GH-24)
+- **api**: Availability(flow, key=) on RestRegistry and LocalRegistry (GH-10)
+- **formats**: Read and write ReportingTaxonomy in SDMX-JSON (GH-24)
+- **model**: ReportingTaxonomyMap read, written, stored and queried (GH-24)
+
+### Miscellaneous
+
+- **deps**: Bump github/codeql-action/upload-sarif
+- **deps**: Pyrefly 1.5.2, with the builtins.str annotations its not-a-type check found
+
+### Refactoring
+
+- Type a cube region's selections and a representation's bounds as they are
+
 ## [0.95.0] - 2026-12-03
 
 ### Features
