@@ -48,10 +48,12 @@ statcatlib owns the writer. sdmxlib holds no blob client: the reader takes a
   builds all nine from the models, merging in the conditional rules msgspec
   cannot state from a type (`_DEFINITION_RULES`, `_SCHEMAS`).
 - Rules (`_rules.py`): `head`, `record`, `release`, `due`, `release_due`,
-  `cancel`, `supersede_pending`, `rollback`, `retire`, `reinstate`,
-  `leaf_ref` and `next_root`. Each takes a product's current leaf and
-  returns the next, or raises `TransitionError` with its `rule`, a `Rule`
-  (exported, GH-339). `record` and `reinstate` take `artefacts`,
+  `cancel`, `supersede_pending`, `supersede_schema`, `rollback`, `retire`,
+  `reinstate`, `leaf_ref` and `next_root`. Each takes a product's current
+  leaf and returns the next, or raises `TransitionError` with its `rule`, a
+  `Rule` (exported, GH-339). `release_due` and `supersede_schema_all` apply
+  `release` and `supersede_schema` across products and report each refusal
+  by `<product_id>/<edition_id>`. `record` and `reinstate` take `artefacts`,
   `dataflows` and `pull_bytes`; every other rule copies them.
 - History rules (`_rules.py`, spec §6.6): `change_list` diffs the base
   version, root `seq - 1`, and its leaves against the new version;
@@ -79,7 +81,10 @@ statcatlib owns the writer. sdmxlib holds no blob client: the reader takes a
   `storage.schema.SCHEMA_VERSION`, so the checks write editions at the
   current store schema, the one `LiveInventory` reads by default. The routing check reads back the
   `artefacts` of a structure entry, a reinstated one and a data entry, since
-  a writer fills them in every entry from Phase 5 (spec §6.3). An implementation of the protocol
+  a writer fills them in every entry from Phase 5 (spec §6.3). The rollout
+  check records a product at an old schema, its first edition at
+  `SCHEMA_VERSION` on that live edition, supersedes the old schema with
+  `supersede_schema_all`, and retires the superseded entry (spec §9.2). An implementation of the protocol
   (statcatlib's writer) runs it as a test. A writer of the history fields
   also provides a `HistoryBackend` (`stage_2`, `fetch`, `put`, `commit_at`)
   and runs `run_history`, the stage-1 checks in `HISTORY_CHECKS`. The §6.9
@@ -92,7 +97,9 @@ statcatlib owns the writer. sdmxlib holds no blob client: the reader takes a
   `schema_version`, and a `release_at` only on an `embargoed` entry.
 - An edition becomes `live` only when built on the live edition at its
   schema, or, with none there, on nothing or on a live edition at another
-  schema (fast-forward). A rollback names the live edition it expects. A
+  schema (fast-forward). A rollback names the live edition it expects.
+  `supersede_schema` ends a product's head at one schema only while the
+  product has a live edition at another (rule `head`). A
   tombstoned edition is recorded again only by `reinstate`. Every
   transition time is time-zone aware.
 - A reader never accepts a lower `seq` than one it holds unless

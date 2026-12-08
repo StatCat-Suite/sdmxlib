@@ -296,6 +296,14 @@ Which edition of each product in a catalog is live: the documents, the rules tha
 
 ---
 
+::: sdmxlib.inventory.supersede_schema
+
+---
+
+::: sdmxlib.inventory.supersede_schema_all
+
+---
+
 ::: sdmxlib.inventory.rollback
 
 ---

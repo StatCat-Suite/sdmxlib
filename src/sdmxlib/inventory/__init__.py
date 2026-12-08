@@ -9,8 +9,8 @@ validation, the state-transition rules and a reader; statcatlib writes it.
   functions, which refuse another major format and a document that breaks
   the format's rules. `schema` gives each document's shipped JSON Schema.
 - **Rules** (`record`, `release`, `release_due`, `cancel`,
-  `supersede_pending`, `rollback`, `retire`, `reinstate`, `repairable`,
-  `next_root`):
+  `supersede_pending`, `supersede_schema`, `supersede_schema_all`,
+  `rollback`, `retire`, `reinstate`, `repairable`, `next_root`):
   pure functions over a product's leaf that return the next one or raise
   `TransitionError`, naming the `Rule`.
 - **Routing** (`routing_fields`, `route`, `verify_entry`): a leaf entry's
@@ -106,6 +106,8 @@ from sdmxlib.inventory._rules import (
     retire,
     rollback,
     supersede_pending,
+    supersede_schema,
+    supersede_schema_all,
 )
 
 __all__ = [
@@ -188,6 +190,8 @@ __all__ = [
     "segment_path",
     "sha256_hex",
     "supersede_pending",
+    "supersede_schema",
+    "supersede_schema_all",
     "validate_leaf",
     "validate_root",
     "verify_entry",

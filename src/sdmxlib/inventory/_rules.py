@@ -15,6 +15,9 @@ The rules are the sharded catalog spec's §6.4:
   schema, which is how a schema rollout's first edition is built (§9.2).
 - **Rollback is conditional**: it names the live edition it expects
   (``if_live``) and is refused when another has gone live since.
+- **A schema rollout ends** with `supersede_schema`, which moves the live
+  entry at the old schema to ``superseded`` once the product is live at
+  another schema (§9.2 step 5).
 - **Retirement is a tombstone**, and a tombstoned edition is never recorded
   again except by `reinstate`.
 
@@ -59,7 +62,7 @@ from sdmxlib.inventory._format import (
 )
 from sdmxlib.storage._manifest import JsonValue, Producer
 
-type Rule = Literal["fast-forward", "if-live", "not-due", "state", "tombstone", "duplicate", "unknown", "kind"]
+type Rule = Literal["fast-forward", "if-live", "not-due", "state", "head", "tombstone", "duplicate", "unknown", "kind"]
 """The rule a refused transition breaks: `TransitionError.rule`.
 
 - ``fast-forward``: the edition is not built on the live edition at its
@@ -67,6 +70,8 @@ type Rule = Literal["fast-forward", "if-live", "not-due", "state", "tombstone", 
 - ``if-live``: the live edition is not the one a rollback names.
 - ``not-due``: an embargoed edition's ``release_at`` has not passed.
 - ``state``: the entry is not in a state the operation moves from.
+- ``head``: the operation would leave the product with no live edition at
+  any schema.
 - ``tombstone``: the edition is retired, or `reinstate` names one that is not.
 - ``duplicate``: the edition is recorded already.
 - ``unknown``: the product records no such edition.
@@ -434,6 +439,76 @@ def rollback(leaf: Leaf, *, schema_version: str, if_live: str, to: str | None = 
             )
             raise TransitionError(msg, rule="state")
     return _with(leaf, [_moved(live, "withdrawn", now), _moved(target, "live", now)])
+
+
+def supersede_schema(leaf: Leaf, schema_version: str, *, now: datetime) -> Leaf:
+    """Move the product's live entry at `schema_version` to ``superseded``, ending a schema rollout (spec §9.2 step 5).
+
+    The product keeps its live entry at another schema, so current readers
+    keep a head. The superseded entry retires under the retire window as any
+    superseded entry does (§11.6). `rollback` takes it as ``to`` while its
+    schema has a live edition to withdraw.
+
+    Args:
+        leaf: The product's current leaf.
+        schema_version: The old schema, whose head this ends.
+        now: The storage server's time, time-zone aware.
+
+    Returns:
+        The product's next leaf.
+
+    Raises:
+        TransitionError: If the product has no live entry at `schema_version`
+            (``state``), or none at another schema (``head``).
+        ValueError: If `now` names no time zone.
+    """
+    now = _aware(now)
+    live = head(leaf, schema_version)
+    if live is None:
+        msg = f"{leaf.product_id} has no live edition at schema {schema_version} to supersede"
+        raise TransitionError(msg, rule="state")
+    if not any(e.state == "live" and e.schema_version != schema_version for e in leaf.editions):
+        msg = (
+            f"{leaf.product_id}'s {live.edition_id} is its only live edition, at schema {schema_version}; "
+            "superseding it would leave the product with no head. Release an edition at the new schema first"
+        )
+        raise TransitionError(msg, rule="head")
+    return _with(leaf, [_moved(live, "superseded", now)])
+
+
+def supersede_schema_all(
+    leaves: Mapping[str, Leaf], schema_version: str, *, now: datetime
+) -> tuple[dict[str, Leaf], dict[str, str]]:
+    """Supersede the live entry at `schema_version` of every product it can, and report the rest.
+
+    It takes each product with a live entry at `schema_version` and skips the
+    others. A refusal in one product never stops another's (spec §6.4), as in
+    `release_due`.
+
+    Args:
+        leaves: The current leaves, by product.
+        schema_version: The old schema, whose heads this ends.
+        now: The storage server's time, time-zone aware.
+
+    Returns:
+        The changed leaves by product, and each refused entry's reason by
+        ``<product_id>/<edition_id>``.
+
+    Raises:
+        ValueError: If `now` names no time zone.
+    """
+    now = _aware(now)
+    changed: dict[str, Leaf] = {}
+    refused: dict[str, str] = {}
+    for product_id, leaf in sorted(leaves.items()):
+        live = head(leaf, schema_version)
+        if live is None:
+            continue
+        try:
+            changed[product_id] = supersede_schema(leaf, schema_version, now=now)
+        except TransitionError as exc:
+            refused[f"{product_id}/{live.edition_id}"] = str(exc)
+    return changed, refused
 
 
 def retire(leaf: Leaf, edition_ids: Iterable[str], *, now: datetime) -> tuple[Leaf, tuple[Tombstone, ...]]:
