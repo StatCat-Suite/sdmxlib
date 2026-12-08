@@ -20,6 +20,7 @@ design; read it before changing the script.
 | `check_indexes.py` | `just check-indexes` (`--check`) | Fails when a tracked file names a non-public package index, a credential-bearing file (`uv.lock`, `.netrc`, `.pypirc`, `pip.conf`, `pip.ini`) is tracked, or `uv.lock` is not gitignored. Symbols: `Finding`, `PUBLIC_INDEX_HOSTS`, `is_public`, `hosts_in`, `directive_value`, `scan_text`, `tracked_files`, `structural_findings`, `survey`, `main`. |
 | `check_return_widening.py` | `uv run python tools/check_return_widening.py [--check]` | Finds functions that declare an sdmxlib class `D` and return a subclass `N` adding public surface; the class pairs in `ALLOWED` and the `file:function` entries in `ALLOWED_FUNCTIONS` are exempt, each with its reason. Symbols: `Finding`, `scan`, `main`. |
 | `generate_allowed_children.py` | `just generate-allowed-children` (always rewrites); `uv run python tools/generate_allowed_children.py --check` exits 1 if stale | Resolves the vendored SDMX-ML XSDs in `tests/schemas/` into the per-element allowed-children and allowed-attributes tables. Symbols: `Schema`, `resolve`, `contents`, `table`, `attribute_table`, `render`, `main`. |
+| `make_store_fixture.py` | `uv run --no-project --with sdmxlib==<release> --with typer python tools/make_store_fixture.py OUTPUT` | Writes the SDMX-ML 3.0 fixtures into a store with whichever sdmxlib is installed, xz-compressed, for `tests/unit/test_store_schema_upgrade.py` (GH-510). Its docstring gives the commands for the 2.52 and 2.53 stores. Function: `main`. |
 | `mkdocs_issue_links.py` | MkDocs hook (`mkdocs.yml`) | Links bare `#N`, `!N`, `%N` to `history/gitlab/` and `GH-N` to GitHub on the docs site. Functions: `link_references`, `on_page_markdown`. |
 | `mutate_area.py` | `just mutate-area MODULE TESTS...` | Mutates one module against a narrow test selection, then prints the tally. Functions: `rewrite`, `main`, `report`. |
 | `mutate_union.py` | `uv run python tools/mutate_union.py MODULE GROUP...` | Runs several light test groups against one module and unions the kills. |
@@ -62,6 +63,7 @@ design; read it before changing the script.
 - `generate_allowed_children.py` without `--check` rewrites
   `src/sdmxlib/formats/sdmx_ml/_allowed_children.py`.
 - `count_any.py --write` rewrites `tools/any_baseline.txt`.
+- `make_store_fixture.py` writes `OUTPUT` and a temporary store it deletes.
 - `mutate_area.py`, `mutate_union.py` and `mutate_compare.py` rewrite
   `pyproject.toml`'s `[tool.mutmut]` section for the run, restore it in
   `finally`, and delete the repository's `mutants/` cache before each run

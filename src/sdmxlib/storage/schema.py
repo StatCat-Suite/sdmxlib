@@ -14,6 +14,8 @@ Example:
     # cursor has search_path = 'sdmx'
 """
 
+import functools
+
 import duckdb
 
 from sdmxlib._duckdb import first
@@ -1663,15 +1665,7 @@ def create_schema(conn: duckdb.DuckDBPyConnection) -> duckdb.DuckDBPyConnection:
     Idempotent — safe to call on an already-initialised database.
     """
     cursor = conn.cursor()
-    cursor.execute("CREATE SCHEMA IF NOT EXISTS sdmx")
-    cursor.execute("SET search_path = 'sdmx'")
-
-    # Execute DDL — strip SQL comments before splitting on semicolons
-    cleaned = "\n".join(line for line in _DDL.splitlines() if not line.lstrip().startswith("--"))
-    for stmt in cleaned.split(";"):
-        stripped = stmt.strip()
-        if stripped:
-            cursor.execute(stripped)
+    _run_ddl(cursor)
 
     # Upsert schema version
     cursor.execute(
@@ -1683,6 +1677,22 @@ def create_schema(conn: duckdb.DuckDBPyConnection) -> duckdb.DuckDBPyConnection:
     )
 
     return cursor
+
+
+def _run_ddl(cursor: duckdb.DuckDBPyConnection) -> None:
+    """Run the DDL on `cursor`, which then has ``search_path = 'sdmx'``.
+
+    Every statement is ``IF NOT EXISTS`` or ``OR REPLACE``, so it creates only
+    what the store lacks. Lines starting with ``--`` are dropped before the
+    text is split on semicolons.
+    """
+    cursor.execute("CREATE SCHEMA IF NOT EXISTS sdmx")
+    cursor.execute("SET search_path = 'sdmx'")
+    cleaned = "\n".join(line for line in _DDL.splitlines() if not line.lstrip().startswith("--"))
+    for stmt in cleaned.split(";"):
+        stripped = stmt.strip()
+        if stripped:
+            cursor.execute(stripped)
 
 
 def schema_exists(conn: duckdb.DuckDBPyConnection) -> bool:
@@ -1866,3 +1876,122 @@ def migrate(conn: duckdb.DuckDBPyConnection) -> duckdb.DuckDBPyConnection:
     """
     conn.execute("DROP SCHEMA IF EXISTS sdmx CASCADE")
     return create_schema(conn)
+
+
+#: The schema versions `upgrade_schema` takes to `SCHEMA_VERSION` in place
+#: (GH-510). Each holds a subset of the current tables, indexes and views,
+#: every one shaped as now: 2.53 added the `MetadataConstraint` tables and
+#: 2.54 the `ReportingTaxonomy` ones, and neither changed a table already
+#: there. So running the current DDL creates what each lacks. A version whose
+#: existing tables differ needs its own statements before it joins this set;
+#: `upgrade_schema` compares the result with a fresh store and rolls back if
+#: they differ.
+UPGRADABLE_FROM: frozenset[str] = frozenset({"2.52", "2.53"})
+
+
+@functools.cache
+def _fresh_shape() -> frozenset[tuple[str, ...]]:
+    """The shape of a store created at `SCHEMA_VERSION`, as `_shape` reads it."""
+    conn = duckdb.connect()
+    try:
+        create_schema(conn).close()
+        return _shape(conn)
+    finally:
+        conn.close()
+
+
+def _shape(conn: duckdb.DuckDBPyConnection) -> frozenset[tuple[str, ...]]:
+    """The ``sdmx`` schema of `conn`'s current database: its columns, indexes and views.
+
+    Each column carries its table, type, default and nullability. Keys and
+    constraints are left out, because a sealed store leaves some out
+    (`compact_for_publication`) and `restore` puts them back.
+    """
+    columns = conn.execute(
+        """
+        SELECT 'column', table_name, column_name, data_type, coalesce(column_default, ''), is_nullable::TEXT
+        FROM duckdb_columns()
+        WHERE database_name = current_database() AND schema_name = 'sdmx'
+        """
+    ).fetchall()
+    indexes = conn.execute(
+        """
+        SELECT 'index', table_name, index_name FROM duckdb_indexes()
+        WHERE database_name = current_database() AND schema_name = 'sdmx'
+        """
+    ).fetchall()
+    views = conn.execute(
+        """
+        SELECT 'view', view_name FROM duckdb_views()
+        WHERE database_name = current_database() AND schema_name = 'sdmx' AND NOT internal
+        """
+    ).fetchall()
+    return frozenset(tuple(str(value) for value in row) for row in [*columns, *indexes, *views])
+
+
+def upgrade_schema(conn: duckdb.DuckDBPyConnection) -> str:
+    """Upgrade the store `conn` reads from a version in `UPGRADABLE_FROM` to `SCHEMA_VERSION`, keeping every row.
+
+    Creates the tables, indexes and views the later versions add, checks the
+    result has the shape of a fresh store, and stamps ``schema_version``, all
+    in one transaction: a failure leaves the store as it was. A store already
+    at `SCHEMA_VERSION` is left alone. Upgrade a sealed edition's
+    ``metadata.duckdb`` through a copy, as
+    ``LocalRegistry.build(path, previous=..., upgrade=True)`` does: the
+    edition itself stays as sealed.
+
+    Example:
+        with duckdb.connect("copy/metadata.duckdb") as conn:
+            upgrade_schema(conn)   # "2.52"
+
+    Returns:
+        The version the store was at.
+
+    Raises:
+        StoreSchemaError: If the store has no ``sdmx`` schema, is at a version
+            outside `UPGRADABLE_FROM`, or its tables differ from that
+            version's after the upgrade, which is then rolled back.
+        ReadOnlySchemaError: If the connection is read-only.
+    """
+    version = get_schema_version(conn)
+    if version == SCHEMA_VERSION:
+        return version
+    if version not in UPGRADABLE_FROM:
+        found = f"schema {version}" if version is not None else "no sdmx schema"
+        msg = (
+            f"this store has {found}; sdmxlib upgrades schema {', '.join(sorted(UPGRADABLE_FROM))} "
+            f"to {SCHEMA_VERSION} in place, and no other. Rebuild it from its source with this sdmxlib."
+        )
+        raise StoreSchemaError(msg)
+    if connection_is_read_only(conn):
+        msg = f"this store has schema {version}; upgrading it to {SCHEMA_VERSION} needs a read-write connection."
+        raise ReadOnlySchemaError(msg)
+    cursor = sdmx_cursor(conn)
+    try:
+        cursor.execute("BEGIN TRANSACTION")
+        try:
+            _run_ddl(cursor)
+            _refuse_other_shape(cursor, version)
+            cursor.execute("UPDATE _meta SET value = ? WHERE key = 'schema_version'", [SCHEMA_VERSION])
+        except BaseException:
+            cursor.execute("ROLLBACK")
+            raise
+        cursor.execute("COMMIT")
+    finally:
+        cursor.close()
+    return version
+
+
+def _refuse_other_shape(conn: duckdb.DuckDBPyConnection, version: str) -> None:
+    """Raise `StoreSchemaError` if the upgraded store's shape differs from a fresh store's, naming the differences."""
+    found, fresh = _shape(conn), _fresh_shape()
+    if found == fresh:
+        return
+    extra = sorted(" ".join(row) for row in found - fresh)
+    missing = sorted(" ".join(row) for row in fresh - found)
+    msg = (
+        f"upgrading schema {version} to {SCHEMA_VERSION} gave a schema that differs from a fresh "
+        f"{SCHEMA_VERSION} store's, so the upgrade was rolled back. Only in the upgraded store: {extra[:5]}; "
+        f"only in a fresh one: {missing[:5]}"
+    )
+    raise StoreSchemaError(msg)

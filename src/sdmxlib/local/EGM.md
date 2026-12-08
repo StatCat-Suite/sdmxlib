@@ -50,8 +50,11 @@ plane: it attaches the catalogs, serves observation reads and takes writes.
   `previous=` (copying the previous edition's `lazy`-tier files, or the
   prefixes `carry=` names) or `resume=`. It refuses to start an edition while
   the product has an unsealed one. `resume=` reopens an unsealed edition and raises
-  `ManifestError` for a sealed one or one `build` did not start. The
-  `edition_dir` property returns the edition directory.
+  `ManifestError` for a sealed one or one `build` did not start.
+  `upgrade=True` with `previous=` runs `upgrade_schema` on the copied
+  `metadata.duckdb` before opening it, so a previous edition at a schema in
+  `UPGRADABLE_FROM` can be extended (GH-510). The `edition_dir` property
+  returns the edition directory.
 - `EditionEngine` (`engine.py`): shared in-memory DuckDB engine. Provides
   refcounted `attach`/`release`, `cursor(prefix)`, `load_for_uri`, `close`,
   and the properties `connection` and `attached`.
@@ -140,7 +143,8 @@ plane: it attaches the catalogs, serves observation reads and takes writes.
 
 - `LocalRegistry.build` creates `<product>/<edition_id>` and `<product>/data`. With
   `previous=` it copies `metadata.duckdb` and `tables.ducklake` into the new
-  edition and runs `restore` to add back the trimmed keys and indexes. A
+  edition, upgrades the copy's schema in place when `upgrade=True`, and runs
+  `restore` to add back the trimmed keys and indexes. A
   new edition rewrites `edition_id` and `previous` in
   `sdmx._meta`.
 - Opening a registry can rewrite the store: `migrate` drops and recreates the
