@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.96.2] - 2026-12-08
+
+### Bug Fixes
+
+- **inventory**: Derive the conformance SCHEMA_VERSION from the store schema (GH-509)
+
+### Documentation
+
+- **inventory**: State the cross-schema fast-forward rule in the §6.4 table (GH-514)
+
+### Features
+
+- **inventory**: Add supersede_schema and supersede_schema_all to end a schema rollout (GH-515)
+
 ## [0.96.1] - 2026-12-08
 
 ### Features
