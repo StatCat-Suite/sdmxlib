@@ -68,6 +68,10 @@ It writes `<version>/registry-rules/`: each document sent, `outcomes.json`
 - a later final version that removes codes from the one before is refused
   ("Version is lower then the expected version of 2.0.0"), and one that only
   adds codes is accepted;
+- a later final dataflow, metadataflow or provision agreement whose structure
+  or dataflow reference moves to a new major is refused short of its own next
+  major, and one whose reference moves a minor, or that changes only its name
+  or an annotation, is accepted;
 - an attribute's related dimensions come back in the DSD's order;
 - a metadata attribute's `isMultiLingual="false"` TextFormat is dropped,
   which 3.0 reads as multilingual, and its occurrences come back as 1 to

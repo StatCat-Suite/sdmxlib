@@ -50,6 +50,9 @@ def _steps() -> dict[str, tuple[str, ...]]:
     for probe in [f"dsd-{p}" for p in registry_rules.DSD_CHANGES] + [f"msd-{p}" for p in registry_rules.MSD_CHANGES]:
         steps[f"{probe}-1.1.0"] = ("probe-items", f"{probe}-1.0.0")
         steps[f"{probe}-2.0.0"] = ("probe-items", f"{probe}-1.0.0")
+    for probe in [f"{kind}-{p}" for kind in registry_rules.FLOW_KINDS for p in registry_rules.FLOW_CHANGES]:
+        steps[f"{probe}-1.1.0"] = ("flow-items", f"{probe}-1.0.0")
+        steps[f"{probe}-2.0.0"] = ("flow-items", f"{probe}-1.0.0")
     for referrer in registry_rules.REFERRERS:
         for referenced in registry_rules.REFERENCED:
             steps[f"reference-{referrer}-to-{referenced}"] = (f"referenced-{referenced}",)
@@ -66,7 +69,7 @@ _STEPS = _steps()
 
 def _merged(names: tuple[str, ...]) -> sl.StructureMessage:
     msgs = [_read(name) for name in names]
-    return sl.StructureMessage(
+    merged = sl.StructureMessage(
         concept_schemes=[a for m in msgs for a in m.concept_schemes],
         category_schemes=[a for m in msgs for a in m.category_schemes],
         value_lists=[a for m in msgs for a in m.value_lists],
@@ -74,8 +77,14 @@ def _merged(names: tuple[str, ...]) -> sl.StructureMessage:
         data_structures=[a for m in msgs for a in m.data_structures],
         dataflows=[a for m in msgs for a in m.dataflows],
         metadata_structures=[a for m in msgs for a in m.metadata_structures],
+        metadataflows=[a for m in msgs for a in m.metadataflows],
+        data_provider_schemes=[a for m in msgs for a in m.data_provider_schemes],
+        provision_agreements=[a for m in msgs for a in m.provision_agreements],
         constraints=[a for m in msgs for a in m.constraints],
     )
+    # The kinds the recordings hold; anything else would be lost here.
+    assert len(merged.all_artefacts()) == sum(len(m.all_artefacts()) for m in msgs)
+    return merged
 
 
 def _verdicts(step: str) -> dict[str, sl.migration.Expected]:
