@@ -149,12 +149,16 @@ class Plan:
             ValidationError: If the result cannot be written in the target
                 format, or the moves collide (`sl.rewrite`).
 
-        For an FMR target, the ``fmr.unstable-reference`` and
-        ``fmr.legacy-reference`` questions are judged again on the other
-        answers. One whose reference those answers move, such as a row answer
-        of ``final`` to the ``version.external`` question of what it
-        references, is settled: it needs no answer, its answer makes no edit,
-        and `Applied.expected` follows the reference as written. `apply` also
+        For an FMR target, the questions the plan asked as its other answers
+        stand are judged again on the answers given (`settled`): the
+        ``fmr.next-major`` questions of dataflows, metadataflows and
+        provision agreements, then ``fmr.unstable-reference`` and
+        ``fmr.legacy-reference``. One whose reference those answers move,
+        such as a row answer of ``final`` to the ``version.external`` question
+        of what it references, or of ``keep`` to the ``fmr.next-major``
+        question of a dataflow's structure, is settled: it needs no answer,
+        its answer makes no edit, and `Applied.expected` follows the
+        reference as written. `apply` also
         raises `ValueError` when the answers leave a final artefact
         referencing a draft or a major-0 version that no
         ``fmr.unstable-reference`` question was left open or kept for.
@@ -256,17 +260,20 @@ class Plan:
         return expected
 
     def settled(self, answers: Mapping[str, str]) -> frozenset[str]:
-        """The keys of the FMR stability questions the other *answers* settle.
+        """The keys of the questions judged on other answers that *answers* settle.
 
-        Each ``fmr.unstable-reference`` and ``fmr.legacy-reference`` question
-        is asked as the plan stands. Judged again on the versions and
-        omissions the changes and every other answer make, one that would no
-        longer be asked has had its reference moved, or its referrer left
-        out: `apply` takes no answer for it and makes no edit. An open
-        question counts at its answer from the policy, else its recommended
-        option, as the plan counted it, so only an answer that differs from
-        the plan's settles anything. A workbook calls this again when an
-        answer to a question in a stability question's
+        For an FMR target, the plan asks some questions as its other answers
+        stand: ``fmr.next-major`` of a dataflow or metadataflow on its
+        structure's major, of a provision agreement on its dataflow's, and
+        ``fmr.unstable-reference`` and ``fmr.legacy-reference`` on every
+        version. Each is judged again here, in that order, on the versions and
+        omissions the changes and the other answers make. One that would no
+        longer be asked is settled: `apply` takes no answer for it, and it
+        makes no edit, so the questions judged after it are judged without
+        its edits. An open question counts at its answer from the policy,
+        else its recommended option, as the plan counted it, so only an
+        answer that differs from the plan's settles anything. A workbook calls
+        this again when an answer to a question in such a question's
         `Question.depends_on` changes. Empty for a target other than FMR.
 
         Args:
@@ -277,18 +284,27 @@ class Plan:
         """
         if not _is_fmr(self.target):
             return frozenset()
+
+        def edits_of(question: Question) -> tuple[Edit, ...]:
+            choice = answers.get(question.key, question.answer) or question.recommended
+            return () if choice is None else question.option(choice).edits
+
         edits: list[Edit] = [edit for change in self.changes for edit in change.edits]
         for question in self.questions:
-            choice = answers.get(question.key, question.answer) or question.recommended
-            if question.rule not in _fmr_stability.RULES and choice is not None:
-                edits.extend(question.option(choice).edits)
-        versions, omitted = _versions_and_omitted(edits)
-        standing = _fmr_stability.standing(self._msg, versions, omitted)
-        return frozenset(
-            question.key
-            for question in self.questions
-            if question.rule in _fmr_stability.RULES and question.key not in standing
-        )
+            if _stage(question) is None:
+                edits.extend(edits_of(question))
+        settled: set[str] = set()
+        for stage, standing in _STAGES:
+            versions, omitted = _versions_and_omitted(edits)
+            asked_now = standing(self._msg, versions, omitted)
+            for question in self.questions:
+                if _stage(question) != stage:
+                    continue
+                if question.key in asked_now:
+                    edits.extend(edits_of(question))
+                else:
+                    settled.add(question.key)
+        return frozenset(settled)
 
     def _chosen(self, answers: Mapping[str, str], *, partial: bool, settled: Collection[str]) -> Iterator[_Source]:
         """Each answered question, with the option chosen and its edits; a *settled* one makes none."""
@@ -398,7 +414,7 @@ def plan(
         # each can move.
         for judge in (_fmr.flow_findings, _fmr.agreement_findings):
             versions, omitted = _projection(changes, questions)
-            flows = list(_described(judge(msg, versions, omitted), entries))
+            flows = list(_described(judge(msg, versions, omitted, _movers(questions)), entries))
             questions.extend(_answered(_of(flows, Question), policy or {}, asks))
             blocked.extend(_of(flows, Blocked))
         versions, omitted = _projection(changes, questions)
@@ -510,6 +526,43 @@ def _projection(changes: Iterable[Change], questions: Iterable[Question]) -> tup
         if choice is not None:
             edits.extend(question.option(choice).edits)
     return _versions_and_omitted(edits)
+
+
+type _Stage = Literal["flow", "agreement", "stability"]
+
+
+def _stage(question: Question) -> _Stage | None:
+    """Where `Plan.settled` judges *question* again, or None for a question judged on the message alone."""
+    if question.rule in _fmr_stability.RULES:
+        return "stability"
+    if question.rule == "fmr.next-major":
+        match SdmxUrn.parse(question.urn).artefact_class:
+            case "Dataflow" | "Metadataflow":
+                return "flow"
+            case "ProvisionAgreement":
+                return "agreement"
+            case _:
+                return None
+    return None
+
+
+def _asked(
+    judge: Callable[[StructureMessage, Mapping[str, str], Collection[str]], Iterable[object]],
+) -> Callable[[StructureMessage, Mapping[str, str], Collection[str]], frozenset[str]]:
+    """The keys of the questions *judge* asks of a message at the versions and omissions given."""
+
+    def asked(msg: StructureMessage, versions: Mapping[str, str], omitted: Collection[str]) -> frozenset[str]:
+        return frozenset(found.key for found in judge(msg, versions, omitted) if isinstance(found, Question))
+
+    return asked
+
+
+#: Each stage `Plan.settled` judges, in the order `plan` asks them, with the keys it would ask.
+_STAGES: tuple[tuple[_Stage, Callable[[StructureMessage, Mapping[str, str], Collection[str]], frozenset[str]]], ...] = (
+    ("flow", _asked(_fmr.flow_findings)),
+    ("agreement", _asked(_fmr.agreement_findings)),
+    ("stability", _fmr_stability.standing),
+)
 
 
 def _movers(questions: Iterable[Question]) -> dict[str, list[str]]:

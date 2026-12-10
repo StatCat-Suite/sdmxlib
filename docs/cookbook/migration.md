@@ -105,7 +105,10 @@ nothing. If answers given to `apply` make a reference it did not ask about,
 version that references a two-part one, which `version.external` answered
 `leave` makes; `fmr.legacy-reference` asks about each such referrer, and
 is settled the same way when `apply` is given `final` or `draft` for that
-`version.external` question. Each stability question lists in
+`version.external` question. A dataflow's `fmr.next-major` question,
+asked because its structure moves to a new major, is settled the same way
+when `apply` is given `keep` for the structure's question, and a provision
+agreement's by its dataflow's. Each of these questions lists in
 `depends_on` the keys of the questions whose answers can settle it, and
 `plan.settled(answers)` names those the answers settle, so a workbook can
 show a settled row as answered. One question is left: FMR refuses a

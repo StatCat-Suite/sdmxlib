@@ -33,7 +33,10 @@ will do before anything is sent:
   `agreement_findings`): a later final version whose reference moves to a
   new major needs its own next major, and one whose reference moves a minor,
   or that changes only its name or annotations, is taken. `plan` judges them
-  once the questions that can move what they reference are answered.
+  once the questions that can move what they reference are answered, and
+  lists those questions in `Question.depends_on`. `Plan.apply` judges them
+  again on the answers it is given (`Plan.settled`), so a row answer that
+  keeps the structure in its major settles the flow's question.
 - **fmr.related-dimensions** (change, no edit): FMR serves an attribute's
   related dimensions in the DSD's order.
 - **fmr.related-measures** (change, no edit): FMR serves an observation
@@ -385,7 +388,12 @@ def structure_findings(
     yield from _judged([*dsds, *msds])
 
 
-def flow_findings(msg: StructureMessage, versions: Mapping[str, str], omitted: Collection[str]) -> Iterator[Finding]:
+def flow_findings(
+    msg: StructureMessage,
+    versions: Mapping[str, str],
+    omitted: Collection[str],
+    movers: Mapping[str, Collection[str]] | None = None,
+) -> Iterator[Finding]:
     """`fmr.next-major` for each dataflow and metadataflow, judged on the planned major of its structure.
 
     FMR 12.5.0 refuses a later final dataflow or metadataflow whose structure
@@ -399,6 +407,10 @@ def flow_findings(msg: StructureMessage, versions: Mapping[str, str], omitted: C
         msg: The message the plan reads.
         versions: Each moved artefact's URN, as text, to its planned version.
         omitted: The URNs, as text, the plan leaves out.
+        movers: Each artefact's URN, as text, to the keys of the questions
+            with an option that moves or leaves it out. A question's
+            `Question.depends_on` lists those of each structure a version of
+            the flow references.
     """
     flows: list[tuple[MaintainableArtefact, Mapping[str, str]]] = [
         (flow, {"its data structure's major": _referenced(flow.structure, versions)}) for flow in msg.dataflows
@@ -406,11 +418,19 @@ def flow_findings(msg: StructureMessage, versions: Mapping[str, str], omitted: C
     flows.extend(
         (flow, {"its metadata structure's major": _referenced(flow.structure, versions)}) for flow in msg.metadataflows
     )
-    yield from _judged([(flow, shape) for flow, shape in flows if str(_urn(flow)) not in omitted])
+    kept = [(flow, shape) for flow, shape in flows if str(_urn(flow)) not in omitted]
+    targets = [
+        *((flow, flow.structure) for flow in msg.dataflows),
+        *((flow, flow.structure) for flow in msg.metadataflows),
+    ]
+    yield from _depending(_judged(kept), targets, movers or {})
 
 
 def agreement_findings(
-    msg: StructureMessage, versions: Mapping[str, str], omitted: Collection[str]
+    msg: StructureMessage,
+    versions: Mapping[str, str],
+    omitted: Collection[str],
+    movers: Mapping[str, Collection[str]] | None = None,
 ) -> Iterator[Finding]:
     """`fmr.next-major` for each provision agreement, judged on the planned major of its dataflow.
 
@@ -422,14 +442,48 @@ def agreement_findings(
         msg: The message the plan reads.
         versions: Each moved artefact's URN, as text, to its planned version.
         omitted: The URNs, as text, the plan leaves out.
+        movers: As `flow_findings` takes them; a question depends on those
+            of each dataflow a version of the agreement references.
     """
-    yield from _judged(
+    judged = _judged(
         [
             (agreement, {"its dataflow's major": _referenced(agreement.dataflow, versions)})
             for agreement in msg.provision_agreements
             if str(_urn(agreement)) not in omitted
         ]
     )
+    targets = [(agreement, agreement.dataflow) for agreement in msg.provision_agreements]
+    yield from _depending(judged, targets, movers or {})
+
+
+def _depending(
+    found: Iterable[Finding],
+    targets: Iterable[tuple[MaintainableArtefact, object]],
+    movers: Mapping[str, Collection[str]],
+) -> Iterator[Finding]:
+    """*found*, each question listing the *movers* of what a version of its artefact references.
+
+    Args:
+        found: The findings of one judge.
+        targets: Each artefact of the judged kind, with the reference it is
+            judged on.
+        movers: Each artefact's URN, as text, to the keys of the questions
+            with an option that moves or leaves it out.
+    """
+    referenced: dict[tuple[str, str, str], list[str]] = {}
+    for artefact, target in targets:
+        if isinstance(target, Ref):
+            urn = _urn(artefact)
+            owner = str(SdmxUrn.parse(str(target.urn)).owner())
+            referenced.setdefault((urn.artefact_class, urn.agency, urn.id), []).append(owner)
+    for finding in found:
+        if isinstance(finding, Question):
+            urn = SdmxUrn.parse(finding.urn)
+            owners = referenced.get((urn.artefact_class, urn.agency, urn.id), [])
+            keys = dict.fromkeys(key for owner in owners for key in movers.get(owner, ()))
+            yield attrs.evolve(finding, depends_on=tuple(keys))
+        else:
+            yield finding
 
 
 def _major(version: str) -> str:
