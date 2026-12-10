@@ -25,7 +25,8 @@ and, for an FMR target, the FMR rules
   on `Question.answer`), `blocked`, and `open`, the questions no policy
   answered. `Plan.apply(answers=None, *, partial=False)` returns an
   `Applied`; `answers` maps a question key to an option id and overrides the
-  policy.
+  policy. `Plan.settled(answers)` returns the keys of the FMR stability
+  questions those answers settle, which `apply` takes no answer for.
 - `Applied` and `Fate` (`_types.py`): `Applied.message` is the migrated
   message; `Applied.fates` holds a `Fate` per source artefact, in message
   order, then per artefact sdmxlib added, by URN. A fate is `migrated` (its
@@ -80,7 +81,9 @@ and, for an FMR target, the FMR rules
   references; what a registry refuses when `urns` are missing. Both rules
   leave out by it.
 - `Change`, `Question`, `Option` and `Blocked` (`_types.py`): the findings.
-  A `Question.key` is `"<rule>@<urn>"`. `Blocked.holds` lists the source
+  A `Question.key` is `"<rule>@<urn>"`. `Question.depends_on` lists the keys of
+  the questions the plan judged one on: for a stability question, those with
+  an option that moves or leaves out its referrer or a target it names. `Blocked.holds` lists the source
   artefacts a block holds back beside its own URN.
 - `Move`, `SetField`, `Omit` and their union `Edit` (`_types.py`): what a
   `Change` or `Option` does when applied.
@@ -127,7 +130,8 @@ and, for an FMR target, the FMR rules
   `apply` judges both again on the changes and every other answer it is
   given (`_fmr_stability.standing`): a question that would no longer be
   asked is settled, needs no answer, makes no edit and expects no refusal
-  (GH-520).
+  (GH-520). Each lists in `depends_on` the questions whose answers can
+  settle it (GH-523).
 - The FMR constraint rules (`_fmr_constraints.py`), for an FMR target:
   `fmr.constraint-content` (question, one per constraint: FMR inverts an
   exclusion, drops a key set value's cascade and keeps one value of a key

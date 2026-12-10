@@ -1,4 +1,4 @@
-"""The FMR stability questions are judged on the answers `Plan.apply` is given (GH-520).
+"""The FMR stability questions are judged on the answers `Plan.apply` is given (GH-520, GH-523).
 
 `fmr.legacy-reference` and `fmr.unstable-reference` are asked as the plan
 stands. A row answer to another question can move the reference each asks
@@ -119,3 +119,55 @@ def test_an_open_question_counts_at_its_recommended_option_as_the_plan_counted_i
     applied = planned.apply(partial=True)
     expected = applied.expected[str(dsd.urn)]
     assert (expected.verdict, expected.rule) == ("refused", "fmr.unstable-reference")
+
+
+def test_a_legacy_reference_question_depends_on_the_version_external_question_of_its_target():
+    planned, _ = _external()
+    (question,) = [q for q in planned.questions if q.rule == "fmr.legacy-reference"]
+    owner = sl.Codelist.urn_for(agency="EXT", id="CL", version="1.0")
+    assert question.depends_on == (f"version.external@{owner}",)
+
+
+def test_an_unstable_reference_question_depends_on_the_version_question_of_its_target():
+    planned, _ = _draft()
+    (question,) = [q for q in planned.questions if q.rule == "fmr.unstable-reference"]
+    codelist = sl.Codelist.urn_for(agency="AG", id="CL", version="1.0")
+    assert question.depends_on == (f"version.non-final@{codelist}",)
+
+
+def test_an_unstable_reference_to_a_draft_no_question_moves_depends_on_nothing():
+    """Discrimination: a 3.x draft codelist has no version question, so nothing can settle the question."""
+    codelist = sl.Codelist(
+        id="CL", maintainer="AG", version="1.0.0-draft", name={"en": "c"}, codes=[sl.Code(id="A", name={"en": "a"})]
+    )
+    msg = sl.StructureMessage(
+        concept_schemes=[_CONCEPTS], codelists=[codelist], data_structures=[_dsd(sl.Ref.to(codelist))]
+    )
+    (question,) = [q for q in plan(msg, target=_FMR).questions if q.rule == "fmr.unstable-reference"]
+    assert question.depends_on == ()
+
+
+@pytest.mark.parametrize(
+    ("planned_with", "rule", "moving", "staying"),
+    [
+        pytest.param(_external, "fmr.legacy-reference", "final", "leave", id="legacy"),
+        pytest.param(_draft, "fmr.unstable-reference", "final", "draft", id="unstable"),
+    ],
+)
+def test_settled_names_the_stability_question_once_a_question_it_depends_on_moves_its_reference(
+    planned_with: Callable[[], tuple[Plan, sl.DataStructure]], rule: str, moving: str, staying: str
+):
+    planned, _ = planned_with()
+    (question,) = [q for q in planned.questions if q.rule == rule]
+    (depended,) = question.depends_on
+    assert depended in {q.key for q in planned.questions}
+    assert planned.settled({depended: moving}) == {question.key}
+    assert planned.settled({depended: staying}) == frozenset()
+    assert planned.settled({}) == frozenset()
+
+
+def test_settled_refuses_an_option_its_question_does_not_take():
+    planned, _ = _external()
+    (question,) = [q for q in planned.questions if q.rule == "fmr.legacy-reference"]
+    with pytest.raises(ValueError, match="nonsense"):
+        planned.settled({question.depends_on[0]: "nonsense"})

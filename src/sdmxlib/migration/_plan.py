@@ -170,7 +170,7 @@ class Plan:
             for change in self.changes
         ]
         given = answers or {}
-        settled = self._settled(given) if _is_fmr(self.target) else frozenset()
+        settled = self.settled(given)
         sources.extend(self._chosen(given, partial=partial, settled=settled))
         sourced = [(source.key, edit) for source in sources for edit in source.edits]
         edits = [edit for _, edit in sourced]
@@ -255,16 +255,28 @@ class Plan:
             expected[urn] = attrs.evolve(verdict, read_back=changes)
         return expected
 
-    def _settled(self, answers: Mapping[str, str]) -> frozenset[str]:
-        """The keys of the FMR stability questions the other *answers* have settled.
+    def settled(self, answers: Mapping[str, str]) -> frozenset[str]:
+        """The keys of the FMR stability questions the other *answers* settle.
 
-        Each stability question is asked as the plan stands. Judged again on
-        the versions and omissions the changes and every other answer make,
-        one that would no longer be asked has had its reference moved, or its
-        referrer left out, so its answer has nothing to do. An open question
-        counts at its recommended option, as the plan counted it, so only an
-        answer that differs from the plan's settles anything.
+        Each ``fmr.unstable-reference`` and ``fmr.legacy-reference`` question
+        is asked as the plan stands. Judged again on the versions and
+        omissions the changes and every other answer make, one that would no
+        longer be asked has had its reference moved, or its referrer left
+        out: `apply` takes no answer for it and makes no edit. An open
+        question counts at its answer from the policy, else its recommended
+        option, as the plan counted it, so only an answer that differs from
+        the plan's settles anything. A workbook calls this again when an
+        answer to a question in a stability question's
+        `Question.depends_on` changes. Empty for a target other than FMR.
+
+        Args:
+            answers: Question key to option id, as `apply` takes them.
+
+        Raises:
+            ValueError: If an answer names an option its question does not take.
         """
+        if not _is_fmr(self.target):
+            return frozenset()
         edits: list[Edit] = [edit for change in self.changes for edit in change.edits]
         for question in self.questions:
             choice = answers.get(question.key, question.answer) or question.recommended
@@ -390,8 +402,9 @@ def plan(
             questions.extend(_answered(_of(flows, Question), policy or {}, asks))
             blocked.extend(_of(flows, Blocked))
         versions, omitted = _projection(changes, questions)
-        stability = list(_described(_fmr_stability.findings(msg, versions, omitted), entries))
-        legacy = list(_described(_fmr_stability.legacy_findings(msg, versions, omitted), entries))
+        movers = _movers(questions)
+        stability = list(_described(_fmr_stability.findings(msg, versions, omitted, movers), entries))
+        legacy = list(_described(_fmr_stability.legacy_findings(msg, versions, omitted, movers), entries))
         questions.extend(_answered([*stability, *legacy], policy or {}, asks))
     return Plan(
         target=target,
@@ -497,6 +510,22 @@ def _projection(changes: Iterable[Change], questions: Iterable[Question]) -> tup
         if choice is not None:
             edits.extend(question.option(choice).edits)
     return _versions_and_omitted(edits)
+
+
+def _movers(questions: Iterable[Question]) -> dict[str, list[str]]:
+    """Each artefact's URN, as text, to the keys of the *questions* with an option that moves or leaves it out."""
+    found: dict[str, list[str]] = {}
+    for question in questions:
+        for option in question.options:
+            for edit in option.edits:
+                match edit:
+                    case Move(old=urn) | Omit(urn=urn):
+                        keys = found.setdefault(str(urn), [])
+                        if question.key not in keys:
+                            keys.append(question.key)
+                    case _:
+                        pass
+    return found
 
 
 def _versions_and_omitted(edits: Iterable[Edit]) -> tuple[dict[str, str], frozenset[str]]:

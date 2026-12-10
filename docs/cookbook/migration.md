@@ -105,7 +105,10 @@ nothing. If answers given to `apply` make a reference it did not ask about,
 version that references a two-part one, which `version.external` answered
 `leave` makes; `fmr.legacy-reference` asks about each such referrer, and
 is settled the same way when `apply` is given `final` or `draft` for that
-`version.external` question. One question is left: FMR refuses a
+`version.external` question. Each stability question lists in
+`depends_on` the keys of the questions whose answers can settle it, and
+`plan.settled(answers)` names those the answers settle, so a workbook can
+show a settled row as answered. One question is left: FMR refuses a
 constraint with both a release calendar and cube regions, and the rule
 recommends nothing, since stripping the calendar loses it. Answer it, and
 override the policy for one artefact:
