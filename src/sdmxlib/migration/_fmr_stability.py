@@ -27,9 +27,11 @@ every ``X.Y`` the message holds, so such a reference remains where
   ``final`` or ``draft`` instead removes the question, by policy, or settles
   it in `Plan.apply`, by row.
 
-`Plan.apply` judges both questions again on the other answers it is given
-(`standing`). A row answer, such as ``final`` to ``version.external`` or to
-``version.non-final``, can move the reference a question asks about; that
+Each question's `Question.depends_on` lists the questions with an option
+that moves or leaves out its referrer or a target it names. `Plan.apply`
+judges both questions again on the other answers it is given (`standing`,
+through `Plan.settled`). A row answer, such as ``final`` to
+``version.external`` or to ``version.non-final``, can move the reference a question asks about; that
 question is then settled, its answer makes no edit and expects no refusal,
 and it needs no answer. `Plan.apply` checks the migrated message with
 `refusals` and `legacy_refusals`, so answers that make a reference the plan
@@ -193,13 +195,22 @@ class _Projected:
         return [r for r, targets in self.refs.items() if target in targets and self.kept(r)]
 
 
-def findings(msg: StructureMessage, versions: Mapping[str, str], omitted: Collection[str]) -> Iterator[Question]:
+def findings(
+    msg: StructureMessage,
+    versions: Mapping[str, str],
+    omitted: Collection[str],
+    movers: Mapping[str, Collection[str]] | None = None,
+) -> Iterator[Question]:
     """One `fmr.unstable-reference` question per stable referrer, as the plan stands.
 
     Args:
         msg: The message the plan reads.
         versions: Each moved artefact's URN, as text, to its planned version.
         omitted: The URNs, as text, the plan leaves out.
+        movers: Each artefact's URN, as text, to the keys of the questions
+            with an option that moves or leaves it out. A question's
+            `Question.depends_on` lists those of its referrer and of each
+            unstable artefact it references.
     """
     projected = _Projected(refs=references(msg), versions=versions, omitted=omitted)
     for referrer in projected.refs:
@@ -207,7 +218,9 @@ def findings(msg: StructureMessage, versions: Mapping[str, str], omitted: Collec
             continue
         targets = projected.unstable_targets(referrer)
         if targets:
-            yield _question(referrer, targets, projected)
+            yield attrs.evolve(
+                _question(referrer, targets, projected), depends_on=_depends_on([referrer, *targets], movers or {})
+            )
 
 
 def _question(referrer: SdmxUrn[object], targets: list[SdmxUrn[object]], projected: _Projected) -> Question:
@@ -265,13 +278,22 @@ def _question(referrer: SdmxUrn[object], targets: list[SdmxUrn[object]], project
     )
 
 
-def legacy_findings(msg: StructureMessage, versions: Mapping[str, str], omitted: Collection[str]) -> Iterator[Question]:
+def legacy_findings(
+    msg: StructureMessage,
+    versions: Mapping[str, str],
+    omitted: Collection[str],
+    movers: Mapping[str, Collection[str]] | None = None,
+) -> Iterator[Question]:
     """One `fmr.legacy-reference` question per semantic referrer of a two-part version, as the plan stands.
 
     Args:
         msg: The message the plan reads.
         versions: Each moved artefact's URN, as text, to its planned version.
         omitted: The URNs, as text, the plan leaves out.
+        movers: Each artefact's URN, as text, to the keys of the questions
+            with an option that moves or leaves it out. A question's
+            `Question.depends_on` lists those of its referrer and of each
+            two-part version it references, such as ``version.external``'s.
     """
     projected = _Projected(refs=references(msg), versions=versions, omitted=omitted)
     for referrer in projected.refs:
@@ -301,7 +323,13 @@ def legacy_findings(msg: StructureMessage, versions: Mapping[str, str], omitted:
                     ),
                 ),
                 recommended="omit",
+                depends_on=_depends_on([referrer, *targets], movers or {}),
             )
+
+
+def _depends_on(urns: list[SdmxUrn[object]], movers: Mapping[str, Collection[str]]) -> tuple[str, ...]:
+    """The keys *movers* holds for *urns*, each once, in order."""
+    return tuple(dict.fromkeys(key for urn in urns for key in movers.get(str(urn), ())))
 
 
 #: The rules here that ask, each judged as the plan stands.
