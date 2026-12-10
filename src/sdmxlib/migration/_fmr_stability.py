@@ -24,11 +24,16 @@ every ``X.Y`` the message holds, so such a reference remains where
 - **fmr.legacy-reference** (question): one per semantic referrer of a
   two-part version held elsewhere, judged as the plan stands. The referrer left out
   (recommended), or kept, and refused. Answering ``version.external`` with
-  ``final`` or ``draft`` instead removes the question.
+  ``final`` or ``draft`` instead removes the question, by policy, or settles
+  it in `Plan.apply`, by row.
 
-`Plan.apply` checks the migrated message with `refusals` and
-`legacy_refusals`, so answers that make a reference the plan did not foresee
-raise rather than reach FMR.
+`Plan.apply` judges both questions again on the other answers it is given
+(`standing`). A row answer, such as ``final`` to ``version.external`` or to
+``version.non-final``, can move the reference a question asks about; that
+question is then settled, its answer makes no edit and expects no refusal,
+and it needs no answer. `Plan.apply` checks the migrated message with
+`refusals` and `legacy_refusals`, so answers that make a reference the plan
+did not foresee raise rather than reach FMR.
 """
 
 import re
@@ -297,6 +302,21 @@ def legacy_findings(msg: StructureMessage, versions: Mapping[str, str], omitted:
                 ),
                 recommended="omit",
             )
+
+
+#: The rules here that ask, each judged as the plan stands.
+RULES = frozenset({"fmr.unstable-reference", "fmr.legacy-reference"})
+
+
+def standing(msg: StructureMessage, versions: Mapping[str, str], omitted: Collection[str]) -> frozenset[str]:
+    """The keys of the questions `findings` and `legacy_findings` ask of *msg* at *versions* and *omitted*.
+
+    `Plan.apply` judges its stability questions with this against the other
+    answers it is given: a question whose key is missing has had its
+    reference moved, or its referrer left out, by one of those.
+    """
+    asked_now = (*findings(msg, versions, omitted), *legacy_findings(msg, versions, omitted))
+    return frozenset(question.key for question in asked_now)
 
 
 def _drafted(referrer: SdmxUrn[object], projected: _Projected) -> list[SdmxUrn[object]]:

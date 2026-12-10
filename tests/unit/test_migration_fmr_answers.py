@@ -1,0 +1,121 @@
+"""The FMR stability questions are judged on the answers `Plan.apply` is given (GH-520).
+
+`fmr.legacy-reference` and `fmr.unstable-reference` are asked as the plan
+stands. A row answer to another question can move the reference each asks
+about; that question's answer then makes no edit and expects no refusal.
+"""
+
+from collections.abc import Callable
+
+import pytest
+
+import sdmxlib as sl
+from sdmxlib.migration import Plan, Target, plan
+
+pytestmark = pytest.mark.unit
+
+_FMR = Target.fmr("12.5.0")
+
+_CONCEPTS = sl.ConceptScheme(
+    id="CS", maintainer="AG", version="1.0.0", name={"en": "cs"}, concepts=[sl.Concept(id="D", name={"en": "d"})]
+)
+
+
+def _dsd(codelist: sl.Ref[sl.Codelist]) -> sl.DataStructure:
+    return sl.DataStructure(
+        id="DSD",
+        maintainer="AG",
+        version="1.0.0",
+        name={"en": "d"},
+        dimensions=[sl.Dimension(id="D", concept=_CONCEPTS.ref_to("D"), representation=codelist)],
+    )
+
+
+def _external() -> tuple[Plan, sl.DataStructure]:
+    """A final DSD over a codelist held elsewhere at 1.0, planned with no policy."""
+    codelist = sl.Ref[sl.Codelist].unresolved(sl.Codelist.urn_for(agency="EXT", id="CL", version="1.0"))
+    dsd = _dsd(codelist)
+    msg = sl.StructureMessage(concept_schemes=[_CONCEPTS], data_structures=[dsd])
+    return plan(msg, target=_FMR), dsd
+
+
+def _draft() -> tuple[Plan, sl.DataStructure]:
+    """A final DSD over a non-final codelist at 1.0, which the plan recommends drafting."""
+    codelist = sl.Codelist(
+        id="CL", maintainer="AG", version="1.0", name={"en": "c"}, codes=[sl.Code(id="A", name={"en": "a"})]
+    )
+    dsd = _dsd(sl.Ref[sl.Codelist].unresolved(codelist.urn))
+    msg = sl.StructureMessage(concept_schemes=[_CONCEPTS], codelists=[codelist], data_structures=[dsd])
+    return plan(msg, target=_FMR), dsd
+
+
+def _key(planned: Plan, rule: str) -> str:
+    (question,) = [q for q in planned.questions if q.rule == rule]
+    return question.key
+
+
+def _moved(planned: Plan, rule: str, answer: str | None) -> dict[str, str]:
+    """Every question at its answer, or else its recommended option; *rule*'s one at *answer*, if given."""
+    answers = {q.key: q.answer or q.recommended or q.options[0].id for q in planned.questions}
+    answers[_key(planned, "version.external" if rule == "fmr.legacy-reference" else "version.non-final")] = "final"
+    if answer is None:
+        del answers[_key(planned, rule)]
+    else:
+        answers[_key(planned, rule)] = answer
+    return answers
+
+
+_CASES = [
+    pytest.param(_external, "fmr.legacy-reference", "omit", id="legacy-omit"),
+    pytest.param(_external, "fmr.legacy-reference", "keep", id="legacy-keep"),
+    pytest.param(_external, "fmr.legacy-reference", None, id="legacy-open"),
+    pytest.param(_draft, "fmr.unstable-reference", "draft-referrer", id="unstable-draft-referrer"),
+    pytest.param(_draft, "fmr.unstable-reference", "omit-referrer", id="unstable-omit-referrer"),
+    pytest.param(_draft, "fmr.unstable-reference", "keep", id="unstable-keep"),
+    pytest.param(_draft, "fmr.unstable-reference", None, id="unstable-open"),
+]
+
+
+@pytest.mark.parametrize(("planned_with", "rule", "answer"), _CASES)
+def test_a_row_answer_that_moves_the_reference_settles_the_stability_question(
+    planned_with: Callable[[], tuple[Plan, sl.DataStructure]], rule: str, answer: str | None
+):
+    planned, dsd = planned_with()
+    applied = planned.apply(_moved(planned, rule, answer))
+    fate = applied.fates[str(dsd.urn)]
+    assert (fate.kind, fate.new_urn) == ("migrated", str(dsd.urn))
+    assert _key(planned, rule) not in fate.answers
+    assert applied.expected[str(dsd.urn)].verdict == "accepted"
+
+
+@pytest.mark.parametrize(("planned_with", "rule", "answer"), [_CASES[0], _CASES[1], _CASES[4], _CASES[5]])
+def test_the_stability_answer_still_acts_while_the_reference_stays(
+    planned_with: Callable[[], tuple[Plan, sl.DataStructure]], rule: str, answer: str | None
+):
+    planned, dsd = planned_with()
+    assert answer is not None
+    answers = {q.key: q.answer or q.recommended or q.options[0].id for q in planned.questions}
+    answers[_key(planned, "version.external" if rule == "fmr.legacy-reference" else "version.non-final")] = (
+        "leave" if rule == "fmr.legacy-reference" else "draft"
+    )
+    answers[_key(planned, rule)] = answer
+    applied = planned.apply(answers)
+    if answer.startswith("omit"):
+        assert applied.fates[str(dsd.urn)].kind == "omitted"
+    else:
+        assert (applied.expected[str(dsd.urn)].verdict, applied.expected[str(dsd.urn)].rule) == ("refused", rule)
+
+
+def test_an_answer_to_a_settled_question_still_names_one_of_its_options():
+    planned, _ = _external()
+    answers = _moved(planned, "fmr.legacy-reference", "omit")
+    answers[_key(planned, "fmr.legacy-reference")] = "nonsense"
+    with pytest.raises(ValueError, match="nonsense"):
+        planned.apply(answers)
+
+
+def test_an_open_question_counts_at_its_recommended_option_as_the_plan_counted_it():
+    planned, dsd = _draft()
+    applied = planned.apply(partial=True)
+    expected = applied.expected[str(dsd.urn)]
+    assert (expected.verdict, expected.rule) == ("refused", "fmr.unstable-reference")
