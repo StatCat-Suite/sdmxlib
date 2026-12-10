@@ -204,3 +204,48 @@ def test_a_dataflow_is_not_asked_about_while_its_dsd_stays_in_its_major():
     plan = _flows("keep")
     assert _asked(plan, "Dataflow") == []
     assert _asked(plan, "ProvisionAgreement") == []
+
+
+def _key(plan: Plan, kind: str) -> str:
+    (question,) = _asked(plan, kind)
+    return question.key
+
+
+def test_a_flow_question_depends_on_its_structure_question_and_an_agreement_on_its_flow_question():
+    """GH-525: each lists the question that can move what its versions reference."""
+    plan = _flows(None)
+    (flow,) = _asked(plan, "Dataflow")
+    (agreement,) = _asked(plan, "ProvisionAgreement")
+    assert flow.depends_on == (_key(plan, "DataStructure"),)
+    assert agreement.depends_on == (flow.key,)
+
+
+def test_keeping_the_dsd_in_its_major_settles_the_flow_and_agreement_questions():
+    """GH-525: a row answer of keep to the DSD leaves DF 1.1 in DSD 1.0's major, so nothing moves."""
+    plan = _flows(None)
+    flow, agreement = _key(plan, "Dataflow"), _key(plan, "ProvisionAgreement")
+    answers = {_key(plan, "DataStructure"): "keep", flow: "major", agreement: "major"}
+    assert plan.settled(answers) == {flow, agreement}
+    applied = plan.apply(answers)
+    assert [f.version for f in applied.message.dataflows] == ["1.0.0", "1.1.0"]
+    assert [a.version for a in applied.message.provision_agreements] == ["1.0.0", "1.1.0"]
+    assert all(flow not in fate.answers and agreement not in fate.answers for fate in applied.fates.values())
+    assert plan.apply({_key(plan, "DataStructure"): "keep"}).message.dataflows[1].version == "1.1.0"
+
+
+def test_keeping_the_flow_settles_only_the_agreement_question():
+    """GH-525: DF 1.1 kept at 1.1.0 is refused, and PA 1.1 then references it in DF 1.0's major."""
+    plan = _flows(None)
+    flow, agreement = _key(plan, "Dataflow"), _key(plan, "ProvisionAgreement")
+    assert plan.settled({flow: "keep"}) == {agreement}
+    applied = plan.apply({flow: "keep"}, partial=True)
+    (kept,) = [f for f in applied.message.dataflows if f.version == "1.1.0"]
+    assert applied.expected[str(kept.urn)].verdict == "refused"
+    assert [a.version for a in applied.message.provision_agreements] == ["1.0.0", "1.1.0"]
+
+
+def test_a_flow_question_stands_while_its_dsd_moves_a_major():
+    """Discrimination: at the plan's own answers nothing is settled."""
+    plan = _flows(None)
+    assert plan.settled({}) == frozenset()
+    assert plan.settled({q.key: "major" for q in plan.questions if q.rule == "fmr.next-major"}) == frozenset()

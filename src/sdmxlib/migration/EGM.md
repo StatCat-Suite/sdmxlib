@@ -25,8 +25,10 @@ and, for an FMR target, the FMR rules
   on `Question.answer`), `blocked`, and `open`, the questions no policy
   answered. `Plan.apply(answers=None, *, partial=False)` returns an
   `Applied`; `answers` maps a question key to an option id and overrides the
-  policy. `Plan.settled(answers)` returns the keys of the FMR stability
-  questions those answers settle, which `apply` takes no answer for.
+  policy. `Plan.settled(answers)` returns the keys of the questions judged
+  on other answers (FMR's flow and agreement `fmr.next-major`, then the
+  stability questions) that those answers settle, which `apply` takes no
+  answer for.
 - `Applied` and `Fate` (`_types.py`): `Applied.message` is the migrated
   message; `Applied.fates` holds a `Fate` per source artefact, in message
   order, then per artefact sdmxlib added, by URN. A fate is `migrated` (its
@@ -113,7 +115,10 @@ and, for an FMR target, the FMR rules
   answers make, so `plan` runs it after them; `flow_findings` asks it of a
   dataflow or a metadataflow whose structure reference moves to a new major,
   after the DSD and MSD questions, and `agreement_findings` of a provision
-  agreement whose dataflow reference does, after the dataflow questions),
+  agreement whose dataflow reference does, after the dataflow questions;
+  each lists in `depends_on` the questions that can move what it references,
+  and `Plan.settled` judges it again on the answers `apply` is given, as it
+  does the stability questions, GH-525),
   `fmr.id-case-clash`
   (blocked),
   `fmr.related-dimensions`, `fmr.related-measures`, `fmr.monolingual`,
