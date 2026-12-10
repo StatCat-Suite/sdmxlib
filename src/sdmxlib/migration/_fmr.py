@@ -27,7 +27,13 @@ will do before anything is sent:
   change its dimensions or an attribute's usage or attachment. A reference
   counts by its major, so `plan` judges them once the item-scheme questions
   are answered, as a codelist the answers move to its next major changes the
-  representations that reference it.
+  representations that reference it. FMR judges a dataflow and a
+  metadataflow by the major of the structure each references, and a
+  provision agreement by its dataflow's (`flow_findings`,
+  `agreement_findings`): a later final version whose reference moves to a
+  new major needs its own next major, and one whose reference moves a minor,
+  or that changes only its name or annotations, is taken. `plan` judges them
+  once the questions that can move what they reference are answered.
 - **fmr.related-dimensions** (change, no edit): FMR serves an attribute's
   related dimensions in the DSD's order.
 - **fmr.related-measures** (change, no edit): FMR serves an observation
@@ -103,9 +109,12 @@ from sdmxlib.migration._types import (
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.category import Category
 from sdmxlib.model.constraint import ConstraintType
+from sdmxlib.model.dataflow import Dataflow
 from sdmxlib.model.datastructure import AttachmentLevel, AttributeUsage, DataStructure
 from sdmxlib.model.message import StructureMessage
+from sdmxlib.model.metadataflow import Metadataflow
 from sdmxlib.model.metadatastructure import MetadataAttribute, MetadataStructure
+from sdmxlib.model.provision import ProvisionAgreement
 from sdmxlib.model.ref import Ref, SupportsUrn, artefact_urn
 from sdmxlib.model.representation import DataType, Facet
 from sdmxlib.model.urn import SdmxUrn
@@ -132,8 +141,9 @@ CATALOGUE: tuple[RuleEntry, ...] = (
         id="fmr.next-major",
         title="Change short of the next major version",
         explanation=(
-            "FMR refuses a final version that removes items, or changes a structure in a way users of the "
-            "previous version cannot follow, unless its number moves to the next major version."
+            "FMR refuses a final version that removes items, changes a structure in a way users of the "
+            "previous version cannot follow, or references a structure or dataflow at a new major version, "
+            "unless its own number moves to the next major version."
         ),
         produces=("question", "blocked"),
         source="registry",
@@ -339,6 +349,8 @@ def _wording(artefact: MaintainableArtefact) -> tuple[str, str, str]:
     """How a question names what a version does to the one before, and the change FMR refuses, for one and many."""
     if isinstance(artefact, DataStructure | MetadataStructure):
         return "changes", "changes its components incompatibly", "change their components incompatibly"
+    if isinstance(artefact, Dataflow | Metadataflow | ProvisionAgreement):
+        return "changes", "moves a reference to a new major", "move a reference to a new major"
     return "removes", "removes items", "remove items"
 
 
@@ -371,6 +383,53 @@ def structure_findings(
         if str(_urn(msd)) not in omitted
     )
     yield from _judged([*dsds, *msds])
+
+
+def flow_findings(msg: StructureMessage, versions: Mapping[str, str], omitted: Collection[str]) -> Iterator[Finding]:
+    """`fmr.next-major` for each dataflow and metadataflow, judged on the planned major of its structure.
+
+    FMR 12.5.0 refuses a later final dataflow or metadataflow whose structure
+    reference moves to a new major short of the flow's own next major, and
+    takes one whose reference moves a minor, or that changes only its name or
+    annotations. `bench/fmr/registry_rules.py` records each case (GH-521).
+    `plan` runs this once the DSD and MSD questions are answered, as those
+    answers can move a structure to its next major.
+
+    Args:
+        msg: The message the plan reads.
+        versions: Each moved artefact's URN, as text, to its planned version.
+        omitted: The URNs, as text, the plan leaves out.
+    """
+    flows: list[tuple[MaintainableArtefact, Mapping[str, str]]] = [
+        (flow, {"its data structure's major": _referenced(flow.structure, versions)}) for flow in msg.dataflows
+    ]
+    flows.extend(
+        (flow, {"its metadata structure's major": _referenced(flow.structure, versions)}) for flow in msg.metadataflows
+    )
+    yield from _judged([(flow, shape) for flow, shape in flows if str(_urn(flow)) not in omitted])
+
+
+def agreement_findings(
+    msg: StructureMessage, versions: Mapping[str, str], omitted: Collection[str]
+) -> Iterator[Finding]:
+    """`fmr.next-major` for each provision agreement, judged on the planned major of its dataflow.
+
+    FMR 12.5.0 holds a provision agreement to the dataflow rule of
+    `flow_findings` (GH-521). `plan` runs this once the dataflow questions are
+    answered, as those answers can move a dataflow to its next major.
+
+    Args:
+        msg: The message the plan reads.
+        versions: Each moved artefact's URN, as text, to its planned version.
+        omitted: The URNs, as text, the plan leaves out.
+    """
+    yield from _judged(
+        [
+            (agreement, {"its dataflow's major": _referenced(agreement.dataflow, versions)})
+            for agreement in msg.provision_agreements
+            if str(_urn(agreement)) not in omitted
+        ]
+    )
 
 
 def _major(version: str) -> str:

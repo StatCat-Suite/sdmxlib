@@ -58,9 +58,12 @@ def _merged(*names: str) -> sl.StructureMessage:
         data_structures=[a for m in msgs for a in m.data_structures],
         dataflows=[a for m in msgs for a in m.dataflows],
         metadata_structures=[a for m in msgs for a in m.metadata_structures],
+        metadataflows=[a for m in msgs for a in m.metadataflows],
+        data_provider_schemes=[a for m in msgs for a in m.data_provider_schemes],
+        provision_agreements=[a for m in msgs for a in m.provision_agreements],
         constraints=[a for m in msgs for a in m.constraints],
     )
-    # The eight kinds the recordings hold; anything else would be lost here.
+    # The eleven kinds the recordings hold; anything else would be lost here.
     assert len(merged.all_artefacts()) == sum(len(m.all_artefacts()) for m in msgs)
     return merged
 
@@ -141,13 +144,19 @@ def test_the_planned_item_schemes_are_the_recorded_ones():
     assert len(recorded.all_artefacts()) == len(planned)
 
 
-_PROBES = [f"dsd-{p}" for p in registry_rules.DSD_CHANGES] + [f"msd-{p}" for p in registry_rules.MSD_CHANGES]
+#: Each structure probe, and the step holding what it references.
+_PROBES = {
+    **{f"dsd-{p}": "probe-items" for p in registry_rules.DSD_CHANGES},
+    **{f"msd-{p}": "probe-items" for p in registry_rules.MSD_CHANGES},
+    **{f"{kind}-{p}": "flow-items" for kind in registry_rules.FLOW_KINDS for p in registry_rules.FLOW_CHANGES},
+}
 
 
-@pytest.mark.parametrize("probe", _PROBES)
+@pytest.mark.parametrize("probe", sorted(_PROBES))
 def test_the_plan_foresees_each_structure_change_fmr_refused(probe: str):
-    """GH-474: a question exactly when FMR refused the change at 1.1.0, moving it to the version FMR named."""
-    plan = _plan("probe-items.xml", f"{probe}-1.0.0.xml", f"{probe}-1.1.0.xml")
+    """GH-474, GH-521: a question exactly when FMR refused the change at 1.1.0, moving it to the version FMR named."""
+    items = f"{_PROBES[probe]}.xml"
+    plan = _plan(items, f"{probe}-1.0.0.xml", f"{probe}-1.1.0.xml")
     asked = [q for q in plan.questions if q.rule == "fmr.next-major"]
     refusal = _refusal(f"{probe}-1.1.0")
     assert bool(asked) == (refusal is not None)
@@ -157,7 +166,7 @@ def test_the_plan_foresees_each_structure_change_fmr_refused(probe: str):
         (move,) = question.option("major").edits
         assert isinstance(move, sl.migration.Move)
         assert str(refusal).endswith(f"expected version of {move.new.version}")
-    taken = _plan("probe-items.xml", f"{probe}-1.0.0.xml", f"{probe}-2.0.0.xml")
+    taken = _plan(items, f"{probe}-1.0.0.xml", f"{probe}-2.0.0.xml")
     assert [f for f in (*taken.questions, *taken.blocked) if f.rule == "fmr.next-major"] == []
     assert _refusal(f"{probe}-2.0.0") is None
 

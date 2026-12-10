@@ -5,6 +5,7 @@ import pytest
 
 import sdmxlib as sl
 from sdmxlib.migration import Plan, Target
+from tests.support.narrow import present
 
 pytestmark = pytest.mark.unit
 
@@ -143,3 +144,63 @@ def test_a_dsd_is_judged_only_for_fmr():
         data_structures=[_dsd("1.0", codelist), _dsd("1.1", codelist, "DE")],
     )
     assert _asked(sl.migration.plan(msg, target=Target(version="3.0")), "DataStructure") == []
+
+
+def _flows(dsd_policy: str | None) -> Plan:
+    """DSD 1.1 adds a dimension to 1.0; DF and PA 1.1 reference the 1.1 versions where 1.0 references 1.0 (GH-521)."""
+    codelist = _codelist("1.0", "AB")
+    dsds = [_dsd("1.0", codelist), _dsd("1.1", codelist, "DE")]
+    flows = [attrs.evolve(_flow(dsd), version=dsd.version) for dsd in dsds]
+    providers = sl.DataProviderScheme(
+        id="DATA_PROVIDERS",
+        maintainer="AG",
+        version="1.0",
+        name={"en": "p"},
+        providers=[sl.DataProvider(id="P", name={"en": "p"})],
+    )
+    agreements = [
+        sl.ProvisionAgreement(
+            id="PA",
+            maintainer="AG",
+            version=flow.version,
+            legacy_is_final=True,
+            name={"en": "a"},
+            dataflow=sl.Ref.to(flow),
+            data_provider=providers.ref_to("P"),
+        )
+        for flow in flows
+    ]
+    msg = sl.StructureMessage(
+        concept_schemes=[_CONCEPTS],
+        codelists=[codelist],
+        data_structures=dsds,
+        dataflows=flows,
+        data_provider_schemes=[providers],
+        provision_agreements=agreements,
+    )
+    return sl.migration.plan(msg, target=_FMR, policy={"fmr.next-major": dsd_policy} if dsd_policy else None)
+
+
+def test_a_dataflow_whose_dsd_moves_a_major_is_asked_and_its_agreement_follows():
+    plan = _flows(None)
+    (flow,) = _asked(plan, "Dataflow")
+    assert flow.question.startswith("AG:DF 1.1 changes its data structure's major from the final 1.0 before it")
+    assert "FMR refuses a version that moves a reference to a new major short of the next major" in flow.question
+    (agreement,) = _asked(plan, "ProvisionAgreement")
+    assert agreement.question.startswith("AG:PA 1.1 changes its dataflow's major from the final 1.0 before it")
+    migrated = plan.apply({q.key: q.recommended for q in plan.questions if q.recommended}).message
+    assert [(f.version, present(f.structure).urn.version) for f in migrated.dataflows] == [
+        ("1.0.0", "1.0.0"),
+        ("2.0.0", "2.0.0"),
+    ]
+    assert [(a.version, present(a.dataflow).urn.version) for a in migrated.provision_agreements] == [
+        ("1.0.0", "1.0.0"),
+        ("2.0.0", "2.0.0"),
+    ]
+
+
+def test_a_dataflow_is_not_asked_about_while_its_dsd_stays_in_its_major():
+    """Discrimination: kept, DSD 1.1 becomes 1.1.0, in DSD 1.0's major, so DF 1.1 and PA 1.1 ask nothing."""
+    plan = _flows("keep")
+    assert _asked(plan, "Dataflow") == []
+    assert _asked(plan, "ProvisionAgreement") == []

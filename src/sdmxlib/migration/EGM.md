@@ -107,7 +107,10 @@ and, for an FMR target, the FMR rules
   blocked when a renumbered version is one the message holds as non-final;
   `structure_findings` asks the same of a DSD or an MSD whose later version
   changes its components incompatibly, judged on the versions the other
-  answers make, so `plan` runs it after them),
+  answers make, so `plan` runs it after them; `flow_findings` asks it of a
+  dataflow or a metadataflow whose structure reference moves to a new major,
+  after the DSD and MSD questions, and `agreement_findings` of a provision
+  agreement whose dataflow reference does, after the dataflow questions),
   `fmr.id-case-clash`
   (blocked),
   `fmr.related-dimensions`, `fmr.related-measures`, `fmr.monolingual`,

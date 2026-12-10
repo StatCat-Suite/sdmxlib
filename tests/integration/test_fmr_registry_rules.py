@@ -165,9 +165,16 @@ _STRUCTURE_REFUSED = {
     "dsd-measure-type",
     "msd-removes-attribute",
     "msd-attribute-type",
+    "dataflow-structure-major",
+    "metadataflow-structure-major",
+    "provision-structure-major",
 }
 
-_STRUCTURE_PROBES = [f"dsd-{p}" for p in registry_rules.DSD_CHANGES] + [f"msd-{p}" for p in registry_rules.MSD_CHANGES]
+_STRUCTURE_PROBES = [
+    *(f"dsd-{p}" for p in registry_rules.DSD_CHANGES),
+    *(f"msd-{p}" for p in registry_rules.MSD_CHANGES),
+    *(f"{kind}-{p}" for kind in registry_rules.FLOW_KINDS for p in registry_rules.FLOW_CHANGES),
+]
 
 
 def test_every_refused_structure_probe_is_one_the_recorder_sends():
@@ -176,7 +183,10 @@ def test_every_refused_structure_probe_is_one_the_recorder_sends():
 
 @pytest.mark.parametrize("probe", _STRUCTURE_PROBES)
 def test_a_structure_change_short_of_the_next_major_is_refused_or_taken_as_recorded(probe: str):
-    """GH-474: FMR versions a DSD and an MSD by whether a change is compatible, and takes each at 2.0.0."""
+    """FMR versions a DSD and an MSD by whether a change is compatible, and a flow by its reference's major.
+
+    GH-474 and GH-521: FMR takes each at 2.0.0.
+    """
     assert _outcome(f"{probe}-1.0.0")["refusal"] is None
     refusal = _outcome(f"{probe}-1.1.0")["refusal"]
     if probe in _STRUCTURE_REFUSED:

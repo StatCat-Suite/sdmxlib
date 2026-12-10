@@ -381,6 +381,14 @@ def plan(
         structures = list(_described(_fmr.structure_findings(msg, versions, omitted), entries))
         questions.extend(_answered(_of(structures, Question), policy or {}, asks))
         blocked.extend(_of(structures, Blocked))
+        # A flow is judged on the major of the structure it references, and a
+        # provision agreement on its dataflow's, which the answers before
+        # each can move.
+        for judge in (_fmr.flow_findings, _fmr.agreement_findings):
+            versions, omitted = _projection(changes, questions)
+            flows = list(_described(judge(msg, versions, omitted), entries))
+            questions.extend(_answered(_of(flows, Question), policy or {}, asks))
+            blocked.extend(_of(flows, Blocked))
         versions, omitted = _projection(changes, questions)
         stability = list(_described(_fmr_stability.findings(msg, versions, omitted), entries))
         legacy = list(_described(_fmr_stability.legacy_findings(msg, versions, omitted), entries))

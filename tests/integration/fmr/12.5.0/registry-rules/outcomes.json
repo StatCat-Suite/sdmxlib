@@ -126,6 +126,88 @@
     "refusal": null,
     "status": 200
   },
+  "dataflow-annotation-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF_ANNOTATION(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dataflow-annotation-1.1.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF_ANNOTATION(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dataflow-annotation-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF_ANNOTATION(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dataflow-name-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF_NAME(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dataflow-name-1.1.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF_NAME(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dataflow-name-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF_NAME(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dataflow-structure-major-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF_STRUCTURE_MAJOR(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dataflow-structure-major-1.1.0": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF_STRUCTURE_MAJOR(1.1.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "dataflow-structure-major-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF_STRUCTURE_MAJOR(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dataflow-structure-minor-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF_STRUCTURE_MINOR(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dataflow-structure-minor-1.1.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF_STRUCTURE_MINOR(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "dataflow-structure-minor-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF_STRUCTURE_MINOR(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
   "dsd-adds-attribute-1.0.0": {
     "accepted": [
       "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ADDS_ATTRIBUTE(1.0.0)"
@@ -502,6 +584,104 @@
     "refusal": "Structure declares itself as being externally referenced but does not supply a URI. Structure: urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_EXTERNAL_BARE(1.0.0)",
     "status": 400
   },
+  "flow-items": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.base.DataProviderScheme=AG:DATA_PROVIDERS(1.0)",
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_FLOW(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_FLOW(1.1.0)",
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_FLOW(2.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF_FLOW(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF_FLOW(1.1.0)",
+      "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF_FLOW(2.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_FLOW(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_FLOW(1.1.0)",
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_FLOW(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "metadataflow-annotation-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.Metadataflow=AG:MDF_ANNOTATION(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "metadataflow-annotation-1.1.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.Metadataflow=AG:MDF_ANNOTATION(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "metadataflow-annotation-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.Metadataflow=AG:MDF_ANNOTATION(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "metadataflow-name-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.Metadataflow=AG:MDF_NAME(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "metadataflow-name-1.1.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.Metadataflow=AG:MDF_NAME(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "metadataflow-name-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.Metadataflow=AG:MDF_NAME(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "metadataflow-structure-major-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.Metadataflow=AG:MDF_STRUCTURE_MAJOR(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "metadataflow-structure-major-1.1.0": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.metadatastructure.Metadataflow=AG:MDF_STRUCTURE_MAJOR(1.1.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "metadataflow-structure-major-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.Metadataflow=AG:MDF_STRUCTURE_MAJOR(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "metadataflow-structure-minor-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.Metadataflow=AG:MDF_STRUCTURE_MINOR(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "metadataflow-structure-minor-1.1.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.Metadataflow=AG:MDF_STRUCTURE_MINOR(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "metadataflow-structure-minor-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.Metadataflow=AG:MDF_STRUCTURE_MINOR(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
   "msd-adds-attribute-1.0.0": {
     "accepted": [
       "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_ADDS_ATTRIBUTE(1.0.0)"
@@ -610,6 +790,88 @@
       "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_PROBE(2.0.0)",
       "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_PROBE_Q(1.0.0)",
       "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_P(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "provision-annotation-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.registry.ProvisionAgreement=AG:PA_ANNOTATION(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "provision-annotation-1.1.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.registry.ProvisionAgreement=AG:PA_ANNOTATION(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "provision-annotation-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.registry.ProvisionAgreement=AG:PA_ANNOTATION(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "provision-name-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.registry.ProvisionAgreement=AG:PA_NAME(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "provision-name-1.1.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.registry.ProvisionAgreement=AG:PA_NAME(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "provision-name-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.registry.ProvisionAgreement=AG:PA_NAME(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "provision-structure-major-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.registry.ProvisionAgreement=AG:PA_STRUCTURE_MAJOR(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "provision-structure-major-1.1.0": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.registry.ProvisionAgreement=AG:PA_STRUCTURE_MAJOR(1.1.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "provision-structure-major-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.registry.ProvisionAgreement=AG:PA_STRUCTURE_MAJOR(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "provision-structure-minor-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.registry.ProvisionAgreement=AG:PA_STRUCTURE_MINOR(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "provision-structure-minor-1.1.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.registry.ProvisionAgreement=AG:PA_STRUCTURE_MINOR(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "provision-structure-minor-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.registry.ProvisionAgreement=AG:PA_STRUCTURE_MINOR(2.0.0)"
     ],
     "refusal": null,
     "status": 200
