@@ -109,7 +109,7 @@ from sdmxlib.model.reporting import ReportingTaxonomy
 from sdmxlib.model.representation import DataType, Facet
 from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.model.valuelist import ValueList
-from sdmxlib.model.version import late_binds, unreferenceable, unwritable, version_key
+from sdmxlib.model.version import _SEMANTIC_RE, late_binds, unreferenceable, unwritable, version_key
 
 # Formal type patterns from SDMXCommonReferences.xsd. There are *three* id
 # types and the distinction is load-bearing — applying IDType everywhere let
@@ -4011,8 +4011,8 @@ def _check_hierarchy_node_ids_in_3x(hierarchy: Hierarchy, version: str, issues: 
 #: writer came to check nothing). So ``"1.0"`` —
 #: the model default, and perfectly valid in SDMX-ML — cannot be written to
 #: SDMX-JSON on a MetadataSet, and a default-constructed set had no valid JSON
-#: form (#234).
-_SEMVER_RE = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?$")
+#: form (#234). `version._SEMANTIC_RE` is that type's pattern.
+_SEMVER_RE = _SEMANTIC_RE
 
 #: Artefact classes the 3.0 message header can carry, from the choice in
 #: ``GenericMetadataStructureType``. A MetadataProvisionAgreement URN matches

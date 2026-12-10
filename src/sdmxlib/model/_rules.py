@@ -33,9 +33,12 @@ from sdmxlib.model.errors import ValidationError, ValidationIssue
 from sdmxlib.model.istring import InternationalString
 from sdmxlib.model.version import compliance
 
-ID_PATTERN = r"^[A-Za-z0-9_@$-]+$"
-NCNAME_PATTERN = r"^[A-Za-z][A-Za-z0-9_-]*$"
-AGENCY_PATTERN = r"^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z][A-Za-z0-9_-]*)*$"
+#: SDMX-ML's `IDType`, `NCNameIDType` and `NestedNCNameIDType`, applied with
+#: `re.match`. ``\Z`` ends each, as ``$`` would also take a final newline.
+#: `tests/unit/test_schema_pattern_equality.py` holds each to the schema types.
+ID_PATTERN = r"^[A-Za-z0-9_@$-]+\Z"
+NCNAME_PATTERN = r"^[A-Za-z][A-Za-z0-9_-]*\Z"
+AGENCY_PATTERN = r"^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z][A-Za-z0-9_-]*)*\Z"
 ID_RE = re.compile(ID_PATTERN)
 NCNAME_RE = re.compile(NCNAME_PATTERN)
 AGENCY_RE = re.compile(AGENCY_PATTERN)
