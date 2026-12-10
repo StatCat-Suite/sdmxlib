@@ -121,6 +121,10 @@ and, for an FMR target, the FMR rules
   (question), on the same versions, one per semantic artefact that
   references a two-part version held elsewhere, which `version.external`'s
   `leave` makes (GH-488): `omit` (recommended) or `keep`, and refused.
+  `apply` judges both again on the changes and every other answer it is
+  given (`_fmr_stability.standing`): a question that would no longer be
+  asked is settled, needs no answer, makes no edit and expects no refusal
+  (GH-520).
 - The FMR constraint rules (`_fmr_constraints.py`), for an FMR target:
   `fmr.constraint-content` (question, one per constraint: FMR inverts an
   exclusion, drops a key set value's cascade and keeps one value of a key
@@ -257,6 +261,9 @@ and, for an FMR target, the FMR rules
 - `tests/unit/test_migration_fmr_legacy.py`: `fmr.legacy-reference`, and
   `test_fmr_expected.py` holding it to FMR's refusal of each semantic
   referrer of a version it held at `1.0`.
+- `tests/unit/test_migration_fmr_answers.py`: a row answer that moves the
+  reference settles each stability question at every answer, and one that
+  leaves it lets the answer act.
 - `tests/unit/test_migration_catalogue.py`: the rule ids in the migration
   code are exactly the catalogued ones, the catalogue's counts per target,
   and `plan` refusing a finding its catalogue lacks.

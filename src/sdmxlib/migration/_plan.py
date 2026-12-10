@@ -149,8 +149,14 @@ class Plan:
             ValidationError: If the result cannot be written in the target
                 format, or the moves collide (`sl.rewrite`).
 
-        For an FMR target it also raises `ValueError` when the answers leave a
-        final artefact referencing a draft or a major-0 version that no
+        For an FMR target, the ``fmr.unstable-reference`` and
+        ``fmr.legacy-reference`` questions are judged again on the other
+        answers. One whose reference those answers move, such as a row answer
+        of ``final`` to the ``version.external`` question of what it
+        references, is settled: it needs no answer, its answer makes no edit,
+        and `Applied.expected` follows the reference as written. `apply` also
+        raises `ValueError` when the answers leave a final artefact
+        referencing a draft or a major-0 version that no
         ``fmr.unstable-reference`` question was left open or kept for.
         """
         sources = [
@@ -163,7 +169,9 @@ class Plan:
             )
             for change in self.changes
         ]
-        sources.extend(self._chosen(answers or {}, partial=partial))
+        given = answers or {}
+        settled = self._settled(given) if _is_fmr(self.target) else frozenset()
+        sources.extend(self._chosen(given, partial=partial, settled=settled))
         sourced = [(source.key, edit) for source in sources for edit in source.edits]
         edits = [edit for _, edit in sourced]
         omitted = {str(edit.urn) for edit in edits if isinstance(edit, Omit)}
@@ -185,7 +193,6 @@ class Plan:
                 moves[add.urn] = attrs.evolve(add.urn, version=moves[source].version)
         migrated = rewrite(updated, moves, annotation_refs=self.annotation_refs)
         if _is_fmr(self.target):
-            given = answers or {}
             source = {str(artefact_urn(artefact)) for artefact in self._msg.all_artefacts()}
             for rule, refused, wording in (
                 ("fmr.unstable-reference", _fmr_stability.refusals(migrated), _UNSTABLE),
@@ -199,15 +206,19 @@ class Plan:
                 )
         check_serialisable(migrated, version=self.target.version, allow=self.target.allow)
         fates = _fates(self._msg, sources, omitted, adds, moves)
-        return Applied(message=migrated, fates=fates, expected=self._expected(migrated, fates, answers or {}))
+        return Applied(message=migrated, fates=fates, expected=self._expected(migrated, fates, given, settled))
 
     def _expected(
-        self, migrated: StructureMessage, fates: Mapping[str, Fate], answers: Mapping[str, str]
+        self,
+        migrated: StructureMessage,
+        fates: Mapping[str, Fate],
+        answers: Mapping[str, str],
+        settled: Collection[str],
     ) -> dict[str, Expected]:
         """What the target is expected to do with each artefact of *migrated*, by its URN there.
 
         An open question counts as its option with no edits, the artefact sent
-        as it is, when it has exactly one.
+        as it is, when it has exactly one. A *settled* question counts as none.
         """
         result = {fate.urn: fate.new_urn for fate in fates.values() if fate.new_urn is not None}
         registry = {entry.id for entry in rules(self.target) if entry.source == "registry"}
@@ -217,6 +228,8 @@ class Plan:
                 read_back.setdefault(result[change.urn], []).append(change)
         verdicts: dict[str, Expected] = {}
         for question in self.questions:
+            if question.key in settled:
+                continue
             option = _option(question, answers.get(question.key, question.answer))
             if option is not None:
                 for verdict in _verdicts(question, option, result):
@@ -242,8 +255,31 @@ class Plan:
             expected[urn] = attrs.evolve(verdict, read_back=changes)
         return expected
 
-    def _chosen(self, answers: Mapping[str, str], *, partial: bool) -> Iterator[_Source]:
-        """Each answered question, with the option chosen and its edits."""
+    def _settled(self, answers: Mapping[str, str]) -> frozenset[str]:
+        """The keys of the FMR stability questions the other *answers* have settled.
+
+        Each stability question is asked as the plan stands. Judged again on
+        the versions and omissions the changes and every other answer make,
+        one that would no longer be asked has had its reference moved, or its
+        referrer left out, so its answer has nothing to do. An open question
+        counts at its recommended option, as the plan counted it, so only an
+        answer that differs from the plan's settles anything.
+        """
+        edits: list[Edit] = [edit for change in self.changes for edit in change.edits]
+        for question in self.questions:
+            choice = answers.get(question.key, question.answer) or question.recommended
+            if question.rule not in _fmr_stability.RULES and choice is not None:
+                edits.extend(question.option(choice).edits)
+        versions, omitted = _versions_and_omitted(edits)
+        standing = _fmr_stability.standing(self._msg, versions, omitted)
+        return frozenset(
+            question.key
+            for question in self.questions
+            if question.rule in _fmr_stability.RULES and question.key not in standing
+        )
+
+    def _chosen(self, answers: Mapping[str, str], *, partial: bool, settled: Collection[str]) -> Iterator[_Source]:
+        """Each answered question, with the option chosen and its edits; a *settled* one makes none."""
         by_key = {question.key: question for question in self.questions}
         unknown = sorted(set(answers) - set(by_key))
         if unknown:
@@ -252,6 +288,10 @@ class Plan:
         unanswered: list[str] = []
         for question in self.questions:
             choice = answers.get(question.key, question.answer)
+            if question.key in settled:
+                if choice is not None:
+                    question.option(choice)
+                continue
             if choice is None:
                 unanswered.append(question.key)
                 continue
@@ -448,8 +488,14 @@ def _projection(changes: Iterable[Change], questions: Iterable[Question]) -> tup
         choice = question.answer or question.recommended
         if choice is not None:
             edits.extend(question.option(choice).edits)
-    omitted = frozenset(str(edit.urn) for edit in edits if isinstance(edit, Omit))
-    moves = _composed([edit for edit in edits if isinstance(edit, Move)])
+    return _versions_and_omitted(edits)
+
+
+def _versions_and_omitted(edits: Iterable[Edit]) -> tuple[dict[str, str], frozenset[str]]:
+    """Each artefact *edits* move, by URN as text, to its version, and the URNs, as text, they leave out."""
+    listed = list(edits)
+    omitted = frozenset(str(edit.urn) for edit in listed if isinstance(edit, Omit))
+    moves = _composed([edit for edit in listed if isinstance(edit, Move)])
     return {str(old): new.version for old, new in moves.items()}, omitted
 
 
