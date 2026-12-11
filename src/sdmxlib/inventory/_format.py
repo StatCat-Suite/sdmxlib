@@ -46,9 +46,12 @@ LEAVES_DIR = "inventory/leaves"
 HISTORY_NAME = "inventory/HISTORY"
 HISTORY_DIR = "history"
 
-_SHA256 = r"^[0-9a-f]{64}$"
-_SEGMENT_PATH = r"^history/[0-9]+/[0-9]{12}-[0-9]{12}-[0-9a-f-]{36}\.jsonl$"
-_MAJOR_1 = r"^1\.[0-9]+$"
+#: The patterns msgspec checks on decode, with Python's `re.search`, where `$`
+#: would also take a final newline. They end in \Z; `generate_schemas` writes
+#: each as `$` in the JSON Schemas, whose ECMAScript dialect has no \Z.
+_SHA256 = r"^[0-9a-f]{64}\Z"
+_SEGMENT_PATH = r"^history/[0-9]+/[0-9]{12}-[0-9]{12}-[0-9a-f-]{36}\.jsonl\Z"
+_MAJOR_1 = r"^1\.[0-9]+\Z"
 
 type Sha256 = Annotated[str, msgspec.Meta(pattern=_SHA256)]
 type _SegmentPath = Annotated[str, msgspec.Meta(pattern=_SEGMENT_PATH)]
@@ -1020,6 +1023,24 @@ def _merged(base: _Schema, rules: _Schema) -> _Schema:
     return merged
 
 
+def _ecmascript(node: object) -> object:
+    r"""*node* with each ``pattern`` that ends in \Z ending in ``$`` instead.
+
+    In ECMAScript, which JSON Schema patterns follow, ``$`` matches only at
+    the end of the string, as \Z does in Python.
+    """
+    if isinstance(node, dict):
+        return {
+            key: value.removesuffix("\\Z") + "$"
+            if key == "pattern" and isinstance(value, str) and value.endswith("\\Z")
+            else _ecmascript(value)
+            for key, value in node.items()
+        }
+    if isinstance(node, list):
+        return [_ecmascript(value) for value in node]
+    return node
+
+
 def generate_schemas() -> dict[str, bytes]:
     """Each document's JSON Schema, generated from the model, as the shipped files hold them."""
     generated: dict[str, bytes] = {}
@@ -1030,5 +1051,5 @@ def generate_schemas() -> dict[str, bytes]:
             if title in definitions:
                 definitions[title] = _merged(definitions[title], rules)
         definitions[model.__name__] = _merged(definitions[model.__name__], own)
-        generated[name] = msgspec.json.format(msgspec.json.encode(document), indent=2) + b"\n"
+        generated[name] = msgspec.json.format(msgspec.json.encode(_ecmascript(document)), indent=2) + b"\n"
     return generated

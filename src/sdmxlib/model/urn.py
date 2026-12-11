@@ -18,12 +18,24 @@ from sdmxlib.model.errors import SdmxParseError
 # has no variance syntax, so this is the one place we use an explicit TypeVar.
 T_co = TypeVar("T_co", covariant=True)
 
+#: One part of a URN: an IDType id, or `*` in a wildcarded reference
+#: (`Dataflow=*:*(*)`, `Code=*:*(*).*`, the schemas' `WildcardUrnType`).
+_PART = r"(?:[A-Za-z0-9_@$-]+|\*)"
+_NESTED = rf"{_PART}(?:\.{_PART})*"
+
 # urn:sdmx:org.sdmx.infomodel.<package>.<Class>=<AGENCY>:<ID>(<version>)
-# optional item suffix: .<item_id>
+# optional item suffix: .<item_id>, whose nested ids are joined by dots.
+# The agency and the item id are nested ids. The version keeps to the
+# characters the schemas' `WildcardUrnMaintainableIdPart` allows, which take
+# 2.1, 3.0 and wildcard versions alike. \Z ends it, as $ would also take a
+# final newline.
 _URN_RE = re.compile(
-    r"urn:sdmx:org\.sdmx\.infomodel\.(?P<package>[^.]+)\.(?P<artefact_class>[^=]+)"
-    r"=(?P<agency>[^:]+):(?P<id>[^.(]+)(?:\((?P<version>[^)]+)\))?(?:\.(?P<item_id>.+))?$"
+    r"urn:sdmx:org\.sdmx\.infomodel\.(?P<package>[a-z]+)\.(?P<artefact_class>[A-Z][A-Za-z]+)"
+    rf"=(?P<agency>{_NESTED}):(?P<id>{_PART})(?:\((?P<version>[0-9A-Za-z.+*-]+)\))?"
+    rf"(?:\.(?P<item_id>{_NESTED}))?\Z"
 )
+#: The item id `parse_item` splits off, held to `_URN_RE`'s item group.
+_ITEM_ID_RE = re.compile(rf"{_NESTED}\Z")
 
 # SDMX 2.1 / 3.0 formal type patterns from SDMXCommonReferences.xsd, ended by
 # \Z, as $ would also take a final newline (tests/unit/test_schema_pattern_equality.py)
@@ -77,6 +89,11 @@ class SdmxUrn(Generic[T_co]):  # noqa: UP046 — see above; verified against bot
     @classmethod
     def parse(cls, urn: str) -> SdmxUrn[object]:
         """Parse a full URN string, naming no particular artefact type.
+
+        Each part is held to its pattern: the agency and the item id are
+        nested ids, the id is an id, and any of them may be `*` in a
+        wildcarded reference. A URN with whitespace, an empty item segment or
+        a trailing newline raises `SdmxParseError`.
 
         `SdmxUrn[object]`: a URN string can name anything, so nothing
         downstream may assume what. `get(SdmxUrn.parse(text))` answers
@@ -161,14 +178,16 @@ class SdmxUrn(Generic[T_co]):  # noqa: UP046 — see above; verified against bot
         on the 2021 Census Profile's `H_CP_GEO_FED`, one per node. Re-running the full
         regex for each is re-deriving a constant.
 
-        This splits at `")."`, caches the scheme half, and builds the rest
-        directly: **0.85 us to 0.55 us**, a 1.53x saving measured over 500,000
-        URNs drawn from two interleaved codelists (so a single hoisted prefix
-        would not have been enough).
+        This splits at `")."`, caches the scheme half, checks the item id, and
+        builds the rest directly: **2.76 us to 2.10 us**, a 1.3x saving
+        measured over 500,000 URNs drawn from two interleaved codelists (so a
+        single hoisted prefix would not have been enough). The item id check
+        is 0.3 us of the 2.10.
 
         Falls back to `parse` for anything without that separator — a
-        versionless or non-item URN — so the result is `parse`'s for every
-        input, which `tests/unit/test_urn_parse_item.py` checks differentially.
+        versionless or non-item URN — and for an item id `parse` refuses, so
+        the result or the error is `parse`'s for every input, which
+        `tests/unit/test_urn_parse_item.py` checks differentially.
 
         The cache is keyed on the scheme prefix, so it holds one small tuple
         per codelist or concept scheme in play. Bounding it by *count* is right
@@ -235,11 +254,12 @@ def _item_fields(urn: str) -> _Fields:
     """`(package, artefact_class, agency, id, version, item_id)` — `parse_item`'s fast path.
 
     Splits an item URN at `")."` and reuses the cached scheme half; anything
-    without that separator goes through `parse`, so the fields are `parse`'s
-    for every input (`tests/unit/test_urn_parse_item.py` checks it).
+    without that separator, or with an item id `parse` refuses, goes through
+    `parse`, so the fields and the errors are `parse`'s for every input
+    (`tests/unit/test_urn_parse_item.py` checks it).
     """
     head, separator, item_id = urn.partition(").")
-    if not separator:
+    if not separator or not _ITEM_ID_RE.match(item_id):
         full = SdmxUrn.parse(urn)
         return full.package, full.artefact_class, full.agency, full.id, full.version, full.item_id
     package, artefact_class, agency, resource_id, version = _scheme_parts(head + separator)

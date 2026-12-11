@@ -46,7 +46,7 @@ SECRET_EXTENSIONS: Mapping[str, str] = {
     "azure": "azure",
 }
 
-_IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*\Z")
 
 
 def _secret_name(_instance: object, _attribute: attrs.Attribute[str | None], value: str | None) -> None:

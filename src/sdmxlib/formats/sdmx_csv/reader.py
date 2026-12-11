@@ -33,7 +33,7 @@ _DATAFLOW_COL = "DATAFLOW"
 # SDMX-CSV 2.0.0 envelope columns that name the structure.
 _STRUCTURE_COL = "STRUCTURE"
 _STRUCTURE_ID_COL = "STRUCTURE_ID"
-_DATAFLOW_RE = re.compile(r"^([^:]+):([^(]+)\(([^)]+)\)$")
+_DATAFLOW_RE = re.compile(r"^([^:]+):([^(]+)\(([^)]+)\)\Z")
 
 
 def parse_dataflow_id(dataflow_id: str) -> tuple[str, str, str]:

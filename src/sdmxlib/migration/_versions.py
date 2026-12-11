@@ -48,7 +48,7 @@ _UNVERSIONED = frozenset(
 )
 
 #: SDMX-ML 3.0's `LegacyVersionNumberType`: one or two numeric parts.
-_LEGACY = re.compile(r"^(0|[1-9]\d*)(\.(0|[1-9]\d*))?$")
+_LEGACY = re.compile(r"^(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*))?\Z")
 
 type Finding = Change | Question | Blocked
 

@@ -84,7 +84,7 @@ CATALOGUE: tuple[RuleEntry, ...] = (
 #: The rule here that asks, and the option ids its questions take.
 QUESTIONS: dict[str, tuple[str, ...]] = asked(CATALOGUE)
 
-_SEMANTIC = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-.+)?$")
+_SEMANTIC = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-.+)?\Z")
 
 
 def stable(version: str) -> bool:
@@ -109,7 +109,7 @@ def legacy(version: str) -> bool:
     return _LEGACY.match(version) is not None
 
 
-_LEGACY = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)$")
+_LEGACY = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\Z")
 
 
 def _urn(artefact: SupportsUrn) -> SdmxUrn[object]:

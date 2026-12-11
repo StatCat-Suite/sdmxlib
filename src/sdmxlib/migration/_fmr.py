@@ -226,7 +226,7 @@ CATALOGUE: tuple[RuleEntry, ...] = (
 #: Each rule here that asks, and the option ids its questions take.
 QUESTIONS: dict[str, tuple[str, ...]] = asked(CATALOGUE)
 
-_LEGACY = re.compile(r"^(0|[1-9]\d*)(\.(0|[1-9]\d*))?$")
+_LEGACY = re.compile(r"^(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*))?\Z")
 
 
 def findings(msg: StructureMessage, plan_target: Target) -> Iterator[Finding]:
