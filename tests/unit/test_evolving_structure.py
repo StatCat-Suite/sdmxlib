@@ -95,6 +95,8 @@ def test_a_late_bound_reference_no_version_satisfies_is_broken() -> None:
         ("1.0+.0", "1.1.0-draft", False),
         ("1.0", "1.0", False),
         ("1+.0.0+", "2.0.0", True),
+        ("1+.0.0", "1.0.0\n", False),  # $ would take the newline
+        ("1+.0.0", "1\u0661.0.0", False),  # \d would take the Arabic-Indic one
     ],
 )
 def test_late_binds_takes_the_versions_from_its_plus(reference: str, version: str, binds: bool) -> None:
