@@ -70,9 +70,9 @@ _FREQ_UNIT: dict[str, _Duration] = {
     "H": _Duration(hours=1),
 }
 # ``A5`` / ``A10`` / ``S2`` / ... — a standard unit times a positive multiple.
-_FREQ_MULTIPLE = re.compile(r"^([AYSQMWDH])(\d+)$")
+_FREQ_MULTIPLE = re.compile(r"^([AYSQMWDH])([0-9]+)\Z")
 # ISO-8601 duration subset we accept on a ``duration`` annotation.
-_ISO_DURATION = re.compile(r"^P(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?)?$")
+_ISO_DURATION = re.compile(r"^P(?:([0-9]+)Y)?(?:([0-9]+)M)?(?:([0-9]+)W)?(?:([0-9]+)D)?(?:T(?:([0-9]+)H)?)?\Z")
 
 
 def _parse_iso_duration(text: str) -> _Duration | None:

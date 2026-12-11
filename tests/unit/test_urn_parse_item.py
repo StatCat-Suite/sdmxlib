@@ -3,8 +3,8 @@
 The readers parse item URNs in batches of hundreds of thousands — 499,138 on
 the census bundle's `H_CP_GEO_FED`, one per node — and every URN in one scheme
 shares everything but its `item_id`. `parse_item` splits at `")."`, caches the
-scheme half, and builds the rest directly: 0.85 us to 0.55 us over 500,000
-URNs.
+scheme half, checks the item id, and builds the rest directly: 2.76 us to
+2.10 us over 500,000 URNs.
 
 That makes it a *second* implementation of the URN grammar's item case, which
 is the thing worth testing. `parse` is the oracle — not by convention but
@@ -17,10 +17,13 @@ hand-written list is a list of the shapes its author thought of. The explicit
 cases are the ones found by hand and kept as regressions.
 """
 
+from collections.abc import Callable
+
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from sdmxlib.model.errors import SdmxParseError
 from sdmxlib.model.urn import SdmxUrn
 
 pytestmark = pytest.mark.unit
@@ -44,15 +47,35 @@ def item_urns(draw: st.DrawFn) -> str:
     )
 
 
+def _outcome(parse: Callable[[str], SdmxUrn[object]], urn: str) -> SdmxUrn[object] | str:
+    """What `parse` makes of `urn`: the URN, or the message it refuses it with."""
+    try:
+        return parse(urn)
+    except SdmxParseError as refused:
+        return str(refused)
+
+
 @given(item_urns())
 def test_parse_item_agrees_with_parse(urn):
-    fast = SdmxUrn.parse_item(urn)
-    slow = SdmxUrn.parse(urn)
+    """The same URN or the same refusal: `_ITEM` draws empty segments too."""
+    fast = _outcome(SdmxUrn.parse_item, urn)
+    slow = _outcome(SdmxUrn.parse, urn)
     assert fast == slow
-    # Equality on `SdmxUrn` could in principle ignore a field, so compare the
-    # round-trip too: if any part were wrong, the string would differ.
-    assert str(fast) == str(slow)
-    assert fast.item_id == slow.item_id
+    if isinstance(fast, SdmxUrn) and isinstance(slow, SdmxUrn):
+        # Equality on `SdmxUrn` could in principle ignore a field, so compare
+        # the round-trip too: if any part were wrong, the string would differ.
+        assert str(fast) == str(slow)
+        assert fast.item_id == slow.item_id
+
+
+@pytest.mark.parametrize("item_id", ["X.", ".X", "X..Y", "X Y", "X\n"])
+def test_an_item_id_parse_refuses_parse_item_refuses(item_id: str) -> None:
+    """The fast path splits the item id off itself, so it checks it itself."""
+    urn = f"urn:sdmx:org.sdmx.infomodel.codelist.Code=STC:CL(1.0).{item_id}"
+    with pytest.raises(SdmxParseError, match="Invalid SDMX URN"):
+        SdmxUrn.parse(urn)
+    with pytest.raises(SdmxParseError, match="Invalid SDMX URN"):
+        SdmxUrn.parse_item(urn)
 
 
 @pytest.mark.parametrize(

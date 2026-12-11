@@ -434,7 +434,7 @@ def binding_counts(
 
 
 #: A binding's `structural_version` tag: ``AGENCY:ID(VERSION)``.
-_TAG = re.compile(r"^(?P<agency>[^:]+):(?P<id>[^(]+)\((?P<version>[^)]+)\)$")
+_TAG = re.compile(r"^(?P<agency>[^:]+):(?P<id>[^(]+)\((?P<version>[^)]+)\)\Z")
 
 
 def _structure_urn(binding: DataflowBinding) -> str:

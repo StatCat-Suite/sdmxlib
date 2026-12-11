@@ -201,11 +201,52 @@ def test_parse_round_trip_nested_item():
         "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=SDMX",  # no colon before id
         "urn:other:org.sdmx.infomodel.codelist.Codelist=SDMX:X",  # wrong urn namespace
         "URN:SDMX:org.sdmx.infomodel.codelist.Codelist=SDMX:X",  # uppercase prefix
+        # Each part held to its pattern (GH-529).
+        _FULL_URN + "\n",  # $ would take the final newline
+        _ITEM_URN + "\n",
+        "urn:sdmx:org.sdmx.infomodel.codelist\n.Codelist=SDMX:CL_FREQ(1.0)",  # package
+        "urn:sdmx:org.sdmx.infomodel.codelist.Code list=SDMX:CL_FREQ(1.0)",  # class
+        "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=SD MX:CL_FREQ(1.0)",  # agency
+        "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=SDMX.:CL_FREQ(1.0)",  # empty agency segment
+        "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=SDMX:CL FREQ(1.0)",  # id
+        "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=SDMX:CL_FREQ(1 .0)",  # version
+        "urn:sdmx:org.sdmx.infomodel.codelist.Code=SDMX:CL_FREQ(1.0).A B",  # item id
+        "urn:sdmx:org.sdmx.infomodel.codelist.Code=SDMX:CL_FREQ(1.0).A.",  # empty item segment
+        "urn:sdmx:org.sdmx.infomodel.codelist.Code=SDMX:CL_FREQ(1.0)..A",
     ],
 )
 def test_parse_invalid_urns_rejected(bad_urn: str) -> None:
     with pytest.raises(ValueError, match="Invalid SDMX URN"):
         SdmxUrn.parse(bad_urn)
+
+
+@pytest.mark.parametrize(
+    ("urn", "parts"),
+    [
+        (
+            "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=*:*(*)",
+            ("datastructure", "Dataflow", "*", "*", "*", None),
+        ),
+        (
+            "urn:sdmx:org.sdmx.infomodel.codelist.Code=*:*(*).*",
+            ("codelist", "Code", "*", "*", "*", "*"),
+        ),
+        (
+            "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=ESTAT:CPI(1.0+.0)",
+            ("datastructure", "DataStructure", "ESTAT", "CPI", "1.0+.0", None),
+        ),
+        (
+            "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=SDMX:CL_FREQ(1.0.0-draft.1)",
+            ("codelist", "Codelist", "SDMX", "CL_FREQ", "1.0.0-draft.1", None),
+        ),
+    ],
+)
+def test_parse_takes_wildcard_late_bound_and_prerelease_parts(
+    urn: str, parts: tuple[str, str, str, str, str, str | None]
+) -> None:
+    """`metadataflow.py` writes the wildcard targets; references carry `+` and drafts."""
+    parsed = SdmxUrn.parse(urn)
+    assert (parsed.package, parsed.artefact_class, parsed.agency, parsed.id, parsed.version, parsed.item_id) == parts
 
 
 # ── make() — ID and agency pattern boundary tests ────────────────────────────

@@ -74,7 +74,7 @@ _evolve: Callable[..., object] = attrs.evolve
 #: How a walk changes one reference's URN: the URN itself when it stays.
 type _Follow = Callable[[SdmxUrn[object]], SdmxUrn[object]]
 
-_LEADING_ZEROS = re.compile(r"^\d+(\.\d+)*$")
+_LEADING_ZEROS = re.compile(r"^[0-9]+(\.[0-9]+)*\Z")
 
 
 def strip_leading_zeros(version: str) -> str:

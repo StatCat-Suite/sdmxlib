@@ -34,7 +34,7 @@ from sdmxlib.storage.schema import use_sdmx
 #: What a product id keeps in an alias; anything else becomes ``_``.
 _UNSAFE = re.compile(r"[^A-Za-z0-9_]")
 #: A DuckDB memory setting: a number and a unit, or a percentage.
-_MEMORY = re.compile(r"^\d+(\.\d+)?\s*(B|KB|KiB|MB|MiB|GB|GiB|TB|TiB|%)$", re.IGNORECASE)
+_MEMORY = re.compile(r"^[0-9]+(\.[0-9]+)?\s*(B|KB|KiB|MB|MiB|GB|GiB|TB|TiB|%)\Z", re.IGNORECASE)
 
 
 def spill_directory() -> Path:
