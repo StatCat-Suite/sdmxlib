@@ -25,13 +25,14 @@ _URN_RE = re.compile(
     r"=(?P<agency>[^:]+):(?P<id>[^.(]+)(?:\((?P<version>[^)]+)\))?(?:\.(?P<item_id>.+))?$"
 )
 
-# SDMX 2.1 / 3.0 formal type patterns from SDMXCommonReferences.xsd
+# SDMX 2.1 / 3.0 formal type patterns from SDMXCommonReferences.xsd, ended by
+# \Z, as $ would also take a final newline (tests/unit/test_schema_pattern_equality.py)
 # IDType:       [A-Za-z0-9_@$-]+
 # NestedIDType: [A-Za-z0-9_@$-]+(\.[A-Za-z0-9_@$-]+)*   (dots for agency hierarchy)
 _PACKAGE_RE = re.compile(r"^[a-z][a-z_]*$")
 _CLASS_RE = re.compile(r"^[A-Z][A-Za-z]+$")
-_AGENCY_RE = re.compile(r"^[A-Za-z0-9_@$-]+(\.[A-Za-z0-9_@$-]+)*$")
-_ID_RE = re.compile(r"^[A-Za-z0-9_@$-]+$")
+_AGENCY_RE = re.compile(r"^[A-Za-z0-9_@$-]+(\.[A-Za-z0-9_@$-]+)*\Z")
+_ID_RE = re.compile(r"^[A-Za-z0-9_@$-]+\Z")
 
 
 @frozen

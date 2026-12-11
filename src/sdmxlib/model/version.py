@@ -146,7 +146,7 @@ def is_final(version: str) -> bool:
 
 #: SDMX-ML 2.1's `VersionType`. Unlimited numeric parts, leading zeros
 #: permitted, no prerelease.
-_GRAMMAR_21 = re.compile(r"^[0-9]+(\.[0-9]+)*$")
+_GRAMMAR_21 = re.compile(r"^[0-9]+(\.[0-9]+)*\Z")
 
 #: SDMX-ML 3.0's `VersionType`, a union of `LegacyVersionNumberType` (one or
 #: two parts, no leading zeros) and `SemanticVersionNumberType` (exactly three
@@ -161,15 +161,20 @@ _GRAMMAR_21 = re.compile(r"^[0-9]+(\.[0-9]+)*$")
 #: way only. The pattern copied here before differed from the XSD after a dot
 #: (``[A-Za-z-][A-Za-z-]`` for ``[A-Za-z\-][A-Za-z0-9\-]+``), refusing a later
 #: identifier such as ``a1`` the XSD accepts.
-#: `tests/unit/test_version_grammar_redos.py` holds the language to the
-#: vendored XSD's patterns over every short string and at random.
+#:
+#: Digits are ``[0-9]``: XML Schema's ``\d`` takes any Unicode decimal digit,
+#: and Python's ``\d`` does too, but SDMX-JSON's is ASCII, so ASCII is the
+#: language every format takes. ``\Z`` ends each alternative, as ``$`` would
+#: also take a final newline. `tests/unit/test_schema_pattern_equality.py`
+#: decides that these and the wildcard patterns below accept exactly the
+#: strings the schema types do, within ASCII for SDMX-ML.
 _IDENTIFIER = r"(?:[0-9]*[A-Za-z-][A-Za-z0-9-]*|0|[1-9][0-9]*)"
-_GRAMMAR_30 = re.compile(
-    r"^(0|[1-9]\d*)(\.(0|[1-9]\d*))?$"
-    r"|"
-    r"^(0|[1-9]\d*)(\.(0|[1-9]\d*)){2}"
-    rf"(-{_IDENTIFIER}(\.{_IDENTIFIER})*)?$"
-)
+_LEGACY = r"^(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*))?\Z"
+#: `SemanticVersionNumberType` alone, which SDMX-JSON's metadata schema
+#: takes as its `VersionType` (`validation`).
+_SEMANTIC = rf"^(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){{2}}(-{_IDENTIFIER}(\.{_IDENTIFIER})*)?\Z"
+_SEMANTIC_RE = re.compile(_SEMANTIC)
+_GRAMMAR_30 = re.compile(f"{_LEGACY}|{_SEMANTIC}")
 
 #: Grammar name to its pattern. The names are the ones a user sees in an
 #: error, so they are the SDMX-ML versions rather than internal labels.
@@ -252,14 +257,14 @@ def unwritable(version: str, target: str) -> str | None:
 #: any later compatible". SDMX-ML 3.1 and SDMX-JSON allow exactly these three
 #: (`UrnReferenceVersionPart`; the reference types' `pattern` in JSON).
 _WILDCARD = re.compile(
-    r"^((0|[1-9]\d*)\+\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
-    r"|(0|[1-9]\d*)\.(0|[1-9]\d*)\+\.(0|[1-9]\d*)"
-    r"|(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)\+)$"
+    r"^((0|[1-9][0-9]*)\+\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
+    r"|(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\+\.(0|[1-9][0-9]*)"
+    r"|(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\+)\Z"
 )
 
 #: One more that only SDMX-ML 3.0 allows: `+` on the major and the patch at
 #: once. 3.1 narrowed the pattern that admitted it to the patch alone.
-_WILDCARD_30_ONLY = re.compile(r"^(0|[1-9]\d*)\+\.(0|[1-9]\d*)\.(0|[1-9]\d*)\+$")
+_WILDCARD_30_ONLY = re.compile(r"^(0|[1-9][0-9]*)\+\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\+\Z")
 
 
 #: A stable version a late-bound reference can bind to: up to three numeric
