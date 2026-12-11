@@ -34,7 +34,7 @@ import re
 #: than the XSD: this runs over whatever a registry actually sent, and a
 #: version that fails to parse must still sort *somewhere* rather than raise
 #: during a write. `_UNPARSED` is where those go.
-_VERSION = re.compile(r"^(\d+(?:\.\d+)*)(?:-(.+))?$")
+_VERSION = re.compile(r"^(\d+(?:\.\d+)*)(?:-(.+))?\Z")
 
 #: Width each numeric part is padded to. Nine digits holds any version a
 #: registry will plausibly publish and keeps the key comparable as text, which
@@ -119,7 +119,7 @@ def version_key(version: str) -> str:
 #: of at least 1. The major bound is semver's own rule — "major version zero
 #: is for initial development; anything may change at any time" — and is the
 #: one pysdmx applies (`pysdmx.util.is_final`).
-_FINAL = re.compile(r"^[1-9]\d*\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
+_FINAL = re.compile(r"^[1-9][0-9]*\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\Z")
 
 
 def is_final(version: str) -> bool:
@@ -269,7 +269,7 @@ _WILDCARD_30_ONLY = re.compile(r"^(0|[1-9][0-9]*)\+\.(0|[1-9][0-9]*)\.(0|[1-9][0
 
 #: A stable version a late-bound reference can bind to: up to three numeric
 #: parts, no pre-release. "Links to the latest stable version" (IM §5.3.2.2).
-_STABLE = re.compile(r"^(0|[1-9]\d*)(?:\.(0|[1-9]\d*))?(?:\.(0|[1-9]\d*))?$")
+_STABLE = re.compile(r"^(0|[1-9][0-9]*)(?:\.(0|[1-9][0-9]*))?(?:\.(0|[1-9][0-9]*))?\Z")
 
 
 def late_binds(reference: str, version: str) -> bool:
