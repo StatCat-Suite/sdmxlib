@@ -2,8 +2,9 @@
 
 The pattern copied from the XSD backtracked exponentially on a prerelease of
 repeated ``---.`` (CodeQL ``py/redos``), and differed from the XSD after a
-dot. `model.version._GRAMMAR_30` now writes the same language unambiguously;
-here it is held to the vendored XSD's own patterns, as the oracle.
+dot. `model.version._GRAMMAR_30` now writes the same language unambiguously.
+The samples here are examples; `test_schema_pattern_equality.py` decides
+the two languages equal over every string.
 """
 
 import itertools

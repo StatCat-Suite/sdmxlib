@@ -25,7 +25,10 @@ and, for an FMR target, the FMR rules
   on `Question.answer`), `blocked`, and `open`, the questions no policy
   answered. `Plan.apply(answers=None, *, partial=False)` returns an
   `Applied`; `answers` maps a question key to an option id and overrides the
-  policy.
+  policy. `Plan.settled(answers)` returns the keys of the questions judged
+  on other answers (FMR's flow and agreement `fmr.next-major`, then the
+  stability questions) that those answers settle, which `apply` takes no
+  answer for.
 - `Applied` and `Fate` (`_types.py`): `Applied.message` is the migrated
   message; `Applied.fates` holds a `Fate` per source artefact, in message
   order, then per artefact sdmxlib added, by URN. A fate is `migrated` (its
@@ -80,7 +83,9 @@ and, for an FMR target, the FMR rules
   references; what a registry refuses when `urns` are missing. Both rules
   leave out by it.
 - `Change`, `Question`, `Option` and `Blocked` (`_types.py`): the findings.
-  A `Question.key` is `"<rule>@<urn>"`. `Blocked.holds` lists the source
+  A `Question.key` is `"<rule>@<urn>"`. `Question.depends_on` lists the keys of
+  the questions the plan judged one on: for a stability question, those with
+  an option that moves or leaves out its referrer or a target it names. `Blocked.holds` lists the source
   artefacts a block holds back beside its own URN.
 - `Move`, `SetField`, `Omit` and their union `Edit` (`_types.py`): what a
   `Change` or `Option` does when applied.
@@ -107,7 +112,14 @@ and, for an FMR target, the FMR rules
   blocked when a renumbered version is one the message holds as non-final;
   `structure_findings` asks the same of a DSD or an MSD whose later version
   changes its components incompatibly, judged on the versions the other
-  answers make, so `plan` runs it after them),
+  answers make, so `plan` runs it after them; `flow_findings` asks it of a
+  dataflow or a metadataflow whose structure reference moves to a new major,
+  after the DSD and MSD questions, and `agreement_findings` of a provision
+  agreement whose dataflow reference does and a metadata provision
+  agreement whose metadataflow reference does, after the flow questions;
+  each lists in `depends_on` the questions that can move what it references,
+  and `Plan.settled` judges it again on the answers `apply` is given, as it
+  does the stability questions, GH-525),
   `fmr.id-case-clash`
   (blocked),
   `fmr.related-dimensions`, `fmr.related-measures`, `fmr.monolingual`,
@@ -121,6 +133,11 @@ and, for an FMR target, the FMR rules
   (question), on the same versions, one per semantic artefact that
   references a two-part version held elsewhere, which `version.external`'s
   `leave` makes (GH-488): `omit` (recommended) or `keep`, and refused.
+  `apply` judges both again on the changes and every other answer it is
+  given (`_fmr_stability.standing`): a question that would no longer be
+  asked is settled, needs no answer, makes no edit and expects no refusal
+  (GH-520). Each lists in `depends_on` the questions whose answers can
+  settle it (GH-523).
 - The FMR constraint rules (`_fmr_constraints.py`), for an FMR target:
   `fmr.constraint-content` (question, one per constraint: FMR inverts an
   exclusion, drops a key set value's cascade and keeps one value of a key
@@ -257,6 +274,9 @@ and, for an FMR target, the FMR rules
 - `tests/unit/test_migration_fmr_legacy.py`: `fmr.legacy-reference`, and
   `test_fmr_expected.py` holding it to FMR's refusal of each semantic
   referrer of a version it held at `1.0`.
+- `tests/unit/test_migration_fmr_answers.py`: a row answer that moves the
+  reference settles each stability question at every answer, and one that
+  leaves it lets the answer act.
 - `tests/unit/test_migration_catalogue.py`: the rule ids in the migration
   code are exactly the catalogued ones, the catalogue's counts per target,
   and `plan` refusing a finding its catalogue lacks.

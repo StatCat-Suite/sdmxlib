@@ -24,11 +24,18 @@ every ``X.Y`` the message holds, so such a reference remains where
 - **fmr.legacy-reference** (question): one per semantic referrer of a
   two-part version held elsewhere, judged as the plan stands. The referrer left out
   (recommended), or kept, and refused. Answering ``version.external`` with
-  ``final`` or ``draft`` instead removes the question.
+  ``final`` or ``draft`` instead removes the question, by policy, or settles
+  it in `Plan.apply`, by row.
 
-`Plan.apply` checks the migrated message with `refusals` and
-`legacy_refusals`, so answers that make a reference the plan did not foresee
-raise rather than reach FMR.
+Each question's `Question.depends_on` lists the questions with an option
+that moves or leaves out its referrer or a target it names. `Plan.apply`
+judges both questions again on the other answers it is given (`standing`,
+through `Plan.settled`). A row answer, such as ``final`` to
+``version.external`` or to ``version.non-final``, can move the reference a question asks about; that
+question is then settled, its answer makes no edit and expects no refusal,
+and it needs no answer. `Plan.apply` checks the migrated message with
+`refusals` and `legacy_refusals`, so answers that make a reference the plan
+did not foresee raise rather than reach FMR.
 """
 
 import re
@@ -77,7 +84,7 @@ CATALOGUE: tuple[RuleEntry, ...] = (
 #: The rule here that asks, and the option ids its questions take.
 QUESTIONS: dict[str, tuple[str, ...]] = asked(CATALOGUE)
 
-_SEMANTIC = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-.+)?$")
+_SEMANTIC = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-.+)?\Z")
 
 
 def stable(version: str) -> bool:
@@ -102,7 +109,7 @@ def legacy(version: str) -> bool:
     return _LEGACY.match(version) is not None
 
 
-_LEGACY = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)$")
+_LEGACY = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\Z")
 
 
 def _urn(artefact: SupportsUrn) -> SdmxUrn[object]:
@@ -188,13 +195,22 @@ class _Projected:
         return [r for r, targets in self.refs.items() if target in targets and self.kept(r)]
 
 
-def findings(msg: StructureMessage, versions: Mapping[str, str], omitted: Collection[str]) -> Iterator[Question]:
+def findings(
+    msg: StructureMessage,
+    versions: Mapping[str, str],
+    omitted: Collection[str],
+    movers: Mapping[str, Collection[str]] | None = None,
+) -> Iterator[Question]:
     """One `fmr.unstable-reference` question per stable referrer, as the plan stands.
 
     Args:
         msg: The message the plan reads.
         versions: Each moved artefact's URN, as text, to its planned version.
         omitted: The URNs, as text, the plan leaves out.
+        movers: Each artefact's URN, as text, to the keys of the questions
+            with an option that moves or leaves it out. A question's
+            `Question.depends_on` lists those of its referrer and of each
+            unstable artefact it references.
     """
     projected = _Projected(refs=references(msg), versions=versions, omitted=omitted)
     for referrer in projected.refs:
@@ -202,7 +218,9 @@ def findings(msg: StructureMessage, versions: Mapping[str, str], omitted: Collec
             continue
         targets = projected.unstable_targets(referrer)
         if targets:
-            yield _question(referrer, targets, projected)
+            yield attrs.evolve(
+                _question(referrer, targets, projected), depends_on=_depends_on([referrer, *targets], movers or {})
+            )
 
 
 def _question(referrer: SdmxUrn[object], targets: list[SdmxUrn[object]], projected: _Projected) -> Question:
@@ -260,13 +278,22 @@ def _question(referrer: SdmxUrn[object], targets: list[SdmxUrn[object]], project
     )
 
 
-def legacy_findings(msg: StructureMessage, versions: Mapping[str, str], omitted: Collection[str]) -> Iterator[Question]:
+def legacy_findings(
+    msg: StructureMessage,
+    versions: Mapping[str, str],
+    omitted: Collection[str],
+    movers: Mapping[str, Collection[str]] | None = None,
+) -> Iterator[Question]:
     """One `fmr.legacy-reference` question per semantic referrer of a two-part version, as the plan stands.
 
     Args:
         msg: The message the plan reads.
         versions: Each moved artefact's URN, as text, to its planned version.
         omitted: The URNs, as text, the plan leaves out.
+        movers: Each artefact's URN, as text, to the keys of the questions
+            with an option that moves or leaves it out. A question's
+            `Question.depends_on` lists those of its referrer and of each
+            two-part version it references, such as ``version.external``'s.
     """
     projected = _Projected(refs=references(msg), versions=versions, omitted=omitted)
     for referrer in projected.refs:
@@ -296,7 +323,28 @@ def legacy_findings(msg: StructureMessage, versions: Mapping[str, str], omitted:
                     ),
                 ),
                 recommended="omit",
+                depends_on=_depends_on([referrer, *targets], movers or {}),
             )
+
+
+def _depends_on(urns: list[SdmxUrn[object]], movers: Mapping[str, Collection[str]]) -> tuple[str, ...]:
+    """The keys *movers* holds for *urns*, each once, in order."""
+    return tuple(dict.fromkeys(key for urn in urns for key in movers.get(str(urn), ())))
+
+
+#: The rules here that ask, each judged as the plan stands.
+RULES = frozenset({"fmr.unstable-reference", "fmr.legacy-reference"})
+
+
+def standing(msg: StructureMessage, versions: Mapping[str, str], omitted: Collection[str]) -> frozenset[str]:
+    """The keys of the questions `findings` and `legacy_findings` ask of *msg* at *versions* and *omitted*.
+
+    `Plan.apply` judges its stability questions with this against the other
+    answers it is given: a question whose key is missing has had its
+    reference moved, or its referrer left out, by one of those.
+    """
+    asked_now = (*findings(msg, versions, omitted), *legacy_findings(msg, versions, omitted))
+    return frozenset(question.key for question in asked_now)
 
 
 def _drafted(referrer: SdmxUrn[object], projected: _Projected) -> list[SdmxUrn[object]]:

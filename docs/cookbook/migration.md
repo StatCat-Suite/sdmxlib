@@ -97,11 +97,22 @@ constraint, so this policy leaves them out of the load. It also refuses a
 final artefact that references a draft or a `0.x` version, which the
 `draft` answer makes of a final DSD over a non-final codelist, so this
 policy drafts the DSD too, with every final artefact that references it.
-`fmr.unstable-reference` judges the versions the other answers make; if
-answers given to `apply` make a reference it did not ask about, `apply`
-raises and asks for a new plan. FMR also refuses an artefact at a three-part
+`fmr.unstable-reference` judges the versions the other answers make, and
+`apply` judges it again on the answers it is given: once one of them makes
+the reference stable, the question is settled and its answer changes
+nothing. If answers given to `apply` make a reference it did not ask about,
+`apply` raises and asks for a new plan. FMR also refuses an artefact at a three-part
 version that references a two-part one, which `version.external` answered
-`leave` makes; `fmr.legacy-reference` asks about each such referrer. One question is left: FMR refuses a
+`leave` makes; `fmr.legacy-reference` asks about each such referrer, and
+is settled the same way when `apply` is given `final` or `draft` for that
+`version.external` question. A dataflow's `fmr.next-major` question,
+asked because its structure moves to a new major, is settled the same way
+when `apply` is given `keep` for the structure's question, a provision
+agreement's by its dataflow's, and a metadata provision agreement's by its
+metadataflow's. Each of these questions lists in
+`depends_on` the keys of the questions whose answers can settle it, and
+`plan.settled(answers)` names those the answers settle, so a workbook can
+show a settled row as answered. One question is left: FMR refuses a
 constraint with both a release calendar and cube regions, and the rule
 recommends nothing, since stripping the calendar loses it. Answer it, and
 override the policy for one artefact:

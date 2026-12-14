@@ -1,10 +1,11 @@
-"""`fmr.next-major` for DSDs and MSDs, judged on the versions the plan makes (GH-474)."""
+"""`fmr.next-major` for DSDs, MSDs, flows and agreements, judged on the versions the plan makes (GH-474)."""
 
 import attrs
 import pytest
 
 import sdmxlib as sl
 from sdmxlib.migration import Plan, Target
+from tests.support.narrow import present
 
 pytestmark = pytest.mark.unit
 
@@ -143,3 +144,183 @@ def test_a_dsd_is_judged_only_for_fmr():
         data_structures=[_dsd("1.0", codelist), _dsd("1.1", codelist, "DE")],
     )
     assert _asked(sl.migration.plan(msg, target=Target(version="3.0")), "DataStructure") == []
+
+
+def _flows(dsd_policy: str | None) -> Plan:
+    """DSD 1.1 adds a dimension to 1.0; DF and PA 1.1 reference the 1.1 versions where 1.0 references 1.0 (GH-521)."""
+    codelist = _codelist("1.0", "AB")
+    dsds = [_dsd("1.0", codelist), _dsd("1.1", codelist, "DE")]
+    flows = [attrs.evolve(_flow(dsd), version=dsd.version) for dsd in dsds]
+    providers = sl.DataProviderScheme(
+        id="DATA_PROVIDERS",
+        maintainer="AG",
+        version="1.0",
+        name={"en": "p"},
+        providers=[sl.DataProvider(id="P", name={"en": "p"})],
+    )
+    agreements = [
+        sl.ProvisionAgreement(
+            id="PA",
+            maintainer="AG",
+            version=flow.version,
+            legacy_is_final=True,
+            name={"en": "a"},
+            dataflow=sl.Ref.to(flow),
+            data_provider=providers.ref_to("P"),
+        )
+        for flow in flows
+    ]
+    msg = sl.StructureMessage(
+        concept_schemes=[_CONCEPTS],
+        codelists=[codelist],
+        data_structures=dsds,
+        dataflows=flows,
+        data_provider_schemes=[providers],
+        provision_agreements=agreements,
+    )
+    return sl.migration.plan(msg, target=_FMR, policy={"fmr.next-major": dsd_policy} if dsd_policy else None)
+
+
+def test_a_dataflow_whose_dsd_moves_a_major_is_asked_and_its_agreement_follows():
+    plan = _flows(None)
+    (flow,) = _asked(plan, "Dataflow")
+    assert flow.question.startswith("AG:DF 1.1 changes its data structure's major from the final 1.0 before it")
+    assert "FMR refuses a version that moves a reference to a new major short of the next major" in flow.question
+    (agreement,) = _asked(plan, "ProvisionAgreement")
+    assert agreement.question.startswith("AG:PA 1.1 changes its dataflow's major from the final 1.0 before it")
+    migrated = plan.apply({q.key: q.recommended for q in plan.questions if q.recommended}).message
+    assert [(f.version, present(f.structure).urn.version) for f in migrated.dataflows] == [
+        ("1.0.0", "1.0.0"),
+        ("2.0.0", "2.0.0"),
+    ]
+    assert [(a.version, present(a.dataflow).urn.version) for a in migrated.provision_agreements] == [
+        ("1.0.0", "1.0.0"),
+        ("2.0.0", "2.0.0"),
+    ]
+
+
+def test_a_dataflow_is_not_asked_about_while_its_dsd_stays_in_its_major():
+    """Discrimination: kept, DSD 1.1 becomes 1.1.0, in DSD 1.0's major, so DF 1.1 and PA 1.1 ask nothing."""
+    plan = _flows("keep")
+    assert _asked(plan, "Dataflow") == []
+    assert _asked(plan, "ProvisionAgreement") == []
+
+
+def _key(plan: Plan, kind: str) -> str:
+    (question,) = _asked(plan, kind)
+    return question.key
+
+
+def test_a_flow_question_depends_on_its_structure_question_and_an_agreement_on_its_flow_question():
+    """GH-525: each lists the question that can move what its versions reference."""
+    plan = _flows(None)
+    (flow,) = _asked(plan, "Dataflow")
+    (agreement,) = _asked(plan, "ProvisionAgreement")
+    assert flow.depends_on == (_key(plan, "DataStructure"),)
+    assert agreement.depends_on == (flow.key,)
+
+
+def test_keeping_the_dsd_in_its_major_settles_the_flow_and_agreement_questions():
+    """GH-525: a row answer of keep to the DSD leaves DF 1.1 in DSD 1.0's major, so nothing moves."""
+    plan = _flows(None)
+    flow, agreement = _key(plan, "Dataflow"), _key(plan, "ProvisionAgreement")
+    answers = {_key(plan, "DataStructure"): "keep", flow: "major", agreement: "major"}
+    assert plan.settled(answers) == {flow, agreement}
+    applied = plan.apply(answers)
+    assert [f.version for f in applied.message.dataflows] == ["1.0.0", "1.1.0"]
+    assert [a.version for a in applied.message.provision_agreements] == ["1.0.0", "1.1.0"]
+    assert all(flow not in fate.answers and agreement not in fate.answers for fate in applied.fates.values())
+    assert plan.apply({_key(plan, "DataStructure"): "keep"}).message.dataflows[1].version == "1.1.0"
+
+
+def test_keeping_the_flow_settles_only_the_agreement_question():
+    """GH-525: DF 1.1 kept at 1.1.0 is refused, and PA 1.1 then references it in DF 1.0's major."""
+    plan = _flows(None)
+    flow, agreement = _key(plan, "Dataflow"), _key(plan, "ProvisionAgreement")
+    assert plan.settled({flow: "keep"}) == {agreement}
+    applied = plan.apply({flow: "keep"}, partial=True)
+    (kept,) = [f for f in applied.message.dataflows if f.version == "1.1.0"]
+    assert applied.expected[str(kept.urn)].verdict == "refused"
+    assert [a.version for a in applied.message.provision_agreements] == ["1.0.0", "1.1.0"]
+
+
+def test_a_flow_question_stands_while_its_dsd_moves_a_major():
+    """Discrimination: at the plan's own answers nothing is settled."""
+    plan = _flows(None)
+    assert plan.settled({}) == frozenset()
+    assert plan.settled({q.key: "major" for q in plan.questions if q.rule == "fmr.next-major"}) == frozenset()
+
+
+def _metadata_flows(msd_policy: str | None) -> Plan:
+    """MSD 1.1 removes an attribute of 1.0; MDF 1.1 and MPA 1.1.0 reference the 1.1 versions, the 1.0s the 1.0s.
+
+    GH-532: FMR 12.5.0 holds a metadata provision agreement to its metadataflow's
+    major. The agreement is 3.0's alone, so it carries a semantic version.
+    """
+    msds = [_msd("1.0", ("D", "String"), ("E", "String")), _msd("1.1", ("D", "String"))]
+    flows = [
+        sl.Metadataflow(
+            id="MDF",
+            maintainer="AG",
+            version=msd.version,
+            legacy_is_final=True,
+            name={"en": "f"},
+            structure=sl.Ref.to(msd),
+            targets=("urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF(*)",),
+        )
+        for msd in msds
+    ]
+    providers = sl.MetadataProviderScheme(
+        id="METADATA_PROVIDERS",
+        maintainer="AG",
+        version="1.0",
+        name={"en": "p"},
+        providers=[sl.MetadataProvider(id="P", name={"en": "p"})],
+    )
+    agreements = [
+        sl.MetadataProvisionAgreement(
+            id="MPA",
+            maintainer="AG",
+            version=f"{flow.version}.0",
+            name={"en": "a"},
+            metadataflow=sl.Ref.to(flow),
+            metadata_provider=providers.ref_to("P"),
+        )
+        for flow in flows
+    ]
+    msg = sl.StructureMessage(
+        concept_schemes=[_CONCEPTS],
+        metadata_structures=msds,
+        metadataflows=flows,
+        metadata_provider_schemes=[providers],
+        metadata_provision_agreements=agreements,
+    )
+    return sl.migration.plan(msg, target=_FMR, policy={"fmr.next-major": msd_policy} if msd_policy else None)
+
+
+def test_a_metadata_agreement_whose_metadataflow_moves_a_major_is_asked_and_moved():
+    plan = _metadata_flows(None)
+    (agreement,) = _asked(plan, "MetadataProvisionAgreement")
+    assert agreement.question.startswith("AG:MPA 1.1.0 changes its metadataflow's major from the final 1.0.0 before it")
+    assert agreement.depends_on == (_key(plan, "Metadataflow"),)
+    migrated = plan.apply({q.key: q.recommended for q in plan.questions if q.recommended}).message
+    assert [(a.version, present(a.metadataflow).urn.version) for a in migrated.metadata_provision_agreements] == [
+        ("1.0.0", "1.0.0"),
+        ("2.0.0", "2.0.0"),
+    ]
+
+
+def test_a_metadata_agreement_is_not_asked_about_while_its_msd_stays_in_its_major():
+    """Discrimination: kept, MSD 1.1 becomes 1.1.0, in MSD 1.0's major, so MDF 1.1 and MPA 1.1.0 ask nothing."""
+    plan = _metadata_flows("keep")
+    assert _asked(plan, "Metadataflow") == []
+    assert _asked(plan, "MetadataProvisionAgreement") == []
+
+
+def test_keeping_the_metadataflow_settles_the_metadata_agreement_question():
+    """MDF 1.1 kept at 1.1.0 is refused, and MPA 1.1.0 then references it in MDF 1.0's major."""
+    plan = _metadata_flows(None)
+    flow, agreement = _key(plan, "Metadataflow"), _key(plan, "MetadataProvisionAgreement")
+    assert plan.settled({flow: "keep"}) == {agreement}
+    applied = plan.apply({flow: "keep"}, partial=True)
+    assert [a.version for a in applied.message.metadata_provision_agreements] == ["1.0.0", "1.1.0"]

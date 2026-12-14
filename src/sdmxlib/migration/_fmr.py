@@ -27,7 +27,17 @@ will do before anything is sent:
   change its dimensions or an attribute's usage or attachment. A reference
   counts by its major, so `plan` judges them once the item-scheme questions
   are answered, as a codelist the answers move to its next major changes the
-  representations that reference it.
+  representations that reference it. FMR judges a dataflow and a
+  metadataflow by the major of the structure each references, a provision
+  agreement by its dataflow's, and a metadata provision agreement by its
+  metadataflow's (`flow_findings`,
+  `agreement_findings`): a later final version whose reference moves to a
+  new major needs its own next major, and one whose reference moves a minor,
+  or that changes only its name or annotations, is taken. `plan` judges them
+  once the questions that can move what they reference are answered, and
+  lists those questions in `Question.depends_on`. `Plan.apply` judges them
+  again on the answers it is given (`Plan.settled`), so a row answer that
+  keeps the structure in its major settles the flow's question.
 - **fmr.related-dimensions** (change, no edit): FMR serves an attribute's
   related dimensions in the DSD's order.
 - **fmr.related-measures** (change, no edit): FMR serves an observation
@@ -103,9 +113,13 @@ from sdmxlib.migration._types import (
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.category import Category
 from sdmxlib.model.constraint import ConstraintType
+from sdmxlib.model.dataflow import Dataflow
 from sdmxlib.model.datastructure import AttachmentLevel, AttributeUsage, DataStructure
 from sdmxlib.model.message import StructureMessage
+from sdmxlib.model.metadata_provision import MetadataProvisionAgreement
+from sdmxlib.model.metadataflow import Metadataflow
 from sdmxlib.model.metadatastructure import MetadataAttribute, MetadataStructure
+from sdmxlib.model.provision import ProvisionAgreement
 from sdmxlib.model.ref import Ref, SupportsUrn, artefact_urn
 from sdmxlib.model.representation import DataType, Facet
 from sdmxlib.model.urn import SdmxUrn
@@ -132,8 +146,9 @@ CATALOGUE: tuple[RuleEntry, ...] = (
         id="fmr.next-major",
         title="Change short of the next major version",
         explanation=(
-            "FMR refuses a final version that removes items, or changes a structure in a way users of the "
-            "previous version cannot follow, unless its number moves to the next major version."
+            "FMR refuses a final version that removes items, changes a structure in a way users of the "
+            "previous version cannot follow, or references a structure or dataflow at a new major version, "
+            "unless its own number moves to the next major version."
         ),
         produces=("question", "blocked"),
         source="registry",
@@ -213,7 +228,7 @@ CATALOGUE: tuple[RuleEntry, ...] = (
 #: Each rule here that asks, and the option ids its questions take.
 QUESTIONS: dict[str, tuple[str, ...]] = asked(CATALOGUE)
 
-_LEGACY = re.compile(r"^(0|[1-9]\d*)(\.(0|[1-9]\d*))?$")
+_LEGACY = re.compile(r"^(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*))?\Z")
 
 
 def findings(msg: StructureMessage, plan_target: Target) -> Iterator[Finding]:
@@ -339,6 +354,8 @@ def _wording(artefact: MaintainableArtefact) -> tuple[str, str, str]:
     """How a question names what a version does to the one before, and the change FMR refuses, for one and many."""
     if isinstance(artefact, DataStructure | MetadataStructure):
         return "changes", "changes its components incompatibly", "change their components incompatibly"
+    if isinstance(artefact, Dataflow | Metadataflow | ProvisionAgreement | MetadataProvisionAgreement):
+        return "changes", "moves a reference to a new major", "move a reference to a new major"
     return "removes", "removes items", "remove items"
 
 
@@ -371,6 +388,111 @@ def structure_findings(
         if str(_urn(msd)) not in omitted
     )
     yield from _judged([*dsds, *msds])
+
+
+def flow_findings(
+    msg: StructureMessage,
+    versions: Mapping[str, str],
+    omitted: Collection[str],
+    movers: Mapping[str, Collection[str]] | None = None,
+) -> Iterator[Finding]:
+    """`fmr.next-major` for each dataflow and metadataflow, judged on the planned major of its structure.
+
+    FMR 12.5.0 refuses a later final dataflow or metadataflow whose structure
+    reference moves to a new major short of the flow's own next major, and
+    takes one whose reference moves a minor, or that changes only its name or
+    annotations. `bench/fmr/registry_rules.py` records each case (GH-521).
+    `plan` runs this once the DSD and MSD questions are answered, as those
+    answers can move a structure to its next major.
+
+    Args:
+        msg: The message the plan reads.
+        versions: Each moved artefact's URN, as text, to its planned version.
+        omitted: The URNs, as text, the plan leaves out.
+        movers: Each artefact's URN, as text, to the keys of the questions
+            with an option that moves or leaves it out. A question's
+            `Question.depends_on` lists those of each structure a version of
+            the flow references.
+    """
+    flows: list[tuple[MaintainableArtefact, Mapping[str, str]]] = [
+        (flow, {"its data structure's major": _referenced(flow.structure, versions)}) for flow in msg.dataflows
+    ]
+    flows.extend(
+        (flow, {"its metadata structure's major": _referenced(flow.structure, versions)}) for flow in msg.metadataflows
+    )
+    kept = [(flow, shape) for flow, shape in flows if str(_urn(flow)) not in omitted]
+    targets = [
+        *((flow, flow.structure) for flow in msg.dataflows),
+        *((flow, flow.structure) for flow in msg.metadataflows),
+    ]
+    yield from _depending(_judged(kept), targets, movers or {})
+
+
+def agreement_findings(
+    msg: StructureMessage,
+    versions: Mapping[str, str],
+    omitted: Collection[str],
+    movers: Mapping[str, Collection[str]] | None = None,
+) -> Iterator[Finding]:
+    """`fmr.next-major` for each provision agreement, judged on the planned major of its dataflow or metadataflow.
+
+    FMR 12.5.0 holds a provision agreement to the dataflow rule of
+    `flow_findings` on its dataflow (GH-521), and a metadata provision
+    agreement on its metadataflow (GH-532). `plan` runs this once the flow
+    questions are answered, as those answers can move a flow to its next
+    major.
+
+    Args:
+        msg: The message the plan reads.
+        versions: Each moved artefact's URN, as text, to its planned version.
+        omitted: The URNs, as text, the plan leaves out.
+        movers: As `flow_findings` takes them; a question depends on those
+            of each flow a version of the agreement references.
+    """
+    agreements: list[tuple[MaintainableArtefact, Mapping[str, str]]] = [
+        (agreement, {"its dataflow's major": _referenced(agreement.dataflow, versions)})
+        for agreement in msg.provision_agreements
+    ]
+    agreements.extend(
+        (agreement, {"its metadataflow's major": _referenced(agreement.metadataflow, versions)})
+        for agreement in msg.metadata_provision_agreements
+    )
+    kept = [(agreement, shape) for agreement, shape in agreements if str(_urn(agreement)) not in omitted]
+    targets = [
+        *((agreement, agreement.dataflow) for agreement in msg.provision_agreements),
+        *((agreement, agreement.metadataflow) for agreement in msg.metadata_provision_agreements),
+    ]
+    yield from _depending(_judged(kept), targets, movers or {})
+
+
+def _depending(
+    found: Iterable[Finding],
+    targets: Iterable[tuple[MaintainableArtefact, object]],
+    movers: Mapping[str, Collection[str]],
+) -> Iterator[Finding]:
+    """*found*, each question listing the *movers* of what a version of its artefact references.
+
+    Args:
+        found: The findings of one judge.
+        targets: Each artefact of the judged kind, with the reference it is
+            judged on.
+        movers: Each artefact's URN, as text, to the keys of the questions
+            with an option that moves or leaves it out.
+    """
+    referenced: dict[tuple[str, str, str], list[str]] = {}
+    for artefact, target in targets:
+        if isinstance(target, Ref):
+            urn = _urn(artefact)
+            owner = str(SdmxUrn.parse(str(target.urn)).owner())
+            referenced.setdefault((urn.artefact_class, urn.agency, urn.id), []).append(owner)
+    for finding in found:
+        if isinstance(finding, Question):
+            urn = SdmxUrn.parse(finding.urn)
+            owners = referenced.get((urn.artefact_class, urn.agency, urn.id), [])
+            keys = dict.fromkeys(key for owner in owners for key in movers.get(owner, ()))
+            yield attrs.evolve(finding, depends_on=tuple(keys))
+        else:
+            yield finding
 
 
 def _major(version: str) -> str:

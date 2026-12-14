@@ -154,6 +154,11 @@ class Question:
         recommended: The id of the option to pick when in doubt, or None
             when the plan has no basis to recommend one.
         answer: The option id the plan's policy gave, or None while open.
+        depends_on: The keys of the questions the plan judged this one on:
+            each has an option that moves or leaves out an artefact this one
+            asks about. Empty for a question judged on the message alone.
+            An answer to one of them can settle this one; `Plan.settled`
+            says which are settled by a set of answers.
     """
 
     key: str
@@ -163,6 +168,7 @@ class Question:
     options: tuple[Option, ...] = field(converter=tuple)
     recommended: str | None = None
     answer: str | None = None
+    depends_on: tuple[str, ...] = field(default=(), converter=tuple)
 
     def option(self, option_id: str) -> Option:
         """The option with this id.

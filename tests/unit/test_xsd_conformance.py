@@ -144,7 +144,9 @@ def test_validation_patterns_accept_the_same_ids_as_the_schema(attribute_name: s
     accept the same strings is the question that actually matters.
 
     This is the check that would have caught #221 directly: `validate` used
-    `IDType` at positions the schema restricts to `NCNameIDType`.
+    `IDType` at positions the schema restricts to `NCNameIDType`. The
+    candidates are readable examples; `test_schema_pattern_equality.py`
+    decides the languages equal over every string.
     """
     xsd_type = _PATTERN_TO_XSD_TYPE[attribute_name]
     expected = xsd_facts.patterns(version).get(xsd_type)

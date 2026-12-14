@@ -86,6 +86,12 @@ def test_finality_is_read_from_the_version(version: str, final: bool) -> None:
     assert _codelist(version).is_final is final
 
 
+@pytest.mark.parametrize("version", ["1.0.0\n", "1\u0661.0.0"], ids=["newline", "arabic-indic"])
+def test_a_version_outside_the_ascii_grammar_is_not_final(version: str) -> None:
+    """`$` would take a final newline and `\\d` any Unicode decimal digit."""
+    assert is_final(version) is False
+
+
 def test_every_maintainable_answers_it_including_the_3_0_only_ones() -> None:
     """3.0 artefacts have no 2.1 flag, and still a finality: their version's."""
     ha = HierarchyAssociation(id="HA", maintainer="AG", version="1.0.0", name={"en": "HA"})
