@@ -115,7 +115,8 @@ and, for an FMR target, the FMR rules
   answers make, so `plan` runs it after them; `flow_findings` asks it of a
   dataflow or a metadataflow whose structure reference moves to a new major,
   after the DSD and MSD questions, and `agreement_findings` of a provision
-  agreement whose dataflow reference does, after the dataflow questions;
+  agreement whose dataflow reference does and a metadata provision
+  agreement whose metadataflow reference does, after the flow questions;
   each lists in `depends_on` the questions that can move what it references,
   and `Plan.settled` judges it again on the answers `apply` is given, as it
   does the stability questions, GH-525),

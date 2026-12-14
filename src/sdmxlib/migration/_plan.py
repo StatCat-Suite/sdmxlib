@@ -151,8 +151,8 @@ class Plan:
 
         For an FMR target, the questions the plan asked as its other answers
         stand are judged again on the answers given (`settled`): the
-        ``fmr.next-major`` questions of dataflows, metadataflows and
-        provision agreements, then ``fmr.unstable-reference`` and
+        ``fmr.next-major`` questions of dataflows, metadataflows, provision
+        agreements and metadata provision agreements, then ``fmr.unstable-reference`` and
         ``fmr.legacy-reference``. One whose reference those answers move,
         such as a row answer of ``final`` to the ``version.external`` question
         of what it references, or of ``keep`` to the ``fmr.next-major``
@@ -264,7 +264,8 @@ class Plan:
 
         For an FMR target, the plan asks some questions as its other answers
         stand: ``fmr.next-major`` of a dataflow or metadataflow on its
-        structure's major, of a provision agreement on its dataflow's, and
+        structure's major, of a provision agreement on its dataflow's, of a
+        metadata provision agreement on its metadataflow's, and
         ``fmr.unstable-reference`` and ``fmr.legacy-reference`` on every
         version. Each is judged again here, in that order, on the versions and
         omissions the changes and the other answers make. One that would no
@@ -410,8 +411,8 @@ def plan(
         questions.extend(_answered(_of(structures, Question), policy or {}, asks))
         blocked.extend(_of(structures, Blocked))
         # A flow is judged on the major of the structure it references, and a
-        # provision agreement on its dataflow's, which the answers before
-        # each can move.
+        # provision agreement on its dataflow's or metadataflow's, which the
+        # answers before each can move.
         for judge in (_fmr.flow_findings, _fmr.agreement_findings):
             versions, omitted = _projection(changes, questions)
             flows = list(_described(judge(msg, versions, omitted, _movers(questions)), entries))
@@ -539,7 +540,7 @@ def _stage(question: Question) -> _Stage | None:
         match SdmxUrn.parse(question.urn).artefact_class:
             case "Dataflow" | "Metadataflow":
                 return "flow"
-            case "ProvisionAgreement":
+            case "ProvisionAgreement" | "MetadataProvisionAgreement":
                 return "agreement"
             case _:
                 return None

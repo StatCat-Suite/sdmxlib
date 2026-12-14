@@ -1,4 +1,4 @@
-"""`fmr.next-major` for DSDs and MSDs, judged on the versions the plan makes (GH-474)."""
+"""`fmr.next-major` for DSDs, MSDs, flows and agreements, judged on the versions the plan makes (GH-474)."""
 
 import attrs
 import pytest
@@ -249,3 +249,78 @@ def test_a_flow_question_stands_while_its_dsd_moves_a_major():
     plan = _flows(None)
     assert plan.settled({}) == frozenset()
     assert plan.settled({q.key: "major" for q in plan.questions if q.rule == "fmr.next-major"}) == frozenset()
+
+
+def _metadata_flows(msd_policy: str | None) -> Plan:
+    """MSD 1.1 removes an attribute of 1.0; MDF 1.1 and MPA 1.1.0 reference the 1.1 versions, the 1.0s the 1.0s.
+
+    GH-532: FMR 12.5.0 holds a metadata provision agreement to its metadataflow's
+    major. The agreement is 3.0's alone, so it carries a semantic version.
+    """
+    msds = [_msd("1.0", ("D", "String"), ("E", "String")), _msd("1.1", ("D", "String"))]
+    flows = [
+        sl.Metadataflow(
+            id="MDF",
+            maintainer="AG",
+            version=msd.version,
+            legacy_is_final=True,
+            name={"en": "f"},
+            structure=sl.Ref.to(msd),
+            targets=("urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF(*)",),
+        )
+        for msd in msds
+    ]
+    providers = sl.MetadataProviderScheme(
+        id="METADATA_PROVIDERS",
+        maintainer="AG",
+        version="1.0",
+        name={"en": "p"},
+        providers=[sl.MetadataProvider(id="P", name={"en": "p"})],
+    )
+    agreements = [
+        sl.MetadataProvisionAgreement(
+            id="MPA",
+            maintainer="AG",
+            version=f"{flow.version}.0",
+            name={"en": "a"},
+            metadataflow=sl.Ref.to(flow),
+            metadata_provider=providers.ref_to("P"),
+        )
+        for flow in flows
+    ]
+    msg = sl.StructureMessage(
+        concept_schemes=[_CONCEPTS],
+        metadata_structures=msds,
+        metadataflows=flows,
+        metadata_provider_schemes=[providers],
+        metadata_provision_agreements=agreements,
+    )
+    return sl.migration.plan(msg, target=_FMR, policy={"fmr.next-major": msd_policy} if msd_policy else None)
+
+
+def test_a_metadata_agreement_whose_metadataflow_moves_a_major_is_asked_and_moved():
+    plan = _metadata_flows(None)
+    (agreement,) = _asked(plan, "MetadataProvisionAgreement")
+    assert agreement.question.startswith("AG:MPA 1.1.0 changes its metadataflow's major from the final 1.0.0 before it")
+    assert agreement.depends_on == (_key(plan, "Metadataflow"),)
+    migrated = plan.apply({q.key: q.recommended for q in plan.questions if q.recommended}).message
+    assert [(a.version, present(a.metadataflow).urn.version) for a in migrated.metadata_provision_agreements] == [
+        ("1.0.0", "1.0.0"),
+        ("2.0.0", "2.0.0"),
+    ]
+
+
+def test_a_metadata_agreement_is_not_asked_about_while_its_msd_stays_in_its_major():
+    """Discrimination: kept, MSD 1.1 becomes 1.1.0, in MSD 1.0's major, so MDF 1.1 and MPA 1.1.0 ask nothing."""
+    plan = _metadata_flows("keep")
+    assert _asked(plan, "Metadataflow") == []
+    assert _asked(plan, "MetadataProvisionAgreement") == []
+
+
+def test_keeping_the_metadataflow_settles_the_metadata_agreement_question():
+    """MDF 1.1 kept at 1.1.0 is refused, and MPA 1.1.0 then references it in MDF 1.0's major."""
+    plan = _metadata_flows(None)
+    flow, agreement = _key(plan, "Metadataflow"), _key(plan, "MetadataProvisionAgreement")
+    assert plan.settled({flow: "keep"}) == {agreement}
+    applied = plan.apply({flow: "keep"}, partial=True)
+    assert [a.version for a in applied.message.metadata_provision_agreements] == ["1.0.0", "1.1.0"]

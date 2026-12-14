@@ -80,6 +80,8 @@ def _merged(names: tuple[str, ...]) -> sl.StructureMessage:
         metadataflows=[a for m in msgs for a in m.metadataflows],
         data_provider_schemes=[a for m in msgs for a in m.data_provider_schemes],
         provision_agreements=[a for m in msgs for a in m.provision_agreements],
+        metadata_provider_schemes=[a for m in msgs for a in m.metadata_provider_schemes],
+        metadata_provision_agreements=[a for m in msgs for a in m.metadata_provision_agreements],
         constraints=[a for m in msgs for a in m.constraints],
     )
     # The kinds the recordings hold; anything else would be lost here.

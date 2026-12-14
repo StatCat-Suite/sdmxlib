@@ -61,9 +61,11 @@ def _merged(*names: str) -> sl.StructureMessage:
         metadataflows=[a for m in msgs for a in m.metadataflows],
         data_provider_schemes=[a for m in msgs for a in m.data_provider_schemes],
         provision_agreements=[a for m in msgs for a in m.provision_agreements],
+        metadata_provider_schemes=[a for m in msgs for a in m.metadata_provider_schemes],
+        metadata_provision_agreements=[a for m in msgs for a in m.metadata_provision_agreements],
         constraints=[a for m in msgs for a in m.constraints],
     )
-    # The eleven kinds the recordings hold; anything else would be lost here.
+    # The thirteen kinds the recordings hold; anything else would be lost here.
     assert len(merged.all_artefacts()) == sum(len(m.all_artefacts()) for m in msgs)
     return merged
 
@@ -154,7 +156,10 @@ _PROBES = {
 
 @pytest.mark.parametrize("probe", sorted(_PROBES))
 def test_the_plan_foresees_each_structure_change_fmr_refused(probe: str):
-    """GH-474, GH-521: a question exactly when FMR refused the change at 1.1.0, moving it to the version FMR named."""
+    """A question exactly when FMR refused the change at 1.1.0, moving it to the version FMR named.
+
+    GH-474, GH-521 and GH-532.
+    """
     items = f"{_PROBES[probe]}.xml"
     plan = _plan(items, f"{probe}-1.0.0.xml", f"{probe}-1.1.0.xml")
     asked = [q for q in plan.questions if q.rule == "fmr.next-major"]
