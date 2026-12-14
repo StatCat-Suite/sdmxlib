@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.97.0] - 2026-12-14
+
+### Bug Fixes
+
+- **migration**: Judge the FMR stability questions on the answers Plan.apply is given (GH-520)
+- **migration**: Judge dataflows, metadataflows and provision agreements in fmr.next-major (GH-521)
+- **migration**: Settle a flow's fmr.next-major question on the answers Plan.apply is given (GH-525)
+- **model**: Hold the id and version regexes to their schema types over every string (GH-504)
+- **model**: End the finality and late-binding version regexes in \Z (GH-504)
+- End every validating regex in \Z and hold each URN part to its pattern (GH-529)
+- **migration**: Judge metadata provision agreements in fmr.next-major (GH-532)
+
+### Features
+
+- **migration**: List the questions a stability question depends on, and expose Plan.settled (GH-523)
+
+### Miscellaneous
+
+- **deps**: Bump astral-sh/setup-uv
+
 ## [0.96.2] - 2026-12-08
 
 ### Bug Fixes
