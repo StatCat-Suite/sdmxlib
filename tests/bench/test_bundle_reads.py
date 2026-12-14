@@ -426,11 +426,17 @@ def test_an_eager_read_stays_within_its_per_item_budget(registry: LocalRegistry,
 #: per language on a plain name, five calls a row. It was thirteen as a
 #: generator over three string checks. The `code` bounds rose by the same
 #: 5.86; `hcode` did not move, since a hierarchical code has no name.
+#:
+#: `hcode` rose by **exactly one call a row** with GH-529, to 39.00 / 39.00:
+#: `parse_item` matches each node's item id against `_ITEM_ID_RE`, so it
+#: refuses what `parse` refuses. 579,262 nodes, 579,262 more `re.Pattern.match`
+#: calls, nothing else moved. Its bound rose by the same one, to 40.0, keeping
+#: its margin.
 #: Read as ``(construction only, with the annotation read)`` — the same order
 #: as the docstring table below, so the pair cannot be transposed by eye.
 COLLECT_CALLS_PER_ROW = {
     "code": (28.86, 42.86),
-    "hcode": (39.0, 39.0),
+    "hcode": (40.0, 40.0),
 }
 
 #: What `frame()` may spend in total, whatever the row count. It builds no
