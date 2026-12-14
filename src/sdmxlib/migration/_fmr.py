@@ -28,8 +28,9 @@ will do before anything is sent:
   counts by its major, so `plan` judges them once the item-scheme questions
   are answered, as a codelist the answers move to its next major changes the
   representations that reference it. FMR judges a dataflow and a
-  metadataflow by the major of the structure each references, and a
-  provision agreement by its dataflow's (`flow_findings`,
+  metadataflow by the major of the structure each references, a provision
+  agreement by its dataflow's, and a metadata provision agreement by its
+  metadataflow's (`flow_findings`,
   `agreement_findings`): a later final version whose reference moves to a
   new major needs its own next major, and one whose reference moves a minor,
   or that changes only its name or annotations, is taken. `plan` judges them
@@ -115,6 +116,7 @@ from sdmxlib.model.constraint import ConstraintType
 from sdmxlib.model.dataflow import Dataflow
 from sdmxlib.model.datastructure import AttachmentLevel, AttributeUsage, DataStructure
 from sdmxlib.model.message import StructureMessage
+from sdmxlib.model.metadata_provision import MetadataProvisionAgreement
 from sdmxlib.model.metadataflow import Metadataflow
 from sdmxlib.model.metadatastructure import MetadataAttribute, MetadataStructure
 from sdmxlib.model.provision import ProvisionAgreement
@@ -352,7 +354,7 @@ def _wording(artefact: MaintainableArtefact) -> tuple[str, str, str]:
     """How a question names what a version does to the one before, and the change FMR refuses, for one and many."""
     if isinstance(artefact, DataStructure | MetadataStructure):
         return "changes", "changes its components incompatibly", "change their components incompatibly"
-    if isinstance(artefact, Dataflow | Metadataflow | ProvisionAgreement):
+    if isinstance(artefact, Dataflow | Metadataflow | ProvisionAgreement | MetadataProvisionAgreement):
         return "changes", "moves a reference to a new major", "move a reference to a new major"
     return "removes", "removes items", "remove items"
 
@@ -432,28 +434,35 @@ def agreement_findings(
     omitted: Collection[str],
     movers: Mapping[str, Collection[str]] | None = None,
 ) -> Iterator[Finding]:
-    """`fmr.next-major` for each provision agreement, judged on the planned major of its dataflow.
+    """`fmr.next-major` for each provision agreement, judged on the planned major of its dataflow or metadataflow.
 
     FMR 12.5.0 holds a provision agreement to the dataflow rule of
-    `flow_findings` (GH-521). `plan` runs this once the dataflow questions are
-    answered, as those answers can move a dataflow to its next major.
+    `flow_findings` on its dataflow (GH-521), and a metadata provision
+    agreement on its metadataflow (GH-532). `plan` runs this once the flow
+    questions are answered, as those answers can move a flow to its next
+    major.
 
     Args:
         msg: The message the plan reads.
         versions: Each moved artefact's URN, as text, to its planned version.
         omitted: The URNs, as text, the plan leaves out.
         movers: As `flow_findings` takes them; a question depends on those
-            of each dataflow a version of the agreement references.
+            of each flow a version of the agreement references.
     """
-    judged = _judged(
-        [
-            (agreement, {"its dataflow's major": _referenced(agreement.dataflow, versions)})
-            for agreement in msg.provision_agreements
-            if str(_urn(agreement)) not in omitted
-        ]
+    agreements: list[tuple[MaintainableArtefact, Mapping[str, str]]] = [
+        (agreement, {"its dataflow's major": _referenced(agreement.dataflow, versions)})
+        for agreement in msg.provision_agreements
+    ]
+    agreements.extend(
+        (agreement, {"its metadataflow's major": _referenced(agreement.metadataflow, versions)})
+        for agreement in msg.metadata_provision_agreements
     )
-    targets = [(agreement, agreement.dataflow) for agreement in msg.provision_agreements]
-    yield from _depending(judged, targets, movers or {})
+    kept = [(agreement, shape) for agreement, shape in agreements if str(_urn(agreement)) not in omitted]
+    targets = [
+        *((agreement, agreement.dataflow) for agreement in msg.provision_agreements),
+        *((agreement, agreement.metadataflow) for agreement in msg.metadata_provision_agreements),
+    ]
+    yield from _depending(_judged(kept), targets, movers or {})
 
 
 def _depending(

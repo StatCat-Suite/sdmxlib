@@ -13,9 +13,9 @@ migration's FMR rules rest on what FMR did rather than on a note:
   scheme and a value list are versioned the same way (GH-467); and a DSD and
   an MSD, each at 1.0.0, then at 1.1.0 with one kind of change, then at
   2.0.0, to find which changes FMR needs the next major for (GH-474); and a
-  dataflow, a metadataflow and a provision agreement the same way, the
-  change a move of the structure or dataflow it references, its name or an
-  annotation (GH-521);
+  dataflow, a metadataflow, a provision agreement and a metadata provision
+  agreement the same way, the change a move of the structure, dataflow or
+  metadataflow it references, its name or an annotation (GH-521, GH-532);
 - a concept scheme at a final, a draft, a major-0 and a legacy version
   referencing a draft, a major-0 and a legacy codelist (GH-466);
 - an attribute's related dimensions come back in the DSD's order;
@@ -70,9 +70,10 @@ from sdmxlib.model.dataflow import Dataflow
 from sdmxlib.model.datastructure import AttachmentLevel, Attribute, DataStructure, Dimension, Measure, TimeDimension
 from sdmxlib.model.link import Link
 from sdmxlib.model.message import StructureMessage
+from sdmxlib.model.metadata_provision import MetadataProvisionAgreement
 from sdmxlib.model.metadataflow import Metadataflow
 from sdmxlib.model.metadatastructure import MetadataAttribute, MetadataStructure
-from sdmxlib.model.organisation import DataProvider, DataProviderScheme
+from sdmxlib.model.organisation import DataProvider, DataProviderScheme, MetadataProvider, MetadataProviderScheme
 from sdmxlib.model.provision import ProvisionAgreement
 from sdmxlib.model.ref import Ref, artefact_urn
 from sdmxlib.model.representation import Facet
@@ -374,8 +375,9 @@ def _flow_items() -> StructureMessage:
 
     ``DSD_FLOW`` and ``MSD_FLOW`` each at 1.0.0, 1.1.0 and 2.0.0 with the same
     components, so FMR takes each version; ``DF_FLOW`` at the same three
-    versions over ``DSD_FLOW`` 1.0.0; and a provider for the provision
-    agreements.
+    versions over ``DSD_FLOW`` 1.0.0; ``MDF_FLOW`` at the same three versions
+    over ``MSD_FLOW`` 1.0.0; and a provider for the provision agreements and
+    one for the metadata provision agreements.
     """
     dsds = [attrs.evolve(_probe_dsd("flow", v), id="DSD_FLOW") for v in _FLOW_VERSIONS]
     msds = [attrs.evolve(_probe_msd("flow", v), id="MSD_FLOW") for v in _FLOW_VERSIONS]
@@ -383,8 +385,24 @@ def _flow_items() -> StructureMessage:
         Dataflow(id="DF_FLOW", maintainer=_AGENCY, version=v, name={"en": "flow"}, structure=Ref.to(dsds[0]))
         for v in _FLOW_VERSIONS
     ]
+    metadataflows = [
+        Metadataflow(
+            id="MDF_FLOW",
+            maintainer=_AGENCY,
+            version=v,
+            name={"en": "flow"},
+            structure=Ref.to(msds[0]),
+            targets=(_FLOW_TARGET,),
+        )
+        for v in _FLOW_VERSIONS
+    ]
     return StructureMessage(
-        data_structures=dsds, metadata_structures=msds, dataflows=flows, data_provider_schemes=[_providers()]
+        data_structures=dsds,
+        metadata_structures=msds,
+        dataflows=flows,
+        metadataflows=metadataflows,
+        data_provider_schemes=[_providers()],
+        metadata_provider_schemes=[_metadata_providers()],
     )
 
 
@@ -401,6 +419,16 @@ def _providers() -> DataProviderScheme:
     )
 
 
+def _metadata_providers() -> MetadataProviderScheme:
+    return MetadataProviderScheme(
+        id="METADATA_PROVIDERS",
+        maintainer=_AGENCY,
+        version="1.0",
+        name={"en": "metadata providers"},
+        providers=[MetadataProvider(id="P1", name={"en": "P1"})],
+    )
+
+
 def _at[T: MaintainableArtefact](artefacts: Iterable[T], version: str) -> T:
     (found,) = [artefact for artefact in artefacts if artefact.version == version]
     return found
@@ -409,7 +437,7 @@ def _at[T: MaintainableArtefact](artefacts: Iterable[T], version: str) -> T:
 #: What each probe metadataflow describes: SDMX-ML 3.0 requires a target.
 _FLOW_TARGET = "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF_FLOW(*)"
 
-type _Flow = Dataflow | Metadataflow | ProvisionAgreement
+type _Flow = Dataflow | Metadataflow | ProvisionAgreement | MetadataProvisionAgreement
 
 
 @frozen
@@ -422,9 +450,9 @@ class _FlowChange:
 
 
 def _probe_flow(kind: str, probe: str, version: str, change: _FlowChange) -> _Flow:
-    """A *kind* of flow at *version* with *change*, over the `_flow_items` structure or dataflow."""
+    """A *kind* of flow at *version* with *change*, over the `_flow_items` structure, dataflow or metadataflow."""
     items = _flow_items()
-    prefix = {"dataflow": "DF", "metadataflow": "MDF", "provision": "PA"}[kind]
+    prefix = {"dataflow": "DF", "metadataflow": "MDF", "provision": "PA", "metadata-provision": "MPA"}[kind]
     id_ = f"{prefix}_{probe.upper().replace('-', '_')}"
     name = {"en": change.name}
     notes = Annotations(list(change.annotations))
@@ -441,6 +469,16 @@ def _probe_flow(kind: str, probe: str, version: str, change: _FlowChange) -> _Fl
             structure=Ref.to(_at(items.metadata_structures, change.referenced)),
             targets=(_FLOW_TARGET,),
         )
+    if kind == "metadata-provision":
+        return MetadataProvisionAgreement(
+            id=id_,
+            maintainer=_AGENCY,
+            version=version,
+            name=name,
+            annotations=notes,
+            metadataflow=Ref.to(_at(items.metadataflows, change.referenced)),
+            metadata_provider=_metadata_providers().ref_to("P1"),
+        )
     return ProvisionAgreement(
         id=id_,
         maintainer=_AGENCY,
@@ -453,7 +491,8 @@ def _probe_flow(kind: str, probe: str, version: str, change: _FlowChange) -> _Fl
 
 
 #: Each change a later flow version makes to the one before (GH-521), one per probe: the
-#: structure it references (a provision agreement's dataflow) moved a minor or a major, its
+#: structure it references (a provision agreement's dataflow, a metadata provision
+#: agreement's metadataflow) moved a minor or a major, its
 #: name, or an annotation added.
 FLOW_CHANGES: dict[str, _FlowChange] = {
     "structure-minor": _FlowChange(referenced="1.1.0"),
@@ -463,7 +502,7 @@ FLOW_CHANGES: dict[str, _FlowChange] = {
 }
 
 #: The flow kinds probed.
-FLOW_KINDS = ("dataflow", "metadataflow", "provision")
+FLOW_KINDS = ("dataflow", "metadataflow", "provision", "metadata-provision")
 
 
 def _alone(flow: _Flow) -> StructureMessage:
@@ -475,6 +514,8 @@ def _alone(flow: _Flow) -> StructureMessage:
             return StructureMessage(metadataflows=[flow])
         case ProvisionAgreement():
             return StructureMessage(provision_agreements=[flow])
+        case MetadataProvisionAgreement():
+            return StructureMessage(metadata_provision_agreements=[flow])
 
 
 def _flow_steps() -> list[tuple[str, bytes]]:
@@ -1120,8 +1161,9 @@ def steps() -> list[tuple[str, bytes]]:
         # A DSD and an MSD per change kind, each at a minor and then at the
         # next major (GH-474).
         *_structure_steps(),
-        # A dataflow, a metadataflow and a provision agreement per change
-        # kind, each at a minor and then at the next major (GH-521).
+        # A dataflow, a metadataflow, a provision agreement and a metadata
+        # provision agreement per change kind, each at a minor and then at
+        # the next major (GH-521, GH-532).
         *_flow_steps(),
         ("codelist-non-ncname-parents", _sent(_parented(), allow={"non-ncname-parent"})),
         # A draft, a major-0 and a legacy codelist, then a concept scheme at

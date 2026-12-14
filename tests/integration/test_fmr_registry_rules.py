@@ -168,6 +168,7 @@ _STRUCTURE_REFUSED = {
     "dataflow-structure-major",
     "metadataflow-structure-major",
     "provision-structure-major",
+    "metadata-provision-structure-major",
 }
 
 _STRUCTURE_PROBES = [
@@ -185,7 +186,7 @@ def test_every_refused_structure_probe_is_one_the_recorder_sends():
 def test_a_structure_change_short_of_the_next_major_is_refused_or_taken_as_recorded(probe: str):
     """FMR versions a DSD and an MSD by whether a change is compatible, and a flow by its reference's major.
 
-    GH-474 and GH-521: FMR takes each at 2.0.0.
+    GH-474, GH-521 and GH-532: FMR takes each at 2.0.0.
     """
     assert _outcome(f"{probe}-1.0.0")["refusal"] is None
     refusal = _outcome(f"{probe}-1.1.0")["refusal"]
