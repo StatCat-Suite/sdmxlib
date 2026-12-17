@@ -39,10 +39,12 @@ lint:
 # -> `LocalRegistry`, `urn` -> `urn_for`) and nothing said so. `tests/` carries
 # two subtractions, in pyrefly.toml's `[[sub-config]]`. Dead suppressions fail
 # here too — `unused-ignore` and `unused-type-ignore` are both on — which is
-# what retired `check-dead-ignores`.
+# what retired `check-dead-ignores`. The TEMPORARY rules' findings are held in
+# `tools/baselines/pyrefly.json`: a new one fails, and so does a fixed one
+# still listed there, until `uv run pyrefly check --prune-baseline` drops it.
 [group('dev')]
 typecheck:
-    uv run pyrefly check
+    uv run pyrefly check --error-stale-baseline
 
 [group('dev')]
 checkfmt:
@@ -86,6 +88,19 @@ check-any:
     set -euo pipefail
     uv run python tools/count_any.py --check
 
+# Fail if a quality ratchet moves off its baseline in `tools/baselines/`:
+# suppressions by rule, `cast` calls, `# type: ignore` in tests/, and issue
+# references in docstrings and comments. A drop is recorded with
+# `python tools/quality_metrics.py --write`; a rise needs a reason in its PR.
+[group('dev')]
+check-quality:
+    uv run python tools/quality_metrics.py --check
+
+# Print every quality metric: the ratchets and the reported counts.
+[group('dev')]
+quality:
+    uv run python tools/quality_metrics.py
+
 # Only public PyPI may be named in this repository. Development happens on
 # machines that resolve through a private corporate mirror, and a lockfile,
 # an `index-url`, or a stray `.netrc` would publish one organisation's
@@ -116,7 +131,7 @@ lint-workflows:
 
 # Lint + typecheck (inner dev loop)
 [group('dev')]
-check: lint checkfmt check-docstrings check-prose check-any check-indexes lint-workflows typecheck
+check: lint checkfmt check-docstrings check-prose check-any check-quality check-indexes lint-workflows typecheck
 
 # Advisories `just audit` skips, each as `--ignore-vuln ID` with its reason.
 # None today.
