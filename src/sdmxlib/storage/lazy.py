@@ -1334,7 +1334,4 @@ class LazyHierarchy:
         return f"LazyHierarchy(id={self._id!r}, agency={self.agency_id!r}, nodes=~{len(self)})"
 
 
-# Late import needed by LazyHierarchy.broader (placed at module bottom to
-# avoid a forward-reference cycle on Annotations).
-
 __all__ = ["LazyCodelist", "LazyHierarchy"]

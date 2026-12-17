@@ -1116,22 +1116,6 @@ class _ReportedAttribute[R: RowKind](Cols[R, MetadataSection]):
     metadata_set: _MetadataSet[R] = edge("metadata_set", "_MetadataSet")
 
 
-class _ManyReportedAttribute[P: RowKind](_ReportedAttribute[P], FanOut[P, ReportedAttributeRow]):
-    """A metadata set's reported values.
-
-    Declared for completeness of the fan-out surface, but **not exposed on
-    `_MetadataSet`**: `reported_attributes` there would need this class,
-    which needs
-    `_ReportedAttribute`, which needs `_MetadataSet` for its `metadata_set`
-    edge. The
-    same true cycle `q.component.dsd` has, and resolved the same way — the
-    richer direction wins, so a reported attribute can reach its set's targets
-    and a set cannot fan out to them. Root at `q.reported_attribute` instead.
-    """
-
-    __slots__ = ()
-
-
 class _Category[R: RowKind](Cols[R, Never]):
     """One `category` row — an item of a category scheme.
 

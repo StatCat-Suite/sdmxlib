@@ -35,7 +35,6 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Iterable, Sized
 from pathlib import Path
-from typing import Any
 
 import attrs
 import pytest
@@ -54,7 +53,6 @@ from sdmxlib.formats.sdmx_ml31 import writer as ml31_writer
 from sdmxlib.model.errors import ValidationError
 from sdmxlib.model.istring import InternationalString
 from sdmxlib.model.message import StructureMessage
-from sdmxlib.model.validation import _UNWRITABLE
 from tests.support import maximal, shapes
 from tests.support.field_census import census, differences
 from tests.support.json_schema import assert_valid_sdmx_json, compile_json_schema
@@ -602,13 +600,6 @@ KNOWN_LOSSES: dict[str, frozenset[str]] = {
             # and no measure concept role. Each needs an XSD check before it
             # moves to `gaps.py`.
             #
-            # `hierarchy_associations` was here too, as a whole-artefact loss.
-            # It is not a loss — `validation._UNWRITABLE` already declares 2.1
-            # cannot carry it, and `_round_trip` now clears what a target
-            # refuses before writing. Declared-unwritable and silently-lossy
-            # are different facts with different guards, and the register is
-            # only for the second.
-            #
             # These two are **declared limits**, not defects: 2.1's
             # `CodelistType` admits only Code children, and its single
             # `PrimaryMeasureType` has no ConceptRole. Both are still observed
@@ -717,27 +708,13 @@ _WIRE = {"2.1": "2.1", "3.0": "3.0", "3.1": "3.1", "json": "json"}
 
 
 def _round_trip(fmt: str) -> tuple[StructureMessage, StructureMessage]:
-    """Round-trip the maximal message, minus what this target *refuses*.
+    """Round-trip the maximal message, minus what this target leaves out whole.
 
-    A writer that cannot carry an artefact raises rather than dropping it
-    (#225), so those slots are cleared before writing — otherwise this census
-    would be asserting the refusal instead of measuring field loss, and the two
-    are different questions with different guards.
-
-    The list comes from `validation._UNWRITABLE` rather than a copy, so a new
-    refusal cannot make this file quietly stop testing something.
+    What the target leaves out (a 2.1 write's value list and what names it) is
+    `dropped`'s to report, not a field loss.
     """
     writer, reader = FORMATS[fmt]
-    # What the target leaves out whole — a 2.1 write's value list and what
-    # names it — is `dropped`'s to report, not a field loss (#424, #422).
     original = without_dropped(maximal.message(), _WIRE[fmt])
-    refused = _UNWRITABLE.get(_WIRE[fmt], {})
-    if refused:
-        # The slot names are only known at runtime, so the keyword expansion
-        # cannot be checked statically — the pattern `StructureMessage.containing`
-        # uses, confined to one annotated local.
-        cleared: dict[str, Any] = dict.fromkeys(refused, ())
-        original = attrs.evolve(original, **cleared)
     return original, reader.read(writer.write(original))
 
 

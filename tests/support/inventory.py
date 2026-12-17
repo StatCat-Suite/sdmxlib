@@ -103,13 +103,3 @@ def write_version(
 def set_current(root: Path, seq: int, sha256: str, restore_epoch: int = 0) -> None:
     """Write ``CURRENT`` (a test may write any value, to exercise the reader)."""
     (root / CURRENT_NAME).write_bytes(encode(Current(seq=seq, root_sha256=sha256, restore_epoch=restore_epoch)))
-
-
-def leaf_of(root: Path, product_id: str) -> Leaf | None:
-    """The product's leaf in the newest version, or None."""
-    inventory = FullInventory(local_fetch(root))
-    try:
-        inventory.refresh()
-    except ValueError:
-        return None
-    return inventory.leaf(product_id) if product_id in inventory.products() else None

@@ -350,7 +350,6 @@ class SdmxClient:
         self._freshness: dict[str, Freshness] = {}
         self._freshness_size = freshness_size
         self._freshness_lock = threading.Lock()
-        self._api = api
         self._v3 = api.startswith(("3", "2.0"))
         #: What an observation fetch asks for (GH-50): the provider's, else
         #: the SDMX-CSV the API version defines.

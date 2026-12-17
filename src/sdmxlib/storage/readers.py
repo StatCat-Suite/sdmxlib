@@ -226,8 +226,8 @@ def _read_annotations(
 ) -> Annotations:
     """Read annotations and their text for a single annotated entity.
 
-    Prefer `_read_annotations_for_owners` when loading annotations
-    for many siblings.
+    Prefer `_read_annotations_subtree` when loading annotations for many
+    siblings.
     """
     return annotation_rows(conn, "a.owner_urn = ?", [owner_urn]).get(owner_urn, Annotations.EMPTY)
 
@@ -262,33 +262,10 @@ def _read_annotations_for_owners_predicate(
 ) -> dict[str, Annotations]:
     """Bulk-load annotations matching a WHERE predicate against ``annotation`` as ``a``.
 
-    Lower-level than `_read_annotations_for_owners` (which expects a
-    subquery yielding owner URNs); this one inlines a predicate on the
-    annotation row itself, such as "every annotation this artefact owns".
+    The predicate is on the annotation row itself, such as "every annotation
+    this artefact owns".
     """
     return annotation_rows(conn, predicate, params)
-
-
-def _read_annotations_for_owners(
-    conn: duckdb.DuckDBPyConnection,
-    owner_subquery: str,
-    params: list[Any],
-) -> dict[str, Annotations]:
-    """Bulk-load annotations for every owner returned by ``owner_subquery``.
-
-    Issues a single SQL query that joins ``annotation`` with
-    ``annotation_text``. ``owner_subquery`` is a SELECT fragment that
-    yields owner_urn strings — typically scoped by the parent artefact
-    (e.g. ``"SELECT concept_urn FROM concept WHERE scheme_urn = ?"``).
-
-    Returns ``{owner_urn: Annotations}``. Owners with no annotations are
-    absent from the result; callers should default to ``Annotations()``.
-    """
-    return _read_annotations_for_owners_predicate(
-        conn,
-        f"a.owner_urn IN ({owner_subquery})",
-        params,
-    )
 
 
 class SpineRow(TypedDict):

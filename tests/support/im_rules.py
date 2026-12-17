@@ -940,7 +940,6 @@ NON_IM_CHECKS: dict[str, str] = {
     "_check_dimension_multilingual": "format: every format's dimension and time formats prohibit isMultiLingual (#503)",
     # The wire formats' identifier, version and reference grammars — the IM
     # leaves their syntax to the schemas and the technical notes.
-    "_check_id": "format: IDType, the schemas' identifier pattern",
     "_check_item_ids": "format: IDType over an agency scheme's agency ids; other items refuse theirs as set",
     "_check_name": "an agency's name; every other name is refused as it is set (#492)",
     "_check_item_names": "an agency scheme's agency names, through `_check_name`",
@@ -990,7 +989,6 @@ NON_IM_CHECKS: dict[str, str] = {
     "_check_links_in_json": "format: links SDMX-JSON cannot carry (#422)",
     "_check_unit_scheme_version": "format: 3.x and SDMX-JSON fix an organisation scheme's version (#469)",
     # The write boundary's dispatch over the above.
-    "_check_writer_coverage": "format: what the target writer would drop",
     "_check_required_content": "format: elements the target schema requires (#229)",
     "_check_version_specific": "format: valid SDMX, not valid in this version",
     "_check_message_version": "format: dispatch of the per-version checks",

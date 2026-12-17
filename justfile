@@ -107,6 +107,12 @@ quality:
 # internal infrastructure to every consumer of a public library. The guard is
 # an allow-list rather than a search for the mirror's hostname: writing that
 # hostname into the gate would itself be the leak.
+# Unused code under src, tests/support, tools and bench; the rest of the tree
+# counts as uses. Names vulture cannot see a use of sit in the tool's ALLOWED.
+[group('dev')]
+check-dead:
+    uv run python tools/check_dead.py --check
+
 [group('dev')]
 check-indexes:
     #!/usr/bin/env bash
@@ -131,7 +137,7 @@ lint-workflows:
 
 # Lint + typecheck (inner dev loop)
 [group('dev')]
-check: lint checkfmt check-docstrings check-prose check-any check-quality check-indexes lint-workflows typecheck
+check: lint checkfmt check-docstrings check-prose check-any check-quality check-dead check-indexes lint-workflows typecheck
 
 # Advisories `just audit` skips, each as `--ignore-vuln ID` with its reason.
 # None today.

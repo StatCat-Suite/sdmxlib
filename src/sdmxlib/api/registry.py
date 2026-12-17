@@ -646,21 +646,6 @@ class RestRegistry:
             self._settled.pop(latest, None)
         self._client.forget_freshness()
 
-    def _fetch_all_with[T](
-        self,
-        artefact_type: type[T],
-        agency: str | None,
-        *,
-        detail: str,
-        references: str,
-    ) -> list[T]:
-        """Fetch all artefacts of a type with explicit wire parameters."""
-        resource = getattr(artefact_type, "sdmx_class", artefact_type.__name__)
-        with self._binding():
-            msg = self._client.get_all(resource, agency, detail=detail, references=references)
-        self._absorb(msg, completeness=completeness_of(detail=detail, references=references))
-        return self._session.all_of_class(artefact_type)
-
     # ── Generic entry points ──────────────────────────────────────────────────
 
     def query[R: "RowKind", A](self, root: Cols[R, A]) -> Query[R, A]:
@@ -726,8 +711,6 @@ class RestRegistry:
         # Double-checked: the common case is a plain attribute read, and only
         # the first arrival per registry pays the lock.
         if self._query_store_owned is None:
-            from sdmxlib.local.registry import LocalRegistry  # noqa: PLC0415  (cycle)
-
             with self._store_lock:
                 if self._query_store_owned is None:
                     self._query_store_owned = LocalRegistry(":memory:").open()

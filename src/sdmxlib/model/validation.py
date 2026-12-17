@@ -43,7 +43,6 @@ from sdmxlib.model._rules import (
     NCNAME_RE,
     XML_FORBIDDEN,
     first_xml_incompatible,
-    id_problem,
     name_problem,
 )
 from sdmxlib.model._tree import sibling_duplicates
@@ -323,11 +322,6 @@ class ReferenceValidationError(Exception):
 
 
 # ── Per-field checks ──────────────────────────────────────────────────────────
-
-
-def _check_id(val: str, path: str, issues: list[ValidationIssue]) -> None:
-    if (problem := id_problem(val)) is not None:
-        issues.append(ValidationIssue(path=path, message=problem))
 
 
 _NO_URN = "Ref has an invalid or missing URN"
@@ -2396,74 +2390,6 @@ _COMPONENT_DATATYPE_NOT_IN_21 = {"XHTML", "GeospatialInformation"}
 #: SDMX-ML 2.1 pins PrimaryMeasure/@id to this exact value; 3.0 permits any id.
 _PRIMARY_MEASURE_ID_21 = "OBS_VALUE"
 
-#: `StructureMessage` fields a given target cannot carry, keyed by wire
-#: version, with the reason. Until #225 these were dropped *silently*: a
-#: message carrying a metadataflow written as 2.1 came back with none, no
-#: error and no warning, and the emitted document was schema-valid so nothing
-#: downstream noticed either.
-#:
-#: The 2.1 entries split two ways. ``metadataflows`` and ``metadata_structures``
-#: are *unimplemented* rather than unrepresentable — 2.1's ``<Structures>`` has
-#: first-class children for both, so they can be lifted by writing the
-#: emitters. A ``HierarchyAssociation`` was here too, until #421 left it out
-#: of 2.1 as a class the format lacks (`formats.gaps.dropped`), as 3.x and
-#: SDMX-JSON now leave out a ``HierarchicalCodelist`` and a ``StructureSet``.
-#:
-#: ``attachment_constraints`` is the opposite direction: SDMX 3.0 *removed*
-#: AttachmentConstraint, folding its role into DataConstraint. There is no
-#: ``<AttachmentConstraints>`` child of 3.0's ``<Structures>`` and no
-#: counterpart in the SDMX-JSON 2.1 schema, so a 2.1-sourced message carrying
-#: one loses it on every upgrade path (#226).
-#:
-#: Kept honest by `test_unwritable_lists_exactly_what_each_writer_drops`, which
-#: round-trips one artefact of each kind. An earlier version of this table was
-#: assembled by grepping the writer for field accesses and wrongly named all
-#: four map types — the 2.1 writer emits every one of them, so the table
-#: refused four serialisations that had always worked. What a writer does is a
-#: question for the writer, not for a regex over it.
-_UNWRITABLE: dict[str, dict[str, str]] = {
-    "2.1": {
-        # `metadataflows` was here until #225 implemented the emitter. 2.1
-        # carries a metadataflow fine; what it cannot carry is the *targets*,
-        # which 3.0 added — recorded in KNOWN_GAPS rather than refused, since
-        # refusing would block every 2.1 downgrade rather than an unusual one.
-        # `metadata_provision_agreements` and `metadata_provider_schemes` were
-        # here, as classes 2.1's <Structures> has no child for. Since #421 they
-        # are written as 2.1 provisioned metadata itself: an agreement over a
-        # metadataflow, naming a provider in the agency's data provider scheme
-        # (`_check_metadata_provision_in_21`).
-        # `structure_maps` was here until #242. The reason given was that 2.1's
-        # ComponentMap <Ref> needs a class/package/containerID "that
-        # ComponentMap does not carry" — true of the model, false of the
-        # message: all three are recoverable from the structure the map names.
-        # `_check_structure_map_in_21` now refuses only the maps whose
-        # structure is genuinely out of reach.
-    },
-}
-
-
-def _check_writer_coverage(msg: StructureMessage, version: str, issues: list[ValidationIssue]) -> None:
-    """Refuse to write a message whose artefacts the target writer would drop.
-
-    Silent loss is the worst failure mode a serialiser has: the call succeeds,
-    the document looks fine, and the artefacts are simply gone. Raising here
-    turns it into a question the caller can answer — write 3.0, or drop the
-    artefacts deliberately.
-    """
-    for field_name, reason in _UNWRITABLE.get(version, {}).items():
-        carried = getattr(msg, field_name, ())
-        if carried:
-            issues.append(
-                ValidationIssue(
-                    path=f"StructureMessage.{field_name}",
-                    message=(
-                        f"{version} cannot carry {len(carried)} {field_name} — {reason}. "
-                        "Write a version that supports them, or remove them before serialising"
-                    ),
-                )
-            )
-
-
 #: The only text types a 2.1 target object's representation may declare.
 #: ``TargetObjectTextFormatType`` restricts ``textType`` to four values, where
 #: `DataType` has forty-four — a target names *what kind of thing* is being
@@ -3619,7 +3545,6 @@ def _check_message_version(
     _check_ref_classes(msg, version, issues)
     _check_ref_versions(msg, version, issues)
     _check_latest_refs(msg, version, issues)
-    _check_writer_coverage(msg, version, issues)
     _check_required_content(msg, version, issues)
     for mdf in msg.metadataflows:
         _check_metadataflow_targets(mdf, version, msg.metadata_structures, issues)

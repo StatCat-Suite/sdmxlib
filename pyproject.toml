@@ -165,6 +165,8 @@ dev = [
   # bounds for the same reason as the checkers above.
   "pip-audit>=2.10.1,<2.11",
   "zizmor>=1.31.1,<1.32",
+  # Dead code (`just check-dead`), bounded like the checkers above.
+  "vulture>=2.16,<2.17",
   # 3.8: `process_isolation = "forkserver"`, which `tools/mutmut_forksafe.py`
   # builds on, and the `state()` its import-time credit reads.
   "mutmut>=3.8,<4",
