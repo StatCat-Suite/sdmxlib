@@ -1,495 +1,531 @@
-# Quality pass: tests, suppressions, layout and API surface
+# Quality pass: tests, suppressions, layout and consistency
 
-**Status:** draft for EGM review. No code has changed.
+**Status:** revision 2, after the
+[EGM review](egm/quality-pass/README.md) of revision 1 (efe22a6d). No code
+has changed.
 **Date:** 2026-12-17, against `main` at 40ded75e (v0.98.0).
-**Evidence:** five audit reports in
+**Evidence:** six audit reports in
 [`evidence/quality-audit-2026-12-17/`](evidence/quality-audit-2026-12-17/README.md),
 each with file:line evidence for the claims below.
+**Companion:** the breaking public-API changes the audit proposed are in
+[`public-api-pass.md`](public-api-pass.md), a separate design with its own
+review.
 
 ## Problem
 
 sdmxlib has grown to 101,700 lines in `src/` and 138,200 in `tests/` over
-months of agent-written changes, each green under `just ci`. The gate
-checks each change against the rules in CLAUDE.md. It does not check the
-tree as a whole for duplication, for surfaces that answer the same
-question twice, or for exceptions whose reason has expired. A five-part
-audit of the whole tree measured the following.
+months of agent-written changes, each green under `just ci`. `just ci`
+checks each change against the rules in CLAUDE.md, one change at a time.
+Duplication, two surfaces for one question, and exceptions whose reason
+has expired build up across changes, and a five-part audit of the whole
+tree measured them.
 
-- **Tests.** 15,532 unit cases from 6,035 test functions, in 477 files in
-  one flat directory. The unit tier takes 177 s on 10 workers, and one test
-  takes 52.8 s of that. About 440 tests and 6,000 to 8,000 lines repeat
-  what stronger, later guards already check. The hierarchy oracle has lost
-  the predicate-kind count CLAUDE.md says it has, and 7 oracle functions and
-  the `codelist_with_hierarchy` strategy have no caller.
-- **Suppressions.** 49 suppression comments in `src/`, none dead. 30 of them
-  go away with a code change, and 19 carry no written reason. The six
-  TEMPORARY pyrefly subtractions hide 9,288 findings, and every one of their
-  counts has risen since it was recorded. `tools/` sits outside both linters
-  and holds 81 ruff findings and 5 pyrefly errors.
-- **Layout.** No module-level import cycle, and the stated layering holds.
-  Deferred imports hide three subpackage cycles (`model`/`_facets`,
-  `storage`/`query`, `local`/`builders`). 16 hand-written modules exceed
-  1,500 lines; four of them hold several concerns. 19 clone clusters
-  duplicate about 726 lines. 9 symbols, 1 module and 6 constants are dead.
-- **Consistency.** 31 exception classes with no common base, on four builtin
-  bases. Docstrings carry 2,601 issue references (969 in `src/`, 1,502
-  in `tests/`) and comments 1,588 (918 in `src/`). Two SQL placeholder
-  styles (249 `?`, 22 `$name`).
-  Four statements quote a path into SQL by hand. Five runtime caches are
-  missing from `caching.md`. 26 RST `::` literal blocks pass
-  `check_docstrings`.
-- **Public API.** 262 names in `sl.*` and 117 public module paths, which the
-  siblings import from directly. A component's enumeration is reachable 9
-  ways. An agency id has 3 spellings. `get` has 4 signatures across the six
-  registries. The `DataStore` protocol has drifted from both of its
-  implementations, and `LocalRegistry` does not satisfy it.
+- **Tests.** 6,035 unit test functions, collected as 15,532 parametrized
+  cases, in 477 files in one flat directory. The unit tier takes 177 s with
+  `-n 10`, and one test takes 52.8 s of that. About 440 tests and 6,000 to
+  8,000 lines repeat assertions other tests make
+  ([tests.md §1](evidence/quality-audit-2026-12-17/tests.md)).
+  `test_properties_query_hcode.py` has no
+  `test_every_predicate_kind_is_covered`, which CLAUDE.md says it has, and
+  8 oracle helpers and the `codelist_with_hierarchy` strategy have no
+  caller.
+- **Suppressions.** 49 suppression comments in `src/`, none dead. 31 of
+  them go away with code changes, 25 of those in this pass, and 19 carry no written reason. The six
+  TEMPORARY pyrefly rules hide 9,288 findings, and every one of their
+  counts has risen since it was recorded. `tools/` sits outside both
+  linters and holds 81 ruff findings and 5 pyrefly errors.
+- **Layout.** No two modules import each other at module level, and the
+  layering CLAUDE.md states holds. Three cycles exist between
+  subpackages. `model/validation.py` and `_facets.py` import each other's
+  packages at module level; `storage`/`query` and `local`/`builders` close
+  their cycles through imports inside functions. 16 hand-written modules
+  exceed 1,500 lines, and four of them hold several unrelated jobs. 19
+  clone clusters duplicate about 726 lines. 9 symbols, 1 module and 6
+  constants are dead.
+- **Consistency.** 31 exception classes with no common base, on four
+  builtin bases. Docstrings and `#:` doc comments carry 3,186 issue
+  references, and plain comments 964
+  ([issue-references.md](evidence/quality-audit-2026-12-17/issue-references.md)).
+  Two SQL placeholder styles (249 `?`, 22 `$name`). Four statements quote a
+  path into SQL by hand. Five runtime caches are missing from `caching.md`.
+  32 docstring lines in 10 files end in an RST `::` literal-block marker
+  that `check_docstrings` accepts.
+- **Public API.** 262 names in `sl.*`, several ways to do one thing, and a
+  `DataStore` protocol that its two implementations no longer match.
+  [`public-api-pass.md`](public-api-pass.md) covers all of it except the
+  protocol, which item 1.1 realigns.
 
 ## Goals
 
-- Every finding below is fixed, recorded as justified with its reason, or
-  turned down by the maintainer with the reason recorded.
-- The metrics in [Metrics](#metrics) are measured by one script and reach
-  their targets.
-- Each kind of finding gets a guard that fails when it comes back, so the
-  milestone's numbers hold after it closes.
-- The public API offers one spelling for each operation, and the siblings
-  move to it in one release.
+- Each finding in the Design section is fixed, recorded as justified with
+  its reason, or turned down by the maintainer with the reason recorded.
+- No public name in `sl.*` and no public module path is removed or
+  renamed. A snapshot test of the names in `sl.__all__` and each public
+  module's `__all__` guards this; an added name updates the snapshot in the
+  same PR.
+- Each row of [Metrics](#metrics) has an owning workstream and a guard in
+  `just check`, or is marked as reported with the reason no guard can read
+  it.
+- The milestone closes when its issues are closed and its guards run in
+  `just check`.
 
 ## Non-goals
 
-- **New behaviour.** The pass changes no SDMX semantics. A defect found on
-  the way that changes behaviour gets its own issue.
-- **Performance work.** Test-suite cost is in scope, because it slows every
-  change. Library performance is not.
-- **Rewriting cohesive large modules.** `query/_expr.py`, `query/accessors.py`,
-  `query/_compile.py`, the generated `_allowed_children.py`,
-  `_structure_dto.py` and `gaps.py` are large and cohesive. They stay as
-  they are.
-- **Coverage gaps the audit did not look for.** The audit measured cruft.
-  Missing tests are %4's subject.
-- **Changing the siblings.** statcatlib and sdmxlib-rest have their own
-  maintainers. Each break this pass makes is filed on their tracker with the
-  move written out.
+- **New behaviour.** The pass changes no SDMX semantics and no observable
+  behaviour. A defect found on the way that changes behaviour gets its own
+  issue.
+- **The public API.** Every change that removes, renames or moves a public
+  name or module path is in [`public-api-pass.md`](public-api-pass.md).
+- **Library performance.** Test-suite cost is in scope, because it slows
+  every change. Library performance stays with its own issues.
+- **Splitting the large single-purpose modules.** `query/_expr.py`,
+  `query/accessors.py`, `query/_compile.py`,
+  `formats/sdmx_ml/_allowed_children.py` (generated),
+  `formats/sdmx_json/_structure_dto.py`, `formats/gaps.py`,
+  `storage/writers.py` and `storage/readers.py` each serve one job and stay
+  whole.
+- **New coverage.** The audit measured redundancy and cost. A gap it found
+  in passing is filed as its own issue.
 
 ## Method
 
 Five read-only agents each audited one dimension and wrote a report with
-file:line evidence. Five claims were re-checked by hand before this
-document was written:
+file:line evidence. These claims were re-checked by hand:
 
 - `formats/_index.py` is imported by nothing.
-- 32 lines in `src/` end in an RST `::` marker that `tools/check_docstrings.py`
-  does not match.
+- 32 docstring lines in `src/` end in an RST `::` marker that
+  `tools/check_docstrings.py` does not match.
 - `storage/_trim.py:115` interpolates a path into `ATTACH` with no quote
   escaping.
 - `test_properties_query_hcode.py` has no `test_every_predicate_kind_is_covered`,
   and `codelist_with_hierarchy` is defined and never called.
 - `DataStore.write_observations` takes `lake_alias`, and
   `LocalRegistry.write_observations` takes `sorted_by`, `keys` and a
-  `merge` mode instead.
+  `merge` mode in its place.
+- The issue-reference counts, measured by the script in
+  [issue-references.md](evidence/quality-audit-2026-12-17/issue-references.md).
 
-One recommendation was corrected. The tests report proposed cutting
-`test_ml3_writer_parity.py` because the 3.0 and 3.1 writers are one shared
-class. That file also carries the discrimination check CLAUDE.md's guard
-rule 2 requires, which asserts each shared class carries the
-implementation. Workstream 5 keeps that check and the per-flag tests, and
-cuts the per-function comparisons.
+The tests report proposed cutting the per-function comparisons in
+`test_ml3_writer_parity.py`. That file holds 8 vocabulary and marker tests
+and compares no functions. The discrimination check CLAUDE.md's guard rule
+2 requires is `test_ml3_fork_drift.py:146-158`, and the per-flag test is
+at `:164`. Workstream 5 keeps all three files.
 
-The remaining figures are the agents' measurements. The review should treat
-any figure it relies on as a claim to re-measure; the metrics script in
-Workstream 0 re-measures each one before its issue starts.
+The EGM review corrected the figures for the `::` sites, the `_facets`
+cycle, the consumers of `storage/lazy.py`, the cache bounds, the
+suppression arithmetic and the issue-reference sums. This revision uses
+the corrected figures. The rest are the agents' measurements: Workstream
+0's script re-measures each, and a figure that differs on that run sets
+the owning issue's target.
 
 ## Design
 
-The pass runs as eight workstreams. Workstreams 0 and 1 come first. Of the
-rest, only Workstream 7 changes the public API, so it ships in one release
-of its own.
+Seven workstreams. Each item is one PR unless it says otherwise, and each
+issue body carries its share of the evidence. Each workstream states its
+work, its guard and what it waits on.
 
-### Workstream 0: the metrics script
+### Workstream 0: add the metrics script and ratchets
 
-`tools/quality_metrics.py` computes every metric in [Metrics](#metrics) and
-prints a table. `just quality` runs it. The milestone's description holds
-the baseline the script printed at the start, and each issue's PR quotes
-the rows it moved.
+**Work.** `tools/quality_metrics.py` generalises `tools/count_any.py`: one
+counter per metric, tokenize and AST based, a baseline file per ratchet
+under `tools/baselines/`, and `--write` to record a new baseline. A ratchet
+fails when its count rises, and fails when it falls without `--write`, as
+`check-any` does today. A PR that must raise a baseline says why in its
+description, as `count_any.py:234-236` asks. Every ratchet runs in
+`just check`. `just quality` prints the full table, including the reported
+rows, and the milestone description holds its first run.
 
-Metrics that can only fall become ratchets in `just check`, the way
-`tools/any_baseline.txt` works today: a baseline file per metric, which
-fails when the count rises and fails when it falls without `--write`. The
-ratchets cover:
+The ratchets, each with a counting rule stated in the Workstream 0 issue:
 
-- `src/` suppression comments, by kind;
-- findings under each TEMPORARY pyrefly rule;
-- `cast(` calls;
-- `getattr(..., None)` with an unannotated receiver;
-- bare `#N` references in public docstrings;
-- names in `sl.__all__`.
+- suppression comments in `src/`, by rule code;
+- `typing.cast` calls in `src/`;
+- `# type: ignore` in `tests/`;
+- issue references in docstrings and `#:` comments, over `src/`, `tests/`,
+  `tools/`, `bench/` and `cli/src/`, until `check_docstrings`' fourth arm
+  replaces it (Workstream 6);
+- issue references in plain comments, with a fixed end value of the count
+  left after Workstream 6.
 
-Wall time and test counts vary by machine, so the script reports them and
-no ratchet reads them.
+The TEMPORARY pyrefly rules use pyrefly's own `--baseline` file in place of
+a count (D1d), so a pyrefly release inside the version bound cannot move a
+count with no change of ours. The `getattr(..., None)` receivers need a
+scope-aware analysis, so that figure is reported.
 
-### Workstream 1: defects the audit found
+**Guard.** Each counter's test feeds it text that must count and text that
+must not, as `test_count_any.py:25-36, 137-151` does, and a sabotage case
+per ratchet shows the ratchet fail.
 
-Each is a bug or a false statement in living text, and each is small.
+**Waits on.** Nothing.
+
+### Workstream 1: fix the defects the audit found
+
+Each fits in one PR.
 
 | # | Defect | Fix |
 |---|---|---|
-| 1.1 | `DataStore` protocol has drifted from `DuckDBDataStore` and `LocalRegistry`; the root `EGM.md` documents the stale signature | Decision D6 settles drop or realign; a realigned protocol gets a conformance test |
-| 1.2 | `storage/_trim.py:115, 122, 129` and `local/registry.py:812` quote paths into SQL by hand; `_trim.py` escapes nothing | Bind the path as a parameter where DuckDB accepts one; elsewhere use `local/object_store.sql_literal` |
-| 1.3 | `storage/writers.py:207` warns with `RuntimeWarning`, which escapes `simplefilter("error", sl.SdmxWarning)` | Warn with an `SdmxWarning` subclass and `skip_file_prefixes`, as `_invariants.py` does |
-| 1.4 | `check_docstrings` misses prose `::` literal blocks (26 sites) | Extend the first arm to any line ending in `::`; add the sabotage case to `test_check_docstrings.py`; fix the 26 sites |
-| 1.5 | The hierarchy oracle has no predicate-kind count; 7 oracle functions and `codelist_with_hierarchy` are uncalled; CLAUDE.md describes both as present | Check `q.hcode`'s predicates. Add the missing properties and the count, or delete the dead helpers and correct CLAUDE.md |
-| 1.6 | 10 `pytest.skip` calls guard static fixtures, so a fixture that lost its content would pass silently | Replace each with an assertion |
-| 1.7 | Two pysdmx tests `importorskip` a group `just ci` never installs | Install the group in the gate, or move the tests to the tier that has it |
-| 1.8 | `caching.md` omits 5 caches and calls `_settled` lock-free, which it no longer is | Correct the table |
-| 1.9 | `tools/` is outside `just lint` and `just typecheck` | Add it, fix the 81 + 5 findings |
+| 1.1 | The `DataStore` protocol has drifted from `DuckDBDataStore` and `LocalRegistry`; the root `EGM.md` documents the stale signature | Realign the protocol's signatures with the two implementations and add a conformance test that asserts both satisfy it. Dropping the protocol is in the API design |
+| 1.2 | `storage/_trim.py:115, 121, 122, 129` and `local/registry.py:812` quote values into SQL by hand; `_trim.py` escapes nothing | A literal helper in `_duckdb.py`, which both `storage` and `local` import. The issue states, per statement, whether DuckDB binds the value (`ATTACH`, `SET temp_directory`) or the helper quotes it. `local/data_store.py:326-332` takes a caller's `ATTACH` URL and options; its docstring states that it is raw SQL |
+| 1.3 | `storage/writers.py:213` warns with `RuntimeWarning`, which escapes `simplefilter("error", sl.SdmxWarning)` | Warn with an `SdmxWarning` subclass, named in the issue, and `skip_file_prefixes`, as `_invariants.py` does |
+| 1.4 | `check_docstrings` accepts 32 docstring lines ending in `::` | Extend the first arm to a docstring line ending in `::`, add its sabotage case to `test_check_docstrings.py`, and fix the 32 lines |
+| 1.5 | `test_properties_query_hcode.py` has no predicate-kind count; 8 oracle helpers and `codelist_with_hierarchy` have no caller | Add the `q.hcode` properties for the uncovered predicate kinds, using the uncalled helpers and strategy, and the `test_every_predicate_kind_is_covered` count. Delete any helper still uncalled after that |
+| 1.6 | 10 `pytest.skip` calls guard static fixtures, so a fixture that lost its content would pass | Replace each with an assertion |
+| 1.7 | Two pysdmx tests `importorskip` a dependency group `just ci` never installs | Record pysdmx's answers as `test_pysdmx_oracle.py` does, so the tests run without the group |
+| 1.8 | `caching.md` omits 5 caches and calls `_settled` lock-free | Correct the table |
+| 1.9 | `tools/` is outside `just lint` and `just typecheck` | Add it (D1a) and fix the 81 + 5 findings |
 
-### Workstream 2: dead code and stale structure
+**Guard.** 1.1's conformance test, 1.4's sabotage case and 1.5's count.
+1.2 adds a test that writes a path containing `'` through each statement.
 
-Delete `formats/_index.py` and its `formats/EGM.md` line, the 9 dead
-symbols, the 6 namespace constants, the empty `_UNWRITABLE` table with its
-no-op check, the redundant import at `api/registry.py:729`, and four stale
-section comments (`local/registry.py`'s "Add", "Mutations", "Bulk";
-`storage/lazy.py:1337`). `tests/support/im_rules.py` loses its `_check_id`
-entry in the same change. The full list with evidence is
-[layout.md §4](evidence/quality-audit-2026-12-17/layout.md).
+**Waits on.** D1a for 1.9.
 
-Guard: `vulture` at 80 % confidence over `src` in `just check`, with an
-allow-list for names reached through `sl.*`, `__class_getitem__` and the
-render API. The allow-list starts with the false positives the audit
-rejected.
+### Workstream 2: delete dead code
 
-### Workstream 3: suppressions and checker configuration
+**Work.** Delete:
 
-The code changes come first, because each one removes a suppression with no
-configuration change.
+- `formats/_index.py` and its `formats/EGM.md` line;
+- the 9 dead symbols and 6 namespace constants in
+  [layout.md §4](evidence/quality-audit-2026-12-17/layout.md);
+- the empty `_UNWRITABLE` table and its no-op check, with the edits that
+  needs in `test_closed_world.py`, `test_field_coverage.py`,
+  `test_properties_roundtrip.py` and `tests/support/im_rules.py:993`;
+- the redundant imports at `api/registry.py:729`, `local/registry.py:1680`
+  and `query/query.py:359`;
+- four stale section comments (`local/registry.py`'s "Add", "Mutations",
+  "Bulk"; `storage/lazy.py:1337`).
 
-- **Function-level imports (16 to 2).** 14 of the 16 `PLC0415` imports
-  hoist to module level once Workstream 4 breaks the `storage`/`query`
-  cycle. The audit hoisted all 14 in a copy, and every module still
-  imported. Two real cycles stay: `model/urn.py:245` and the
-  `local`/`builders` edge, which Workstream 4 removes.
-- **DSL `__eq__`/`__ne__` (10 to 2).** All ten `bad-override` suppressions
-  are expression classes whose `==` builds a predicate, as polars and
-  SQLAlchemy do. A generic `Operators[P]` mixin in `model/` holds the
-  two overrides and the reason once, and each class implements `_compare`.
-  The audit checked this under `preset = "all"`: no errors, and
-  `assert_type(c == 1, Pred[int])` holds.
-- **Expired reasons.** `Ref`'s UP046 cites basedpyright, retired in #425;
-  `class Ref[T_co]` checks clean. `SdmxUrn`'s UP046 is still needed (148
-  errors without it), and its comment drops the basedpyright wording.
-- **Five one-line fixes.** `attrs.fields(cls)` for `missing-attribute`,
-  `__hash__: ClassVar[None]` for `implicit-any-attribute`, `registry.dsd()`
-  for the two TRY004 sites that duplicate it, a keyword-only flag for
-  FBT001, a one-line summary for D205.
-- **Written reasons for the 19 that lack one.**
+**Guard.** `vulture` at 60 % confidence over `src`, `tests/support`,
+`tools` and `bench` in `just check`, with a whitelist file that starts
+with the false positives the audit rejected and a sabotage test that adds
+an unused function. Vulture never reports an unimported module, so a test
+asserts that every module under `src/sdmxlib` is reachable by import from
+`sdmxlib` or a declared entry point. `vulture` joins the dev group with an
+upper bound.
 
-The configuration changes need the maintainer's approval under CLAUDE.md's
-protected-files rule. This design is that request; decision D1 asks for it.
+**Waits on.** D1b, for the dev dependency.
 
-- Remove the ruff ignores that measure 0 (`FA`, `TD`, `FIX`, `ISC001`, the
-  `__init__.py` per-file entry) and the one-site `builders/**` S608 entry
-  in favour of a line suppression.
-- Re-measure and date every count in both files' comments: 7 are stale.
-- Put the six TEMPORARY pyrefly rules behind the Workstream 0 ratchet, so
-  their counts can only fall.
-- Convert the 23 `# type: ignore[...]` in `tests/` to
-  `# pyrefly: ignore[kind]`, or remove them by fixing the code.
+### Workstream 3: remove suppressions
 
-Target: `src/` from 49 to 19 suppressions, every one with a reason.
+**Work.** Each item removes suppressions with a code change and no
+configuration change. The counts are from
+[suppressions.md](evidence/quality-audit-2026-12-17/suppressions.md).
 
-### Workstream 4: layout
+| Item | Suppressions |
+|---|---|
+| Hoist the 16 `PLC0415` imports that pass `just test` hoisted. `model/urn.py:245` stays, and the imports tied to the `storage`/`query` cycle (about 6, layout.md F1.2) wait for the API design | 16 → 7 |
+| A generic `Operators[P]` mixin in `model/` holds the DSL's `__eq__`/`__ne__` overrides and their reason once; each expression class implements `_compare` | 10 → 2 |
+| One `get[T]` accessor carries the `bad-return` step that four sites repeat | 4 → 3 |
+| `Ref`'s UP046 cites basedpyright, retired in #425, and `class Ref[T_co]` checks clean. `SdmxUrn`'s UP046 stays, with its comment rewritten | 2 → 1 |
+| `attrs.fields(cls)` for `missing-attribute`; `__hash__: ClassVar[None]` for `implicit-any-attribute`; a keyword-only flag for FBT001; a one-line summary for D205 | 4 → 0 |
+| `_resolve_key_slot_ids` calls `EditionRegistry.dsd()` in place of its own flow-to-DSD hop, which removes both TRY004 sites | 2 → 0 |
+| The one-site `builders/**` S608 per-file entry becomes a line suppression (D1c) | 0 → 1 |
+
+Total: 49 → 25, and 19 after the API design breaks the `storage`/`query`
+cycle. Each that remains carries a written reason on its line.
+
+**Guard.** The suppression ratchet. A test asserts each suppression in
+`src/` has text after its rule code; its sabotage case is a bare
+`# noqa: E501`.
+
+**Waits on.** D1c for S608. The `Operators[P]` check under
+`preset = "all"` is the audit's, and the PR reruns it.
+
+### Workstream 4: break the cycles, split four modules, remove duplication
 
 **Cycles.**
 
-- Move `_facets.py` and `_facet_types.xsd` into `model/`.
-- Declare `query -> storage` as the direction. Move `query/_edges.py` into
-  `storage/`, stop `storage/__init__.py` importing `lazy` eagerly, and move
-  `storage/lazy.py` into `local/`, where its one consumer lives.
-- Give `builders` a registry protocol (`SupportsDsd` or the existing
-  `RegistryReader`) so it stops importing `local.registry`.
-- Give the 17 private names that cross subpackage boundaries plain names in
-  private modules, per rule 4 of the public/private barrier.
+- Move `_facets.py` and `_facet_types.xsd` into `model/`. lxml becomes a
+  visible `model` dependency; `model` already loads it at import time.
+- Move `query/_edges.py` into `storage/`. It describes the storage schema,
+  and `query` re-exports it, so `sl.q` users see no change.
+- Move `build_component_availability` from `builders/` into `local/`, which
+  removes the `local`/`builders` edge
+  ([suppressions.md](evidence/quality-audit-2026-12-17/suppressions.md),
+  lines 81-86).
+- Give the 17 private names that cross subpackage boundaries plain names
+  in private modules, per rule 4 of the public/private barrier.
 
-Guard: a test that builds the subpackage import graph, deferred imports
-included, and asserts it is acyclic in the declared order.
+The `storage`/`query` cycle runs through `storage/lazy.py`, a public
+module path, so the API design breaks it.
 
-**Splits.** Only the four low-cohesion modules split:
+**Guard.** A test builds the subpackage import graph, deferred imports
+included, and asserts it has exactly one cycle, `storage`/`query`, named in
+the test. Its sabotage case adds an edge from `model` to `storage`.
+
+**Splits.** Four modules each hold several unrelated jobs, and split within
+their own subpackage:
 
 | Module | Lines | Split |
 |---|---:|---|
-| `model/validation.py` | 4,162 | Per-wire-format serialisability (about 1,770 lines) to `formats/serialisable.py` beside `gaps.py`; reference checks to `model/_references.py`; advisories to `model/_advisories.py`. `model/` then holds IM rules only. |
-| `local/registry.py` | 3,254 | `EditionRegistry` (1,960 lines, 79 methods): caches to `local/_caches.py`, ref resolution to `local/_resolution.py`, the data plane to `local/_data_plane.py` |
+| `model/validation.py` | 4,162 | Per-wire-format serialisability (about 1,770 lines) to `model/_serialisable.py`; reference checks to `model/_references.py`; advisories to `model/_advisories.py`. Each name `validation` exports today stays importable from it |
+| `local/registry.py` | 3,254 | `EditionRegistry`'s caches to `local/_caches.py`, ref resolution to `local/_resolution.py`, the data plane to `local/_data_plane.py` |
 | `formats/sdmx_ml/_common.py` | 2,723 | `ReaderHelpers` and `WriterHelpers` into one module each; shared constants and flag helpers stay |
-| `query/query.py` | 2,605 | `Select`, `Grouped`, `Page`, `Resolver` to `query/_select.py` |
+| `query/query.py` | 2,605 | `Select`, `Grouped`, `Page` and `Resolver` to `query/_select.py` |
 
-Moving `model/convert.py` to `formats/` takes `model/`'s `Any` count from
-14 to about 5, which brings CLAUDE.md's "no `Any` in `sdmxlib.model`" close
-to true. Decision D7 asks whether `to_dict`/`from_dict` stay public at all.
-
-**Duplication.** Four table-driven helpers remove about 850 lines:
+**Duplication.** Four table-driven helpers remove about 726 lines
+([layout.md §3](evidence/quality-audit-2026-12-17/layout.md)):
 
 - `_structure_ingest.spine_kwargs`, the JSON reader's counterpart of
-  `storage/readers._spine_kwargs`, which exists because hand-written spine
-  arguments caused #320. `valid_to=` is written by hand 37 times today.
-- One `_put_org_scheme` / `_read_org_scheme` / scheme-map writer in
-  `storage/`, keyed by a spec table, in place of 15 per-type copies.
-- One streaming core for the SDMX-JSON 1.0 and 2.0 data writers, whose
-  docstrings have already drifted apart.
-- One `descendants_map` in `model/_tree.py` in place of three.
+  `storage/readers._spine_kwargs`. Hand-written spine arguments caused #320,
+  and the JSON reader writes `valid_to=` by hand 37 times.
+- One organisation-scheme writer and reader in `storage/`, keyed by a spec
+  table, in place of 14 per-type copies.
+- One streaming core for the SDMX-JSON 1.0 and 2.0 data writers.
+- One `descendants_map`, the one in `model/_tree.py:343`, in place of the
+  four variants.
 
-### Workstream 5: tests
+**Guard.** The snapshot test of public names (Goals) shows the splits move
+no public name. The clone figure is reported.
 
-**Remove what stronger guards cover** (about 440 tests). Each deletion PR
-names the guard that covers what it deletes:
+**Waits on.** Nothing.
 
-- 305 per-field `test_roundtrip_*` cases in the four writer files, and
-  `test_roundtrip_complete.py`. `test_document_fidelity`,
-  `test_roundtrip_property_guard` and `test_properties_roundtrip` cover
-  them. The XSD-validity cases stay.
-- `test_storage_readers_round_trip.py`, covered by
-  `test_every_field_survives_a_store_and_load`, after that test covers the
-  five schemes it skips today.
-- The per-function comparisons in `test_ml3_writer_parity.py`. The
-  discrimination check and one test per 3.1 generation flag stay.
-- `test_local_registry.py` merged into `test_parse_with_registry.py`.
-- 105 groups of bodies that differ by a literal, folded into parametrize.
-- Protocol, `isinstance` and export trivia that `test_public_surface.py`
-  and the type checker cover.
+### Workstream 5: remove redundant tests and cut the suite's cost
 
-**Cut cost without losing a test:**
+**Rule for every deletion.** The PR maps each deleted assertion to a
+covering assertion by file:line. An assertion with no cover stays, or its
+cover is written first in the same PR.
+
+**Deletions** (about 440 tests,
+[tests.md §1](evidence/quality-audit-2026-12-17/tests.md)):
+
+- The per-field `test_roundtrip_*` cases in the SDMX-ML writer files and
+  `test_roundtrip_complete.py`. Covers: `test_document_fidelity`,
+  `test_roundtrip_property_guard`, `test_properties_roundtrip`,
+  `test_store_round_trip.py` and `test_field_coverage.py`. Before deleting,
+  each ML writer file gains a `test_written_fixture_is_xsd_valid[fixture]`,
+  because these cases are the only check that written output validates
+  (`tests/support/roundtrip.py:124`). The `.resolved` cases
+  (`test_roundtrip_complete.py:251`) stay.
+- The SDMX-JSON writer's per-field cases collapse into one whole-message
+  round trip per fixture. `test_document_fidelity` reads SDMX-ML only, so
+  the JSON cases need their own cover. The `.resolved` cases
+  (`test_sdmx_json_writer.py:213-219, 262-268`) stay.
+- `test_storage_readers_round_trip.py`, after
+  `test_every_field_survives_a_store_and_load` covers item lists, default
+  values (`context_object is None`, `max_occurs is None`), nested
+  categories, constraint regions, item-id targets and facet bounds.
+- `test_local_registry.py`, merged into `test_parse_with_registry.py`.
+- 105 groups of test bodies that differ only by a literal (tests.md
+  §1.7), folded into `parametrize`.
+- Tests of protocol membership and exports that `test_public_surface.py`
+  makes, listed in tests.md §2.
+
+**Cost cuts, no test deleted:**
 
 - `test_json_read_assumptions.py` revalidates the whole document for each
   of its 2,579 cases, which is 92 % of its 65 CPU-seconds. Validating the
-  enclosing artefact against its sub-schema brings it under 10 s.
+  enclosing artefact against its sub-schema brings the file under 10
+  CPU-seconds.
 - The 200-bundle edition test takes 52.8 s. Its subject is independence
-  between bundles in one engine; decision D8 asks how many bundles that
-  needs.
-- About 35 read-only `test_query_*` files rebuild a registry per test at
-  54 ms each. Module scope, with a test that counts connection opens.
+  between bundles in one engine. The PR measures the smallest bundle count
+  that still exercises engine eviction and uses it.
+- About 35 read-only `test_query_*` files rebuild a registry per test, at
+  54 ms each. They move to module-scoped fixtures one file at a time, with
+  a test that counts connection opens.
 - `test_refshape_agrees_with_reflection.py` skips 74 cases at run time;
-  filtering at collection removes the noise.
-
-Target: unit wall time from 177 s to 130 s or less on the reference
-machine.
+  filtering at collection removes them.
 
 **Layout.** `tests/unit/` gains one subdirectory per `src/sdmxlib`
-subpackage, plus `repo/` for the 16 files that test tooling. Files under
-100 lines (79 of them) fold into their subject's file. History in test
-docstrings (89 files, about 3,000 to 5,000 lines) gives way to one line
-naming the issue where the test pins a regression.
+subpackage, plus `repo/` for the 16 files that test tooling. The mapping
+rule is tests.md §5.1. Before any file moves:
 
-### Workstream 6: internal consistency
+- the 26 files that find fixtures through `Path(__file__).parent.parent`
+  switch to `tests.support.repo.ROOT`, because one directory deeper their
+  `rglob` finds nothing and the test skips;
+- the hard-coded test paths are updated: `tools/check_indexes.py:134-139`,
+  the node IDs in `tests/support/im_rules.py` and
+  `test_im_rule_census.py:252-266`, CLAUDE.md, the `EGM.md` files, the
+  justfile, `tools/mutate_*.py`, and `ruff.toml:146` (D1e).
 
-- **Exceptions.** One `SdmxlibError` root. Each existing class keeps its
-  builtin base as a second base, so `except ValueError` keeps working. Each
-  failure family (store cannot open, validation, query misuse) shares one
-  intermediate class. Decision D5 asks for the family list.
-- **SQL.** `$name` placeholders in new and touched code, which CLAUDE.md
-  already prefers; the 249 `?` sites convert file by file. One
-  identifier-quoting helper in place of four copies. One path-literal helper
-  (Workstream 1.2).
-- **Typing.** One `ref_from_urn` witness helper for the copy-pasted
-  `Ref[Metadataflow] | Ref[MetadataProvisionAgreement]` branch removes 10 of
-  the 25 `cast` calls. Annotate the up to 43 unannotated
-  `getattr(..., None)` receivers. Record the two undocumented
-  `TYPE_CHECKING` blocks in CLAUDE.md, or remove them with the cycles.
-- **Caches.** Move `RestRegistry._settled`, `SdmxClient._freshness` and
-  `RestRegistry._refused` (unbounded today) onto `SingleFlight`.
-  `SchemaInspector`'s caches follow if a profile shows they matter, per
-  `caching.md`'s hierarchy.
-- **Living text.** Remove history narration from `src/`: the 46 "used to"
-  phrases, the issue references in runtime error messages, and the
-  "until/since #N" phrases that describe the past.
-- **Issue references.** No docstring carries an issue reference, in
-  `src/`, `tests/`, `tools/` or `bench/`: 2,601 references today (969,
-  1,502, 41 and 49). A docstring says what the code or test does; the
-  commit that introduced it carries the `(GH-N)`, and `git log -L` or
-  `git blame` finds it. A comment keeps a reference only where the issue
-  records the reasoning behind a decision the code cannot explain, such as
-  a measurement or a rejected alternative; a reference that only records
-  where the code came from goes. The 1,588 comment references (918 in
-  `src/`) are judged one by one, a subpackage per PR.
-  - A regression test names what it pins in its function name and
-    docstring. Its issue moves to a comment only when the issue holds the
-    reproduction or the argument a reader needs.
-  - `tools/check_docstrings.py` gains a fourth arm that fails on `#N`,
-    `!N`, `%N` or `GH-N` in a module, class, function or attribute
-    docstring, with its sabotage case in `test_check_docstrings.py`. It
-    lands with the last cleanup PR, at zero.
-  - Comment references get a falling ratchet in `just quality`: no tool
-    can tell a reference that explains a decision from one that does not.
-  - CLAUDE.md's "Issue references" section states the new rule, replacing
-    the clause that allowed linked references in public docstrings and the
-    regression-test exception. `history/gitlab/` and the `GH-N`
-    convention for commits, issues and PRs stay.
+Each move PR shows the same collected count before and after, and no new
+skip under `-rs`. Folding the 79 files under 100 lines into their
+subject's file is optional, per file.
 
-### Workstream 7: public API
+**Guard.** A test asserts no `test_*.py` sits directly in `tests/unit`,
+with a sabotage case. The wall time and test counts are reported, because
+they depend on the machine.
 
-This workstream breaks the API, so it needs the maintainer's decisions
-first (D2 to D4 and D6 to D7), one `!` commit per change, and a
-`docs/upgrading.md` section for each. All of it ships in one release, so
-the siblings upgrade once. The full list with call-site counts in the
-siblings is [api.md §6](evidence/quality-audit-2026-12-17/api.md).
+**Verification of the deletions.** `just mutate-area` over each writer
+module, with the same test list before and after minus the deleted files.
+The surviving-mutant count may not rise.
 
-**One way to do each thing:**
+**Waits on.** Workstream 4's moves, for the layout move only.
 
-| Operation | Today | Proposed |
-|---|---|---|
-| Reach a component's enumeration | 9 members | `representation`, `codelist`, `value_list`, `code_ids()`; drop `resolved_codelist`, `resolved_enumeration`, `enumeration_urn` |
-| Read a file | `read`, `parse`, `RestRegistry.load`, `read_all_structures` | `read` (and `read_all_structures` for a directory) |
-| Write a message | `serialize`, `to_xml`, `to_json`, with different `version` defaults | `to_xml`, `to_json` |
-| List artefacts | `get_all`, `artefacts`, `query` | `query(sl.q.*)`; `get_all` on `InMemoryRegistry` only |
-| Look up one codelist | `get`, `codelist`, `code_map`, `dsd_code_map` | `get`, and the model's `code_map(lang=)` with the SQL fast path inside `LazyCodelist` |
-| Filter a collection | lambda, `sl.item`, `sl.q` | lambda and `sl.q` |
-| Validate | `validate`, `check_serialisable`, `validate_references`, `validate_binding`, `check_binding_drift`, `ObsQuery.validate` | `validate*` raises; `check*` returns findings; `check_serialisable` folds into `validate(version=)` |
-| Open a sealed edition | `LocalRegistry.edition` (returns an `EditionRegistry`), `EditionRegistry.edition` | `EditionRegistry.edition` |
-| Run raw SQL | `execute`, `sql`, `session`, `connection` | `sql` and `session` |
+### Workstream 6: make the internals consistent
 
-**One spelling for each concept:**
+**Exceptions.** One `SdmxlibError` root (D2). Each existing class keeps
+its builtin base as a second base, so `except ValueError` keeps working.
+Adding the root adds one name to `sl.*` and removes none. The failure
+families under it are part of the API design.
 
-- Agency: `maintainer` for the `Agency` object, `agency` for the id string.
-  The `.agency_id` property becomes `.agency`, matching `SdmxUrn.agency`,
-  `urn_for(agency=)` and the query columns (D2).
-- Language: `Query.frame(labels=, label_suffix=)` and
-  `Select.collect(labels=, label_suffix=)` become `lang=` and `suffix=`,
-  matching `sdmxlib.polars.label`.
-- Identity: the five local lookups that take a `str` take `SdmxUrn | Ref`,
-  as `get` does since "A `str` is not identity".
-- Flows: `allowed_codes`, `applicable_hierarchies` and `unique_hierarchy`
-  take `flow:` with the same union as `obs`.
-- Item ids: the item-id parameter of `drop`, `ref_to`, `get` and the tree
-  navigators becomes positional-only, so its 9 spellings stop being API.
-- Model constructors become `kw_only` (D3). 116 bool parameters can be
-  passed by position today, and `Codelist` has 17 positional slots.
+**SQL.**
 
-**A smaller surface (262 to about 220 names):**
+- New and touched code uses `$name` placeholders, which CLAUDE.md prefers.
+  The 249 `?` sites change only when their code changes for another
+  reason.
+- One identifier-quoting helper in `_duckdb.py` in place of four copies.
 
-- About 25 query-compiler and infrastructure names leave `sl.*` and stay
-  importable from their subpackage: `AnyPred`, `AggPred`, `CompiledQuery`,
-  `RowKind`, `Session`, `SupportsGet` and the rest of
-  [api.md §3.1](evidence/quality-audit-2026-12-17/api.md).
-- `versions.py`, a re-export of names already in `sl.*`, goes.
-- `session.py` and `sql.py` move under their users. `rest.py`, the
-  server-side REST key parser, moves to `query/` under a name that does
-  not suggest the REST client (D4).
-- The public module set is declared: `sdmxlib`, `edition`, `inventory`,
-  `migration`, `storage`, `testing`, `polars`, `builders`, each with an
-  `__all__`, pinned in `test_public_surface.py`. statcatlib imports
-  `storage._manifest` today, and `BindingCount` moves into
-  `storage.__all__` so it can stop.
+**Typing.**
+
+- One `ref_from_urn` witness helper for the copied
+  `Ref[Metadataflow] | Ref[MetadataProvisionAgreement]` branch removes 10
+  of the 25 `cast` calls.
+- Annotate each `getattr(..., None)` receiver the issue's analysis finds
+  unannotated (at most 43).
+- CLAUDE.md records the two `TYPE_CHECKING` blocks that lack a reason.
+
+**Caches.** `RestRegistry._refused` grows without bound and backs the
+public `RestRegistry.refused`. Bounding it changes what users see, so it
+is filed as its own issue. `_settled` and `_freshness` are already
+bounded.
+
+**Living text.** Remove history narration from `src/`: the issue
+references in runtime error messages, and the "until #N" and "since #N"
+phrases that describe the past. "Used to" has instrumental uses in `src/`
+("Language tag used to pick", `sdmx_json/data_v1.py:101`), so its 86 hits
+are judged by hand and the figure is reported.
+
+**Issue references** (D3, decided by the maintainer).
+
+- No docstring or `#:` doc comment carries an issue reference, in `src/`,
+  `tests/`, `tools/`, `bench/` or `cli/src/`. A docstring says what the
+  code or test does.
+- A reference that explains a decision the code cannot explain moves to a
+  plain comment beside the code: a surprising behaviour (the oracles'
+  `#222` case-folding note), an open limitation, a measurement (the #380
+  measurement in `istring_sql`'s docstring) or a rejected alternative.
+- A reference that records only where the code came from goes. Code
+  imported at 0.69.0 has no history before that commit, so its provenance
+  references are lost; `history/gitlab/` keeps the issues themselves.
+- An open limitation stated in a public docstring keeps its statement in
+  words. The user docs page for that feature links the issue.
+- A regression test names what it pins in its function name and
+  docstring. Its issue moves to a comment when the issue holds the
+  reproduction or the argument a reader needs.
+- The plain-comment references are judged the same way, one subpackage
+  per PR.
+
+The order:
+
+1. CLAUDE.md's "Issue references" section and oracle rule 2 state the rule
+   first, so the cleanup PRs follow a written rule.
+2. Workstream 0's ratchet on docstring references guards each cleanup PR.
+3. One PR per subpackage of `src/`, then `tests/` by directory, then
+   `tools/`, `bench/` and `cli/src/`. Each moves the references worth
+   keeping into comments and deletes the rest.
+4. At zero, `tools/check_docstrings.py` gains a fourth arm that parses each
+   file and fails on a reference inside a docstring or `#:` comment, over
+   all five trees. It shares one reference pattern with `check_prose`. Its
+   sabotage cases in `test_check_docstrings.py` cover a docstring, an
+   attribute docstring and a `#:` comment, and a plain comment that must
+   not fail. The ratchet retires. `test_rendered_docstrings.py:81`, which
+   asserts a full link, changes to assert no reference.
+
+Commits that change only docstrings and comments are listed in a new
+`.git-blame-ignore-revs`, and CONTRIBUTING.md says to set
+`blame.ignoreRevsFile`.
+
+**Guard.** The exception-root test asserts every exception class in
+`src/` subclasses `SdmxlibError`, with a sabotage class. The `cast` ratchet,
+and the docstring arm.
+
+**Waits on.** Item 1.2 for the SQL helper's home.
 
 ## Decisions for the maintainer
 
-Each has a recommendation; the pass waits on the answer only for its own
-workstream.
+| # | Decision | Recommendation | Blocks |
+|---|---|---|---|
+| D1a | Add `tools/` to `ruff` and `pyrefly` in `pyrefly.toml` and the justfile | Approve | 1.9 |
+| D1b | Add `vulture` and `pytest-randomly` to the dev group, each with an upper bound | Approve | Workstream 2's guard; Workstream 5's fixture conversions |
+| D1c | Replace the `builders/**` S608 per-file entry in `ruff.toml` with one line suppression | Approve: the entry covers one site | Workstream 3, S608 |
+| D1d | Use pyrefly's `--baseline` file for the six TEMPORARY rules | Approve: their counts can then only fall | Workstream 0 |
+| D1e | Update the test path in `ruff.toml:146` when the tests move | Approve | Workstream 5 layout |
+| D1f | Remove the ruff ignores that measure 0 (`FA`, `TD`, `FIX`, `ISC001`, the `__init__.py` per-file entry) and re-date the stale counts in both files' comments | Approve | none |
+| D1g | Convert the 23 `# type: ignore[...]` in `tests/` to `# pyrefly: ignore[kind]`, or fix the code | Fix where the finding is real; convert the rest | none |
+| D2 | Add `SdmxlibError` as a common root of every exception | Yes | Workstream 6 |
+| D3 | No issue references in docstrings | Decided on 2026-12-17 | |
 
-| # | Decision | Recommendation |
-|---|---|---|
-| D1 | Approve the `ruff.toml` / `pyrefly.toml` changes in Workstream 3 | Approve: each removes a subtraction that measures 0 or adds a ratchet |
-| D2 | `.agency_id` → `.agency` | Yes. 11 sibling sites; matches four existing spellings |
-| D3 | `kw_only=True` on model classes, keeping `id` positional | Yes; size the test-suite call sites first |
-| D4 | Where `rest.py` goes, and whether its names stay in `sl.*` | `query/rest_key.py`, names leave `sl.*`; 35 sdmxlib-rest lines |
-| D5 | Exception families under `SdmxlibError` | Store-open, validation, parse, query misuse, registry transport |
-| D6 | `DataStore` protocol: drop or realign | Drop; it has one implementation and no sibling use |
-| D7 | `to_dict` / `from_dict`: public or internal | Internal, moved to `formats/`; nothing outside the module calls them |
-| D8 | How many bundles the edition-engine independence test needs | The smallest count that exercises engine eviction; measure the threshold |
-| D9 | Declare the public module set and ask the siblings to import from it | Yes, with an issue on each sibling tracker |
+## Alternatives considered
 
-## Order and releases
+- **pyrefly's `--baseline` for the TEMPORARY rules.** Taken (D1d), in
+  place of a count ratchet that would read pyrefly's output and move with
+  its releases.
+- **An injected `FacetChecker` protocol** in place of moving `_facets.py`
+  into `model/`. Rejected: `model` already loads lxml at import time, and
+  the move makes that visible at no cost.
+- **Typing `builders`' registry as a protocol** in place of moving
+  `build_component_availability`. Rejected: `RegistryReader` has only `get`
+  and `__contains__`, and the function uses the edition's connection, its
+  availability and a private helper. The function belongs in `local/`.
+- **Deleting the SDMX-JSON writer cases.** Rejected: nothing else asserts
+  the JSON writer's groups, attachments and nested categories. They
+  collapse into one whole-message round trip per fixture.
 
-1. **Workstream 0**, then **Workstream 1**: each defect is one PR.
-2. **Workstreams 2, 3 and 6** in any order, as small PRs. None changes the
-   public API.
-3. **Workstream 4**: cycles first, because Workstream 3's function-level
-   imports depend on them; then the splits; then the duplication.
-4. **Workstream 5** in parallel with 2 to 4. Test files move to the new
-   layout before their contents change, so each content PR has a small
-   diff.
-5. **Workstream 7** last, on one collecting branch, released as one minor
-   version with its `docs/upgrading.md` sections and an issue on each
-   sibling's tracker naming the moves.
+## Order
+
+1. Workstream 0.
+2. Workstream 1, then Workstreams 2 and 3, in any order.
+3. Workstream 4: cycles, then splits, then duplication.
+4. Workstream 5's deletions and cost cuts run alongside 2 to 4. Its layout
+   move waits for Workstream 4.
+5. Workstream 6. The CLAUDE.md change goes first; the issue-reference
+   cleanup runs alongside the rest.
+
+Releases from `main` continue as usual during the pass, because no
+workstream breaks the public API.
 
 ## Metrics
 
-Measured on 2026-12-17. Workstream 0's script re-measures each before the
-milestone opens. "Ratchet" marks a metric guarded in `just check`.
+Measured on 2026-12-17. Workstream 0's script re-measures each row, and
+the first run sets the "Today" column. Wall times are on the maintainer's
+machine, `PYTEST_XDIST_AUTO_NUM_WORKERS=10 just test`.
 
-| Metric | Today | Target | Guard |
-|---|---:|---:|---|
-| **Tests** | | | |
-| Unit wall time, `-n auto`, reference machine | 177 s | ≤ 130 s | reported |
-| Longest single unit test | 52.8 s | ≤ 10 s | reported |
-| Distinct unit test functions | 6,035 | about 5,700 | reported |
-| Lines in `tests/unit` | 113,752 | ≤ 106,000 | reported |
-| Files directly in `tests/unit` | 477 | 0 | test |
-| Runtime skips in the unit tier | 94 | ≤ 20 | reported |
-| Silent skips on static fixtures | 10 | 0 | ratchet |
-| Uncalled `tests/support` functions | 9 | 0 | vulture |
-| Literal-only duplicate test groups | 105 | ≤ 30 | reported |
-| **Suppressions and configuration** | | | |
-| Suppressions in `src/` | 49 | 19 | ratchet |
-| — function-level imports | 16 | 2 | ratchet |
-| — without a written reason | 19 | 0 | test |
-| `# type: ignore` in `tests/` | 23 | 0 | ratchet |
-| Findings under TEMPORARY pyrefly rules | 9,288 | falling | ratchet |
-| ruff ignores that measure 0 | 5 | 0 | reported |
-| Stale counts in checker config comments | 7 | 0 | reported |
-| `tools/` findings outside the gate | 86 | 0 | `just lint` |
-| **Layout** | | | |
-| Hand-written modules over 1,500 lines | 16 | ≤ 11 | reported |
-| Largest hand-written module | 4,162 | ≤ 2,500 | reported |
-| Subpackage cycles, deferred imports included | 3 | 0 | test |
-| Private names imported across subpackages | 17 | 0 | test |
-| Clone clusters, Jaccard ≥ 0.8 | 19 | ≤ 8 | reported |
-| Dead symbols and modules | 16 | 0 | vulture |
-| Functions at radon grade D or worse | 7 | ≤ 3 | reported |
-| `Any` uses in `model/` | 14 | ≤ 5 | ratchet (`check-any`) |
-| **Consistency** | | | |
-| Exception classes outside one root | 31 | 0 | test |
-| Warnings outside `SdmxWarning` | 1 | 0 | test |
-| `cast(` calls | 25 | ≤ 15 | ratchet |
-| Issue references in docstrings | 2,601 | 0 | `check_docstrings` |
-| Issue references in comments | 1,588 | falling | ratchet |
-| "used to" narration in `src/` | 46 | 0 | `check_prose` |
-| RST `::` literal blocks | 26 | 0 | `check_docstrings` |
-| Hand-quoted values in SQL | 4 | 0 | reported |
-| Identifier-quoting helpers | 4 | 1 | reported |
-| Caches missing from `caching.md` | 5 | 0 | reported |
-| **Public API** | | | |
-| Names in `sl.__all__` | 262 | about 220 | ratchet |
-| Ways to reach a component's enumeration | 9 | 4 | reported |
-| Spellings of the agency id | 3 | 2 | reported |
-| Signatures of `get` across registries | 4 | 2 (remote, local) | reported |
-| Registry lookups accepting a bare `str` | 5 | 0 | test |
-| Bool parameters callable by position | 116 | ≤ 10 | reported |
-| Protocols their implementations do not satisfy | 1 | 0 | test |
-| Sibling imports of private modules | 1 | 0 | sibling issue |
+| Metric | Today | Target | Guard | Workstream |
+|---|---:|---:|---|---|
+| **Tests** | | | | |
+| Unit wall time | 177 s | ≤ 130 s | reported (machine) | 5 |
+| Longest unit test | 52.8 s | ≤ 11 s | reported (machine) | 5 |
+| Unit test functions | 6,035 | about 5,700 | reported | 5 |
+| `test_*.py` directly in `tests/unit` | 477 | 0 | test | 5 |
+| Silent skips on static fixtures | 10 | 0 | test | 1 |
+| Uncalled `tests/support` functions | 9 | 0 | vulture | 1, 2 |
+| **Suppressions and configuration** | | | | |
+| Suppressions in `src/` | 49 | 25 | ratchet | 3 |
+| — without a written reason | 19 | 0 | test | 3 |
+| `# type: ignore` in `tests/` | 23 | 0 | ratchet | 3 |
+| Findings under TEMPORARY pyrefly rules | 9,288 | no new finding | `--baseline` | 0 |
+| `tools/` findings outside the gate | 86 | 0 | `just lint`, `just typecheck` | 1 |
+| **Layout** | | | | |
+| Subpackage cycles | 3 | 1 | test | 4 |
+| Private names imported across subpackages | 17 | 0 | test | 4 |
+| Dead symbols and modules | 16 | 0 | vulture, reachability test | 2 |
+| Public names removed or renamed | 0 | 0 | snapshot test | all |
+| Clone clusters, Jaccard ≥ 0.8 | 19 | 15 | reported | 4 |
+| **Consistency** | | | | |
+| Exception classes outside one root | 31 | 0 | test | 6 |
+| Warnings outside `SdmxWarning` | 1 | 0 | test | 1 |
+| `cast(` calls in `src/` | 25 | 15 | ratchet | 6 |
+| Issue references in docstrings and `#:` comments | 3,186 | 0 | ratchet, then `check_docstrings` | 6 |
+| Issue references in plain comments | 964 | set at the end of Workstream 6 | ratchet | 6 |
+| RST `::` docstring lines | 32 | 0 | `check_docstrings` | 1 |
+| Values quoted into SQL by hand | 5 | 0 | test | 1 |
+| Identifier-quoting helpers | 4 | 1 | reported | 6 |
+| Caches missing from `caching.md` | 5 | 0 | reported | 1 |
 
 ## Risks
 
-- **Deleting a test that was the only guard of something.** Each deletion
-  PR names the covering guard and quotes its assertion. For the round-trip
-  removals, the PR first checks that `_KNOWN_LOSSY` in
-  `test_document_fidelity.py` exempts no field a deleted test asserted. A
-  mutation run (`just mutate-module`) over the writer modules, before and
-  after, shows whether the surviving mutants changed.
-- **Breaking the siblings.** Workstream 7 lands in one release with one
-  upgrading section per change and an issue on each sibling tracker before
-  the release. `git grep` in both checkouts sizes each change beforehand.
-- **Module moves breaking deep imports.** Until the public module set is
-  declared (D9), a moved module breaks anyone importing it by path. The
-  moves in Workstream 4 touch only private modules, apart from
-  `model/validation.py`, whose public names keep a re-export at their
-  current path until Workstream 7's release.
-- **Module-scoped fixtures leaking state.** Only read-only files convert, one
-  at a time, each run with `-p randomly`; a test counts connection opens.
-- **Losing the trail to an issue.** A docstring reference removed by this
-  pass stays reachable through the commit that added the code (`git log
-  -S`, `git blame`); the removal PRs are mechanical and touch no code, so
-  `git blame --ignore-rev` can skip them. List them in
-  a new `.git-blame-ignore-revs`.
-- **A ratchet that cannot fail.** Each ratchet ships with a sabotage test
-  that feeds it a violation, per CLAUDE.md's guard rule 3.
+- **A deleted test was the only check of something.** The deletion rule in
+  Workstream 5 maps each assertion to its cover, and `just mutate-area`
+  before and after shows whether surviving mutants rose.
+  `fidelity.compare`'s normalisations (it ignores `Header`, additions and
+  order) and `KNOWN_LOSSES` in `test_field_coverage.py` are what the covers
+  exempt; a deleted assertion on an exempted field has no cover.
+- **A test move skips tests.** Each move PR shows the collected count
+  before and after and no new skip.
+- **Module-scoped fixtures leak state.** Only read-only files convert, one
+  at a time, and a test counts connection opens. Each converted file runs
+  under `pytest-randomly` (D1b) with several seeds before it merges.
+- **A guard cannot fail.** Each guard ships with its sabotage case, per
+  CLAUDE.md's guard rule 3.
 
 ## Verification
 
@@ -497,7 +533,5 @@ milestone opens. "Ratchet" marks a metric guarded in `just check`.
 - `just quality` before and after each PR, with the rows that moved quoted
   in the PR description.
 - `just test-properties` on every PR that touches `query/` or the oracles.
-- `just mutate-module` on the writer modules before and after Workstream 5's
+- `just mutate-area` on the writer modules before and after Workstream 5's
   round-trip deletions.
-- The milestone closes when every target in [Metrics](#metrics) is met, or
-  a missed target has the maintainer's recorded reason.

@@ -13,6 +13,7 @@ working scripts, which were not kept.
 | [`layout.md`](layout.md) | the import graph, oversized modules, clone clusters, dead code and complexity |
 | [`api.md`](api.md) | the public surface: duplicate ways, inconsistent spellings, names that need not be public |
 | [`consistency.md`](consistency.md) | caches, typing escapes, exception types, history in living text, SQL style, warnings |
+| [`issue-references.md`](issue-references.md) | issue references by position (docstring, `#:` comment, comment, string), with the counting script |
 
 Five claims were re-checked by hand before the design was written, and one
 recommendation was corrected; `quality-pass.md`'s Method section lists them.
