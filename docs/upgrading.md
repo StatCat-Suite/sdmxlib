@@ -19,6 +19,15 @@ Names that left the public API entirely: `Registry`, `FederatedCatalog`,
 
 ---
 
+## A spine overwrite warns with `SdmxWarning`
+
+From 0.99.0, a `LocalRegistry` write that overwrites an artefact stored under
+the same URN from a different `source_registry` warns with `sl.SdmxWarning`,
+pointed at your line, where it gave a `RuntimeWarning`
+([GH-545](https://github.com/StatCat-Suite/sdmxlib/issues/545)). A filter on
+`RuntimeWarning` for this message becomes a filter on `sl.SdmxWarning`, which
+now covers every warning sdmxlib gives.
+
 ## `DataStore.write_observations` takes what its implementations take
 
 From 0.99.0, the `sl.DataStore` protocol states the `write_observations`
@@ -3276,9 +3285,7 @@ artefact:
 Nothing that built before is refused. Across every registry we sweep, three
 facets of about 1.05 million warn, and no constraint does. A
 test suite running with `-W error` will see the warnings as errors. Filter
-`sl.ImRuleWarning`, or its base `sl.SdmxWarning`. (One warning sdmxlib emits
-is a plain `RuntimeWarning`: a `LocalRegistry` overwriting an artefact first
-stored from a different source registry.)
+`sl.ImRuleWarning`, or its base `sl.SdmxWarning`.
 
 `ValidationIssue.severity` is removed: it was always `"error"`, and a warning
 is now a warning, never an issue. `str(issue)` no longer starts `error:`.

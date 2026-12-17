@@ -411,7 +411,7 @@ when `write_observations` rewrites a table.
 
 - **One agency, one source.** `FederatedRegistry` v1 routes by
   agency without arbitration. Two registries publishing the same URN
-  to the same local store trigger a `RuntimeWarning` (last-write-wins).
+  to the same local store trigger an `sl.SdmxWarning` (last-write-wins).
 - **Local store is the cache.** Materialise-through fills the local
   store; the read-before-fetch hook reads from it. Pinned URNs cache
   forever; `(latest)` URNs are never served from the store, only reused

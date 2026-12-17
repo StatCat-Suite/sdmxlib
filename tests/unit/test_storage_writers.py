@@ -1,7 +1,11 @@
 """Tests for sdmxlib.storage.writers — writing domain objects to DuckDB."""
 
+import warnings
+from pathlib import Path
+
 import pytest
 
+import sdmxlib as sl
 from sdmxlib.model.annotations import Annotation
 from sdmxlib.model.codelist import Code, Codelist
 from sdmxlib.model.dataflow import Dataflow
@@ -79,11 +83,21 @@ def test_cross_source_overwrite_emits_warning(cursor, make_codelist):
     """Writing the same URN with a different source_registry warns."""
     cur = cursor
     put_codelist(cur, make_codelist(), source_registry="ECB")
-    with pytest.warns(RuntimeWarning, match="Spine row.*overwritten"):
+    with pytest.warns(sl.SdmxWarning, match=r"Spine row.*overwritten") as caught:
         put_codelist(cur, make_codelist(), source_registry="ESTAT")
     # Last-write-wins
     row = cur.execute("SELECT source_registry FROM artefact").fetchone()
     assert row == ("ESTAT",)
+    assert [Path(w.filename).name for w in caught] == [Path(__file__).name], "points at the caller's line"
+
+
+def test_cross_source_overwrite_is_an_error_under_the_sdmx_filter(cursor, make_codelist):
+    """`simplefilter("error", sl.SdmxWarning)` turns every sdmxlib warning into an error."""
+    put_codelist(cursor, make_codelist(), source_registry="ECB")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", sl.SdmxWarning)
+        with pytest.raises(sl.SdmxWarning, match=r"Spine row.*overwritten"):
+            put_codelist(cursor, make_codelist(), source_registry="ESTAT")
 
 
 def test_same_source_overwrite_no_warning(cursor, make_codelist):
