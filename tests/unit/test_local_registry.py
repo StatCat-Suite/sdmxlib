@@ -67,12 +67,10 @@ def test_read_multiple_files_cross_resolves_refs():
     """Codelists loaded first resolve dimension Refs in a DSD loaded second."""
     reg = sl.InMemoryRegistry()
     cl_msg = as_structure(sl.read(_ML21 / "minimal.xml", registry=reg))
-    if not cl_msg.codelists:
-        pytest.skip("no Codelist in minimal.xml fixture")
+    assert cl_msg.codelists, "minimal.xml lost its Codelist"
 
     dsd_msg = as_structure(sl.read(_ML21 / "complete.xml", registry=reg))
-    if not dsd_msg.data_structures:
-        pytest.skip("no DataStructure in complete.xml fixture")
+    assert dsd_msg.data_structures, "complete.xml lost its DataStructure"
 
     cl_ids = {cl.id for cl in cl_msg.codelists}
     dsd = dsd_msg.data_structures[0]
@@ -86,12 +84,10 @@ def test_read_order_independent_resolution():
     """DSD loaded first, codelists second — Refs still resolve."""
     reg = sl.InMemoryRegistry()
     dsd_msg = as_structure(sl.read(_ML21 / "complete.xml", registry=reg))
-    if not dsd_msg.data_structures:
-        pytest.skip("no DataStructure in complete.xml fixture")
+    assert dsd_msg.data_structures, "complete.xml lost its DataStructure"
 
     cl_msg = as_structure(sl.read(_ML21 / "minimal.xml", registry=reg))
-    if not cl_msg.codelists:
-        pytest.skip("no Codelist in minimal.xml fixture")
+    assert cl_msg.codelists, "minimal.xml lost its Codelist"
 
     cl_ids = {cl.id for cl in cl_msg.codelists}
     dsd = dsd_msg.data_structures[0]
@@ -118,16 +114,14 @@ def test_read_in_all():
 
 def test_read_ml30_from_path():
     fixtures = list(_ML30.glob("*.xml"))
-    if not fixtures:
-        pytest.skip("no SDMX-ML 3.0 fixtures")
+    assert fixtures, "the SDMX-ML 3.0 fixture directory is empty"
     msg = as_structure(sl.read(fixtures[0]))
     assert isinstance(msg, StructureMessage)
 
 
 def test_read_ml30_with_registry():
     fixtures = list(_ML30.glob("*.xml"))
-    if not fixtures:
-        pytest.skip("no SDMX-ML 3.0 fixtures")
+    assert fixtures, "the SDMX-ML 3.0 fixture directory is empty"
     reg = sl.InMemoryRegistry()
     msg = as_structure(sl.read(fixtures[0], registry=reg))
     assert len(reg) == len(msg.all_artefacts())

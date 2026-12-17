@@ -62,8 +62,7 @@ def test_parse_21_ref_on_the_stored_artefact_is_bound_to_the_registry():
     reg = InMemoryRegistry()
     msg = as_structure(parse(data, registry=reg))
     dsds = msg.data_structures
-    if not dsds:
-        pytest.skip("no DataStructure in fixture")
+    assert dsds, "the fixture lost its DataStructure"
     stored = reg.get(dsds[0].urn)
     assert stored is not None
     representations = [dim.representation for dim in stored.dimensions if isinstance(dim.representation, Ref)]
@@ -82,12 +81,10 @@ def test_parse_21_cross_message_resolution():
     reg = InMemoryRegistry()
 
     cl_msg = as_structure(parse(cl_data, registry=reg))
-    if not cl_msg.codelists:
-        pytest.skip("no Codelist in minimal.xml fixture")
+    assert cl_msg.codelists, "minimal.xml lost its Codelist"
 
     dsd_msg = as_structure(parse(dsd_data, registry=reg))
-    if not dsd_msg.data_structures:
-        pytest.skip("no DataStructure in complete.xml fixture")
+    assert dsd_msg.data_structures, "complete.xml lost its DataStructure"
 
     # Any dimension whose codelist was in the first message should now be resolved
     dsd = dsd_msg.data_structures[0]
@@ -119,8 +116,7 @@ def test_read_21_with_registry():
 
 def test_read_30_with_registry():
     fixtures = list((_ML30).glob("*.xml"))
-    if not fixtures:
-        pytest.skip("no SDMX-ML 3.0 fixtures")
+    assert fixtures, "the SDMX-ML 3.0 fixture directory is empty"
     reg = InMemoryRegistry()
     msg = read_30(fixtures[0].read_bytes(), registry=reg)
     assert len(reg) == len(msg.all_artefacts())
