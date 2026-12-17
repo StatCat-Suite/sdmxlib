@@ -1,9 +1,10 @@
 """`Applied.expected`: what the target registry is expected to do with each migrated artefact (GH-479)."""
 
+import attrs
 import pytest
 
 import sdmxlib as sl
-from sdmxlib.migration import Expected, Target, _fmr_refusals, plan
+from sdmxlib.migration import Change, Expected, Target, _fmr_refusals, plan
 
 pytestmark = pytest.mark.unit
 
@@ -150,3 +151,55 @@ def test_each_refusals_keep_answer_expects_fmr_to_refuse_the_artefact(refusal: _
     question = _fmr_refusals._question(refusal, codelist)
     assert question.option("keep").refuses == (str(codelist.urn),)
     assert all(option.refuses == () for option in question.options if option.id != "keep")
+
+
+def _served(scheme: sl.ConceptScheme) -> sl.ConceptScheme:
+    """*scheme* as FMR serves it, with each change `_read_back` predicts made."""
+    (concept,) = scheme.concepts
+    facet = concept.core_representation
+    assert isinstance(facet, sl.Facet)
+    served = attrs.evolve(facet, is_multilingual=True, start_time="2020-01-01T00:00:00", end_time="2030-01-01T00:00:00")
+    return attrs.evolve(scheme, concepts=[attrs.evolve(concept, core_representation=served)])
+
+
+def test_covers_each_path_fmr_changed_on_reading_back():
+    scheme = _timed()
+    applied = plan(sl.StructureMessage(concept_schemes=[scheme]), target=_FMR).apply(
+        {_key("fmr.end-time", scheme): "keep"}
+    )
+    expected = applied.expected[str(scheme.urn)]
+    paths = sl.diff(scheme, _served(scheme), ids=True)
+    assert len(paths) == 3
+    assert all(expected.covers(path) for path in paths)
+
+
+def test_covers_no_path_on_another_item_or_field():
+    """Discrimination: a change on a sibling item or another field of the same artefact is unexpected."""
+    scheme = _timed()
+    expected = Expected(
+        urn=str(scheme.urn),
+        verdict="accepted",
+        read_back=[
+            Change(
+                rule="fmr.start-time",
+                urn=str(scheme.urn),
+                path="concepts[T].core_representation",
+                before=None,
+                after=None,
+                reason="r",
+                edits=(),
+            )
+        ],
+    )
+    assert expected.covers("ConceptScheme.concepts[T].core_representation (type)")
+    assert expected.covers("ConceptScheme.concepts[T].core_representation.start_time")
+    assert not expected.covers("ConceptScheme.concepts[U].core_representation.start_time")
+    assert not expected.covers("ConceptScheme.concepts[T].core_representation_x")
+    assert not expected.covers("ConceptScheme.concepts[T].name (text)")
+    assert not expected.covers("ConceptScheme.concepts[TT].core_representation")
+
+
+def test_covers_refuses_a_normalised_path():
+    expected = Expected(urn="u", verdict="accepted")
+    with pytest.raises(ValueError, match=r"ids=True"):
+        expected.covers("ConceptScheme.concepts[].core_representation.start_time")

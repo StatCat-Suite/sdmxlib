@@ -16,6 +16,7 @@ import pytest
 import sdmxlib as sl
 from sdmxlib.migration import Plan, Target, _fmr
 from sdmxlib.migration._plan import QUESTIONS
+from sdmxlib.model.diff import parse_path
 from tests.support.fmr_oracle import recordings
 from tests.support.narrow import present
 
@@ -462,6 +463,86 @@ def test_the_read_back_changes_are_every_change_fmr_served(step: str):
             "read-back-time-facets": 1,
         }[step]
     )
+
+
+_READ_BACK_STEPS = {
+    "base": 2,
+    "read-back": 6,
+    "read-back-multilingual": 5,
+    "read-back-occurrences": 7,
+    "read-back-component-occurrences": 26,
+    "read-back-constraints": 8,
+    "read-back-constraints-rewritten": 0,
+    "read-back-metadata": 10,
+    "read-back-time-facets": 16,
+}
+
+
+def _kept(plan: Plan) -> sl.migration.Applied:
+    """*plan* applied with each read-back question answered ``keep``, so FMR changes what it was sent."""
+    kept = ("fmr.end-time", "fmr.constraint-content")
+    return plan.apply({q.key: "keep" for q in plan.questions if q.rule in kept}, partial=True)
+
+
+def _matches(change: sl.migration.Change, path: str) -> bool:
+    """Whether *change* alone covers *path*."""
+    return sl.migration.Expected(urn=change.urn, verdict="accepted", read_back=[change]).covers(path)
+
+
+@pytest.mark.parametrize("step", list(_READ_BACK_STEPS))
+def test_expected_covers_each_item_fmr_changed_and_nothing_else(step: str):
+    """`Expected.covers` matches each item-level path FMR served changed to a predicted change (GH-538).
+
+    The guard that `Change.path` and `sl.diff(..., ids=True)` spell an item
+    alike: a prediction spelt otherwise covers no path, and fails here.
+    """
+    sent = _read(f"{step}.xml")
+    held = {str(sl.artefact_urn(a)): a for a in _read("back/AG-ml30.xml").all_artefacts()}
+    expected = _kept(_plan(f"{step}.xml")).expected
+    found = 0
+    for artefact in sent.all_artefacts():
+        urn = str(sl.artefact_urn(artefact))
+        paths = sl.diff(artefact, held[urn], ids=True)
+        found += len(paths)
+        assert [path for path in paths if not expected[urn].covers(path)] == [], urn
+        # sl.diff compares related dimensions as a set, so FMR's reordering is no difference to it.
+        idle = [
+            change.path
+            for change in expected[urn].read_back
+            if change.rule != "fmr.related-dimensions" and not any(_matches(change, path) for path in paths)
+        ]
+        assert idle == [], urn
+    assert found == _READ_BACK_STEPS[step]
+
+
+def test_expected_covers_the_maximal_load_but_its_minimal_spelling():
+    """On the 3.0-maximal load, each item-level path FMR changed is covered, less `_MINIMAL_SPELLING`'s (GH-538)."""
+    case = recordings("12.5.0") / "3.0-maximal"
+    sent = sl.parse((case / "sent.xml").read_bytes(), strict=False)
+    assert isinstance(sent, sl.StructureMessage)
+    held: dict[str, sl.MaintainableArtefact] = {}
+    for agency in ("AG", "AG_MD"):
+        served = sl.parse((case / "back" / f"{agency}-ml30.xml").read_bytes(), strict=False)
+        held |= {str(sl.artefact_urn(a)): a for a in served.all_artefacts()}
+    expected = _kept(sl.migration.plan(sent, target=_TARGET)).expected
+    uncovered: set[str] = set()
+    found = 0
+    for artefact in sent.all_artefacts():
+        urn = str(sl.artefact_urn(artefact))
+        if urn not in held:
+            continue
+        paths = sl.diff(artefact, held[urn], ids=True)
+        found += len(paths)
+        uncovered |= {path for path in paths if not expected[urn].covers(path)}
+    assert uncovered == {
+        "MetadataStructure.attributes[MA].children[MA_CHILD].min_occurs",
+        "MetadataStructure.attributes[MA].children[MA_CHILD].max_occurs (type)",
+        "MetadataStructure.attributes[MA].max_occurs (type)",
+        "MetadataStructure.attributes[MA_CHILD].max_occurs (type)",
+    }
+    normalised = {f"{cls}.{re.sub(r'\[[^]]*\]', '[]', where)}" for cls, where, _ in map(parse_path, uncovered)}
+    assert normalised == _MINIMAL_SPELLING
+    assert found == 192
 
 
 def test_a_bare_text_format_is_served_as_no_representation():
