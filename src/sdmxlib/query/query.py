@@ -903,7 +903,7 @@ class Query[R: RowKind, A = object]:
 
         The other reading — rank across **everything**, then keep the rows
         matching `p` — is a different query rather than a different call
-        order, and it is spelled by nesting, exactly as filter-after-slice is::
+        order, and it is spelled by nesting, exactly as filter-after-slice is:
 
             ranked = reg.query(q.dataflow).qualify(w).select(urn=q.dataflow.urn)
             reg.query(q.dataflow).filter(q.dataflow.urn.is_in(ranked), p)

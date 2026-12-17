@@ -5,7 +5,7 @@ Consumes an iterator of Arrow record batches (typically from
 chunk at a time. The header is emitted once with the first chunk;
 subsequent chunks contain data rows only.
 
-SDMX-CSV 2.0.0 header layout::
+SDMX-CSV 2.0.0 header layout:
 
     STRUCTURE,STRUCTURE_ID,ACTION,<dim cols>,<measure cols>,<attribute cols>
 

@@ -4,7 +4,7 @@ A file names its own structure in its first row, and these read it without
 reading on — `LocalRegistry.scan_csv` / `RestRegistry.scan_csv` resolve it and
 read the file as an `ObsQuery` (`sdmxlib.local._scan`).
 
-SDMX-CSV format::
+SDMX-CSV format:
 
     DATAFLOW,FREQ,REF_AREA,INDICATOR,TIME_PERIOD,OBS_VALUE,OBS_STATUS
     ESTAT:STS_INPR_M(1.0),M,AT,INDPRO,2024-01,98.5,A

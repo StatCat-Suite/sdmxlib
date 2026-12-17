@@ -68,6 +68,18 @@ def test_an_rst_literal_block_is_found(tmp_path: Path) -> None:
     assert [f[2] for f in found] == ["RST literal block: Example::"]
 
 
+def test_a_prose_line_ending_in_a_literal_block_marker_is_found(tmp_path: Path) -> None:
+    """RST also opens a literal block at the end of any sentence, `like this::`."""
+    body = '"""Summary.\n\n    Use it as a context manager::\n\n        with x:\n            pass\n    """\n'
+    found = check_docstrings.rst_markup(_tree(tmp_path, body))
+    assert [f[2] for f in found] == ["RST literal block: Use it as a context manager::"]
+
+
+def test_a_double_colon_inside_a_line_is_not_markup(tmp_path: Path) -> None:
+    body = '"""Summary naming std::vector and x[::2] mid-line."""\nx = [1, 2][::2]\n'
+    assert check_docstrings.rst_markup(_tree(tmp_path, body)) == []
+
+
 def test_a_google_example_section_is_not_markup(tmp_path: Path) -> None:
     """One colon is the Google spelling and must stay legal."""
     body = '"""Summary.\n\n    Example:\n        x = 1\n    """\n'

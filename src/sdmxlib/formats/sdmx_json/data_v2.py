@@ -6,7 +6,7 @@ observation-row at a time. The envelope skeleton, dim position
 tables, and structures block are buffered in memory; the
 ``observations`` map body is streamed.
 
-SDMX-JSON 2.0.0 envelope (flat layout)::
+SDMX-JSON 2.0.0 envelope (flat layout):
 
     {
       "meta":   {schema, id, prepared, test, contentLanguages, sender},

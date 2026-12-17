@@ -3,7 +3,7 @@
 A **database session** — connection-scoped state — and deliberately *not* a
 unit of work. There is no identity map and no transaction bookkeeping here, so
 a reader arriving from SQLAlchemy's ORM `Session` should discard that meaning.
-The word is DuckDB's own for this scope::
+The word is DuckDB's own for this scope:
 
     SET SESSION default_null_order='NULLS FIRST'
       this handle    -> NULLS_FIRST
@@ -354,7 +354,7 @@ class Session:
         An eager ``is_in`` binds the list as one parameter (``= ANY(?)``), and
         DuckDB's Python client converts its elements one at a time. Registering hands it a pointer to
         an Arrow buffer instead, so the bind path is linear in the number of
-        values and the registered path is very nearly flat::
+        values and the registered path is very nearly flat:
 
             with reg.session() as active, active.value_set(ids) as wanted:
                 codes.filter(sl.code.id.is_in(wanted)).collect()
@@ -488,7 +488,7 @@ class SessionFactory:
         A DSL query opens a session implicitly — `sdmxlib.query.query.Query`
         resolves the handle at execution and returns, so it cannot wrap itself
         in a block — and that handle then lives until a `session` block ends on
-        that thread or the thread does::
+        that thread or the thread does:
 
             reg.open_sessions  # 0
             codes.ids()  # 1   implicit, and not released

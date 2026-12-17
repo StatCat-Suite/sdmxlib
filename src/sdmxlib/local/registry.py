@@ -5,7 +5,7 @@ a cursor with ``search_path = 'sdmx'`` for clean internal SQL.
 
 Path-style construction: ``LocalRegistry(uri)`` is a cheap value object that
 stashes the URI; the DuckDB connection is opened by ``open()`` /
-``__enter__``. Use as a context manager::
+``__enter__``. Use as a context manager:
 
     import sdmxlib as sl
 
@@ -331,15 +331,15 @@ def weigh(value: object) -> int:
 _logger = logging.getLogger(__name__)
 """Per-artefact write timings are emitted at DEBUG level.
 
-Enable with::
+Enable with:
 
     logging.getLogger("sdmxlib.local.registry").setLevel(logging.DEBUG)
 
-Each ``add()`` call emits one line::
+Each ``add()`` call emits one line:
 
     artefact_persist class=Codelist wall=0.0431 urn=urn:sdmx:...=ESTAT:CL_FREQ(1.0)
 
-A ``transaction()`` block emits one summary at exit::
+A ``transaction()`` block emits one summary at exit:
 
     transaction_summary count=523 wall=187.4 by_class=[Codelist:1 Hierarchy:12 MetadataSet:498 …]
 
@@ -784,7 +784,7 @@ class EditionRegistry(SessionFactory):
     def open(self) -> Self:
         """Open the DuckDB connection and run any pending schema migrations.
 
-        Returns ``self`` so the call can be chained with a ``with``::
+        Returns ``self`` so the call can be chained with a ``with``:
 
             with LocalRegistry("store.duckdb").open() as reg:
                 ...
@@ -1036,7 +1036,7 @@ class EditionRegistry(SessionFactory):
         """Return a LazyCodelist for tree navigation without materializing codes.
 
         Faster than ``get()`` for hierarchy traversal — skips ref resolution
-        and only reads the codelist spine row::
+        and only reads the codelist spine row:
 
             cl = local.codelist(geo_urn)
             cl.roots()  # top-level codes — SQL, no Python objects
@@ -1110,7 +1110,7 @@ class EditionRegistry(SessionFactory):
         returned type, and one declaration could not describe both.
 
         Every ``Ref`` on the returned artefact is bound to this store and
-        finds its target on access, so standard traversal works::
+        finds its target on access, so standard traversal works:
 
             dsd = local.get(dsd_urn)
             dsd.dimensions["FREQ"].codelist  # -> LazyCodelist
@@ -1146,7 +1146,7 @@ class EditionRegistry(SessionFactory):
 
         The SQL counterpart to `metadata_report`, which projects one set at a
         time. This filters across the whole catalogue in one statement — "every
-        QUALITY.COVERAGE statement", "everything said about this dataflow"::
+        QUALITY.COVERAGE statement", "everything said about this dataflow":
 
             reg.reported_attributes().filter(
                 sl.q.reported_attribute.metadata_set.targets.artefact.urn == flow_urn
@@ -1203,7 +1203,7 @@ class EditionRegistry(SessionFactory):
         The polymorphic counterpart to the named roots. `reg.query(q.codelist)`
         is the spelling when the type is known at the call site; this is for
         when it is a *variable*, which is the case `get_all` used to serve by
-        loading and resolving everything::
+        loading and resolving everything:
 
             reg.artefacts(sl.Dataflow).filter(q.artefact.agency == "ESTAT").urns()
 
@@ -1482,7 +1482,7 @@ class EditionRegistry(SessionFactory):
         """Open a sealed edition, read-only: artefacts and observations together.
 
         `path` is one edition of a product, the directory named by its
-        edition id. Every edition of a product shares the ``data/`` beside it::
+        edition id. Every edition of a product shares the ``data/`` beside it:
 
             <product>/data/                          data files, shared by every edition
             <product>/<edition_id>/manifest.json     the manifest, written last
@@ -1498,7 +1498,7 @@ class EditionRegistry(SessionFactory):
         data files, the remote tier, from the store they were uploaded to. `remote`
         names the edition directory there, and the manifest's
         ``data_path`` is resolved against it, so nothing in the edition names
-        a location::
+        a location:
 
             connection = "BlobEndpoint=https://acct.blob.core.windows.net;SharedAccessSignature=…"
             engine = sl.EditionEngine(
@@ -1527,7 +1527,7 @@ class EditionRegistry(SessionFactory):
         ``manifest.json`` are hashed before they are parsed, and an edition
         whose manifest is not the one the Inventory recorded is refused: a
         restored backup, a sync tool's conflict copy or a hand edit leaves a
-        manifest that is valid on its own (the sharded catalog spec §6.3)::
+        manifest that is valid on its own (the sharded catalog spec §6.3):
 
             live = inventory.head("census-2021-cpt")
             reg = sl.LocalRegistry.edition(
@@ -1814,7 +1814,7 @@ class EditionRegistry(SessionFactory):
 
         The same language as `query`, rooted at a dataflow rather than a named
         relation — because there is no singleton observation relation to name:
-        a DSD fixes each dataflow's columns, so the root is built per binding::
+        a DSD fixes each dataflow's columns, so the root is built per binding:
 
             obs = reg.obs(flow)
             (
@@ -2548,7 +2548,7 @@ class LocalRegistry(EditionRegistry):
     the URI. The DuckDB connection is opened by ``open()`` (or implicitly
     by ``__enter__`` when used as a context manager) and closed on exit.
 
-    Typical usage::
+    Typical usage:
 
         with LocalRegistry("store.duckdb") as reg:
             reg.add(codelist)
@@ -2729,7 +2729,7 @@ class LocalRegistry(EditionRegistry):
         Wraps any sequence of ``add`` / ``drop`` / ``replace`` calls in
         one BEGIN/COMMIT so DuckDB amortises WAL flush and index
         maintenance across the batch instead of paying autocommit per
-        statement::
+        statement:
 
             with reg.transaction():
                 for artefact in many_artefacts:
@@ -2868,7 +2868,7 @@ class LocalRegistry(EditionRegistry):
     ) -> tuple[RewrittenVersion, ...]:
         """Add multiple artefacts in a single transaction.
 
-        Equivalent to::
+        Equivalent to:
 
             with reg.transaction():
                 for a in artefacts:
@@ -3070,7 +3070,7 @@ class LocalRegistry(EditionRegistry):
 
         The file names its own structure (``STRUCTURE`` / ``STRUCTURE_ID``,
         or 1.0's ``DATAFLOW``), and it is looked up here, so what is needed
-        is the dataflow and its structure — not a binding, and not rows::
+        is the dataflow and its structure — not a binding, and not rows:
 
             with sl.LocalRegistry(":memory:") as reg:
                 reg.add_all([codelists, concepts, dsd, flow])

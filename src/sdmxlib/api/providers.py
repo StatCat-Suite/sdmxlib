@@ -1,6 +1,6 @@
 """Known SDMX REST endpoint URLs and API versions.
 
-Use as a shortcut when constructing a RestRegistry::
+Use as a shortcut when constructing a RestRegistry:
 
     with sl.RestRegistry(sl.Provider.ECB) as reg:
         ...
@@ -40,14 +40,14 @@ class Provider:
     """Built-in SDMX REST endpoint URLs.
 
     Each entry is a `ProviderInfo` carrying the endpoint URL and its
-    REST API version. Pass directly to ``RestRegistry``::
+    REST API version. Pass directly to ``RestRegistry``:
 
         with sl.RestRegistry(sl.Provider.ECB) as reg:
             ...
         with sl.RestRegistry(sl.Provider.BIS) as reg:
             ...
 
-    Supports both attribute and subscript access::
+    Supports both attribute and subscript access:
 
         sl.Provider.ECB  # ProviderInfo(url="...", api="2.1")
         sl.Provider["ECB"]  # same

@@ -8,7 +8,7 @@ observation-map and value-array shapes are the same as 2.0, so the
 batch encoder and lazy code-position tables are reused from
 ``_data_common``.
 
-SDMX-JSON 1.0 envelope (flat layout)::
+SDMX-JSON 1.0 envelope (flat layout):
 
     {
       "header":    {id, prepared, sender: {id}},
