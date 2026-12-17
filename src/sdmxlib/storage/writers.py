@@ -14,6 +14,7 @@ Example:
 import warnings
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Final, NamedTuple, Protocol
 
 import duckdb
@@ -40,7 +41,7 @@ from sdmxlib.model.constraint import (
 )
 from sdmxlib.model.dataflow import Dataflow
 from sdmxlib.model.datastructure import Component, DataStructure, Group
-from sdmxlib.model.errors import SdmxParseError
+from sdmxlib.model.errors import SdmxParseError, SdmxWarning
 from sdmxlib.model.hierarchy import HierarchicalCodelist, Hierarchy, HierarchyAssociation
 from sdmxlib.model.istring import InternationalString
 from sdmxlib.model.link import Link
@@ -81,6 +82,9 @@ from sdmxlib.storage.resolve import level_urn, part_owner
 from sdmxlib.storage.schema import ENUMERATION_FORMAT_COLUMN_NAMES, FACET_COLUMN_NAMES, TO_TEXT_FORMAT_COLUMN_NAMES
 
 # ── Helpers ─────────────────────────────────────────────────────────────
+
+#: Frames the spine-overwrite warning skips to reach the caller: sdmxlib's own.
+_PACKAGE = (str(Path(__file__).resolve().parents[1]),)
 
 
 def _istring_to_map(s: InternationalString | None) -> dict[str, str]:
@@ -191,10 +195,9 @@ def _put_spine(
     remote artefacts (``"ESTAT"``, ``"ECB"``) or local-authored ones with
     a chosen label (``"local"``).
 
-    Issues a `RuntimeWarning` when an existing row is overwritten
-    with a different ``source_registry`` — one of #46's listed pitfalls
-    ("identity collisions across registries"). The write proceeds
-    last-write-wins; the warning surfaces the case to the caller.
+    Warns with `SdmxWarning`, at the caller's line, when an existing row is
+    overwritten with a different ``source_registry``: two registries publish
+    the same URN. The write proceeds, and the last write wins.
     """
     if source_registry is not None:
         existing = first(
@@ -210,8 +213,8 @@ def _put_spine(
                     f"source_registry={existing[0]!r}, now {source_registry!r}. "
                     "Two sources publishing the same URN — last write wins."
                 ),
-                RuntimeWarning,
-                stacklevel=3,
+                SdmxWarning,
+                skip_file_prefixes=_PACKAGE,
             )
     conn.execute("DELETE FROM artefact WHERE urn = ?", [urn])
     conn.execute(

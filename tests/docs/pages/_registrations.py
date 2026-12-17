@@ -881,7 +881,7 @@ def _federation() -> Generator[dict[str, Any]]:
         serving(artefacts, answer_to_any_name=True),
         in_a_directory_containing({}),
     ):
-        warnings.filterwarnings("ignore", message="Spine row .* is being overwritten", category=RuntimeWarning)
+        warnings.filterwarnings("ignore", message="Spine row .* is being overwritten", category=sl.SdmxWarning)
         # The lake the page's binding points at. Pre-created because the page
         # *adds the binding* and then queries through it — a binding naming a
         # table that does not exist would fail at the query, not at the add,

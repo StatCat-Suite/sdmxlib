@@ -901,9 +901,9 @@ warnings.simplefilter("error", sl.SdmxWarning)   # sdmxlib's own warnings
 warnings.simplefilter("error", sl.ImRuleWarning)  # just these
 ```
 
-`SdmxWarning` covers the warnings sdmxlib defines. One the storage layer
-gives is a plain `RuntimeWarning`: a `LocalRegistry` write overwriting an
-artefact stored under the same URN from a different `source_registry`.
+`SdmxWarning` covers every warning sdmxlib gives, including the one a
+`LocalRegistry` write gives when it overwrites an artefact stored under the
+same URN from a different `source_registry`.
 
 `parse(..., lossless=True)` does not change them: it refuses what a read drops
 or invents, which is a separate question from whether the content breaks an

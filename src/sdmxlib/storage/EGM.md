@@ -162,8 +162,9 @@ of the store that edition ships (`_trim.py`).
   DuckDB once per process for the fresh store it compares against.
 - `put_*` writers `DELETE` the artefact's rows, then `INSERT` the new ones.
   The spine write (`_put_spine`) stamps `fetched_at` when `source_registry` is
-  given, and issues a `RuntimeWarning` when it overwrites a row that carries a
-  different `source_registry`; the last write wins.
+  given, and warns with `SdmxWarning`, at the caller's line, when it
+  overwrites a row that carries a different `source_registry`; the last
+  write wins.
 - `refuse_engine_mismatch` creates and opens a throwaway DuckDB file in a
   temporary directory on every call (`engine_storage_version`).
 - `readers.py`, `lazy.py` and `resolve.py` run only `SELECT`s.
