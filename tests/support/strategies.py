@@ -446,26 +446,17 @@ def annotated_forest_codelists(draw: st.DrawFn) -> Codelist:
 def codelist_with_hierarchy(draw: st.DrawFn) -> tuple[Codelist, Hierarchy]:
     """A Codelist and a Hierarchy whose nodes reference its codes.
 
-    `code_query`'s hierarchy-aware predicates — ``code.hierarchy(h)``,
-    ``.level(...)``, ``code.descendants_of(id, hierarchy=h)`` — resolve
-    membership by matching ``hierarchy_node.code_urn`` against ``code.code_urn``
-    rather than assuming ``node_id == code_id``. Testing them needs both
-    artefacts, consistently linked, in one draw.
+    The ``q.hcode.code`` edge joins a placement to its code through
+    ``hierarchy_node.code_urn``. Testing that join needs both artefacts,
+    consistently linked, in one draw, and three choices make it discriminate:
 
-    Two structural choices make the predicates discriminating:
-
-    - **The hierarchy covers a subset of the codelist**, so ``code.hierarchy(h)``
-      has codes to exclude. A hierarchy over every code would make the
-      predicate indistinguishable from "everything".
-    - **The hierarchy's tree is re-parented**, not a copy of the codelist's
-      intrinsic ``parent_id`` forest. That is the whole reason the two graphs
-      are separate in SDMX, and a test where they coincide cannot tell
-      ``descendants_of(x)`` from ``descendants_of(x, hierarchy=h)``.
+    - **The hierarchy covers a subset of the codelist**, so some codes have no
+      placement.
+    - **The hierarchy's tree is re-parented**, unrelated to the codelist's
+      intrinsic ``parent_id`` forest, as SDMX allows.
     - **Node ids differ from the code ids they reference.** SDMX permits them
-      to coincide and in practice they usually do, which is why the compiler
-      resolves membership through ``code_urn`` and says so in a comment. A
-      strategy that let them coincide would make a compiler that *did* assume
-      ``node_id == code_id`` pass.
+      to coincide and in practice they usually do. A strategy that let them
+      coincide would pass a compiler joining on ``node_id = code_id``.
 
     Args:
         draw: Hypothesis draw function.

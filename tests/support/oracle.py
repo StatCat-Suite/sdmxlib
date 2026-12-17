@@ -30,8 +30,7 @@ Test-only; not packaged with sdmxlib.
 """
 
 import unicodedata
-from collections.abc import Callable, Collection, Mapping, Sequence
-from collections.abc import Set as AbstractSet
+from collections.abc import Callable, Collection, Sequence
 
 from sdmxlib.model.codelist import Code
 from sdmxlib.model.istring import InternationalString
@@ -526,42 +525,6 @@ def any_descendant_matches(sub: Pred, *, hops: int | None = None) -> Pred:
 
 
 # ── Cross-artefact: predicates that reach into a Hierarchy ───────────────────
-
-
-def in_hierarchy(
-    node_code_ids: AbstractSet[str],
-    level_of: Mapping[str, str | None],
-    level_id: str | None = None,
-) -> Pred:
-    """``code.hierarchy(h)``, optionally ``.level(level_id)``.
-
-    The DSL resolves membership by matching the node's ``code_urn`` against the
-    code's, never by assuming ``node_id == code_id``. The caller therefore
-    passes the *code ids the hierarchy's nodes point at*, resolved from the
-    URNs, rather than the node ids.
-
-    Args:
-        node_code_ids: Ids of codes some node in the hierarchy references.
-        level_of: Code id to the level id of the node referencing it, or None.
-        level_id: When given, narrow to codes at that level.
-
-    Returns:
-        The predicate.
-    """
-    if level_id is None:
-        return lambda c, _codes: c.id in node_code_ids
-    return lambda c, _codes: c.id in node_code_ids and level_of.get(c.id) == level_id
-
-
-def is_descendant_of_in_hierarchy(ancestor_code_id: str, hierarchy_descendants: Mapping[str, AbstractSet[str]]) -> Pred:
-    """``code.descendants_of(id, hierarchy=h)`` — ancestry through the Hierarchy.
-
-    A code's *intrinsic* parent chain and its position in a named Hierarchy are
-    independent graphs; this walks the second. The caller supplies the mapping
-    from an ancestor code id to the code ids beneath it in that hierarchy.
-    """
-    below = hierarchy_descendants.get(ancestor_code_id, frozenset())
-    return lambda c, _codes: c.id in below
 
 
 def in_set(values: Collection[object]) -> Pred:

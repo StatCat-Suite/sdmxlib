@@ -174,20 +174,6 @@ def _matches(value: str | None, op: str, needle: str) -> bool:
     return _apply_op(value, op, needle)
 
 
-def caseless_matches(value: str | None, op: str, needle: str) -> bool:
-    """The `Fold.CASE` rung — ``node.id.caseless.contains(...)`` (#222).
-
-    Restated rather than imported from `tests.support.oracle`, per the rule
-    that two oracles sharing a helper can be wrong the same way. The
-    lower-vs-casefold trap is written out there: SQL
-    agrees with `str.lower`, not with `str.casefold`, and this oracle used
-    casefold until #222 without ever failing for it.
-    """
-    if value is None:
-        return False
-    return _apply_op(value.lower(), op, needle.lower())
-
-
 def caseless_eq(value: str | None, other: str, *, negate: bool) -> bool:
     """``COLLATE NOCASE =`` / ``!=`` — ``node.id.caseless == x`` (#222).
 
@@ -470,18 +456,6 @@ def annotation_match(ann_type: str, op: str, value: str) -> Pred:
     return lambda r, _rows: any(_matches(t, op, value) for t in _annotation_titles(r, ann_type))
 
 
-def annotation_text_eq(ann_type: str, lang: str, value: str, *, negate: bool = False) -> Pred:
-    """``node.annotations[type][lang] ==`` / ``!=``, against the localised text."""
-    if negate:
-        return lambda r, _rows: any(t is not None and t != value for t in _annotation_texts(r, ann_type, lang))
-    return lambda r, _rows: any(t == value for t in _annotation_texts(r, ann_type, lang))
-
-
-def annotation_text_match(ann_type: str, lang: str, op: str, value: str) -> Pred:
-    """``node.annotations[type][lang].contains`` / ``starts_with`` / ``ends_with``."""
-    return lambda r, _rows: any(_matches(t, op, value) for t in _annotation_texts(r, ann_type, lang))
-
-
 def has_ancestor(ancestor_path: str, *, max_absolute_depth: int | None = None, include_self: bool = False) -> Pred:
     """A node under *ancestor_path*, optionally no deeper than an absolute depth.
 
@@ -549,13 +523,6 @@ def any_descendant_matches(sub: Pred, *, hops: int | None = None) -> Pred:
     return pred
 
 
-def annotation_folded_match(ann_type: str, op: str, value: str, *, punctuation: bool) -> Pred:
-    """``node.annotations[type].unaccented`` / ``.folded``."""
-    return lambda r, _rows: any(
-        _folded_matches(t, op, value, punctuation=punctuation) for t in _annotation_titles(r, ann_type)
-    )
-
-
 def in_set(values: Collection[object]) -> Pred:
     """``id.is_in(values)`` — membership in an eager set.
 
@@ -578,4 +545,4 @@ def depth_cmp(op: str, value: int) -> Pred:
     if op not in ops:
         msg = f"Unsupported comparison: {op}"
         raise ValueError(msg)
-    return lambda r, rows: ops[op](depth(r.id, rows))
+    return lambda r, rows: ops[op](depth(r.path, rows))
