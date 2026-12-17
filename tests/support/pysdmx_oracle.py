@@ -10,6 +10,9 @@ import functools
 from collections.abc import Iterable
 from pathlib import Path
 
+from sdmxlib import formats
+from sdmxlib.model.codelist import Code, Codelist
+from sdmxlib.model.message import StructureMessage
 from tests.support.interop import artefacts, compare, refusals
 from tests.support.repo import find_root
 
@@ -22,9 +25,31 @@ CASES: tuple[str, ...] = ("3.1-maximal", "3.1-shape")
 FORMAT = "ml31"
 
 
+#: pysdmx's `DataFormat` media types, sorted: the vocabulary `DataFormat` copies.
+DATA_FORMATS = RECORDINGS / "data-formats.json"
+#: The SDMX-JSON 2.0 structure message pysdmx read, and the codes it read from it.
+JSON_CASE = "json2.0-codelist"
+
+
 def case_dir(case: str) -> Path:
     """One case's recordings."""
     return RECORDINGS / case
+
+
+def json_structure_message() -> bytes:
+    """A two-code codelist, as our SDMX-JSON 2.0 writer serialises it.
+
+    The recorder sends it to pysdmx; `test_json_meta_schema.py` checks the
+    writer still produces the bytes that were sent.
+    """
+    codelist = Codelist(
+        id="CL",
+        maintainer="AG",
+        version="1.0",
+        name={"en": "Codes"},
+        codes=[Code(id="A", name={"en": "A"}), Code(id="B", name={"en": "B"}, parent_id="A")],
+    )
+    return formats.serialize(StructureMessage(codelists=[codelist]), version="json")
 
 
 @functools.cache

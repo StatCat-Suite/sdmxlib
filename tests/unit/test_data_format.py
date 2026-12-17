@@ -10,9 +10,12 @@ rather than read back off the table that produced them.
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from sdmxlib.formats.data_format import DataFormat
+from tests.support.pysdmx_oracle import DATA_FORMATS
 from tests.support.repo import ROOT
 
 pytestmark = pytest.mark.unit
@@ -25,10 +28,8 @@ def test_every_member_matches_pysdmx_exactly() -> None:
     (`SDMX_ML_2_1_GENERIC` where pysdmx says `SDMX_ML_2_1_GEN`), the media
     types are the standard's and must agree character for character.
     """
-    pysdmx_qb = pytest.importorskip("pysdmx.api.qb.data", reason="pysdmx is in the bench-compete group")
-    theirs = {f.value for f in pysdmx_qb.DataFormat}
-    ours = {f.value for f in DataFormat}
-    assert ours == theirs
+    theirs: list[str] = json.loads(DATA_FORMATS.read_text())
+    assert sorted(f.value for f in DataFormat) == theirs
 
 
 def test_the_two_csv_versions_sdmx1_omits_are_present() -> None:

@@ -568,6 +568,20 @@
       "severity": "error"
     },
     {
+      "column": 70,
+      "path": "bench/pysdmx_oracle/record.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of attribute `DataFormat` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 56,
+      "path": "bench/pysdmx_oracle/record.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of attribute `read_sdmx` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
       "column": 44,
       "path": "bench/pysdmx_oracle/record.py",
       "name": "explicit-any-use",
@@ -21764,167 +21778,6 @@
       "severity": "error"
     },
     {
-      "column": 11,
-      "path": "tests/unit/test_check_docstrings.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of `src` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 39,
-      "path": "tests/unit/test_check_docstrings.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `TARGET` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 9,
-      "path": "tests/unit/test_check_docstrings.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `mkdir` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 24,
-      "path": "tests/unit/test_check_docstrings.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `write_text` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 13,
-      "path": "tests/unit/test_check_docstrings.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of `found` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 30,
-      "path": "tests/unit/test_check_docstrings.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `rst_markup` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 16,
-      "path": "tests/unit/test_check_docstrings.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of this argument is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 13,
-      "path": "tests/unit/test_check_docstrings.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of `found` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 30,
-      "path": "tests/unit/test_check_docstrings.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `rst_markup` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 22,
-      "path": "tests/unit/test_check_docstrings.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of `f` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 29,
-      "path": "tests/unit/test_check_docstrings.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `rst_markup` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 13,
-      "path": "tests/unit/test_check_docstrings.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of `found` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 30,
-      "path": "tests/unit/test_check_docstrings.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `numpy_sections` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 16,
-      "path": "tests/unit/test_check_docstrings.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of this argument is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 29,
-      "path": "tests/unit/test_check_docstrings.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `numpy_sections` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 29,
-      "path": "tests/unit/test_check_docstrings.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `numpy_sections` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 29,
-      "path": "tests/unit/test_check_docstrings.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `numpy_sections` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 27,
-      "path": "tests/unit/test_check_docstrings.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of `_` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 30,
-      "path": "tests/unit/test_check_docstrings.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of `arm` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 54,
-      "path": "tests/unit/test_check_docstrings.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `ARMS` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 26,
-      "path": "tests/unit/test_check_docstrings.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `rst_markup` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 26,
-      "path": "tests/unit/test_check_docstrings.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `numpy_sections` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 26,
-      "path": "tests/unit/test_check_docstrings.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `style_mismatches` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
       "column": 1,
       "path": "tests/unit/test_check_indexes.py",
       "name": "explicit-any-use",
@@ -24330,34 +24183,6 @@
       "path": "tests/unit/test_data_bounding.py",
       "name": "implicit-any-lambda",
       "concise_description": "Type of lambda parameter `p` is unknown",
-      "severity": "error"
-    },
-    {
-      "column": 17,
-      "path": "tests/unit/test_data_format.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of `pysdmx_qb` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 17,
-      "path": "tests/unit/test_data_format.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `value` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 27,
-      "path": "tests/unit/test_data_format.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of `f` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 42,
-      "path": "tests/unit/test_data_format.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `DataFormat` is an explicit `Any`",
       "severity": "error"
     },
     {
@@ -29097,62 +28922,6 @@
       "path": "tests/unit/test_json_meta_schema.py",
       "name": "explicit-any-use",
       "concise_description": "The type of attribute `endswith` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 17,
-      "path": "tests/unit/test_json_meta_schema.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of `pysdmx_io` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 15,
-      "path": "tests/unit/test_json_meta_schema.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of `message` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 25,
-      "path": "tests/unit/test_json_meta_schema.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `read_sdmx` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 6,
-      "path": "tests/unit/test_json_meta_schema.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of `codelist` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 27,
-      "path": "tests/unit/test_json_meta_schema.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `get_codelists` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 18,
-      "path": "tests/unit/test_json_meta_schema.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `id` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 25,
-      "path": "tests/unit/test_json_meta_schema.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of `code` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 42,
-      "path": "tests/unit/test_json_meta_schema.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `items` is an explicit `Any`",
       "severity": "error"
     },
     {

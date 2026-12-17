@@ -28,7 +28,13 @@ Per document (`3.1-maximal`, `3.1-shape`):
 | `read.json` | how many artefacts of each of its classes pysdmx read |
 | `back.xml` | what pysdmx's writer made of its reading, in SDMX-ML 3.1 |
 
-And once, `pysdmx.json`: the version.
+And once:
+
+| file | what |
+|---|---|
+| `pysdmx.json` | the version |
+| `data-formats.json` | the media types of pysdmx's `DataFormat`, replayed by `tests/unit/test_data_format.py` |
+| `json2.0-codelist/` | an SDMX-JSON 2.0 structure message (`sent.json`) and the code ids pysdmx read from it (`read.json`), replayed by `tests/unit/test_json_meta_schema.py` |
 
 ## The two ledgers
 

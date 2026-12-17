@@ -10,9 +10,7 @@ import json
 
 import pytest
 
-from sdmxlib import formats
-from sdmxlib.model.codelist import Code, Codelist
-from sdmxlib.model.message import StructureMessage
+from tests.support.pysdmx_oracle import JSON_CASE, case_dir, json_structure_message
 from tests.support.repo import ROOT
 
 pytestmark = pytest.mark.unit
@@ -22,14 +20,7 @@ _PYSDMX_WINDOW = 350
 
 
 def _written() -> bytes:
-    codelist = Codelist(
-        id="CL",
-        maintainer="AG",
-        version="1.0",
-        name={"en": "Codes"},
-        codes=[Code(id="A", name={"en": "A"}), Code(id="B", name={"en": "B"}, parent_id="A")],
-    )
-    return formats.serialize(StructureMessage(codelists=[codelist]), version="json")
+    return json_structure_message()
 
 
 def test_meta_names_the_structure_schema_where_sdmx_publishes_it() -> None:
@@ -47,9 +38,10 @@ def test_the_schema_comes_first_enough_for_a_reader_that_looks_only_at_the_start
     assert b"2.0.0/sdmx-json-structure-schema.json" in _written()[:_PYSDMX_WINDOW]
 
 
-def test_pysdmx_reads_what_sdmxlib_writes() -> None:
-    """Interop, when pysdmx is installed (the ``bench-compete`` group)."""
-    pysdmx_io = pytest.importorskip("pysdmx.io", reason="install via uv sync --group bench-compete")
-    message = pysdmx_io.read_sdmx(_written().decode())
-    (codelist,) = message.get_codelists()
-    assert [code.id for code in codelist.items] == ["A", "B"]
+def test_pysdmx_read_what_sdmxlib_writes() -> None:
+    """pysdmx's reading, recorded by `just pysdmx-record`: both codes."""
+    recorded = case_dir(JSON_CASE)
+    assert _written() == (recorded / "sent.json").read_bytes(), (
+        "the writer changed: re-record with `just pysdmx-record`"
+    )
+    assert json.loads((recorded / "read.json").read_text()) == [["A", "B"]]
