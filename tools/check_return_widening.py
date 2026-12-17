@@ -202,7 +202,7 @@ def scan(package: Path) -> list[Finding]:
             f'python-interpreter-path = "{ROOT / ".venv" / "bin" / "python"}"\n'
         )
         proc = subprocess.run(
-            [str(ROOT / ".venv" / "bin" / "pyrefly"), "check", "--output-format", "json"],
+            [sys.executable, "-m", "pyrefly", "check", "--output-format", "json"],
             capture_output=True,
             text=True,
             check=False,

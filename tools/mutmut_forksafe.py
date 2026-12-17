@@ -46,6 +46,7 @@ Drop-in for `mutmut`, same arguments:
 # The fork hang is #314, and the 205 timeouts it caused are in #303. Import-time
 # credit is #458.
 
+import importlib
 from typing import TYPE_CHECKING, override
 
 from mutmut import __main__ as mutmut_main
@@ -153,7 +154,7 @@ def credit_import_time(tests_by_function: dict[str, set[str]], at_import: set[st
 
 
 def mutant_runner(max_workers: int = 1) -> MutantRunner:
-    """Mutmut's fork-server runner, with `CreditingRunner` as its test runner.
+    """The fork-server runner from mutmut, with `CreditingRunner` as its test runner.
 
     Fork mode is refused rather than served: it runs the suite in the
     forking parent, which brings back the hang above. So is any fork-server
@@ -210,9 +211,9 @@ def _preload() -> None:
     mutmut's forced-fail check could no longer force a failure. Silently, it
     would have reported a perfect mutation score measuring nothing.
     """
-    import duckdb  # noqa: F401  — dlopened by the child otherwise, see above
-    import polars  # noqa: F401
-    import pyarrow  # noqa: F401
+    # Each is dlopened by the child otherwise, see above.
+    for name in ("duckdb", "polars", "pyarrow"):
+        importlib.import_module(name)
 
 
 if __name__ == "__main__":

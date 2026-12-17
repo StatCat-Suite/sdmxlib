@@ -45,7 +45,6 @@ one rule.
 """
 
 import ast
-import importlib.util
 import io
 import re
 import subprocess
@@ -56,6 +55,10 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from quality_metrics import ISSUE_REF
 
 #: Checked as a whole. Tests and benchmarks carry docstrings that are prose for
 #: a reader rather than API documentation, and the convention this enforces is
@@ -127,21 +130,6 @@ def _python_files(root: Path) -> list[Path]:
     return sorted(p for p in files if "__pycache__" not in p.parts)
 
 
-def _issue_ref() -> re.Pattern[str]:
-    """`quality_metrics.ISSUE_REF`, loaded by path: `tools/` is not a package."""
-    spec = importlib.util.spec_from_file_location("quality_metrics", Path(__file__).with_name("quality_metrics.py"))
-    if spec is None or spec.loader is None:
-        msg = "tools/quality_metrics.py did not load"
-        raise ImportError(msg)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    pattern: re.Pattern[str] = module.ISSUE_REF
-    return pattern
-
-
-ISSUE_REF = _issue_ref()
-
-
 def _doc_texts(text: str) -> Iterator[tuple[int, str]]:
     """Each docstring and `#:` comment in *text*, with the line it starts on."""
     try:
@@ -173,7 +161,8 @@ def issue_references(root: Path) -> list[Finding]:
                 continue
             for number, doc in _doc_texts(path.read_text(encoding="utf-8")):
                 found.extend(
-                    (str(path.relative_to(root)), number, f"issue reference {ref}") for ref in ISSUE_REF.findall(doc)
+                    (str(path.relative_to(root)), number, f"issue reference {match.group()}")
+                    for match in ISSUE_REF.finditer(doc)
                 )
     return found
 
@@ -215,9 +204,7 @@ def style_mismatches(root: Path) -> list[Finding]:
     """
     proc = subprocess.run(  # noqa: S603
         [
-            "uv",
-            "run",
-            "pydoclint",
+            str(Path(sys.executable).with_name("pydoclint")),
             "--style=google",
             "--check-style-mismatch=True",
             "--arg-type-hints-in-docstring=False",
@@ -267,17 +254,17 @@ def main(*, check: Annotated[bool, typer.Option(help="Exit 1 when any finding is
         found = arm(root)
         total += len(found)
         if not found:
-            print(f"  ok    {label}")
+            typer.echo(f"  ok    {label}")
             continue
-        print(f"  FAIL  {label} — {len(found)}")
+        typer.echo(f"  FAIL  {label} — {len(found)}")
         for file, line, message in found:
-            print(f"          {file}:{line}  {message}")
+            typer.echo(f"          {file}:{line}  {message}")
 
     if not total:
-        print(f"{', '.join(f'{target}/' for target in _targets(root))}: docstrings are plain Google style")
+        typer.echo(f"{', '.join(f'{target}/' for target in _targets(root))}: docstrings are plain Google style")
         return
     if check:
-        print(
+        typer.echo(
             f"\n{total} finding(s). CLAUDE.md's convention is pure Google-style "
             "docstrings, with no RST roles, no NumPy sections and no issue references. "
             "A reference that explains a decision moves to a plain comment beside the code."

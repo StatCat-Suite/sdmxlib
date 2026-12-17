@@ -57,6 +57,7 @@ import ast
 import io
 import sys
 import tokenize
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Annotated
 
@@ -152,7 +153,7 @@ def alias_names(root: Path | None = None) -> set[str]:
         except SyntaxError:
             continue
         for node in tree.body:
-            targets: list[ast.expr] = []
+            targets: Sequence[ast.expr] = ()
             value: ast.expr | None = None
             if isinstance(node, ast.Assign):
                 targets, value = node.targets, node.value
@@ -198,7 +199,7 @@ def count_file(path: Path, aliases: frozenset[str] = frozenset()) -> int:
         # ...but a name *bound* to a type containing `Any` is one, wherever
         # it is used. The alias definition itself already counted its `Any`.
         for alias in aliases:
-            if stripped.startswith(f"{alias} =") or stripped.startswith(f"{alias}:"):
+            if stripped.startswith((f"{alias} =", f"{alias}:")):
                 continue
             total += _count_word(line, alias)
     return total
@@ -238,21 +239,21 @@ def main(
             f"{total}\n",
             encoding="utf-8",
         )
-        print(f"baseline written: {total}")  # noqa: T201
+        typer.echo(f"baseline written: {total}")
         return
 
     baseline = _read_baseline()
     if not check:
         for name, n in counts.items():
-            print(f"{n:5d}  {name}")  # noqa: T201
-        print(f"{total:5d}  TOTAL" + (f"  (baseline {baseline})" if baseline is not None else ""))  # noqa: T201
+            typer.echo(f"{n:5d}  {name}")
+        typer.echo(f"{total:5d}  TOTAL" + (f"  (baseline {baseline})" if baseline is not None else ""))
         return
 
     if baseline is None:
-        print("error: no baseline recorded; run `python tools/count_any.py --write`", file=sys.stderr)  # noqa: T201
+        typer.echo("error: no baseline recorded; run `python tools/count_any.py --write`", err=True)
         raise typer.Exit(1)
     if total > baseline:
-        print(  # noqa: T201
+        typer.echo(
             f"error: `Any` in src/ rose to {total}, above the baseline of {baseline}.\n"
             f"       ANN401 does not see inside generic arguments, so this ratchet is\n"
             f"       the only thing guarding `dict[str, Any]` and friends (#284).\n"
@@ -260,10 +261,10 @@ def main(
             file=sys.stderr,
         )
         for name, n in counts.items():
-            print(f"{n:5d}  {name}", file=sys.stderr)  # noqa: T201
+            typer.echo(f"{n:5d}  {name}", err=True)
         raise typer.Exit(1)
     if total < baseline:
-        print(  # noqa: T201
+        typer.echo(
             f"error: `Any` in src/ fell to {total}, below the baseline of {baseline}.\n"
             f"       Good — now record it: `python tools/count_any.py --write`.\n"
             f"       A ratchet that is not tightened stops ratcheting.",

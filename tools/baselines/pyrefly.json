@@ -63055,6 +63055,419 @@
       "name": "explicit-any-use",
       "concise_description": "The type of this argument is an explicit `Any`",
       "severity": "error"
+    },
+    {
+      "column": 19,
+      "path": "tools/check_return_widening.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of `obj` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 32,
+      "path": "tools/check_return_widening.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of this argument is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 23,
+      "path": "tools/check_return_widening.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of attribute `setdefault` is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 33,
+      "path": "tools/check_return_widening.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 40,
+      "path": "tools/check_return_widening.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 44,
+      "path": "tools/check_return_widening.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of attribute `append` is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 50,
+      "path": "tools/check_return_widening.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 17,
+      "path": "tools/check_return_widening.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of attribute `name` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 26,
+      "path": "tools/check_return_widening.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of `f` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 59,
+      "path": "tools/check_return_widening.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of attribute `has` is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 63,
+      "path": "tools/check_return_widening.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 28,
+      "path": "tools/check_return_widening.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 31,
+      "path": "tools/check_return_widening.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 52,
+      "path": "tools/check_return_widening.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 27,
+      "path": "tools/check_return_widening.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of attribute `__mro__` is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 34,
+      "path": "tools/check_return_widening.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 34,
+      "path": "tools/check_return_widening.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 52,
+      "path": "tools/check_return_widening.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of attribute `__mro__` is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 15,
+      "path": "tools/check_return_widening.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of `classes` is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 27,
+      "path": "tools/check_return_widening.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of `diagnostics` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 13,
+      "path": "tools/check_return_widening.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of `diag` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 21,
+      "path": "tools/check_return_widening.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of attribute `get` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 19,
+      "path": "tools/check_return_widening.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of `rel` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 24,
+      "path": "tools/check_return_widening.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of `returned` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 44,
+      "path": "tools/check_return_widening.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of attribute `removeprefix` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 75,
+      "path": "tools/check_return_widening.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of attribute `strip` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 62,
+      "path": "tools/check_return_widening.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of this argument is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 30,
+      "path": "tools/check_return_widening.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of attribute `get` is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 33,
+      "path": "tools/check_return_widening.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 40,
+      "path": "tools/check_return_widening.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 34,
+      "path": "tools/check_return_widening.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of attribute `get` is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 37,
+      "path": "tools/check_return_widening.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 43,
+      "path": "tools/check_return_widening.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 39,
+      "path": "tools/check_return_widening.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 51,
+      "path": "tools/check_return_widening.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 54,
+      "path": "tools/check_return_widening.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 46,
+      "path": "tools/check_return_widening.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of this argument is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 51,
+      "path": "tools/check_return_widening.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of this argument is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 85,
+      "path": "tools/check_return_widening.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of this argument is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 36,
+      "path": "tools/count_any.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 17,
+      "path": "tools/count_any.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 9,
+      "path": "tools/mutate_area.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of `s` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 5,
+      "path": "tools/mutate_area.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of `killed` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 13,
+      "path": "tools/mutate_area.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of `survived` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 26,
+      "path": "tools/mutate_area.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of attribute `get` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 46,
+      "path": "tools/mutate_area.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of attribute `get` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 15,
+      "path": "tools/mutate_area.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of `covered` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 18,
+      "path": "tools/mutate_area.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of attribute `get` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 100,
+      "path": "tools/mutate_area.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of attribute `get` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 10,
+      "path": "tools/mutate_area.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of attribute `get` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 10,
+      "path": "tools/mutate_area.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of attribute `get` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 27,
+      "path": "tools/mutate_union.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of this argument is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 33,
+      "path": "tools/mutmut_forksafe.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 14,
+      "path": "tools/quality_metrics.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of `errors` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 71,
+      "path": "tools/quality_metrics.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of attribute `get` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 16,
+      "path": "tools/quality_metrics.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 51,
+      "path": "tools/quality_metrics.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of attribute `survey` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 15,
+      "path": "tools/check_dead.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of attribute `scavenge` is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 27,
+      "path": "tools/check_dead.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of attribute `get_unused_code` is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
     }
   ]
 }

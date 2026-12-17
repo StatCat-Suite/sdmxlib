@@ -32,17 +32,17 @@ def main() -> None:
     config = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
     entries: list[str] = config["tool"]["mutmut"]["only_mutate"]
 
-    print("only_mutate:")
+    typer.echo("only_mutate:")
     total = 0
     for entry in entries:
         path = root / entry
         if not path.is_file():
-            print(f"  {entry:<44}   MISSING")
+            typer.echo(f"  {entry:<44}   MISSING")
             continue
         count = statements(path)
         total += count
-        print(f"  {entry:<44} {count:>5} statements")
-    print(f"  {'TOTAL':<44} {total:>5}")
+        typer.echo(f"  {entry:<44} {count:>5} statements")
+    typer.echo(f"  {'TOTAL':<44} {total:>5}")
 
 
 if __name__ == "__main__":

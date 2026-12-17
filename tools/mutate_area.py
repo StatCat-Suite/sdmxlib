@@ -95,8 +95,8 @@ def main(
     backup = pathlib.Path(tempfile.mkdtemp()) / "pyproject.toml"
     backup.write_text(original, encoding="utf-8")
 
-    print(f"mutating {module}")
-    print(f"  against {' '.join(tests)}")
+    typer.echo(f"mutating {module}")
+    typer.echo(f"  against {' '.join(tests)}")
     try:
         PYPROJECT.write_text(rewrite(original, str(module), tests), encoding="utf-8")
         # `mutants/` caches results keyed on the old config; a stale cache here
@@ -106,7 +106,7 @@ def main(
             # Not bare `mutmut run`: the wrapper preloads the native extensions a
             # forked child would otherwise abort loading, and credits import-time
             # hits to the tests that can see them (#314, #458).
-            ["uv", "run", "python", "tools/mutmut_forksafe.py", "run", "--max-children", str(max_children)],  # noqa: S607
+            [sys.executable, "tools/mutmut_forksafe.py", "run", "--max-children", str(max_children)],
             cwd=ROOT,
             check=False,
         )
@@ -116,14 +116,14 @@ def main(
         # makes a healthy area look like a total failure (`survived=82` with no
         # mention of the 189 killed alongside them).
         stats = subprocess.run(
-            ["uv", "run", "mutmut", "export-cicd-stats"],  # noqa: S607
+            [sys.executable, "-m", "mutmut", "export-cicd-stats"],
             cwd=ROOT,
             check=False,
             capture_output=True,
             text=True,
         )
         if stats.returncode:
-            print(f"export-cicd-stats failed: {stats.stderr.strip()[:200]}", file=sys.stderr)
+            typer.echo(f"export-cicd-stats failed: {stats.stderr.strip()[:200]}", err=True)
     finally:
         PYPROJECT.write_text(backup.read_text(encoding="utf-8"), encoding="utf-8")
         shutil.rmtree(backup.parent, ignore_errors=True)
@@ -134,25 +134,25 @@ def main(
 def report(stats_file: pathlib.Path) -> None:
     """Print the tally, and the caveats that stop it being read as a grade."""
     if not stats_file.is_file():
-        print("\n  no stats written — did any mutant run?")
+        typer.echo("\n  no stats written — did any mutant run?")
         return
     s = json.loads(stats_file.read_text(encoding="utf-8"))
     killed, survived = s.get("killed", 0), s.get("survived", 0)
     covered = killed + survived
-    print(
+    typer.echo(
         f"\n  {s.get('total', 0)} mutants   killed {killed}   survived {survived}   no-coverage {s.get('no_tests', 0)}"
     )
     if covered:
-        print(f"  {killed / covered:.0%} of covered mutants killed by this test selection")
+        typer.echo(f"  {killed / covered:.0%} of covered mutants killed by this test selection")
     if s.get("timeout"):
-        print(
+        typer.echo(
             f"\n  {s['timeout']} timeouts — suspect. See #303: under a broad test\n"
             "  selection these are RLIMIT_CPU kills of healthy children, not hangs.\n"
             "  Narrow the selection before believing them."
         )
     if s.get("no_tests"):
-        print(f"\n  {s['no_tests']} mutants had no covering test *in this selection* — not a gap on their own.")
-    print("\n  survivors: just mutate-results     one diff: just mutate-show <name>")
+        typer.echo(f"\n  {s['no_tests']} mutants had no covering test *in this selection* — not a gap on their own.")
+    typer.echo("\n  survivors: just mutate-results     one diff: just mutate-show <name>")
 
 
 if __name__ == "__main__":

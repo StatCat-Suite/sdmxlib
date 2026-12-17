@@ -202,6 +202,38 @@ def directive_value(tail: str, *, flag: bool) -> str | None:
     return value if looks_indexed else None
 
 
+def _table_finding(path: str, number: int, line: str) -> Finding | None:
+    """A `url =` line inside a `[[tool.uv.index]]` table that names a non-public host."""
+    url_match = _URL_KEY.match(line)
+    if not url_match:
+        return None
+    hosts = hosts_in(url_match.group("url"))
+    if hosts and all(is_public(h) for h in hosts):
+        return None
+    return Finding(path, number, "uv index table names a non-public index", line)
+
+
+def _directive_finding(path: str, number: int, line: str, match: re.Match[str]) -> Finding | None:
+    """The finding for one line holding an index directive, if it has one."""
+    # A non-public URL is a finding wherever it appears, prose included:
+    # "install from https://mirror…/simple" leaks the same host a config
+    # key would.
+    private = [h for h in hosts_in(line) if not is_public(h)]
+    if private:
+        return Finding(path, number, f"index directive names a non-public host: {', '.join(private)}", line)
+    if _COMMENT.match(line):
+        return None
+    value = directive_value(line[match.end() :], flag=match.group("name").startswith("-"))
+    if value is None or hosts_in(value):
+        # Nothing assigned (prose), or a public URL already cleared above.
+        return None
+    if _VARIABLE.match(value):
+        return Finding(path, number, "index directive with no readable host — cannot be verified", line)
+    if not is_public(value):
+        return Finding(path, number, f"index directive names a non-public host: {value}", line)
+    return None
+
+
 def scan_text(path: str, text: str) -> list[Finding]:
     """Report every index directive in `text` that does not name a public index.
 
@@ -219,56 +251,38 @@ def scan_text(path: str, text: str) -> list[Finding]:
         if _INDEX_TABLE.match(line):
             in_index_table = True
             continue
+        if in_index_table and _TABLE_HEADER.match(line):
+            in_index_table = False
+        found: Finding | None = None
         if in_index_table:
-            if _TABLE_HEADER.match(line):
-                in_index_table = False
-            else:
-                url_match = _URL_KEY.match(line)
-                if url_match:
-                    url = url_match.group("url")
-                    hosts = hosts_in(url)
-                    if not hosts or not all(is_public(h) for h in hosts):
-                        findings.append(Finding(path, number, "uv index table names a non-public index", line))
-                continue
-
-        match = _DIRECTIVE.search(line)
-        if not match:
-            continue
-
-        # A non-public URL is a finding wherever it appears, prose included:
-        # "install from https://mirror…/simple" leaks the same host a config
-        # key would.
-        private = [h for h in hosts_in(line) if not is_public(h)]
-        if private:
-            findings.append(
-                Finding(path, number, f"index directive names a non-public host: {', '.join(private)}", line)
-            )
-            continue
-
-        if _COMMENT.match(line):
-            continue
-
-        value = directive_value(line[match.end() :], flag=match.group("name").startswith("-"))
-        if value is None or hosts_in(value):
-            # Nothing assigned (prose), or a public URL already cleared above.
-            continue
-        if _VARIABLE.match(value):
-            findings.append(Finding(path, number, "index directive with no readable host — cannot be verified", line))
-        elif not is_public(value):
-            findings.append(Finding(path, number, f"index directive names a non-public host: {value}", line))
+            found = _table_finding(path, number, line)
+        elif match := _DIRECTIVE.search(line):
+            found = _directive_finding(path, number, line, match)
+        if found is not None:
+            findings.append(found)
 
     return findings
 
 
-def tracked_files(root: Path) -> list[str]:
-    """Repo-relative paths of every tracked file, via `git ls-files`."""
-    out = subprocess.run(
-        ["git", "ls-files", "-z"],
+def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    """Run `git` in `root`, capturing its output; the caller reads the exit status."""
+    # S607 flags the literal "git" as a partial path, and resolving it with
+    # shutil.which makes the argument list non-literal, which S603 flags. No
+    # spelling clears both. Every caller passes literal arguments, and the
+    # maintainer approved this suppression.
+    return subprocess.run(  # noqa: S603
+        ["git", *args],  # noqa: S607
         cwd=root,
         capture_output=True,
         text=True,
-        check=True,
+        check=False,
     )
+
+
+def tracked_files(root: Path) -> list[str]:
+    """Repo-relative paths of every tracked file, via `git ls-files`."""
+    out = _git(root, "ls-files", "-z")
+    out.check_returncode()
     return [p for p in out.stdout.split("\0") if p]
 
 
@@ -287,13 +301,7 @@ def _read_text(path: Path) -> str | None:
 
 def _lock_is_ignored(root: Path) -> bool:
     """Whether `uv.lock` would be refused by `.gitignore`."""
-    result = subprocess.run(
-        ["git", "check-ignore", "-q", "uv.lock"],
-        cwd=root,
-        capture_output=True,
-        check=False,
-    )
-    return result.returncode == 0
+    return _git(root, "check-ignore", "-q", "uv.lock").returncode == 0
 
 
 def structural_findings(paths: Sequence[str], *, lock_ignored: bool) -> list[Finding]:
@@ -349,13 +357,13 @@ def main(*, check: Annotated[bool, typer.Option(help="Exit 1 if anything was fou
     findings = survey(root)
 
     if not findings:
-        print(f"index check: clean — {len(tracked_files(root))} tracked files, no non-public index named")
+        typer.echo(f"index check: clean — {len(tracked_files(root))} tracked files, no non-public index named")
         return
 
-    print(f"index check: {len(findings)} finding(s)\n")
+    typer.echo(f"index check: {len(findings)} finding(s)\n")
     for finding in findings:
-        print(finding.render())
-    print(
+        typer.echo(finding.render())
+    typer.echo(
         "\nOnly public indexes may be named in this repository "
         f"({', '.join(sorted(PUBLIC_INDEX_HOSTS))}). A private mirror belongs "
         "in your local environment — uv reads UV_INDEX / UV_DEFAULT_INDEX from "

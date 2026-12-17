@@ -152,8 +152,8 @@ def main(*, check: Annotated[bool, typer.Option(help="Exit 1 on any finding.")] 
     root = Path(__file__).resolve().parent.parent
     findings = find(root)
     for finding in findings:
-        print(finding)
-    print(f"prose check: {len(findings)} finding(s)" if findings else "prose check: clean")
+        typer.echo(finding)
+    typer.echo(f"prose check: {len(findings)} finding(s)" if findings else "prose check: clean")
     if check and findings:
         raise typer.Exit(1)
 

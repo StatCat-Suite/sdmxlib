@@ -81,7 +81,7 @@ design; read it before changing the script.
 - The `mutate_*` scripts and `mutmut_forksafe.py` run mutmut, which writes
   `mutants/` and forks one process per mutant. Runs take minutes to hours.
 - `check_return_widening.py` copies `src/sdmxlib` into a temporary directory,
-  rewrites its returns there, and runs `.venv/bin/pyrefly` on the copy.
+  rewrites its returns there, and runs pyrefly on the copy.
 - `check_docstrings.py` runs pydoclint; `check_indexes.py` runs
   `git ls-files` and `git check-ignore`.
 - `mkdocs_issue_links.py` rewrites page Markdown in memory during
@@ -89,6 +89,7 @@ design; read it before changing the script.
 
 ## Verification
 
+- `just lint` and `just typecheck` cover `tools/`, as they cover `src/`.
 - Run: `just check-docstrings`, `just check-prose`, `just check-any`,
   `just check-dead`, `just check-indexes`
 - Run: `uv run pytest tests/unit/repo/test_check_docstrings.py tests/unit/repo/test_check_prose.py tests/unit/repo/test_count_any.py tests/unit/repo/test_check_indexes.py tests/unit/repo/test_check_dead.py tests/unit/repo/test_module_reachability.py tests/unit/repo/test_return_widening.py tests/unit/repo/test_closed_world.py tests/unit/repo/test_mkdocs_issue_links.py tests/unit/repo/test_mutmut_forksafe.py`

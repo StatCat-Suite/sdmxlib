@@ -1,4 +1,4 @@
-"""Write a store with an earlier sdmxlib, for the in-place schema upgrade's tests.
+r"""Write a store with an earlier sdmxlib, for the in-place schema upgrade's tests.
 
 `upgrade_schema` takes a store from each version in `UPGRADABLE_FROM` to
 `SCHEMA_VERSION`, and its tests read a store that earlier sdmxlib wrote: DDL
@@ -6,14 +6,14 @@ restated in a test would drift from what the release created, and the test
 would then check the restatement. So this script runs under the release that
 wrote the schema, and the store it writes is checked in:
 
-    uv run --no-project --with sdmxlib==0.95.0 --with typer \\
+    uv run --no-project --with sdmxlib==0.95.0 --with typer \
         python tools/make_store_fixture.py tests/fixtures/stores/schema-2.52.duckdb.xz
 
 Schema 2.53 was never released: commits `54acc82c` (2.53) and `d700c3eb`
 (2.54) both shipped in 0.96.0. Its store is written by the first commit at
 2.53, installed from this checkout:
 
-    uv run --no-project --with "sdmxlib @ git+file://$PWD@54acc82c" --with typer \\
+    uv run --no-project --with "sdmxlib @ git+file://$PWD@54acc82c" --with typer \
         python tools/make_store_fixture.py tests/fixtures/stores/schema-2.53.duckdb.xz
 
 The store holds every artefact the SDMX-ML 3.0 fixtures under
@@ -38,7 +38,7 @@ def main(
     output: Annotated[Path, typer.Argument(help="The xz-compressed store file to write; must not exist.")],
     sources: Annotated[Path, typer.Option(help="Directory of SDMX-ML files to read.")] = SOURCES,
 ) -> None:
-    """Read every file in `sources` into a new store, with whichever sdmxlib is installed, and write it to `output` in xz."""
+    """Read every file in `sources` into a new store with the installed sdmxlib, and write it to `output` in xz."""
     import sdmxlib as sl  # noqa: PLC0415  (the installed release, imported only when run)
     from sdmxlib.storage.schema import SCHEMA_VERSION  # noqa: PLC0415
 
