@@ -28,7 +28,7 @@ from pathlib import Path
 import attrs
 import duckdb
 
-from sdmxlib.local.object_store import SECRET_EXTENSIONS, StoreSecret, extension_for, load_for, sql_literal
+from sdmxlib.local.object_store import SECRET_EXTENSIONS, StoreSecret, extension_for, load_for
 from sdmxlib.storage.schema import use_sdmx
 
 #: What a product id keeps in an alias; anything else becomes ``_``.
@@ -88,11 +88,11 @@ class EditionEngine:
         self._conn = duckdb.connect()
         # Published editions are never written, so the engine spills under the
         # system temp, one directory per process, as a read-only store does.
-        self._conn.execute(f"SET temp_directory = {sql_literal(str(spill_directory()))}")
+        self._conn.execute("SET temp_directory = $path", {"path": str(spill_directory())})
         if memory_limit is not None:
-            self._conn.execute(f"SET memory_limit = {sql_literal(memory_limit)}")
+            self._conn.execute("SET memory_limit = $limit", {"limit": memory_limit})
         if threads is not None:
-            self._conn.execute(f"SET threads = {threads}")
+            self._conn.execute("SET threads = $threads", {"threads": threads})
         self._lock = threading.Lock()
         self._attached: dict[str, _Attached] = {}
         #: The extensions loaded on the engine's database, so each loads once.
@@ -137,7 +137,7 @@ class EditionEngine:
                     raise ValueError(msg)
                 held.holders += 1
                 return prefix
-            self._conn.execute(f"ATTACH {sql_literal(str(meta))} AS {_identifier(prefix + '__metadata')} (READ_ONLY)")
+            self._conn.execute(f"ATTACH $path AS {_identifier(prefix + '__metadata')} (READ_ONLY)", {"path": str(meta)})
             self._attached[prefix] = _Attached(meta=meta, holders=1)
         return prefix
 
