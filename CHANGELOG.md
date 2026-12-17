@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.98.0] - 2026-12-17
+
+### Features
+
+- **migration**: Match sl.diff paths to read-back changes with Expected.covers (GH-538)
+
 ## [0.97.0] - 2026-12-14
 
 ### Bug Fixes
