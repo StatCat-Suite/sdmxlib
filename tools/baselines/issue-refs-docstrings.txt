@@ -5,5 +5,5 @@
 1 cli/src
 2 fuzz
 1447 src
-1635 tests
+1633 tests
 43 tools

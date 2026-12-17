@@ -35,16 +35,19 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from sdmxlib.local.registry import LocalRegistry
+from sdmxlib.model.codelist import Codelist
 from sdmxlib.model.hierarchy import Hierarchy
+from sdmxlib.query import _expr as qx
 from sdmxlib.query._expr import Pred
 from sdmxlib.query.accessors import HCodeRow, q
 from tests.support import hierarchy_oracle as oracle
 from tests.support.narrow import present
-from tests.support.strategies import forest_hierarchies
+from tests.support.strategies import codelist_with_hierarchy, forest_hierarchies
 
 pytestmark = pytest.mark.unit
 
 _EXAMPLES = max(5, present(settings.default).max_examples // 5)
+_STRING_OPS = ["contains", "starts_with", "ends_with"]
 
 
 def _rows(hierarchy: Hierarchy) -> list[oracle.Row]:
@@ -140,6 +143,112 @@ def test_level_agrees_with_the_oracle(hierarchy: Hierarchy, data: st.DataObject)
         assert _ids(reg, q.hcode.level.id == target) == _expected(oracle.level_eq(target), rows)
 
 
+@given(hierarchy=forest_hierarchies(), data=st.data())
+@settings(max_examples=_EXAMPLES, deadline=None)
+def test_level_predicates_agree_with_the_oracle(hierarchy: Hierarchy, data: st.DataObject) -> None:
+    """A node below the deepest declared level has none, and SQL's NULL rules apply."""
+    rows = _rows(hierarchy)
+    levels = sorted({r.node.level.id for r in rows if r.node.level is not None})
+    target = data.draw(st.sampled_from([*levels, "zz"]), label="level")
+    op = data.draw(st.sampled_from(_STRING_OPS), label="op")
+    fragment = data.draw(st.sampled_from([target, target[:1], target[-1:]]), label="fragment")
+    level = q.hcode.level.id
+    match = {"contains": level.str.contains, "starts_with": level.str.starts_with, "ends_with": level.str.ends_with}
+    with LocalRegistry(":memory:") as reg:
+        reg.add(hierarchy)
+        assert _ids(reg, level != target) == _expected(oracle.level_eq(target, negate=True), rows)
+        assert _ids(reg, match[op](fragment)) == _expected(oracle.level_match(op, fragment), rows)
+        assert _ids(reg, level.is_null()) == _expected(oracle.level_is_null(), rows)
+        assert _ids(reg, level.is_not_null()) == _expected(oracle.level_is_null(negate=True), rows)
+
+
+@given(hierarchy=forest_hierarchies(), data=st.data())
+@settings(max_examples=_EXAMPLES, deadline=None)
+def test_code_predicates_agree_with_the_oracle(hierarchy: Hierarchy, data: st.DataObject) -> None:
+    """`code.urn` is the stored reference; a node that names no code is NULL."""
+    rows = _rows(hierarchy)
+    urns = sorted({str(r.node.code.urn) for r in rows if r.node.code is not None})
+    target = data.draw(st.sampled_from([*urns, "zz"]), label="urn")
+    op = data.draw(st.sampled_from(_STRING_OPS), label="op")
+    fragment = data.draw(st.sampled_from([target, target[:8], target[-3:]]), label="fragment")
+    urn = q.hcode.code.urn
+    match = {"contains": urn.str.contains, "starts_with": urn.str.starts_with, "ends_with": urn.str.ends_with}
+    with LocalRegistry(":memory:") as reg:
+        reg.add(hierarchy)
+        assert _ids(reg, urn == target) == _expected(oracle.code_eq(target), rows)
+        assert _ids(reg, urn != target) == _expected(oracle.code_eq(target, negate=True), rows)
+        assert _ids(reg, match[op](fragment)) == _expected(oracle.code_match(op, fragment), rows)
+        assert _ids(reg, urn.is_null()) == _expected(oracle.code_is_null(), rows)
+        assert _ids(reg, urn.is_not_null()) == _expected(oracle.code_is_null(negate=True), rows)
+
+
+@given(pair=codelist_with_hierarchy(), data=st.data())
+@settings(max_examples=_EXAMPLES, deadline=None)
+def test_the_code_edge_joins_on_the_reference_not_the_node_id(
+    pair: tuple[Codelist, Hierarchy], data: st.DataObject
+) -> None:
+    """Node ids differ from the code ids they reference in this strategy, so a
+    compiler joining `node_id = code_id` answers wrongly here."""
+    codelist, hierarchy = pair
+    rows = _rows(hierarchy)
+    referenced = sorted({present(r.node.code).urn.item_id or "" for r in rows})
+    target = data.draw(st.sampled_from([*referenced, "zz"]), label="code id")
+    with LocalRegistry(":memory:") as reg:
+        reg.add_all([codelist, hierarchy])
+        found = _ids(reg, q.hcode.code.id == target)
+        expected = sorted(r.id for r in rows if r.node.code is not None and r.node.code.urn.item_id == target)
+        assert found == expected
+
+
+@given(hierarchy=forest_hierarchies(), data=st.data())
+@settings(max_examples=_EXAMPLES, deadline=None)
+def test_depth_comparisons_agree_with_a_fresh_traversal(hierarchy: Hierarchy, data: st.DataObject) -> None:
+    rows = _rows(hierarchy)
+    op = data.draw(st.sampled_from(["<", "<=", ">", ">="]), label="op")
+    wanted = data.draw(st.integers(min_value=0, max_value=4), label="depth")
+    depth = q.hcode.depth
+    compiled = {"<": depth < wanted, "<=": depth <= wanted, ">": depth > wanted, ">=": depth >= wanted}
+    with LocalRegistry(":memory:") as reg:
+        reg.add(hierarchy)
+        assert _ids(reg, compiled[op]) == _expected(oracle.depth_cmp(op, wanted), rows)
+
+
+@given(hierarchy=forest_hierarchies(), data=st.data())
+@settings(max_examples=_EXAMPLES, deadline=None)
+def test_is_in_agrees_with_the_oracle(hierarchy: Hierarchy, data: st.DataObject) -> None:
+    rows = _rows(hierarchy)
+    wanted = data.draw(st.lists(st.sampled_from([r.id for r in rows]), max_size=4, unique=True), label="wanted")
+    with LocalRegistry(":memory:") as reg:
+        reg.add(hierarchy)
+        assert _ids(reg, q.hcode.id.is_in(wanted)) == _expected(oracle.in_set(wanted), rows)
+
+
+@given(hierarchy=forest_hierarchies(), data=st.data())
+@settings(max_examples=_EXAMPLES, deadline=None)
+def test_the_annotation_binder_agrees_with_the_oracle(hierarchy: Hierarchy, data: st.DataObject) -> None:
+    """`.any()` holds its predicates to one annotation. The strategy gives a
+    node several annotations of one type, which is where two separate
+    `EXISTS` would match two different annotations and disagree."""
+    rows = _rows(hierarchy)
+    pairs = sorted({(a.type, a.title) for r in rows for a in r.node.annotations if a.type and a.title})
+    if not pairs:
+        return
+    ann_type, title = data.draw(st.sampled_from(pairs), label="pair")
+    op = data.draw(st.sampled_from(_STRING_OPS), label="op")
+    fragment = data.draw(st.sampled_from([title, title[:1], title[-1:]]), label="fragment")
+    by_title = {
+        "contains": q.annotation.title.str.contains,
+        "starts_with": q.annotation.title.str.starts_with,
+        "ends_with": q.annotation.title.str.ends_with,
+    }
+    with LocalRegistry(":memory:") as reg:
+        reg.add(hierarchy)
+        same = q.hcode.annotations.any(q.annotation.type == ann_type, q.annotation.title == title)
+        assert _ids(reg, same) == _expected(oracle.annotation_eq(ann_type, title), rows)
+        matched = q.hcode.annotations.any(q.annotation.type == ann_type, by_title[op](fragment))
+        assert _ids(reg, matched) == _expected(oracle.annotation_match(ann_type, op, fragment), rows)
+
+
 # ── ancestry, which is a stored fact rather than recursion ────────────────
 
 
@@ -208,7 +317,37 @@ def test_and_or_and_not_agree_with_the_oracle(hierarchy: Hierarchy, data: st.Dat
         assert _ids(reg, ~left) == _expected(oracle.not_(o_left), rows)
 
 
-# ── the guard that keeps the above honest ─────────────────────────────────
+# ── the guards that keep the above honest ─────────────────────────────────
+
+
+def _subclasses[T](base: type[T]) -> list[type[T]]:
+    """Every class below `base`, so a kind defined outside `_expr` counts too.
+
+    The caller keeps the library's own: test modules subclass `Pred` as well.
+    """
+    return [found for sub in base.__subclasses__() for found in (sub, *_subclasses(sub))]
+
+
+def test_every_predicate_kind_is_covered() -> None:
+    """Counted off the module, so a predicate kind added without a property
+    fails here rather than going untested over placements."""
+    kinds = {cls.__name__ for cls in _subclasses(qx.Pred) if cls.__module__.startswith("sdmxlib.")}
+    covered = {
+        "Compare",  # id, uri, parent, depth, level, code equality and depth order
+        "Match",  # the three string ops over uri, level, code and annotation title
+        "InSet",  # test_is_in_agrees_with_the_oracle
+        "IsNull",  # uri, parent, level, code
+        "BoolOp",  # test_and_or_and_not_agree_with_the_oracle
+        "Not",  # test_and_or_and_not_agree_with_the_oracle
+        "Quantified",  # test_the_annotation_binder_agrees_with_the_oracle
+        "ArrayHas",  # test_ancestry_agrees_with_a_fresh_traversal
+        "AggCompare",  # test_leaves_are_the_placements_with_no_children
+        # By example, as in test_properties_query_code.py: no oracle models a
+        # second query or foreign SQL without restating the compiler.
+        "RowIn",
+        "InRelation",
+    }
+    assert kinds == covered, f"untested predicate kinds: {kinds - covered}"
 
 
 def test_the_recursive_predicates_are_absent_by_design() -> None:
