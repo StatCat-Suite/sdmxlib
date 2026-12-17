@@ -152,11 +152,14 @@ hierarchical roll-ups.
   each maintainable an artefact references, one hop, sorted; an item
   reference names its scheme, and a late-bound version stays as spelled
   (GH-13).
-- `diff(left, right)` (`diff.py`, `sl.diff`): normalised field path → first
-  example where two model objects disagree. A `Ref` is equal by URN, private
-  fields are skipped, an `ItemList` is compared by id, and a field marked
-  `unordered()` (`_refshape.py`: an attribute's and a metadata attribute
-  usage's `related_dimensions`) as a set (GH-401).
+- `diff(left, right, *, ids=False)` (`diff.py`, `sl.diff`): normalised field
+  path → first example where two model objects disagree. A `Ref` is equal by
+  URN, private fields are skipped, an `ItemList` is compared by id, and a
+  field marked `unordered()` (`_refshape.py`: an attribute's and a metadata
+  attribute usage's `related_dimensions`) as a set (GH-401). `ids=True` names
+  each member, as `member_key` spells it (its id, or its index for one with
+  none), in place of `[]`; `parse_path` splits a path into class, fields and
+  kind (GH-538).
 - `validate` and `validate_references` (`validation.py`), `to_dict` and
   `from_dict` (`convert.py`), and `DataflowBinding`, `DriftIssue` and
   `DriftError` (`binding.py`). `validate_references` accepts a late-bound

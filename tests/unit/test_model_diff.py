@@ -4,7 +4,9 @@ Each test is one rule from `sdmxlib.model.diff`'s docstring.
 """
 
 import importlib
+import inspect
 import pkgutil
+import re
 
 import attrs
 import pytest
@@ -12,6 +14,7 @@ import pytest
 import sdmxlib as sl
 import sdmxlib.model
 from sdmxlib.model._refshape import UNORDERED
+from sdmxlib.model.diff import KINDS, parse_path
 from tests.support import repo
 
 pytestmark = pytest.mark.unit
@@ -114,3 +117,52 @@ def test_a_second_path_differing_by_the_same_values_is_still_reported():
     left = sl.Facet(type="String", is_sequence=False, is_multilingual=False)
     right = sl.Facet(type="String", is_sequence=True, is_multilingual=True)
     assert sl.diff(left, right) == {"Facet.is_sequence": "False → True", "Facet.is_multilingual": "False → True"}
+
+
+def test_ids_name_each_item():
+    renamed = attrs.evolve(_codelist(), codes=[sl.Code(id="A", name={"en": "x"}), sl.Code(id="B", name={"en": "y"})])
+    assert sl.diff(_codelist(), renamed, ids=True) == {
+        "Codelist.codes[A].name (text)": "'a' → 'x'",
+        "Codelist.codes[B].name (text)": "'b' → 'y'",
+    }
+
+
+def test_ids_name_each_item_only_one_side_holds():
+    fewer = attrs.evolve(_codelist(), codes=[sl.Code(id="A", name={"en": "a"})])
+    assert sl.diff(_codelist(), fewer, ids=True) == {"Codelist.codes[B] (only left)": "'B' → None"}
+    assert sl.diff(fewer, _codelist(), ids=True) == {"Codelist.codes[B] (only right)": "None → 'B'"}
+
+
+def test_ids_name_a_sequence_member_by_its_id_or_else_its_index():
+    one = sl.Annotation(id="NOTE", text={"en": "a"})
+    other = sl.Annotation(id="NOTE", text={"en": "b"})
+    unnamed = sl.Annotation(type="T", text={"en": "a"})
+    assert list(sl.diff([unnamed, one], [unnamed, other], ids=True)) == ["list[NOTE].text (text)"]
+    assert list(sl.diff([1, 2], [2, 1], ids=True)) == ["list[0]", "list[1]"]
+
+
+@pytest.mark.parametrize(
+    ("path", "parts"),
+    [
+        (
+            "DataStructure.attributes[A1].representation (type)",
+            ("DataStructure", "attributes[A1].representation", "type"),
+        ),
+        ("DataStructure.measures[].codelist", ("DataStructure", "measures[].codelist", None)),
+        ("Codelist.codes[B] (only left)", ("Codelist", "codes[B]", "only left")),
+        ("DataStructure (type)", ("DataStructure", "", "type")),
+        ("list[0]", ("list", "[0]", None)),
+        # Discrimination: a bracketed suffix that names no kind stays in the path.
+        ("Codelist.uri (other)", ("Codelist", "uri (other)", None)),
+    ],
+)
+def test_parse_path_splits_class_fields_and_kind(path: str, parts: tuple[str, str, str | None]):
+    assert parse_path(path) == parts
+
+
+def test_every_kind_diff_writes_is_one_parse_path_reads():
+    """Each kind a `note` call writes is in `KINDS`, so `parse_path` splits it off."""
+    # `sdmxlib.model.diff` is the function, which shadows its module.
+    source = inspect.getsource(importlib.import_module(parse_path.__module__))
+    written = set(re.findall(r'out\.note\(f"[^"]*\(([a-z ]+)\)"', source))
+    assert written == KINDS

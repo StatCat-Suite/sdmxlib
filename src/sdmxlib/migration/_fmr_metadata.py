@@ -43,6 +43,7 @@ from sdmxlib.migration._types import (
 from sdmxlib.migration._walk import fields
 from sdmxlib.model.annotations import Annotations
 from sdmxlib.model.base import MaintainableArtefact
+from sdmxlib.model.diff import member_key
 from sdmxlib.model.link import Link
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.ref import artefact_urn
@@ -121,13 +122,16 @@ def _field(urn: SdmxUrn[object], path: str, name: str, value: object) -> Iterato
             urls = annotation.urls
             if len(urls) > 1:
                 yield _change(
-                    "fmr.annotation-urls", urn, f"{where}[{index}].urls", "FMR keeps an annotation's last URL alone"
+                    "fmr.annotation-urls",
+                    urn,
+                    f"{where}[{member_key(annotation, index)}].urls",
+                    "FMR keeps an annotation's last URL alone",
                 )
             elif len(urls) == 1 and urls[0].lang is not None:
                 yield _change(
                     "fmr.annotation-urls",
                     urn,
-                    f"{where}[{index}].urls[0].lang",
+                    f"{where}[{member_key(annotation, index)}].urls[0].lang",
                     "FMR drops an annotation URL's language",
                 )
     elif name == "links" and _links(value) and any(link.rel == "metadata" for link in _links(value)):

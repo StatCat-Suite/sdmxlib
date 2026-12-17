@@ -48,6 +48,14 @@ and, for an FMR target, the FMR rules
   rules' no-edit `Change`s and the chosen options' `Option.read_back`. Each
   `Option` states its own outcome in `refuses`, `held_id` and `read_back`; an
   open question counts as its one option with no edits.
+  `Expected.covers(path)` says whether a read-back change predicts a path of
+  `sl.diff(sent, served, ids=True)`: a change covers its field and what is
+  inside it, and a normalised path raises `ValueError` (GH-538).
+  Invariant: a `Change.path` spells a member as `sl.diff(..., ids=True)` does,
+  through `model.diff.member_key` (`_walk.fields` and the rules that build a
+  path by hand), so each change FMR made to the recorded loads is covered
+  and each prediction covers one
+  (`tests/integration/test_fmr_target.py`).
   Invariant: the source URNs are exactly the `migrated` and `omitted` fates,
   and the result's URNs exactly the `new_urn`s of the `migrated` and `added`
   ones (`tests/unit/test_migration_fates.py`).

@@ -114,28 +114,28 @@ def _read_back(constraint: DataConstraint, urn: SdmxUrn[object]) -> Iterator[Fin
         yield from _region_components(urn, index, region.components)
     for set_index, key_set in enumerate(constraint.data_key_sets):
         for key_index, key in enumerate(key_set.keys):
-            for component in key.components:
+            for component_index, component in enumerate(key.components):
                 if any(value.lang for value in component.values):
-                    where = f"data_key_sets[{set_index}].keys[{key_index}].components[{component.component_id}].values"
+                    where = f"data_key_sets[{set_index}].keys[{key_index}].components[{component_index}].values"
                     yield _change(urn, "fmr.value-language", where, _LANGUAGE)
 
 
 def _region_keys(urn: SdmxUrn[object], index: int, keys: tuple[KeyValue, ...]) -> Iterator[Change]:
-    for key in keys:
+    for key_index, key in enumerate(keys):
         if key.time_range is not None:
             yield _change(urn, "fmr.time-range", f"regions[{index}].keys", _KEY_TIME)
         for name in ("valid_from", "valid_to"):
             if getattr(key, name) is not None:
-                where = f"regions[{index}].keys[{key.dimension_id}].{name}"
+                where = f"regions[{index}].keys[{key_index}].{name}"
                 yield _change(urn, "fmr.key-validity", where, "FMR drops a cube region's key value validity")
 
 
 def _region_components(urn: SdmxUrn[object], index: int, components: tuple[ComponentValueSet, ...]) -> Iterator[Change]:
-    for component in components:
+    for component_index, component in enumerate(components):
         if component.time_range is not None:
             yield _change(urn, "fmr.time-range", f"regions[{index}].components", _COMPONENT_TIME)
         elif any(value.lang for value in component.values):
-            where = f"regions[{index}].components[{component.component_id}].values"
+            where = f"regions[{index}].components[{component_index}].values"
             yield _change(urn, "fmr.value-language", where, _LANGUAGE)
 
 

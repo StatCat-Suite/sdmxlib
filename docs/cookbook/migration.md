@@ -242,8 +242,8 @@ each artefact of the result, by its URN there: accept it, refuse it, or hold
 it under another URN. A refusal names the rule and the answer behind it,
 such as `keep` on an `fmr.*` question, or the refused artefact it references
 (`follows`). An accepted artefact lists in `read_back` the changes the
-target makes to it, each a `Change` with its rule and the path `sl.diff`
-reports, so a load can be scored artefact by artefact before cutover:
+target makes to it, each a `Change` with its rule and the path of the field
+it changes, so a load can be scored artefact by artefact before cutover:
 
 ```python
 refused = [urn for urn, e in applied.expected.items() if e.verdict == "refused"]
@@ -322,8 +322,11 @@ fmr_v2_url = "https://fmr.example.org/sdmx/v2"
 sent = migrated.codelists[0]
 with sl.FmrRegistry(fmr_v2_url, api="3.0", auth=("user", "password")) as fmr:
     served = fmr.get(sl.artefact_urn(sent))
-changed = sl.diff(sent, served)
+changed = sl.diff(sent, served, ids=True)
+unexpected = [path for path in changed if not applied.expected[str(sl.artefact_urn(sent))].covers(path)]
 ```
 
-Each path in `changed` is one of the plan's `fmr.*` read-back changes for
-that artefact, or a change FMR made that no rule predicts.
+With `ids=True` each path names the item it is on, as
+`DataStructure.attributes[DGUID].representation (type)`. `Expected.covers`
+says whether one of the plan's read-back changes predicts it, so
+`unexpected` holds each change FMR made that no rule predicts.
