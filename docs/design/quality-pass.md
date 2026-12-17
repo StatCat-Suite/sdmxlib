@@ -32,8 +32,9 @@ audit of the whole tree measured the following.
   1,500 lines; four of them hold several concerns. 19 clone clusters
   duplicate about 726 lines. 9 symbols, 1 module and 6 constants are dead.
 - **Consistency.** 31 exception classes with no common base, on four builtin
-  bases. 1,744 GitLab issue references in `src/`, 102 of them bare `#N` in
-  public docstrings. Two SQL placeholder styles (249 `?`, 22 `$name`).
+  bases. Docstrings carry 2,601 issue references (969 in `src/`, 1,502
+  in `tests/`) and comments 1,588 (918 in `src/`). Two SQL placeholder
+  styles (249 `?`, 22 `$name`).
   Four statements quote a path into SQL by hand. Five runtime caches are
   missing from `caching.md`. 26 RST `::` literal blocks pass
   `check_docstrings`.
@@ -297,10 +298,30 @@ naming the issue where the test pins a regression.
   `SchemaInspector`'s caches follow if a profile shows they matter, per
   `caching.md`'s hierarchy.
 - **Living text.** Remove history narration from `src/`: the 46 "used to"
-  phrases, the 102 bare `#N` in public docstrings, the 8 in runtime error
-  messages, and the "until/since #N" phrases that describe the past.
-  References that pin an open limitation, a measurement or a decision stay,
-  as CLAUDE.md allows.
+  phrases, the issue references in runtime error messages, and the
+  "until/since #N" phrases that describe the past.
+- **Issue references.** No docstring carries an issue reference, in
+  `src/`, `tests/`, `tools/` or `bench/`: 2,601 references today (969,
+  1,502, 41 and 49). A docstring says what the code or test does; the
+  commit that introduced it carries the `(GH-N)`, and `git log -L` or
+  `git blame` finds it. A comment keeps a reference only where the issue
+  records the reasoning behind a decision the code cannot explain, such as
+  a measurement or a rejected alternative; a reference that only records
+  where the code came from goes. The 1,588 comment references (918 in
+  `src/`) are judged one by one, a subpackage per PR.
+  - A regression test names what it pins in its function name and
+    docstring. Its issue moves to a comment only when the issue holds the
+    reproduction or the argument a reader needs.
+  - `tools/check_docstrings.py` gains a fourth arm that fails on `#N`,
+    `!N`, `%N` or `GH-N` in a module, class, function or attribute
+    docstring, with its sabotage case in `test_check_docstrings.py`. It
+    lands with the last cleanup PR, at zero.
+  - Comment references get a falling ratchet in `just quality`: no tool
+    can tell a reference that explains a decision from one that does not.
+  - CLAUDE.md's "Issue references" section states the new rule, replacing
+    the clause that allowed linked references in public docstrings and the
+    regression-test exception. `history/gitlab/` and the `GH-N`
+    convention for commits, issues and PRs stay.
 
 ### Workstream 7: public API
 
@@ -427,7 +448,8 @@ milestone opens. "Ratchet" marks a metric guarded in `just check`.
 | Exception classes outside one root | 31 | 0 | test |
 | Warnings outside `SdmxWarning` | 1 | 0 | test |
 | `cast(` calls | 25 | ≤ 15 | ratchet |
-| Bare `#N` in public docstrings | 102 | 0 | ratchet |
+| Issue references in docstrings | 2,601 | 0 | `check_docstrings` |
+| Issue references in comments | 1,588 | falling | ratchet |
 | "used to" narration in `src/` | 46 | 0 | `check_prose` |
 | RST `::` literal blocks | 26 | 0 | `check_docstrings` |
 | Hand-quoted values in SQL | 4 | 0 | reported |
@@ -461,6 +483,11 @@ milestone opens. "Ratchet" marks a metric guarded in `just check`.
   current path until Workstream 7's release.
 - **Module-scoped fixtures leaking state.** Only read-only files convert, one
   at a time, each run with `-p randomly`; a test counts connection opens.
+- **Losing the trail to an issue.** A docstring reference removed by this
+  pass stays reachable through the commit that added the code (`git log
+  -S`, `git blame`); the removal PRs are mechanical and touch no code, so
+  `git blame --ignore-rev` can skip them. List them in
+  a new `.git-blame-ignore-revs`.
 - **A ratchet that cannot fail.** Each ratchet ships with a sabotage test
   that feeds it a violation, per CLAUDE.md's guard rule 3.
 
