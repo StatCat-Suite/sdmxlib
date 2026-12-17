@@ -236,7 +236,7 @@ EGM artifact directory: docs/design/egm
 ## Testing
 
 ```bash
-just check           # lint + typecheck + docstrings, prose, Any, indexes, workflows (inner dev loop)
+just check           # lint + typecheck + docstrings, prose, Any, dead code, indexes, workflows (inner dev loop)
 just test            # unit tests
 just test-integration  # cassette-replayed end-to-end tests (no network)
 just ci-fast         # lint + typecheck + unit + docs + integration + docs build

@@ -22,7 +22,7 @@ messages, which carry MetadataSets.
   `read` raises `SdmxParseError` itself for a set with no structure ref and
   for a bad timestamp. lxml errors and `ValidationError`s propagate to
   `formats.parse`, which converts them.
-- `MES`, `STR`, `COM`, `MD`, `XML_LANG`, `NS` and `STRUCTURE_ROOT_NS`
+- `MES`, `STR`, `COM`, `MD` and `XML_LANG`
   (`namespaces.py`): the 3.0 namespace URIs.
 
 ## Invariants

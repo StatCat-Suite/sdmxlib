@@ -1028,8 +1028,6 @@ class EditionRegistry(SessionFactory):
         self._thread_local.cur = cur
         return cur
 
-    # ── Add ───────────────────────────────────────────────────────────────
-
     # ── Get ───────────────────────────────────────────────────────────────
 
     def codelist(self, urn: str | SdmxUrn[object]) -> LazyCodelist | None:
@@ -1676,8 +1674,6 @@ class EditionRegistry(SessionFactory):
         relation-valued filter — `obs.col(X).is_in(reg.query(q.code)…)` — see
         both sides. Two connections would make that subquery unresolvable.
         """
-        from sdmxlib.local.data_store import DuckDBDataStore  # noqa: PLC0415  (cycle)
-
         self._require_open()
         store = self._data_store
         if store is not None:
@@ -2449,8 +2445,6 @@ class EditionRegistry(SessionFactory):
         counts = ", ".join(f"{name}={cnt}" for name, cnt in rows)
         return f"LocalRegistry({counts or 'empty'})"
 
-    # ── Mutations ─────────────────────────────────────────────────────────
-
     # ── Refusals ──────────────────────────────────────────────────────────
 
     @property
@@ -2518,8 +2512,6 @@ class EditionRegistry(SessionFactory):
     def dsd_code_map(self, dsd_urn: str | SdmxUrn[object], *, lang: str) -> dict[str, dict[str, str]]:
         """Return {component_id: {code_id: label}} for all enumerated dimensions."""
         return readers.code_map_for_dsd(self._read_cursor(), str(dsd_urn), lang=lang)
-
-    # ── Bulk ──────────────────────────────────────────────────────────────
 
     # ── Escape hatch ──────────────────────────────────────────────────────
 

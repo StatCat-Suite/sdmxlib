@@ -153,7 +153,7 @@ class MetadataProvider(NameableArtefact, ParsesUrn):
     SDMX **3.0** surface. 2.1 has no `MetadataProviderScheme` at all — verified
     against the vendored schemas, where it appears in the 3.0 and 3.1
     `SDMXStructureOrganisation.xsd` and in neither 2.1 file — so writing 2.1
-    refuses the scheme rather than dropping it (`validation._UNWRITABLE`).
+    writes it as provisioned metadata (`_check_metadata_provision_in_21`).
     """
 
     #: See `Code.sdmx_package` — the item's own URN pair, not its container's.

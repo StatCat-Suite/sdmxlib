@@ -71,8 +71,6 @@ target format cannot carry.
   dimension reference to the DSD's spelling when the two differ only in case.
 - `to_enum`, `to_int`, `to_float`, `to_datetime` and `to_date(raw, *, what)`
   (`_coerce.py`): convert a scalar and raise `SdmxParseError` on bad input.
-- `lookup(index, urn)` (`_index.py`): looks a URN up in a reader's index,
-  finding item URNs inside their schemes.
 - `check_positions(stated, *, element)` (`_positions.py`): raises
   `SdmxConformanceError` when a stated dimension position is not an integer
   or contradicts document order.

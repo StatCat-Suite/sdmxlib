@@ -22,9 +22,7 @@ import gzip
 import importlib.util
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
-import attrs
 import pytest
 from lxml import etree
 
@@ -38,7 +36,7 @@ from sdmxlib.formats.sdmx_ml30 import writer as ml30_writer
 from sdmxlib.formats.sdmx_ml31 import reader as ml31_reader
 from sdmxlib.formats.sdmx_ml31 import writer as ml31_writer
 from sdmxlib.model.istring import InternationalString
-from sdmxlib.model.validation import _UNWRITABLE, SdmxConformanceError
+from sdmxlib.model.validation import SdmxConformanceError
 from tests.support import maximal
 from tests.support.repo import ROOT
 from tests.support.roundtrip import FIXTURES, as_structure
@@ -277,12 +275,8 @@ def test_the_maximal_message_round_trips_with_nothing_refused(version: str) -> N
     does — the question here is the reader's, not the writer's.
     """
     writer, reader = _FORMATS[version]
-    original = maximal.message()
-    # Slot names known only at runtime: the keyword expansion cannot be
-    # checked statically, so the one annotated local `test_field_coverage` uses.
-    cleared: dict[str, Any] = dict.fromkeys(_UNWRITABLE.get(version, {}), ())
-    # And of what the target leaves out whole — 2.1's value list and what names it.
-    original = without_dropped(attrs.evolve(original, **cleared), version)
+    # Less what the target leaves out whole: 2.1's value list and what names it.
+    original = without_dropped(maximal.message(), version)
     back = reader.read(writer.write(original))
     assert back.refused == ()
     assert len(back.all_artefacts()) == len(original.all_artefacts())

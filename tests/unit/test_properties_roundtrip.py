@@ -42,11 +42,8 @@ from sdmxlib.model.collections import ItemList
 from sdmxlib.model.concept import ConceptScheme
 from sdmxlib.model.constraint import (
     AttachmentConstraint,
-    ConstraintAttachment,
     ConstraintType,
     DataConstraint,
-    DataKey,
-    DataKeySet,
 )
 from sdmxlib.model.dataflow import Dataflow
 from sdmxlib.model.datastructure import DataStructure
@@ -54,18 +51,16 @@ from sdmxlib.model.hierarchy import HierarchicalCode, HierarchicalCodelist, Hier
 from sdmxlib.model.istring import InternationalString
 from sdmxlib.model.mapping import ComponentMap, StructureMap, StructureSet
 from sdmxlib.model.message import MetadataMessage, StructureMessage
-from sdmxlib.model.metadata_provision import MetadataProvisionAgreement
 from sdmxlib.model.metadataflow import Metadataflow
 from sdmxlib.model.metadataset import MetadataSet, ReportedAttribute
-from sdmxlib.model.metadatastructure import MetadataAttribute, MetadataStructure
-from sdmxlib.model.organisation import AgencyScheme, MetadataProvider, MetadataProviderScheme
+from sdmxlib.model.metadatastructure import MetadataStructure
+from sdmxlib.model.organisation import AgencyScheme
 from sdmxlib.model.ref import Ref, artefact_urn
 from sdmxlib.model.representation import Facet
-from sdmxlib.model.validation import _UNWRITABLE, ValidationError
+from sdmxlib.model.validation import ValidationError
 from sdmxlib.storage.readers import get_artefact
 from sdmxlib.storage.schema import create_schema
 from sdmxlib.storage.writers import put_codelist, put_concept_scheme
-from tests.support.factories import concept_ref
 from tests.support.json_schema import assert_valid_sdmx_json, compile_json_schema
 from tests.support.narrow import present
 from tests.support.roundtrip import structure_schema
@@ -544,16 +539,6 @@ def test_registered_artefacts_round_trip(fmt: str, artefact_name: str, data: st.
     msg = _message_with(message_field, artefact)
 
     wire = _WIRE_VERSION[fmt]
-    if message_field in _UNWRITABLE.get(wire, {}):
-        # This target cannot carry the artefact, and until #225 dropped it
-        # silently. Goes through `serialize` rather than `_round_trip` because
-        # that is where `check_serialisable` runs — the writers are reachable
-        # directly and still drop, which is exactly why the guard belongs at
-        # the boundary every caller uses.
-        with pytest.raises(ValidationError, match="cannot carry"):
-            serialize(msg, version=wire)
-        return
-
     if (wire, message_field) in _NEEDS_MESSAGE_CONTEXT:
         with pytest.raises(ValidationError, match="which the message does not carry"):
             serialize(msg, version=wire)
@@ -697,68 +682,14 @@ def test_every_serialisable_field_is_covered_or_excused():
     assert not stale, f"{stale} are listed here but are not StructureMessage fields"
 
 
-#: Every (wire version, message field) pair the refusal table names.
-_UNWRITABLE_PAIRS = sorted((version, field) for version, fields in _UNWRITABLE.items() for field in fields)
-
-
-def _unwritable_exemplar(message_field: str) -> object:
-    """The exemplar for *message_field*, insisting one exists.
-
-    A new `_UNWRITABLE` entry with no exemplar would otherwise surface as a
-    bare `KeyError`, which says nothing about what to do next.
-    """
-    exemplars = _one_of_each_unwritable_kind()
-    assert message_field in exemplars, (
-        f"_UNWRITABLE gained {message_field!r}; add an exemplar to "
-        "_one_of_each_unwritable_kind so the entry can be justified"
-    )
-    return exemplars[message_field]
-
-
-def _one_of_each_unwritable_kind() -> dict[str, object]:
-    """A minimal artefact for each field `_UNWRITABLE` names.
+def _one_of_each_left_out_kind() -> dict[str, object]:
+    """A minimal artefact for each class a target leaves out whole.
 
     Hand-built rather than generated: the point is to exercise the *writer*,
     and a minimal artefact makes a failure unambiguous.
     """
-    msd_urn = MetadataStructure.urn_for(agency="AG", id="MSD", version="1.0")
     dataflow = Ref[Dataflow].unresolved(Dataflow.urn_for(agency="AG", id="DF", version="1.0"))
     return {
-        "metadataflows": Metadataflow(
-            id="MDF",
-            maintainer="AG",
-            version="1.0",
-            name=InternationalString(en="n"),
-            structure=Ref[MetadataStructure].unresolved(msd_urn),
-            targets=(str(Dataflow.urn_for(agency="AG", id="DF", version="1.0")),),
-        ),
-        "metadata_provision_agreements": MetadataProvisionAgreement(
-            id="MPA",
-            maintainer="AG",
-            version="1.0",
-            name=InternationalString(en="n"),
-            metadataflow=Ref[Metadataflow].unresolved(Metadataflow.urn_for(agency="AG", id="MDF", version="1.0")),
-            # `MetadataProvider.urn_for` now builds this — #315. Hand-rolling
-            # it through `SdmxUrn.make(object, ...)` was the only way before
-            # the class existed.
-            metadata_provider=Ref[MetadataProvider].unresolved(
-                MetadataProvider.urn_for(agency="AG", id="P1", version="1.0")
-            ),
-        ),
-        "metadata_provider_schemes": MetadataProviderScheme(
-            id="METADATA_PROVIDERS",
-            maintainer="AG",
-            version="1.0",
-            name=InternationalString(en="n"),
-            providers=[MetadataProvider(id="P1", name=InternationalString(en="p"))],
-        ),
-        "metadata_structures": MetadataStructure(
-            id="MSD",
-            maintainer="AG",
-            version="1.0",
-            name=InternationalString(en="n"),
-            attributes=ItemList([MetadataAttribute(id="A", concept=concept_ref("A", agency="AG", scheme_id="CS"))]),
-        ),
         "hierarchy_associations": HierarchyAssociation(
             id="HA",
             maintainer="AG",
@@ -779,97 +710,16 @@ def _one_of_each_unwritable_kind() -> dict[str, object]:
             version="1.0",
             name=InternationalString(en="n"),
         ),
-        "attachment_constraints": AttachmentConstraint(
-            id="AC",
-            maintainer="AG",
-            version="1.0",
-            name=InternationalString(en="n"),
-            attachment=ConstraintAttachment(dataflows=(dataflow,)),
-            data_key_sets=(DataKeySet(keys=(DataKey(values=(("FREQ", "A"),)),)),),
-        ),
     }
 
 
 #: A target that *can* carry each field, to prove the refusal is about the
 #: target rather than the artefact being unwritable everywhere.
 _CARRIED_BY = {
-    "metadataflows": "ml30",
-    "metadata_provision_agreements": "ml30",
-    "metadata_provider_schemes": "ml30",
-    "metadata_structures": "ml30",
     "hierarchy_associations": "ml30",
-    "attachment_constraints": "ml21",
     "structure_sets": "ml21",
     "hierarchical_codelists": "ml21",
 }
-
-
-@pytest.mark.parametrize(("wire", "message_field"), _UNWRITABLE_PAIRS)
-def test_writers_refuse_rather_than_dropping_what_they_cannot_write(wire: str, message_field: str):
-    """Serialising must fail loudly on artefacts the target writer omits (#225).
-
-    Until this check the loss was *silent*: `serialize` succeeded, the document
-    validated, and the artefacts were simply gone. Found by the registry
-    property above, which asked whether a generated metadataflow came back and
-    got an empty list — and then, in the next slice, an attachment constraint.
-
-    Stated separately from that property because it is the refusal that is
-    under test, not the round-trip — and because a regression here would make
-    the property pass for the wrong reason.
-    """
-    msg = _message_with(message_field, _unwritable_exemplar(message_field))
-    carrier = _CARRIED_BY[message_field]
-    assert len(getattr(_round_trip(carrier, msg), message_field)) == 1, f"{carrier} must still carry it"
-    with pytest.raises(ValidationError, match="cannot carry"):
-        serialize(msg, version=wire)
-
-
-@pytest.mark.parametrize(("wire", "message_field"), _UNWRITABLE_PAIRS)
-def test_unwritable_lists_exactly_what_each_writer_drops(wire: str, message_field: str):
-    """Every entry in the table must be one that writer really loses.
-
-    The table is a *refusal* list, so a wrong entry is not a harmless
-    over-approximation — it rejects a serialisation that works. An earlier
-    version was assembled by grepping the writer for field accesses and named
-    all four map types; the 2.1 writer emits every one of them, and the table
-    broke `test_serialize_ml21_complete`, which had been round-tripping a
-    representation map through 2.1 the whole time.
-
-    So the entries are justified against each writer's behaviour, not its
-    source. This bypasses `serialize` deliberately — going through it would
-    hit the very check being justified.
-
-    Two failure modes count as justification, because both are real losses:
-    the writer *drops* the artefact (metadataflows in 2.1), or it emits it in
-    a form the official schema rejects. ``structure_maps`` in 2.1 used to be
-    the example of the second, "where the element needs a component class the
-    model does not carry" — which was the wrong diagnosis. The class is not
-    carried by the *map*; it is carried by the structure the map names, so the
-    entry was refusing a serialisation that works whenever the message holds
-    that structure. It is gone, and the conditional refusal that replaced it
-    lives in `_check_structure_map_in_21` (#242). What is not justified here
-    is a clean, schema-valid round-trip — that is a working serialisation
-    being refused.
-    """
-    msg = _message_with(message_field, _unwritable_exemplar(message_field))
-    fmt = next(f for f, v in _WIRE_VERSION.items() if v == wire)
-    written = json_writer.write(msg) if fmt == "json" else _XML_FORMATS[fmt][1](msg)
-
-    schema_valid = True
-    try:
-        if fmt == "json":
-            assert_valid_sdmx_json(written, compile_json_schema("structure"))
-        else:
-            assert_valid_sdmx_ml(written, structure_schema(wire))
-    except AssertionError:
-        schema_valid = False
-
-    reader = json_reader.read if fmt == "json" else parse
-    recovered = getattr(reader(written), message_field)
-    assert len(recovered) == 0 or not schema_valid, (
-        f"the {wire} writer round-trips {message_field} to schema-valid output, "
-        "so _UNWRITABLE refuses a serialisation that works"
-    )
 
 
 #: Each target and the artefact class it lacks, so leaves out whole (#421).
@@ -889,7 +739,7 @@ def test_a_class_the_target_lacks_is_left_out_and_named(wire: str, message_field
     which blocked every message holding one — every 2.1 hierarchy a registry
     served could not reach 3.x. A carrier proves the target is what lacks it.
     """
-    artefact = _one_of_each_unwritable_kind()[message_field]
+    artefact = _one_of_each_left_out_kind()[message_field]
     assert isinstance(artefact, MaintainableArtefact)
     msg = _message_with(message_field, artefact)
     carrier = _CARRIED_BY[message_field]
@@ -1030,11 +880,7 @@ def test_uri_survives_on_every_maintainable(fmt: str, artefact_name: str, data: 
     msg = _message_with(message_field, artefact)
     wire = _WIRE_VERSION[fmt]
 
-    if (
-        message_field in _UNWRITABLE.get(wire, {})
-        or (wire, message_field) in _NEEDS_MESSAGE_CONTEXT
-        or (wire, message_field) in _LEFT_OUT
-    ):
+    if (wire, message_field) in _NEEDS_MESSAGE_CONTEXT or (wire, message_field) in _LEFT_OUT:
         pytest.skip(f"{wire} cannot carry {message_field} at all — covered by the refusal and left-out guards")
     if (wire, message_field) in _CONVERTED_ON_WRITE:
         pytest.skip(f"{wire} converts {message_field} to another artefact kind")

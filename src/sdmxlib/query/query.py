@@ -356,7 +356,6 @@ def _as_utc(frame: pl.DataFrame, items: Sequence[tuple[str, AnyCol | AnyAgg]]) -
     temporal = [name for name, item in items if isinstance(item, Temporal)]
     if not temporal:
         return frame
-    import polars as pl  # noqa: PLC0415 - polars is a type-only import here, deferred as everywhere else
 
     return frame.with_columns(
         pl.col(name).dt.replace_time_zone("UTC") for name in temporal if frame[name].dtype == pl.Datetime

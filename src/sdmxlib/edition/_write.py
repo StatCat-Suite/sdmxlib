@@ -109,11 +109,6 @@ type Lifecycle = Literal["revisable", "final"]
 _CHUNK = 1 << 20
 
 
-def sha256_of(path: Path) -> str:
-    """The sha256 of a file, read in chunks so a large one stays out of memory."""
-    return digests_of(path)["sha256"]
-
-
 def digests_of(path: Path) -> dict[str, str]:
     """A file's `REQUIRED_DIGESTS`, each lowercase hex, from one read in chunks."""
     sha256, md5, crc32c = hashlib.sha256(), hashlib.md5(usedforsecurity=False), google_crc32c.Checksum()

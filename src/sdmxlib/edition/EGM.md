@@ -20,7 +20,7 @@ seals through `seal(extensions=...)`.
 - `seal` (`_write.py`): seals a started edition, writing its journal entry
   under `<product>/journal/` before the manifest. Writes the
   manifest last and refuses an edition that already has one.
-- `digests_of` and `sha256_of` (`_write.py`): sha256, md5 and crc32c
+- `digests_of` (`_write.py`): sha256, md5 and crc32c
   (`google_crc32c`) of a file, from one chunked read.
 - `inventory`, `lake_files` and `tier_of` (`_write.py`): the edition's file
   inventory, the data files DuckLake references, and each file's placement

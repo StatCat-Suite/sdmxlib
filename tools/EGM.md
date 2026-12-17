@@ -19,6 +19,7 @@ design; read it before changing the script.
 | `any_baseline.txt` | read by `count_any.py` | The recorded `Any` count. |
 | `quality_metrics.py` | `just check-quality` (`--check`), `just quality` (report), `--write` | Counts suppression comments by rule, `cast` calls, `# type: ignore` in `tests/`, and issue references in docstrings and comments, against the keyed baselines in `baselines/`; reports test counts, unannotated `getattr` receivers, the `Any` total and the pyrefly baseline's size. Symbols: `Ratchet`, `Reported`, `RATCHETS`, `REPORTED`, `ISSUE_REF`, `suppressions`, `casts`, `type_ignores`, `doc_issue_refs`, `comment_issue_refs`, `check`, `main`. |
 | `baselines/` | read by `quality_metrics.py` and by pyrefly | One `<ratchet>.txt` per ratchet, and `pyrefly.json`, the findings of `pyrefly.toml`'s TEMPORARY rules. |
+| `check_dead.py` | `just check-dead` (`--check`) | Fails on a name vulture reports unused at 60 % confidence under `src`, `tests/support`, `tools` and `bench`, reading `tests`, `cli`, `fuzz` and `examples` for uses, unless `ALLOWED` gives the reason it is used; and on an `ALLOWED` entry no finding matches. Symbols: `Finding`, `TARGETS`, `EVIDENCE`, `ALLOWED`, `findings`, `check`, `main`. |
 | `check_indexes.py` | `just check-indexes` (`--check`) | Fails when a tracked file names a non-public package index, a credential-bearing file (`uv.lock`, `.netrc`, `.pypirc`, `pip.conf`, `pip.ini`) is tracked, or `uv.lock` is not gitignored. Symbols: `Finding`, `PUBLIC_INDEX_HOSTS`, `is_public`, `hosts_in`, `directive_value`, `scan_text`, `tracked_files`, `structural_findings`, `survey`, `main`. |
 | `check_return_widening.py` | `uv run python tools/check_return_widening.py [--check]` | Finds functions that declare an sdmxlib class `D` and return a subclass `N` adding public surface; the class pairs in `ALLOWED` and the `file:function` entries in `ALLOWED_FUNCTIONS` are exempt, each with its reason. Symbols: `Finding`, `scan`, `main`. |
 | `generate_allowed_children.py` | `just generate-allowed-children` (always rewrites); `uv run python tools/generate_allowed_children.py --check` exits 1 if stale | Resolves the vendored SDMX-ML XSDs in `tests/schemas/` into the per-element allowed-children and allowed-attributes tables. Symbols: `Schema`, `resolve`, `contents`, `table`, `attribute_table`, `render`, `main`. |
@@ -36,7 +37,7 @@ design; read it before changing the script.
   reports otherwise. A gate stays able to fail: each has a test in
   `tests/unit/` that feeds it a violation (`test_check_docstrings.py`,
   `test_check_prose.py`, `test_count_any.py`, `test_quality_metrics.py`,
-  `test_check_indexes.py`,
+  `test_check_indexes.py`, `test_check_dead.py`,
   `test_return_widening.py`, `test_closed_world.py`,
   `test_mkdocs_issue_links.py`, `test_mutmut_forksafe.py`).
 - `count_any.py --check` and `quality_metrics.py --check` fail when a count
@@ -89,6 +90,6 @@ design; read it before changing the script.
 ## Verification
 
 - Run: `just check-docstrings`, `just check-prose`, `just check-any`,
-  `just check-indexes`
-- Run: `uv run pytest tests/unit/test_check_docstrings.py tests/unit/test_check_prose.py tests/unit/test_count_any.py tests/unit/test_check_indexes.py tests/unit/test_return_widening.py tests/unit/test_closed_world.py tests/unit/test_mkdocs_issue_links.py tests/unit/test_mutmut_forksafe.py`
+  `just check-dead`, `just check-indexes`
+- Run: `uv run pytest tests/unit/test_check_docstrings.py tests/unit/test_check_prose.py tests/unit/test_count_any.py tests/unit/test_check_indexes.py tests/unit/test_check_dead.py tests/unit/test_module_reachability.py tests/unit/test_return_widening.py tests/unit/test_closed_world.py tests/unit/test_mkdocs_issue_links.py tests/unit/test_mutmut_forksafe.py`
 - Full gate: `just ci`

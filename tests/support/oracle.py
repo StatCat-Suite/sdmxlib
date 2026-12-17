@@ -149,11 +149,6 @@ def _annotation_titles(c: Code, ann_type: str) -> list[str | None]:
     return [a.title for a in c.annotations if a.type == ann_type]
 
 
-def _annotation_texts(c: Code, ann_type: str, lang: str) -> list[str | None]:
-    """Localised texts of every annotation on *c* of type *ann_type*."""
-    return [_text_in(a.text, lang) for a in c.annotations if a.type == ann_type]
-
-
 def _apply_op(haystack: str, op: str, fragment: str) -> bool:
     if op == "contains":
         return fragment in haystack
@@ -180,27 +175,6 @@ def _matches(value: str | None, op: str, needle: str) -> bool:
     if value is None:
         return False
     return _apply_op(value, op, needle)
-
-
-def caseless_matches(value: str | None, op: str, needle: str) -> bool:
-    """``ILIKE`` semantics — the `Fold.CASE` rung, ``code.id.caseless`` (#222).
-
-    `str.lower` rather than `str.casefold`, which is what this oracle used
-    before #222 and was **wrong**: DuckDB's ``ILIKE``, ``COLLATE NOCASE`` and
-    ``lower()`` agree with each other and all three disagree with `casefold`
-    on ``Straße``/``STRASSE`` and ``ﬁle``/``FILE``, where casefold matches and
-    SQL does not. It never failed because a generated needle is a slice of the
-    generated value, so both sides fold identically and the fold cancels.
-
-    `str.lower` is closer but not exact either — DuckDB lowercases ``İ`` to
-    ``i`` via ICU where Python produces ``i``+U+0307. Unreachable from the
-    strategies for the same reason, and pinned directly instead by
-    `tests/unit/test_case_ladder.py` rather than approximated
-    here.
-    """
-    if value is None:
-        return False
-    return _apply_op(value.lower(), op, needle.lower())
 
 
 def caseless_eq(value: str | None, other: str, *, negate: bool) -> bool:
@@ -469,26 +443,6 @@ def annotation_match(ann_type: str, op: str, value: str) -> Pred:
     """``code.annotations[type].contains`` / ``starts_with`` / ``ends_with`` — a
     label field, so accent- and punctuation-insensitive."""
     return lambda c, _codes: any(_matches(t, op, value) for t in _annotation_titles(c, ann_type))
-
-
-def annotation_folded_match(ann_type: str, op: str, value: str, *, punctuation: bool) -> Pred:
-    """``code.annotations[type].unaccented`` / ``.folded``."""
-    return lambda c, _codes: any(
-        _folded_matches(t, op, value, punctuation=punctuation) for t in _annotation_titles(c, ann_type)
-    )
-
-
-def annotation_text_eq(ann_type: str, lang: str, value: str, *, negate: bool = False) -> Pred:
-    """``code.annotations[type][lang] ==`` / ``!=``, against the localised text."""
-    if negate:
-        return lambda c, _codes: any(t is not None and t != value for t in _annotation_texts(c, ann_type, lang))
-    return lambda c, _codes: any(t == value for t in _annotation_texts(c, ann_type, lang))
-
-
-def annotation_text_match(ann_type: str, lang: str, op: str, value: str) -> Pred:
-    """``code.annotations[type][lang].contains`` / ``starts_with`` / ``ends_with`` —
-    plain ILIKE since #255."""
-    return lambda c, _codes: any(_matches(t, op, value) for t in _annotation_texts(c, ann_type, lang))
 
 
 def any_ancestor_matches(sub: Pred, *, hops: int | None = None) -> Pred:

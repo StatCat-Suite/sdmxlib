@@ -6595,13 +6595,6 @@
       "severity": "error"
     },
     {
-      "column": 55,
-      "path": "src/sdmxlib/model/validation.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of this argument is an explicit `Any`",
-      "severity": "error"
-    },
-    {
       "column": 13,
       "path": "src/sdmxlib/model/validation.py",
       "name": "explicit-any-use",

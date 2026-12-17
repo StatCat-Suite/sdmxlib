@@ -150,11 +150,6 @@ def _annotation_titles(r: Row, ann_type: str) -> list[str | None]:
     return [a.title for a in r.node.annotations if a.type == ann_type]
 
 
-def _annotation_texts(r: Row, ann_type: str, lang: str) -> list[str | None]:
-    """Localised texts of every annotation on *r* of type *ann_type*."""
-    return [_text_in(a.text, lang) for a in r.node.annotations if a.type == ann_type]
-
-
 # ── String matching, as the compiler emits it ────────────────────────────────
 
 

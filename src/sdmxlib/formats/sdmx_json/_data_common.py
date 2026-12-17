@@ -392,10 +392,6 @@ class ComponentTable:
         if value_anns:
             entry["annotations"] = value_anns
 
-    def tracks_freq(self) -> bool:
-        """True if both a time dimension and a frequency dimension are known."""
-        return self._time_dim_id is not None and self._freq_dim_id is not None
-
     def observe_batch_time_freq(self, df: pl.DataFrame, dim_cols: list[str], dim_phys: list[str]) -> None:
         """Record the distinct ``(TIME_PERIOD, FREQ)`` pairs in *df*.
 
@@ -404,8 +400,7 @@ class ComponentTable:
         frequencies it actually co-occurs with.
         """
         # Bind to locals so the None-guard narrows `str | None` → `str` for the
-        # `dim_cols.index(...)` calls below (equivalent to `tracks_freq()`, but
-        # the method call can't narrow the attributes).
+        # `dim_cols.index(...)` calls below.
         time_id, freq_id = self._time_dim_id, self._freq_dim_id
         if time_id is None or freq_id is None or time_id not in dim_cols or freq_id not in dim_cols:
             return

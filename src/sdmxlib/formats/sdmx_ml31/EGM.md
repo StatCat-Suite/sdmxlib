@@ -14,7 +14,7 @@ metadata module.
 - `write(msg, *, pretty_print=False, metadata_links=None, base_url=None) ->
   bytes` and `write_kept(msg, *, pretty_print=False) -> bytes` (`writer.py`):
   a `V3Writer` with `V3_1`.
-- `MES`, `STR`, `COM`, `MD`, `XML_LANG`, `NS` and `STRUCTURE_ROOT_NS`
+- `MES`, `STR`, `COM`, `MD` and `XML_LANG`
   (`namespaces.py`): the 3.1 namespace URIs.
 
 ## Invariants
