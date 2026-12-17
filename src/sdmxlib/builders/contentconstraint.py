@@ -168,7 +168,7 @@ def build_component_availability(
 ) -> DataConstraint:
     """Synthesise the per-component availability slice for ``(key, component_id, mode)``.
 
-    This is the framework-free core of the SDMX REST request::
+    This is the framework-free core of the SDMX REST request:
 
         GET /availableconstraint/<flow>/<key>/<component_id>?mode=<mode>
 

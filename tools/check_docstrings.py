@@ -77,9 +77,10 @@ _ROLE_NAMES = (
 )
 ROLE_RE = re.compile(rf":(?:py:)?(?:{'|'.join(_ROLE_NAMES)}):`")
 
-#: ``Example::`` and friends — the RST literal-block marker, which Google style
-#: spells as an ``Example:`` section with an indented body.
-LITERAL_BLOCK_RE = re.compile(r"^\s*(Example|Examples|Usage|Note|Warning)::\s*$")
+#: The RST literal-block marker: a line ending in ``::``, whether a bare
+#: ``Example::`` or a sentence such as ``Use it like this::``. Google style ends
+#: the line in one colon and indents the block below it.
+LITERAL_BLOCK_RE = re.compile(r"::\s*$")
 
 #: NumPy section names. A line holding one of these *followed by a rule* is a
 #: NumPy section; a rule under anything else is a prose heading and fine.
@@ -121,7 +122,7 @@ def rst_markup(root: Path) -> list[Finding]:
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
             if ROLE_RE.search(line):
                 found.append((str(path.relative_to(root)), number, f"Sphinx role: {line.strip()}"))
-            elif LITERAL_BLOCK_RE.match(line):
+            elif LITERAL_BLOCK_RE.search(line):
                 found.append((str(path.relative_to(root)), number, f"RST literal block: {line.strip()}"))
     return found
 

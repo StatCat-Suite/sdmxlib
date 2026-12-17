@@ -2,7 +2,7 @@
 
 Schema generation, validation, and label views over polars frames — used by
 `ObsQuery`'s terminals to type, label and validate observations, and
-importable directly for a frame read some other way::
+importable directly for a frame read some other way:
 
     import sdmxlib.polars as slpl
 
@@ -162,7 +162,7 @@ def validation_report(
 ) -> pl.DataFrame:
     """Validate a DataFrame against enumerated DSD components.
 
-    Returns a DataFrame of violations::
+    Returns a DataFrame of violations:
 
         ┌──────────┬───────────────┬───────┐
         │ column   │ invalid_value │ count │
@@ -406,7 +406,7 @@ def _components(dsd: DataStructure) -> list[Dimension | Attribute | Measure | Me
 def structure_frame(dsd: DataStructure, *, lang: str) -> pl.DataFrame:
     """Export the DSD structure as a tidy DataFrame.
 
-    Returns one row per component::
+    Returns one row per component:
 
         ┌────────────┬───────────┬──────────┬───────────┬──────────┬─────────┐
         │ component  │ role      │ position │ concept   │ codelist │ n_codes │
