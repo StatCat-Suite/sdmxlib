@@ -57,7 +57,7 @@ def _one_duckdb_thread(request: pytest.FixtureRequest) -> Iterator[None]:
     to catch stopped showing: their sabotage check failed. They run alone, so
     the default costs nothing there.
     """
-    if request.node.get_closest_marker("serial") is not None:
+    if "serial" in request.keywords:
         yield
         return
     connect = duckdb.connect

@@ -16,7 +16,9 @@ design; read it before changing the script.
 | `check_docstrings.py` | `just check-docstrings` (`--check`) | Fails on Sphinx/RST roles and literal blocks, NumPy section headers (a section name followed by a rule), and pydoclint `DOC003` under `src` and `cli/src`. Functions: `rst_markup`, `numpy_sections`, `style_mismatches`, `main`. |
 | `check_prose.py` | `just check-prose` (`--check`) | Fails on a Markdown heading ending in `?`, a phrase in `PHRASES`, and a bare `#N` / `GH-N` in user docs (`docs/` outside `docs/design/`). The phrase check also reads the `.py` and `.toml` files and the justfile under `CODE` (`src`, `cli/src`, `tests`, `tools`, `bench`, the root config files). Function: `find`, `main`. |
 | `count_any.py` | `just check-any` (`--check`, `--write`) | Counts `Any` used as a type in `src/`, following module-level aliases, and compares the total to `any_baseline.txt`. Functions: `alias_names`, `count_file`, `survey`, `main`. |
-| `any_baseline.txt` | read by `count_any.py` | The recorded `Any` count (currently 33). |
+| `any_baseline.txt` | read by `count_any.py` | The recorded `Any` count. |
+| `quality_metrics.py` | `just check-quality` (`--check`), `just quality` (report), `--write` | Counts suppression comments by rule, `cast` calls, `# type: ignore` in `tests/`, and issue references in docstrings and comments, against the keyed baselines in `baselines/`; reports test counts, unannotated `getattr` receivers, the `Any` total and the pyrefly baseline's size. Symbols: `Ratchet`, `Reported`, `RATCHETS`, `REPORTED`, `ISSUE_REF`, `suppressions`, `casts`, `type_ignores`, `doc_issue_refs`, `comment_issue_refs`, `check`, `main`. |
+| `baselines/` | read by `quality_metrics.py` and by pyrefly | One `<ratchet>.txt` per ratchet, and `pyrefly.json`, the findings of `pyrefly.toml`'s TEMPORARY rules. |
 | `check_indexes.py` | `just check-indexes` (`--check`) | Fails when a tracked file names a non-public package index, a credential-bearing file (`uv.lock`, `.netrc`, `.pypirc`, `pip.conf`, `pip.ini`) is tracked, or `uv.lock` is not gitignored. Symbols: `Finding`, `PUBLIC_INDEX_HOSTS`, `is_public`, `hosts_in`, `directive_value`, `scan_text`, `tracked_files`, `structural_findings`, `survey`, `main`. |
 | `check_return_widening.py` | `uv run python tools/check_return_widening.py [--check]` | Finds functions that declare an sdmxlib class `D` and return a subclass `N` adding public surface; the class pairs in `ALLOWED` and the `file:function` entries in `ALLOWED_FUNCTIONS` are exempt, each with its reason. Symbols: `Finding`, `scan`, `main`. |
 | `generate_allowed_children.py` | `just generate-allowed-children` (always rewrites); `uv run python tools/generate_allowed_children.py --check` exits 1 if stale | Resolves the vendored SDMX-ML XSDs in `tests/schemas/` into the per-element allowed-children and allowed-attributes tables. Symbols: `Schema`, `resolve`, `contents`, `table`, `attribute_table`, `render`, `main`. |
@@ -33,11 +35,14 @@ design; read it before changing the script.
 - Each gate exits non-zero under `--check` when it has a finding, and only
   reports otherwise. A gate stays able to fail: each has a test in
   `tests/unit/` that feeds it a violation (`test_check_docstrings.py`,
-  `test_check_prose.py`, `test_count_any.py`, `test_check_indexes.py`,
+  `test_check_prose.py`, `test_count_any.py`, `test_quality_metrics.py`,
+  `test_check_indexes.py`,
   `test_return_widening.py`, `test_closed_world.py`,
   `test_mkdocs_issue_links.py`, `test_mutmut_forksafe.py`).
-- `count_any.py --check` fails when the count moves off the baseline in either
-  direction. A drop is recorded with `--write`, so the lowered baseline shows
+- `count_any.py --check` and `quality_metrics.py --check` fail when a count
+  moves off its baseline in either direction; `quality_metrics.py` keys each
+  baseline (by rule or tree), so a fall in one key cannot hide a rise in
+  another. A drop is recorded with `--write`, so the lowered baseline shows
   in the diff; raising it needs a reason in the commit message.
 - `check_indexes.py` is an allow-list of public index hosts. It never names a
   private host, because naming it in the gate would leak it.
@@ -62,7 +67,8 @@ design; read it before changing the script.
 
 - `generate_allowed_children.py` without `--check` rewrites
   `src/sdmxlib/formats/sdmx_ml/_allowed_children.py`.
-- `count_any.py --write` rewrites `tools/any_baseline.txt`.
+- `count_any.py --write` rewrites `tools/any_baseline.txt`, and
+  `quality_metrics.py --write` rewrites every `tools/baselines/*.txt`.
 - `make_store_fixture.py` writes `OUTPUT` and a temporary store it deletes.
 - `mutate_area.py`, `mutate_union.py` and `mutate_compare.py` rewrite
   `pyproject.toml`'s `[tool.mutmut]` section for the run, restore it in

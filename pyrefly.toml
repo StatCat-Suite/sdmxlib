@@ -68,6 +68,16 @@ project-excludes = ["**/__pycache__", "**/.venv", "**/node_modules"]
 # visible finding instead of silently not running.
 preset = "all"
 
+# The findings of the rules marked TEMPORARY below, recorded when the rules
+# went on. A recorded finding is not reported; a new one is. `just typecheck`
+# passes `--error-stale-baseline`, so fixing a recorded finding fails the gate
+# until `uv run pyrefly check --prune-baseline` drops it, and the smaller file
+# shows in the diff. Each entry matches on path, rule, column and message,
+# never the line, so moving code does not disturb it; a pyrefly bump that
+# rewords a message rewrites the file with `--update-baseline` in the bump's
+# own PR. `tools/quality_metrics.py` reports the entry count.
+baseline = "tools/baselines/pyrefly.json"
+
 [errors]
 # ── Subtractions from `preset = "all"` ────────────────────────────────────
 # Everything below is off on purpose. Measured counts are from the run that
@@ -108,14 +118,15 @@ unused-type-ignore = true
 # annotations written `str` inside a class with a `.str` namespace method
 # resolved to the method, so `inspect.signature` showed `<property object>`.
 #
-# TEMPORARY in src/ — come off one at a time, each in its own PR:
-# 1,320 / 2,153 / 51 — every *use* of a value typed `Any`, at the boundaries
-# CLAUDE.md allows it (629 in `storage/readers.py`, duckdb rows). The literal
-# `Any` tokens are ratcheted by `just check-any`; this counts their reach.
-explicit-any-use = false
-# 579 / 1,857 / 75 — a value with an implicit `Any` inside, mostly from
-# msgspec, lxml and duckdb, which ship no precise types.
-partially-unknown-type = false
+# TEMPORARY — on, with their findings held in the baseline above; they fall
+# as the findings are fixed, and none may be added:
+# every *use* of a value typed `Any`, at the boundaries CLAUDE.md allows it
+# (most in `storage/readers.py`, duckdb rows). The literal `Any` tokens are
+# ratcheted by `just check-any`; this counts their reach.
+explicit-any-use = true
+# a value with an implicit `Any` inside, mostly from msgspec, lxml and
+# duckdb, which ship no precise types.
+partially-unknown-type = true
 #
 # Standing subtractions:
 # 98 / 131 / 0 — `_name` read outside its class: the check ruff's SLF001
@@ -144,19 +155,17 @@ unannotated-return = false
 # 917 — pytest fixtures arrive by parameter name; annotating each one restates
 # the fixture's own return type at every use and goes stale when it changes.
 implicit-any-parameter = false
-# TEMPORARY — pyrefly 1.4's new implicit-`Any` rules, measured on tests/ when
-# the bump landed with src/ and bench/ at zero. Fixed rule by rule in the MRs
-# that follow it, each removing its line here; none is a standing subtraction.
-# 2,119 — an attribute read whose type is an implicit `Any`, mostly from an
-# untyped fixture parameter (`implicit-any-parameter` is off above).
-unknown-attribute-access = false
-# 371 — a `TypedDict` unpacked with `**` into a call; closing it (PEP 728) is
-# how src/ fixed its 171.
-open-unpacking = false
-# 91 — a lambda or function whose return is an implicit `Any`.
-unknown-return-type = false
-# 134 — a lambda whose parameter type is an implicit `Any`. This was off
-# everywhere as a pyrefly 1.2.0 false positive (`sorted(xs, key=lambda s:
-# s.upper())` reported `s` unknown); 1.4 fixed it — that repro is clean, and
-# src/ and bench/ have none — so the rule is on, and these are real.
-implicit-any-lambda = false
+# TEMPORARY — pyrefly 1.4's implicit-`Any` rules, at zero in src/ and bench/
+# and held in tests/ by the baseline at the top of this file:
+# an attribute read whose type is an implicit `Any`, mostly from an untyped
+# fixture parameter (`implicit-any-parameter` is off above).
+unknown-attribute-access = true
+# a `TypedDict` unpacked with `**` into a call; closing it (PEP 728) is how
+# src/ fixed its 171.
+open-unpacking = true
+# a lambda or function whose return is an implicit `Any`.
+unknown-return-type = true
+# a lambda whose parameter type is an implicit `Any`. pyrefly 1.2.0 reported
+# `sorted(xs, key=lambda s: s.upper())` here as a false positive; 1.4 fixed
+# it, and the findings left are real.
+implicit-any-lambda = true

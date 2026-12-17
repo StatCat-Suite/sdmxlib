@@ -645,9 +645,11 @@ typecheck`, folded into `just check`, configured in `pyrefly.toml`.
 
 **pyrefly covers `src`, all of `tests/`, and `bench`.** In `tests/`, narrow an
 Optional with `tests/support/narrow.py:present()`. Two rules are subtracted for
-`tests/**` (a `[[sub-config]]` in `pyrefly.toml`, measured and annotated), and
-the rules pyrefly 1.4 added are subtracted for `tests/` too, marked TEMPORARY
-with their counts, to come off one rule at a time; everything else is on.
+`tests/**` (a `[[sub-config]]` in `pyrefly.toml`, measured and annotated);
+everything else is on. The rules marked TEMPORARY there are on with their
+existing findings recorded in `tools/baselines/pyrefly.json`: a new finding
+fails `just typecheck`, and so does a fixed one until
+`uv run pyrefly check --prune-baseline` removes it from the file.
 
 **Scripts under `bench/` and `tools/` take their arguments through typer**
 (GH-326): each option is a typed parameter of the function that uses it, so
@@ -748,7 +750,11 @@ silent. No linter in the stack has a rule for the generic-argument case, so
 real uses (comments, docstrings and imports excluded) and fails if the total
 moves off `tools/any_baseline.txt` in either direction. Rising means a new one
 slipped in; *falling* also fails, so a drop is recorded with `--write` and
-shows as a lowered baseline in the diff.
+shows as a lowered baseline in the diff. `just check-quality` holds more
+counts the same way (`tools/quality_metrics.py`, baselines in
+`tools/baselines/`): suppression comments by rule, `cast` calls, `# type:
+ignore` in `tests/`, and issue references in docstrings and comments.
+`just quality` prints them with the counts that are only reported.
 
 **Ruff warnings fail the gate too** (`just lint`). Ruff exits 0 on a
 `warning:` line (a literal `# noqa` inside a doc comment, which it reads as a
