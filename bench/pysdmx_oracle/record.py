@@ -10,7 +10,14 @@ records:
   its reader skips a class it does not model without saying so;
 - ``back.xml``, what pysdmx's writer then makes of its reading, in SDMX-ML 3.1.
 
-And once, ``pysdmx.json``: the pysdmx version.
+And once:
+
+- ``pysdmx.json``, the pysdmx version;
+- ``data-formats.json``, the media types of pysdmx's ``DataFormat``, for
+  `tests/unit/test_data_format.py`;
+- ``json2.0-codelist/``, an SDMX-JSON 2.0 structure message (``sent.json``)
+  and the code ids pysdmx read from it (``read.json``), for
+  `tests/unit/test_json_meta_schema.py`.
 
 pysdmx is the optional `bench-compete` group, imported only here, as
 `bench.compete.libs` does.
@@ -18,12 +25,14 @@ pysdmx is the optional `bench-compete` group, imported only here, as
 
 import json
 from collections import Counter
+from collections.abc import Iterable
 from importlib import import_module
 from pathlib import Path
 from typing import Protocol
 
 from bench.pysdmx_oracle import documents
 from bench.pysdmx_oracle.ledger import Document
+from tests.support.pysdmx_oracle import JSON_CASE, json_structure_message
 from tests.support.repo import find_root
 
 #: Where the recordings live, one directory per pysdmx version.
@@ -32,6 +41,22 @@ RECORDINGS = find_root() / "tests" / "integration" / "pysdmx"
 
 class _Message(Protocol):
     structures: list[object]
+
+
+class _Item(Protocol):
+    id: str
+
+
+class _Codelist(Protocol):
+    items: list[_Item]
+
+
+class _JsonMessage(Protocol):
+    def get_codelists(self) -> list[_Codelist]: ...
+
+
+class _Member(Protocol):
+    value: str
 
 
 def roundtrip(document: bytes) -> tuple[dict[str, int], bytes]:
@@ -83,11 +108,28 @@ def record_case(out: Path, document: Document) -> None:
     print(f"3.1 {document}: pysdmx read {sum(read.values())} artefacts, wrote {len(back)} bytes")
 
 
+def record_data_formats(out: Path) -> None:
+    """The media types of pysdmx's `DataFormat`, sorted."""
+    members: Iterable[_Member] = import_module("pysdmx.api.qb.data").DataFormat
+    _dump(out / "data-formats.json", sorted(member.value for member in members))
+
+
+def record_json(out: Path) -> None:
+    """The code ids pysdmx reads from our SDMX-JSON 2.0 structure message."""
+    sent = json_structure_message()
+    message: _JsonMessage = import_module("pysdmx.io").read_sdmx(sent.decode())
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "sent.json").write_bytes(sent)
+    _dump(out / "read.json", [[code.id for code in codelist.items] for codelist in message.get_codelists()])
+
+
 def record() -> Path:
     """Record every document; the directory written."""
     version: str = import_module("pysdmx").__version__
     out = RECORDINGS / version
     for document in documents.DOCUMENTS:
         record_case(out / f"3.1-{document}", document)
+    record_data_formats(out)
+    record_json(out / JSON_CASE)
     _dump(out / "pysdmx.json", {"version": version})
     return out

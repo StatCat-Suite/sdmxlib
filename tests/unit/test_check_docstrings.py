@@ -19,18 +19,50 @@ an RST rule and a naive `^-{3,}$` grep calls all three NumPy sections.
 from __future__ import annotations
 
 import importlib.util
+from collections.abc import Callable
 from pathlib import Path
+from types import ModuleType
+from typing import Protocol, TypeGuard
 
 import pytest
 
 from tests.support.repo import ROOT
 
 _TOOL = ROOT / "tools" / "check_docstrings.py"
-_spec = importlib.util.spec_from_file_location("check_docstrings", _TOOL)
-assert _spec is not None
-assert _spec.loader is not None
-check_docstrings = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(check_docstrings)
+
+type _Finding = tuple[str, int, str]
+type _Arm = Callable[[Path], list[_Finding]]
+
+
+class _Tool(Protocol):
+    """The part of `tools/check_docstrings.py` these tests call, typed."""
+
+    TARGET: str
+    ARMS: tuple[tuple[str, _Arm], ...]
+
+    def rst_markup(self, root: Path) -> list[_Finding]: ...
+    def numpy_sections(self, root: Path) -> list[_Finding]: ...
+    def style_mismatches(self, root: Path) -> list[_Finding]: ...
+
+
+def _is_tool(module: ModuleType) -> TypeGuard[_Tool]:
+    """Whether *module* has every member `_Tool` names."""
+    members = {name for name in dir(_Tool) if not name.startswith("_")} | set(_Tool.__annotations__)
+    return all(hasattr(module, name) for name in members)
+
+
+def _load() -> _Tool:
+    """Load the tool by path: a test importing from `tools/` aborts the mutation run."""
+    spec = importlib.util.spec_from_file_location("check_docstrings", _TOOL)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert _is_tool(module)
+    return module
+
+
+check_docstrings = _load()
 
 pytestmark = pytest.mark.unit
 
