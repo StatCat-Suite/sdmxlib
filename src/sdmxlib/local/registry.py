@@ -808,8 +808,7 @@ class EditionRegistry(SessionFactory):
             # A read-only database spills to `<file>.tmp` beside itself by
             # default: inside a sealed edition, and shared by every process
             # holding it. Each process spills under the system temp instead.
-            spill = str(spill_directory()).replace("'", "''")
-            self._conn.execute(f"SET temp_directory = '{spill}'")
+            self._conn.execute("SET temp_directory = $path", {"path": str(spill_directory())})
         self._initialise_schema()
         self._install_default_session_hooks()
         return self

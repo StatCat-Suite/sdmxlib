@@ -112,21 +112,23 @@ def compact_for_publication(meta: Path) -> None:
         leftover.unlink(missing_ok=True)
     conn = duckdb.connect()
     try:
-        conn.execute(f"ATTACH '{meta}' AS src (READ_ONLY)")
+        conn.execute("ATTACH $path AS src (READ_ONLY)", {"path": str(meta)})
         # Written at the storage version the store was written at, which a
         # producer may have chosen so that older readers open the edition.
-        (tag,) = first(
+        row: tuple[object, ...] = first(
             conn.execute("SELECT tags['storage_version'] FROM duckdb_databases() WHERE database_name = 'src'")
         ) or (None,)
-        storage = f" (STORAGE_VERSION '{str(tag).rstrip('+')}')" if tag else ""
-        conn.execute(f"ATTACH '{mid}' AS mid{storage}")
+        (tag,) = row
+        storage = {"version": str(tag).rstrip("+")} if tag else {}
+        option = " (STORAGE_VERSION $version)" if storage else ""
+        conn.execute(f"ATTACH $path AS mid{option}", {"path": str(mid), **storage})
         conn.execute("COPY FROM DATABASE src TO mid")
         conn.execute("USE mid.sdmx")
         keyless = _definitions()[1]
         for table in TRIMMED_TABLES:
             _rebuild(conn, table, keyless[table])
         conn.execute("CHECKPOINT mid")
-        conn.execute(f"ATTACH '{new}' AS dst{storage}")
+        conn.execute(f"ATTACH $path AS dst{option}", {"path": str(new), **storage})
         conn.execute("COPY FROM DATABASE mid TO dst")
         conn.execute("CHECKPOINT dst")
     finally:

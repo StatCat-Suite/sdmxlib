@@ -118,7 +118,9 @@ class DuckDBDataStore(SessionFactory):
     The ``attach`` / ``extensions`` / ``azure_credentials`` knobs
     configure the DuckDB session at open time. ``attach`` maps
     ``alias → ATTACH spec`` (each executed as
-    ``ATTACH <spec> AS <alias>``); ``extensions`` INSTALL+LOAD the
+    ``ATTACH <spec> AS <alias>``). A spec is SQL, run as written: quote a
+    path inside it as a SQL string literal, and pass only specs your own code
+    wrote. ``extensions`` INSTALL+LOAD the
     listed extensions before any ATTACH. ``azure_credentials`` is a
     dict that drives a DuckDB ``CREATE SECRET`` for ADLSv2 access — see
     below.
@@ -246,7 +248,8 @@ class DuckDBDataStore(SessionFactory):
 
         Args:
             registry: An open `LocalRegistry`. Its connection is reused.
-            attach: ``alias → ATTACH spec`` mapping. Executed at open time.
+            attach: ``alias → ATTACH spec`` mapping, executed at open time.
+                A spec is SQL, run as written.
             extensions: DuckDB extensions to INSTALL+LOAD before any ATTACH.
             azure_credentials: Optional Azure secret config. See
                 `__init__` for accepted keys.
@@ -943,12 +946,22 @@ def _already_attached(conn: duckdb.DuckDBPyConnection, alias: str, url: str) -> 
     row = conn.execute("SELECT path FROM duckdb_databases() WHERE database_name = ?", [alias]).fetchall()
     if not row:
         return False
-    wanted = url.strip("'").removeprefix("ducklake:")
+    wanted = _unquote(url).removeprefix("ducklake:")
     held = row[0][0] or ""
     if Path(held).resolve() == Path(wanted).resolve():
         return True
     msg = f"{alias!r} is attached to {held} in this process; this registry wants {wanted}"
     raise ValueError(msg)
+
+
+def _unquote(literal: str) -> str:
+    """The text a SQL string literal spells: its outer quotes dropped, each doubled quote made one.
+
+    Text that is not a quoted literal comes back as it is.
+    """
+    if len(literal) >= 2 and literal[0] == literal[-1] == "'":
+        return literal[1:-1].replace("''", "'")
+    return literal
 
 
 def _split_attach_spec(spec: object) -> tuple[str, str]:
