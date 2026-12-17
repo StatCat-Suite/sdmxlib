@@ -6,6 +6,14 @@ The result maps each *normalised* path to its first example,
 ``dimensions[FREQ]`` — so the same disagreement in many items is one entry,
 and paths from many artefacts can be counted.
 
+With ``ids=True`` a path names each member instead, as `member_key` spells
+it: ``DataStructure.dimensions[FREQ].codelist``, and
+``DataStructure.attributes[A1] (only left)`` for an item only one side holds.
+That is the form of a migration `Change.path`, which `Expected.covers` reads.
+
+A path is ``<class>.<fields>``, then ``" (<kind>)"`` when the difference is
+of a kind named below; `parse_path` splits one.
+
 What "the same" means:
 
 - **A `Ref` is equal when its URN is**, and the walk does not follow it:
@@ -41,6 +49,34 @@ from sdmxlib.model.urn import SdmxUrn
 #: How long an example value may be in the full report before it is cut.
 _EXAMPLE = 120
 
+#: The kinds of difference a path can end with, as ``" (<kind>)"``.
+KINDS = frozenset({"type", "length", "set", "languages", "text", "only left", "only right"})
+
+
+def member_key(item: object, index: int) -> str:
+    """How a path names a member of a sequence: its id when it has a text one, else its index.
+
+    `sl.diff(..., ids=True)` and the migration rules' `Change.path` both spell
+    members this way, so the two forms agree.
+    """
+    id_: object = getattr(item, "id", None)
+    return id_ if isinstance(id_, str) else str(index)
+
+
+def parse_path(path: str) -> tuple[str, str, str | None]:
+    """Split a `sl.diff` path into its class, its field path and its kind.
+
+    Example:
+        parse_path("DataStructure.attributes[A1].representation (type)")
+        # ("DataStructure", "attributes[A1].representation", "type")
+    """
+    kind: str | None = None
+    head, space, tail = path.rpartition(" (")
+    if space and tail.endswith(")") and tail[:-1] in KINDS:
+        path, kind = head, tail[:-1]
+    cut = min((at for at in (path.find("."), path.find("[")) if at >= 0), default=len(path))
+    return path[:cut], path[cut:].removeprefix("."), kind
+
 
 def _short(value: object) -> str:
     text = repr(value)
@@ -50,20 +86,24 @@ def _short(value: object) -> str:
 class Differences:
     """Paths where two objects disagree, each with its first example."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, ids: bool) -> None:
         self.paths: dict[str, str] = {}
+        #: Whether a path names each member, or writes ``[]`` for any.
+        self.ids = ids
 
     def note(self, path: str, left: object, right: object) -> None:
         """Record `path`, keeping the first example seen for it."""
         self.paths.setdefault(path, f"{_short(left)} → {_short(right)}")
 
 
-def diff(left: object, right: object) -> dict[str, str]:
+def diff(left: object, right: object, *, ids: bool = False) -> dict[str, str]:
     """Every field where *left* and *right* disagree, as normalised path → first example.
 
     Args:
         left: A model object, typically one artefact as read from one source.
         right: The object to compare it with, of the same type.
+        ids: Name each member in a path, as ``attributes[A1]``, rather than
+            writing ``attributes[]`` for all of them.
 
     Returns:
         Path → ``"left → right"`` for each disagreement; empty when they
@@ -72,7 +112,7 @@ def diff(left: object, right: object) -> dict[str, str]:
     Example:
         sl.diff(codelist_21, codelist_30)   # {"Codelist.codes[].name (text)": "'a' → 'b'"}
     """
-    out = Differences()
+    out = Differences(ids=ids)
     _walk(left, right, type(left).__name__, out, set())
     return out.paths
 
@@ -147,8 +187,8 @@ def _walk_container(left: object, right: object, path: str, out: Differences, se
         if len(left) != len(right):
             out.note(f"{path} (length)", len(left), len(right))
             return
-        for a, b in zip(left, right, strict=True):
-            _walk(a, b, f"{path}[]", out, seen)
+        for index, (a, b) in enumerate(zip(left, right, strict=True)):
+            _walk(a, b, f"{path}[{member_key(a, index) if out.ids else ''}]", out, seen)
     elif left != right:
         out.note(path, left, right)
 
@@ -183,16 +223,22 @@ def _by_id(items: ItemList[SupportsId]) -> dict[object, object]:
 def _walk_keyed(
     left: dict[object, object], right: dict[object, object], path: str, out: Differences, seen: set[tuple[int, int]]
 ) -> None:
-    only_left = left.keys() - right.keys()
-    only_right = right.keys() - left.keys()
-    if only_left:
-        out.note(f"{path}[] (only left)", sorted(map(str, only_left))[:3], len(only_left))
-    if only_right:
-        out.note(f"{path}[] (only right)", sorted(map(str, only_right))[:3], len(only_right))
+    only_left = [key for key in left if key not in right]
+    only_right = [key for key in right if key not in left]
+    if out.ids:
+        for key in only_left:
+            out.note(f"{path}[{key}] (only left)", key, None)
+        for key in only_right:
+            out.note(f"{path}[{key}] (only right)", None, key)
+    else:
+        if only_left:
+            out.note(f"{path}[] (only left)", sorted(map(str, only_left))[:3], len(only_left))
+        if only_right:
+            out.note(f"{path}[] (only right)", sorted(map(str, only_right))[:3], len(only_right))
     # In the left side's order, not a set's: the first example kept for a path
     # must not depend on the hash seed.
     for key in [key for key in left if key in right]:
-        _walk(left[key], right[key], f"{path}[]", out, seen)
+        _walk(left[key], right[key], f"{path}[{key if out.ids else ''}]", out, seen)
 
 
 def _walk_istring(left: InternationalString, right: InternationalString, path: str, out: Differences) -> None:

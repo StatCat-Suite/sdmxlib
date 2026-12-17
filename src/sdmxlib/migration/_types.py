@@ -16,6 +16,7 @@ from attrs import field, frozen
 from sdmxlib.formats.sdmx_ml._common import StatedDefault
 from sdmxlib.model._items import resolve_item
 from sdmxlib.model.base import MaintainableArtefact
+from sdmxlib.model.diff import parse_path
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.ref import artefact_urn
 from sdmxlib.model.urn import SdmxUrn
@@ -97,7 +98,9 @@ class Change:
     Attributes:
         rule: The rule that found it, such as ``"version.semantic"``.
         urn: The artefact it changes, as text.
-        path: The field it changes, such as ``"version"``.
+        path: The field it changes, such as ``"version"``, relative to the
+            artefact; an item named as `sl.diff(..., ids=True)` names it,
+            such as ``"attributes[A1].representation"``.
         before: The field's value now, as text.
         after: The field's value after the change, as text.
         reason: Why the change is needed, naming the rule of the target format.
@@ -256,8 +259,8 @@ class Expected:
             target refuses, that artefact's URN, as `SubmissionResult.follows`
             names it.
         read_back: For one accepted or held, what the target changes in it,
-            seen on reading it back: each `Change` with its rule and `path`,
-            as `sl.diff` reports the path.
+            seen on reading it back: each `Change` with its rule and `path`.
+            `covers` says whether a difference `sl.diff` reports is one of them.
     """
 
     urn: str
@@ -267,6 +270,38 @@ class Expected:
     held: str | None = None
     follows: str | None = None
     read_back: tuple[Change, ...] = field(default=(), converter=tuple)
+
+    def covers(self, path: str) -> bool:
+        """Whether a `read_back` change predicts the difference at *path*.
+
+        A change covers the field its path names and everything inside it:
+        ``attributes[A1].representation`` covers
+        ``DataStructure.attributes[A1].representation (type)`` and
+        ``DataStructure.attributes[A1].representation.is_multilingual``, and
+        not ``DataStructure.attributes[A2].representation``.
+
+        Args:
+            path: One path of `sl.diff(sent, read_back, ids=True)`, for this
+                artefact as sent and as the target serves it.
+
+        Raises:
+            ValueError: If *path* is `sl.diff`'s normalised form, which names
+                no item, so no change can be matched to it.
+
+        Example:
+            held = sl.diff(sent, served, ids=True)
+            unexpected = [path for path in held if not expected.covers(path)]
+        """
+        _, where, _ = parse_path(path)
+        if "[]" in where:
+            msg = f"{path!r} names no item; pass a path of sl.diff(..., ids=True)"
+            raise ValueError(msg)
+        return any(_within(where, change.path) for change in self.read_back)
+
+
+def _within(where: str, field_path: str) -> bool:
+    """Whether *where* is the field *field_path* names, or inside it."""
+    return not field_path or where == field_path or where.startswith((f"{field_path}.", f"{field_path}["))
 
 
 @frozen

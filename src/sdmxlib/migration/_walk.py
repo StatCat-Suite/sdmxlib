@@ -1,8 +1,9 @@
 """A walk over an artefact's fields at every depth, for the rules that read a field wherever it appears.
 
 `fields` yields each public field with the path to its owner, entering item
-lists and tuples by id, or by index for a member with none. The paths read as `sl.diff`'s once the indexes are
-dropped, so a rule's `Change.path` names what `sl.diff` reports.
+lists and tuples by `member_key`: by id, or by index for a member with none.
+The paths are `sl.diff(..., ids=True)`'s, less its class, so a rule's
+`Change.path` names what `sl.diff` reports and `Expected.covers` can match it.
 """
 
 from collections.abc import Iterator, Sequence
@@ -12,6 +13,7 @@ import attrs
 
 from sdmxlib.model.annotations import Annotations
 from sdmxlib.model.collections import ItemList
+from sdmxlib.model.diff import member_key
 from sdmxlib.model.istring import InternationalString
 from sdmxlib.model.ref import Ref
 from sdmxlib.model.urn import SdmxUrn
@@ -42,13 +44,7 @@ def fields(value: object, path: str) -> Iterator[tuple[str, str, object]]:
             yield from fields(member, where)
             continue
         for index, item in enumerate(items):
-            yield from fields(item, f"{where}[{_key(item, index)}]")
-
-
-def _key(item: object, index: int) -> str:
-    """*item*'s id, or *index* for one with none."""
-    id_: object = getattr(item, "id", None)
-    return id_ if isinstance(id_, str) else str(index)
+            yield from fields(item, f"{where}[{member_key(item, index)}]")
 
 
 def _is_leaf(value: object) -> bool:
