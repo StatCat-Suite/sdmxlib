@@ -164,9 +164,14 @@ against requirements 1–3 and a lifecycle:
 | `LazyCodelist._code_map_cache` | `storage/lazy.py` | double-checked lock, one lock per instance across all languages | languages asked for | the instance's lifetime |
 | `SchemaInspector`'s column, key-count and partition caches | `local/sql.py` | one lock per inspector | tables described | `invalidate` / `invalidate_all` on a lake write |
 | `SdmxClient._freshness` | `api/client.py` | locked writes, not single-flight | `freshness_size`, FIFO | `forget_freshness` |
-| `RestRegistry._settled` (`latest` → pinned) | `api/registry.py` | **no lock**; concurrent eviction may race, untested | 256, FIFO | `_forget` |
+| `RestRegistry._settled` (`latest` → pinned) | `api/registry.py` | no; `_settled_lock` guards the insert, the eviction and `_forget`, and reads take no lock | 256, FIFO | `_forget` |
 | `RestRegistry._refused` | `api/registry.py` | no lock | **unbounded** | never |
-| `functools.cache` / `lru_cache` | `api/federated.py` (unbounded), `model/urn.py`, others | n/a; pure functions of immutable input | per site | never |
+| `functools.cache` / `lru_cache` | 24 sites in 13 modules, among them `api/federated.py` (unbounded), `model/urn.py` and `local/registry.py` (512 each), and 8 in `model/_refshape.py` | n/a; pure functions of immutable input, except the two below | per site | never |
+| `model/_items._subclasses` and `_owner_map` | `model/_items.py` | n/a | `_subclasses` holds 1, keyed on a counter of subclass definitions; `_owner_map` holds one map per class tuple `_subclasses` returns | never; a new subclass definition adds a key |
+| `SdmxUrn._str_cache` (the URN's string) | `model/urn.py` | n/a; per instance, a pure function of the frozen fields | one string | the instance's lifetime |
+| Per-thread cursor, per registry (`_thread_local.cur`) | `EditionRegistry` in `local/registry.py`, and `local/data_store.py` | per thread, so no sharing | one cursor per thread | `close()`, which replaces the `threading.local` |
+| Per-thread cursor, per connection | `storage/_projections.py` (`_thread_cursor`) | per thread | one cursor per thread and connection; the table is a `WeakKeyDictionary` on the connection | the connection's collection |
+| Per-thread session handle, per connection | `session.py` (`cursor_for`, and `_release`) | per thread | one handle per thread and connection, in a `WeakKeyDictionary` | `_release`, or the connection's collection |
 | `istring._SEEN_TAGS` (tags `normalize_tag` has accepted, which it and `LocalisedString` return unchecked) | `model/istring.py` | no: two threads may both check one tag, a repeat of a pure check that costs less than waiting would; `in` and `add` on a set are atomic | `_SEEN_TAGS_MAX` (1,024) tags | itself, when full; set out in the suite design `docs/design/localised-string.md` (StatCat Suite hub), D6 |
 
 New work goes through `SingleFlight` and does not copy the locking of
