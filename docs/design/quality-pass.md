@@ -432,15 +432,15 @@ and the docstring arm.
 
 ## Decisions for the maintainer
 
-| # | Decision | Recommendation | Blocks |
+| # | Decision | Answer or recommendation | Blocks |
 |---|---|---|---|
-| D1a | Add `tools/` to `ruff` and `pyrefly` in `pyrefly.toml` and the justfile | Approve | 1.9 |
-| D1b | Add `vulture` and `pytest-randomly` to the dev group, each with an upper bound | Approve | Workstream 2's guard; Workstream 5's fixture conversions |
-| D1c | Replace the `builders/**` S608 per-file entry in `ruff.toml` with one line suppression | Approve: the entry covers one site | Workstream 3, S608 |
-| D1d | Use pyrefly's `--baseline` file for the six TEMPORARY rules | Approve: their counts can then only fall | Workstream 0 |
-| D1e | Update the test path in `ruff.toml:146` when the tests move | Approve | Workstream 5 layout |
-| D1f | Remove the ruff ignores that measure 0 (`FA`, `TD`, `FIX`, `ISC001`, the `__init__.py` per-file entry) and re-date the stale counts in both files' comments | Approve | none |
-| D1g | Convert the 23 `# type: ignore[...]` in `tests/` to `# pyrefly: ignore[kind]`, or fix the code | Fix where the finding is real; convert the rest | none |
+| D1a | Add `tools/` to `ruff` and `pyrefly` in `pyrefly.toml` and the justfile | Approved on 2026-12-17 | 1.9 |
+| D1b | Add `vulture` and `pytest-randomly` to the dev group, each with an upper bound | Approved on 2026-12-17 | Workstream 2's guard; Workstream 5's fixture conversions |
+| D1c | Replace the `builders/**` S608 per-file entry in `ruff.toml` with one line suppression | Approved on 2026-12-17 | Workstream 3, S608 |
+| D1d | Use pyrefly's `--baseline` file for the six TEMPORARY rules | Approved on 2026-12-17 | Workstream 0 |
+| D1e | Update the test path in `ruff.toml:146` when the tests move | Approved on 2026-12-17 | Workstream 5 layout |
+| D1f | Remove the ruff ignores that measure 0 (`FA`, `TD`, `FIX`, `ISC001`, the `__init__.py` per-file entry) and re-date the stale counts in both files' comments | Approved on 2026-12-17 | none |
+| D1g | Convert the 23 `# type: ignore[...]` in `tests/` to `# pyrefly: ignore[kind]`, or fix the code | Approved on 2026-12-17 | none |
 | D2 | Add `SdmxlibError` as a common root of every exception | Yes | Workstream 6 |
 | D3 | No issue references in docstrings | Decided on 2026-12-17 | |
 
@@ -472,6 +472,22 @@ and the docstring arm.
 
 Releases from `main` continue as usual during the pass, because no
 workstream breaks the public API.
+
+## Issues
+
+Filed on milestone 11 on 2026-12-17, after the D1 approvals.
+
+| Workstream | Issues |
+|---|---|
+| 0 | GH-542 |
+| 1 | GH-543 (1.1), GH-544 (1.2), GH-545 (1.3), GH-546 (1.4), GH-547 (1.5), GH-548 (1.6), GH-549 (1.7), GH-550 (1.8), GH-551 (1.9) |
+| 2 | GH-552 |
+| 3 | GH-553 (imports), GH-554 (`Operators[P]`), GH-555 (one-line fixes and reasons), GH-556 (D1f), GH-557 (D1g) |
+| 4 | GH-558 (cycles), GH-559, GH-560, GH-561 (splits), GH-562 (duplication) |
+| 5 | GH-563, GH-564, GH-565, GH-566 (deletions), GH-567 (cost), GH-568 (layout) |
+| 6 | GH-569 (exceptions), GH-570 (SQL), GH-571 (typing), GH-572 (living text), GH-573 and GH-574 (issue references) |
+
+GH-575, bounding `RestRegistry._refused`, changes behaviour and sits outside the milestone.
 
 ## Metrics
 
