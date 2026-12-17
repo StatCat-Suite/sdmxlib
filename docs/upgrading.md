@@ -19,6 +19,18 @@ Names that left the public API entirely: `Registry`, `FederatedCatalog`,
 
 ---
 
+## `DataStore.write_observations` takes what its implementations take
+
+From 0.99.0, the `sl.DataStore` protocol states the `write_observations`
+signature that `DuckDBDataStore` and `LocalRegistry` share: `schema`,
+`table`, `source`, `partition_by=()`, `sorted_by=()`,
+`mode="overwrite" | "append" | "merge"` and `keys=()`, all keyword-only
+([GH-543](https://github.com/StatCat-Suite/sdmxlib/issues/543)). The
+protocol no longer names `lake_alias`, which only `DuckDBDataStore` takes
+and still accepts. A class of your own that implements `DataStore` adds
+`sorted_by` and `keys` and accepts `mode="merge"`, refusing what it cannot
+do.
+
 ## `ReportingTaxonomy` and `ReportingTaxonomyMap` are read and stored
 
 From 0.96.0, a reporting taxonomy is a `sl.ReportingTaxonomy` of

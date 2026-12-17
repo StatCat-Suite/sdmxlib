@@ -29,8 +29,10 @@ the subpackages share.
   `SqlRelation`.
 - `DataStore` and `WriteSource` (`data_store.py`): the protocol for the write
   side of the data plane, `write_observations(*, schema, table, source,
-  partition_by=(), mode="overwrite" | "append", lake_alias="lake")`, all
-  keyword-only. Reads go through `obs()`.
+  partition_by=(), sorted_by=(), mode="overwrite" | "append" | "merge",
+  keys=())`, all keyword-only. `DuckDBDataStore` and `LocalRegistry`
+  satisfy it (`tests/unit/test_data_store_protocol.py`). Reads go through
+  `obs()`.
 - `ComponentFilter`, `widen_key` and `parse_components` (`rest.py`): turn a
   REST key and component parameters into SQL `WHERE` clauses.
 - `schema`, `label`, `validation_report`, `structure_frame` and
