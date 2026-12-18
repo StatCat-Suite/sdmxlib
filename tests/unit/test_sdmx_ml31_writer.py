@@ -61,6 +61,36 @@ def test_input_fixture_is_xsd_valid(fixture: str, sdmx_ml31_schema: etree.XMLSch
     assert_valid_sdmx_ml((_FIXTURES / f"{fixture}.xml").read_bytes(), sdmx_ml31_schema)
 
 
+#: The fixtures written and read back, and how many artefacts each holds, so
+#: the comparison below cannot pass on an empty message.
+_ARTEFACTS = {
+    "minimal": 8,
+    "complete": 12,
+    "with_categories": 9,
+    "with_codelist_extension": 3,
+    "with_groups": 5,
+    "with_hierarchy_association": 6,
+    "with_metadata": 4,
+    "with_representation_map_variants": 4,
+    "with_structure_map": 5,
+}
+
+
+@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
+def test_written_fixture_is_xsd_valid(fixture: str, sdmx_ml31_schema: etree.XMLSchema) -> None:
+    """What the writer emits for each fixture is SDMX-ML 3.1 XSD-conformant."""
+    assert_valid_sdmx_ml(write(load_xml("3.1", fixture)), sdmx_ml31_schema)
+
+
+@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
+def test_fixture_round_trips_to_an_equal_message(fixture: str) -> None:
+    """Parse, write, parse again: every artefact comes back equal, field for field and in order."""
+    orig, rt = roundtrip_xml("3.1", fixture)
+    original = list(orig.all_artefacts())
+    assert len(original) == _ARTEFACTS[fixture]
+    assert list(rt.all_artefacts()) == original
+
+
 # ── 3.1 divergences from 3.0 (close #103, #104) ───────────────────────────────
 
 
@@ -106,24 +136,6 @@ def test_data_constraint_does_not_emit_release_calendar():
 
 
 # ── round-trip (parse → write → XSD-validate → re-parse) ──────────────────────
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_codelist_ids(fixture: str):
-    orig, rt = roundtrip_xml("3.1", fixture)
-    assert rt.codelists.ids() == orig.codelists.ids()
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_constraint_ids(fixture: str):
-    orig, rt = roundtrip_xml("3.1", fixture)
-    assert rt.constraints.ids() == orig.constraints.ids()
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_categorisation_ids(fixture: str):
-    orig, rt = roundtrip_xml("3.1", fixture)
-    assert rt.categorisations.ids() == orig.categorisations.ids()
 
 
 def test_parse_auto_detects_3_1_namespace():
