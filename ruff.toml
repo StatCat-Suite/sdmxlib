@@ -17,14 +17,17 @@ skip-magic-trailing-comma = false
 
 [lint]
 select = ["ALL"]
+# The count beside each subtraction is the findings it hides, measured on
+# 2026-12-17 over `just lint`'s paths (src cli tests bench fuzz), with
+# src+cli in brackets. A rule that measured 0 was removed rather than kept.
 ignore = [
   # ── Docstring style conflicts ─────────────────────────────────────────────
   # Google convention uses D211 (no blank before class docstring) + D212 (summary on first line)
-  "D203", # one-blank-line-before-class — conflicts with D211
-  "D213", # multi-line-summary-second-line — conflicts with D212
+  "D203", # 672 [672] one-blank-line-before-class — conflicts with D211
+  "D213", # 2111 [2110] multi-line-summary-second-line — conflicts with D212
 
   # ── Formatter conflicts ───────────────────────────────────────────────────
-  "COM812", # missing-trailing-comma — handled by formatter
+  "COM812", # 2312 [858] missing-trailing-comma — handled by formatter
 
   # ── Encapsulation ─────────────────────────────────────────────────────────
   # SLF001 (private-member-access) cannot see package boundaries, so a package
@@ -40,7 +43,7 @@ ignore = [
   #
   # The barrier is a design rule, not a lint: see CLAUDE.md "The public /
   # private barrier".
-  "SLF001", # private-member-access — see above
+  "SLF001", # 395 [120] private-member-access — see above
 
   # ── Type annotations ──────────────────────────────────────────────────────
   # ANN401 is NOT ignored globally. It used to be, on the rationale that "Any
@@ -55,50 +58,45 @@ ignore = [
   # must not reach — and is invisible in review afterwards. It turned out not
   # to be needed at all: PEP 692 `Unpack[TypedDict]` types that pass-through
   # exactly, with no `Any` and no suppression. Reach for that first.
-  "FA", # flake8-future-annotations — 3.14's lazy annotations (PEP 649) need no __future__
 
   # ── Docstring style ───────────────────────────────────────────────────────
-  "D105", # undocumented-magic-method — dunder methods are self-evident (__iter__, __len__, etc.)
-  "D107", # undocumented-public-init — Google style documents __init__ in class docstring
+  "D105", # 67 [67] undocumented-magic-method — dunder methods are self-evident (__iter__, __len__, etc.)
+  "D107", # 28 [28] undocumented-public-init — Google style documents __init__ in class docstring
 
   # ── Pylint noise ─────────────────────────────────────────────────────────
-  "PLR0911", # too-many-return-statements — dispatch functions are idiomatic with many returns
+  "PLR0911", # 12 [9] too-many-return-statements — dispatch functions are idiomatic with many returns
   # PLR0913 counts keyword-only arguments too, so it fires on exactly the
   # shape we want — a wide, fully-keyword builder or row-reader where every
   # argument is named at the call site. The real smell is a long *positional*
   # run, and that is PLR0917, which is stable as of ruff 0.16, enabled, capped
   # at 8 below, and clean. Keep the positional cap; drop the total-count one.
-  "PLR0913", # too-many-arguments
+  "PLR0913", # 85 [67] too-many-arguments
   # PLR2004 fires on every literal in a comparison: HTTP status codes
   # (`response.status_code == 200`), array offsets (`row[0]`, `[-1]`),
   # length sentinels (`len(parts) != 3`), version checks. Naming these
-  # adds ceremony without insight — and the rule has no severity dial,
-  # so it'd be hundreds of noqa-justified call sites. Disabled.
-  "PLR2004", # magic-value-comparison
-
-  # ── Active development ────────────────────────────────────────────────────
-  "TD",  # flake8-todos — don't enforce TODO format during development
-  "FIX", # flake8-fixme — same
+  # adds ceremony without insight, and the rule has no severity dial.
+  # 648 of its findings are in tests/ and bench/, 16 in src+cli.
+  "PLR2004", # 664 [16] magic-value-comparison
 
   # ── Misc ──────────────────────────────────────────────────────────────────
   # B008 was ignored here and measured zero hits across src + tests — dropped
   # rather than carried as decoration. If a real one shows up it gets judged
   # on its merits then.
-  "CPY001", # missing-copyright-notice — not used in this project (stable since ruff 0.16)
-  # SIM108: sometimes the if/else beats the one-liner. Its single hit today
+  "CPY001", # 835 [215] missing-copyright-notice — not used in this project (stable since ruff 0.16)
+  # SIM108: sometimes the if/else beats the one-liner. Its src hit
   # (_data_common.py, dimension-vs-attribute component map) would become a
-  # 130-character ternary. Readability wins.
-  "SIM108", # if-else-block-instead-of-if-exp
-  "ISC001", # single-line-implicit-string-concatenation — handled by formatter
-  # ERA001 flags any commented-out line that parses as code. In a codebase
-  # with frequent worked examples in docstrings ("# >>> ", "# foo = bar()")
-  # and SQL fragments inside long docstring blocks, it false-positives more
-  # than it helps. Genuine dead code is caught in review.
-  "ERA001", # commented-out-code
+  # 130-character ternary, and its tests hit (test_im_rule_census.py) a
+  # nested one. Readability wins.
+  "SIM108", # 2 [1] if-else-block-instead-of-if-exp
+  # ERA001 flags any comment that parses as code. 26 of its findings are the
+  # expected-error notes in `tests/typing/probe_*.py`; the other two are a
+  # URN shape in `model/collections.py` and a call in `test_public_api.py`,
+  # both prose.
+  "ERA001", # 28 [1] commented-out-code
   # PEP 749 (lazy annotations, 3.14, our minimum) makes the TYPE_CHECKING
   # ceremony that TC enforces obsolete — and CLAUDE.md requires annotation
   # names to be imported for real, since `inspect.signature` evaluates them.
-  "TC", # flake8-type-checking
+  "TC", # 974 [553] flake8-type-checking
 ]
 
 [lint.flake8-builtins]
@@ -119,7 +117,10 @@ builtins-ignorelist = ["id"]
 max-positional-args = 8
 
 [lint.per-file-ignores]
-# Init files: allow re-exports and unordered imports
+# Init files: allow re-exports and unordered imports. 7 findings on
+# 2026-12-17: five import blocks whose order is the package's load order
+# (`sdmxlib`, `model`, `formats`, `edition`, the CLI), and the side-effect
+# import at the foot of `tests/docs/pages/__init__.py` that fills `SETUPS`.
 "__init__.py" = ["E402", "F401", "I"]
 # ── The untyped shell (CLAUDE.md "Typed core, untyped shell") ──────────────
 # ANN401 used to be scoped OFF for formats/, storage/ and local/, on the
@@ -138,7 +139,8 @@ max-positional-args = 8
 # Storage/local keep S608: query compilers legitimately build SQL by string
 # concatenation (clauses joined from validated, parameter-bound fragments —
 # see CLAUDE.md "SQL style"). S608 catches f-strings into SQL; we structure
-# but parameterise.
+# but parameterise. The S608 entries hide 46 (storage), 14 (local),
+# 13 (query) and 2 (session.py) findings, measured on 2026-12-17.
 "src/sdmxlib/storage/**/*.py" = ["S608"]
 "src/sdmxlib/local/**/*.py" = ["S608"]
 # The path compiler (#306), which replaced the five per-relation compilers
@@ -173,8 +175,13 @@ max-positional-args = 8
 # apart — it flags any f-string SQL. That makes it a crude proxy, but the
 # friction is the mechanism: a *new* src module that starts building SQL is not
 # on the exemption list above, so someone has to stop and write down why. The
-# raw footprint is 48 sites, 41 of them in src/ and concentrated in the five
-# query compilers; the seven in tests/ are the only ones this line removes.
+# raw footprint, measured on 2026-12-17, is 75 sites in src/, all under the
+# four entries above, plus two outside them that carry a line `# noqa: S608`
+# (`model/rollup.py`, `builders/contentconstraint.py`); and 38 in tests/,
+# which this line removes.
+#
+# The tests/ entry hides, on 2026-12-17: D 5148, ANN 3345, S101 11679,
+# ARG 136, PLC0415 311, RUF002 12, S311 3, DTZ 47, FBT 35, S608 38.
 #
 # Note the true-positive rate here is unknown rather than measured at zero, in
 # contrast to the SLF001 note in CLAUDE.md: every src site was exempted before
