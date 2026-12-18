@@ -181,9 +181,15 @@ fmt:
 # waits on a CPU slice to take the GIL back after every query: 22 s alone
 # became 125-149 s in the pool, and it set the tier's wall time. Run after,
 # they cost their own ~29 s, and the whole tier 170-220 s became ~140 s.
+#
+# `--dist worksteal` lets an idle worker take queued tests from a busy one.
+# Under the default `load` scheduling, workers finish their share and wait
+# on the one holding the long tests: the parallel half measured 134.5, 136.5
+# and 142.9 s under `load` and 119.2 and 126.9 s under `worksteal`, runs
+# interleaved, on 10 CPUs (GH-567).
 [group('test')]
 test:
-    uv run pytest -m "unit and not serial" -n auto -p no:benchmark
+    uv run pytest -m "unit and not serial" -n auto --dist worksteal -p no:benchmark
     uv run pytest -m "unit and serial" -p no:benchmark
 
 # Run documentation example tests
