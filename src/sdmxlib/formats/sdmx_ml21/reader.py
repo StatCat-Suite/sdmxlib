@@ -17,7 +17,6 @@ from sdmxlib.formats._refuse import build_each_xml, refuse_xml
 from sdmxlib.formats.sdmx_ml._closed_world import required
 from sdmxlib.formats.sdmx_ml._common import (
     METADATA_CONSTRAINT,
-    ReaderHelpers,
     ReferenceAttrs,
     ReferenceFields,
     component_id,
@@ -27,6 +26,7 @@ from sdmxlib.formats.sdmx_ml._common import (
 )
 from sdmxlib.formats.sdmx_ml._header import read_header
 from sdmxlib.formats.sdmx_ml._losses import account
+from sdmxlib.formats.sdmx_ml._read_helpers import ReaderHelpers
 from sdmxlib.model._container import member_id
 from sdmxlib.model._resolvers import document_binding
 from sdmxlib.model.annotations import Annotation, Annotations

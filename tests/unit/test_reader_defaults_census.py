@@ -30,7 +30,7 @@ _FORMATS = ROOT / "src" / "sdmxlib" / "formats"
 
 #: Each reader module, and the SDMX-ML versions it reads.
 _MODULES = {
-    "sdmx_ml/_common.py": ("2.1", "3.0", "3.1"),
+    "sdmx_ml/_read_helpers.py": ("2.1", "3.0", "3.1"),
     "sdmx_ml/_v3_reader.py": ("3.0", "3.1"),
     "sdmx_ml21/reader.py": ("2.1",),
 }
@@ -45,19 +45,19 @@ _SCHEMA_21_ASSUMED_3X = "2.1's schema default; assumed in 3.x, which reads its a
 
 #: (module, attribute, default as written) → how many reads, and why.
 _CENSUS: dict[tuple[str, str, str], tuple[int, str]] = {
-    ("sdmx_ml/_common.py", "include", "'true'"): (4, _SCHEMA),
+    ("sdmx_ml/_read_helpers.py", "include", "'true'"): (4, _SCHEMA),
     # `xs:boolean`s read through `flag`, which until #458 this census could not see.
-    ("sdmx_ml/_common.py", "isExternalReference", "'false'"): (1, _SCHEMA),
-    ("sdmx_ml/_common.py", "isPartial", "'false'"): (1, _SCHEMA),
-    ("sdmx_ml/_common.py", "isPartialLanguage", "'false'"): (1, _SCHEMA),
-    ("sdmx_ml/_common.py", "removePrefix", "'false'"): (2, _UNSTATED_BOOLEAN),
-    ("sdmx_ml/_common.py", "isFinal", "'false'"): (1, _SCHEMA),
-    ("sdmx_ml/_common.py", "isInclusive", "'true'"): (1, _SCHEMA),
+    ("sdmx_ml/_read_helpers.py", "isExternalReference", "'false'"): (1, _SCHEMA),
+    ("sdmx_ml/_read_helpers.py", "isPartial", "'false'"): (1, _SCHEMA),
+    ("sdmx_ml/_read_helpers.py", "isPartialLanguage", "'false'"): (1, _SCHEMA),
+    ("sdmx_ml/_read_helpers.py", "removePrefix", "'false'"): (2, _UNSTATED_BOOLEAN),
+    ("sdmx_ml/_read_helpers.py", "isFinal", "'false'"): (1, _SCHEMA),
+    ("sdmx_ml/_read_helpers.py", "isInclusive", "'true'"): (1, _SCHEMA),
     # Nine maintainables' own versions, and one 2.1 reference's (#476).
-    ("sdmx_ml/_common.py", "version", "'1.0'"): (13, _SCHEMA_21_ASSUMED_3X),
-    ("sdmx_ml/_common.py", "maintainableParentVersion", "'1.0'"): (1, _SCHEMA),
-    ("sdmx_ml/_common.py", "type", "absent"): (1, "#475: 2.1's schema default; 3.0's role, assumed"),
-    ("sdmx_ml/_common.py", "id", "''"): (1, "names the constraint in an error message, never a value"),
+    ("sdmx_ml/_read_helpers.py", "version", "'1.0'"): (13, _SCHEMA_21_ASSUMED_3X),
+    ("sdmx_ml/_read_helpers.py", "maintainableParentVersion", "'1.0'"): (1, _SCHEMA),
+    ("sdmx_ml/_read_helpers.py", "type", "absent"): (1, "#475: 2.1's schema default; 3.0's role, assumed"),
+    ("sdmx_ml/_read_helpers.py", "id", "''"): (1, "names the constraint in an error message, never a value"),
     # Not the three organisation schemes: 3.x prohibits their @version (#458).
     ("sdmx_ml/_v3_reader.py", "version", "'1.0'"): (9, _ASSUMED),
     ("sdmx_ml/_v3_reader.py", "evolvingStructure", "'false'"): (1, _SCHEMA),

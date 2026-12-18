@@ -3046,38 +3046,38 @@
       "severity": "error"
     },
     {
+      "column": 13,
+      "path": "src/sdmxlib/formats/sdmx_ml/_losses.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of `n` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
       "column": 52,
-      "path": "src/sdmxlib/formats/sdmx_ml/_common.py",
+      "path": "src/sdmxlib/formats/sdmx_ml/_read_helpers.py",
       "name": "partially-unknown-type",
       "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
       "severity": "error"
     },
     {
       "column": 46,
-      "path": "src/sdmxlib/formats/sdmx_ml/_common.py",
+      "path": "src/sdmxlib/formats/sdmx_ml/_read_helpers.py",
       "name": "partially-unknown-type",
       "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
       "severity": "error"
     },
     {
       "column": 24,
-      "path": "src/sdmxlib/formats/sdmx_ml/_common.py",
+      "path": "src/sdmxlib/formats/sdmx_ml/_read_helpers.py",
       "name": "partially-unknown-type",
       "concise_description": "The type of attribute `ref_el_to_urn` is partially unknown; it contains an implicit `Any`",
       "severity": "error"
     },
     {
       "column": 28,
-      "path": "src/sdmxlib/formats/sdmx_ml/_common.py",
+      "path": "src/sdmxlib/formats/sdmx_ml/_read_helpers.py",
       "name": "partially-unknown-type",
       "concise_description": "The type of attribute `ref_el_to_urn` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 13,
-      "path": "src/sdmxlib/formats/sdmx_ml/_losses.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of `n` is an explicit `Any`",
       "severity": "error"
     },
     {
@@ -48301,21 +48301,21 @@
       "severity": "error"
     },
     {
-      "column": 66,
+      "column": 72,
       "path": "tests/unit/test_read_losses.py",
       "name": "partially-unknown-type",
       "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
       "severity": "error"
     },
     {
-      "column": 74,
+      "column": 80,
       "path": "tests/unit/test_read_losses.py",
       "name": "implicit-any-lambda",
       "concise_description": "Type of lambda parameter `_args` is unknown",
       "severity": "error"
     },
     {
-      "column": 83,
+      "column": 89,
       "path": "tests/unit/test_read_losses.py",
       "name": "implicit-any-lambda",
       "concise_description": "Type of lambda parameter `_kwargs` is unknown",

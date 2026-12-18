@@ -26,7 +26,7 @@ from sdmxlib.formats.sdmx_json import writer as json_writer
 from sdmxlib.formats.sdmx_json._losses import _singular
 from sdmxlib.formats.sdmx_json._structure_dto import StructureDataJson
 from sdmxlib.formats.sdmx_json.reader import SECTIONS
-from sdmxlib.formats.sdmx_ml import _common
+from sdmxlib.formats.sdmx_ml import _read_helpers
 from sdmxlib.formats.sdmx_ml._allowed_children import ALLOWED, NAMESPACES
 from sdmxlib.formats.sdmx_ml._losses import LOSSES, Loss
 from sdmxlib.formats.sdmx_ml21 import reader as ml21_reader
@@ -265,7 +265,7 @@ def test_by_default_an_unmodelled_artefact_fails_the_parse() -> None:
 @pytest.mark.parametrize("version", ["2.1", "3.0", "3.1"])
 def test_an_artefact_the_reader_skips_is_refused_as_a_defect(version: str, monkeypatch: pytest.MonkeyPatch) -> None:
     """The account is of the document, so a reader that drops a modelled class is caught too."""
-    monkeypatch.setattr(_common.ReaderHelpers, "read_codelists", lambda *_args, **_kwargs: [])
+    monkeypatch.setattr(_read_helpers.ReaderHelpers, "read_codelists", lambda *_args, **_kwargs: [])
     back = _READERS[version](_WRITERS[version](StructureMessage(codelists=[_codelist()])))
     (refusal,) = back.refused
     assert refusal.artefact_class == "Codelist"

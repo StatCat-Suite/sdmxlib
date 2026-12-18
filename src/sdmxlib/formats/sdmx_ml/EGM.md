@@ -3,8 +3,8 @@
 ## Overview
 
 This package holds the SDMX-ML code shared by every version, parameterised by
-namespace URIs. It contains the element read/write helpers used by 2.1 and 3.x
-(`_common.py`), header reading and writing (`_header.py`), a closed-world
+namespace URIs. It contains the element reader and writer used by 2.1 and 3.x
+(`_read_helpers.py`, `_write_helpers.py`) and what both share (`_common.py`), header reading and writing (`_header.py`), a closed-world
 schema check driven by tables generated from the vendored XSDs
 (`_closed_world.py`, `_allowed_children.py`), the record of what a read lost or
 assumed (`_losses.py`), and the one v3 reader and writer that `sdmx_ml30` and
@@ -24,13 +24,15 @@ holds only a docstring.
   (`categorisation_version`, `data_constraint_role`, `release_calendar`,
   `dimension_constraint`, `partial_language`, `evolving_structure`,
   `availability_constraint`). `.target` is `"3.0"` or `"3.1"`.
-- `ReaderHelpers` and `WriterHelpers` (`_common.py`): helpers for reading and
+- `ReaderHelpers` (`_read_helpers.py`) and `WriterHelpers`
+  (`_write_helpers.py`): helpers for reading and
   writing international strings, maintainable attributes and other shared
   elements. `ReaderHelpers` takes `has_is_final` and `has_links`;
   `WriterHelpers` takes `grammar`.
 - `SectionEntry`, `section_entry`, `ReferenceFields`, `hierarchy_containers`,
-  `flag`, `optional_flag`, `required_flag`, `xsd_num`, `sdmx_ml_version` and
-  `component_id` (`_common.py`): more shared helpers.
+  `flag`, `optional_flag`, `required_flag`, `xsd_num` and `component_id`
+  (`_common.py`): helpers both the reader and the writer use.
+  `sdmx_ml_version` is in `_read_helpers.py`.
 - `write_header`, `read_header` and `read_metadata_header` (`_header.py`):
   write and read `mes:Header`. Each read returns
   `(Header | None, ReadGap | None)`. `write_header(header=None)` writes the
@@ -53,7 +55,7 @@ holds only a docstring.
 ## Invariants
 
 - 3.0 and 3.1 differ only in namespace URIs and `V3Generation` flags. The
-  shared helpers in `_common.py` branch on 2.1 against 3.x, through a
+  shared reader and writer branch on 2.1 against 3.x, through a
   `version` argument, `WriterHelpers.grammar`, or the version
   `BY_STRUCTURE_NS` maps an element's namespace to.
 - `_allowed_children.py` is generated. Regenerate it with

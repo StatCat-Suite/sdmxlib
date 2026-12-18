@@ -113,7 +113,7 @@ class instead. In the format readers that slot is a domain field —
 `type[T]` witness and the call site supplies the class the field expects:
 
 ```python
-# formats/sdmx_ml/_common.py — a method on the reader
+# formats/sdmx_ml/_read_helpers.py — a method on the reader
 def resolve_ref[T](self, container_el, cls: type[T]) -> Ref[T] | None: ...
 
 concept_ref = self.resolve_ref(ci_el, Concept)  # -> Ref[Concept] | None
@@ -174,7 +174,7 @@ through `Any`. `SdmxUrn.parse`, `parse_item` and `artefact_urn` all return
 > it flows into every overload that dispatches on it, too.
 
 `src/` has two sites that break this rule, both in the SDMX-ML reader
-(`formats/sdmx_ml/_common.py`). `ref_el_to_urn` returns `SdmxUrn[Any] | None`
+(`formats/sdmx_ml/_read_helpers.py`). `ref_el_to_urn` returns `SdmxUrn[Any] | None`
 because its result feeds `Ref[T].unresolved` in `read_representation`, and a
 comment there cites #286 for it. The `_checked` helper inside `resolve_ref`
 takes `SdmxUrn[Any]` and hands it to `Ref.unresolved` under the `Ref[T]`

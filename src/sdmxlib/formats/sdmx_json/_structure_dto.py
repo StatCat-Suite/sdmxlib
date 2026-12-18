@@ -449,7 +449,7 @@ def _to_format(f: Facet, *, coded: bool = False, coding: bool = False) -> Format
     closes it, so emitting either produced a document the validator rejects:
     *"Additional properties are not allowed ('decimals', 'isMultiLingual' were
     unexpected)"*. Exactly the restriction `CodedTextFormatType` puts on the
-    XML side, which `_common._PROHIBITED_ON` handles there (#364).
+    XML side, which `_write_helpers._PROHIBITED_ON` handles there (#364).
 
     `coding=True` for a level's `codingFormat`, which is `coded` and also has
     no time facets — `CodingTextFormatType` declares none, and `gaps.py`

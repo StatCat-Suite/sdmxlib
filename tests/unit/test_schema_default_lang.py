@@ -14,7 +14,7 @@ from collections.abc import Callable
 import pytest
 from lxml import etree
 
-from sdmxlib.formats.sdmx_ml._common import XML_LANG
+from sdmxlib.formats.sdmx_ml._write_helpers import XML_LANG
 from sdmxlib.formats.sdmx_ml21 import reader as ml21_reader
 from sdmxlib.formats.sdmx_ml21 import writer as ml21_writer
 from sdmxlib.formats.sdmx_ml30 import metadata as ml30_metadata
