@@ -11,8 +11,8 @@ from collections.abc import Callable
 import pytest
 
 from sdmxlib import formats
+from sdmxlib.model import _serialisable
 from sdmxlib.model import codelist as codelist_module
-from sdmxlib.model import validation
 from sdmxlib.model.codelist import Code, Codelist
 from sdmxlib.model.link import Link
 from sdmxlib.model.message import StructureMessage
@@ -97,7 +97,7 @@ def _linked_message(codes: int, *, linked: bool) -> StructureMessage:
 
 def _paths_built(monkeypatch: pytest.MonkeyPatch, message: StructureMessage) -> int:
     """How many item paths the SDMX-JSON link check builds while `message` is written."""
-    original = validation._at
+    original = _serialisable.element_path
     calls = 0
 
     def counting(path: str, item: object, index: int) -> str:
@@ -106,7 +106,7 @@ def _paths_built(monkeypatch: pytest.MonkeyPatch, message: StructureMessage) -> 
         return original(path, item, index)
 
     with monkeypatch.context() as patch:
-        patch.setattr(validation, "_at", counting)
+        patch.setattr(_serialisable, "element_path", counting)
         formats.serialize(message, version="json")
     return calls
 

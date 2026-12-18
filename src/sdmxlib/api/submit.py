@@ -31,12 +31,12 @@ import httpx2
 from attrs import frozen
 from lxml import etree
 
+from sdmxlib.model._references import collect_refs
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.organisation import AgencyScheme
 from sdmxlib.model.ref import SupportsUrn, artefact_urn
 from sdmxlib.model.registry import SupportsGet
 from sdmxlib.model.urn import SdmxUrn
-from sdmxlib.model.validation import _collect_refs
 from sdmxlib.model.version import version_key
 
 type SubmissionStatus = Literal["accepted", "unchanged", "refused"]
@@ -280,7 +280,7 @@ def _needs(artefact: SupportsUrn, by_urn: Mapping[str, SupportsUrn], declares: M
     scheme = declares.get(artefact.agency_id)
     if scheme is not None and scheme != own:
         yield scheme
-    for _, ref in _collect_refs(artefact, own):
+    for _, ref in collect_refs(artefact, own):
         try:
             owner = str(ref.urn.owner())
         except ValueError:

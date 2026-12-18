@@ -7,7 +7,7 @@ the same structure at runtime, per object:
 | --- | --- |
 | `local.registry._collect_refs` | collects unresolved ones to batch-resolve |
 | `model._rebind.bind` | binds them to a registry (#492) |
-| `model.validation._collect_refs` | records their paths for error messages |
+| `model._references.collect_refs` | records their paths for error messages |
 
 The structure they rediscover is a property of the *class*, not the object, so
 rediscovering it per object is pure waste. On the 2021 Census Profile's `CL_GEOGRAPHY`,

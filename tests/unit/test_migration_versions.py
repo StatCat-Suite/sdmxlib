@@ -7,7 +7,7 @@ import pytest
 
 import sdmxlib as sl
 from sdmxlib.migration import Plan, Question, Target, _fmr_refusals
-from sdmxlib.model.validation import _collect_refs
+from sdmxlib.model._references import collect_refs
 from tests.support import repo
 from tests.support.roundtrip import structure_schema
 from tests.support.xsd import assert_valid_sdmx_ml
@@ -32,7 +32,7 @@ def _rules(plan: Plan) -> collections.Counter[str]:
 
 
 def _refs(msg: sl.StructureMessage) -> list[sl.Ref[object]]:
-    return [ref for artefact in msg.all_artefacts() for _, ref in _collect_refs(artefact, artefact.id)]
+    return [ref for artefact in msg.all_artefacts() for _, ref in collect_refs(artefact, artefact.id)]
 
 
 def _codelist(version: str, *, legacy_is_final: bool | None = None, agency: str = "A") -> sl.Codelist:

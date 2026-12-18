@@ -25,16 +25,13 @@ from lxml import etree
 
 from sdmxlib.formats import parse
 from sdmxlib.formats.sdmx_json import writer as json_writer
+from sdmxlib.model._rules import XML_FORBIDDEN as _XML_FORBIDDEN
+from sdmxlib.model._rules import first_xml_incompatible as _first_xml_incompatible
 from sdmxlib.model.codelist import Code, Codelist
 from sdmxlib.model.collections import ItemList
 from sdmxlib.model.istring import InternationalString
 from sdmxlib.model.message import StructureMessage
-from sdmxlib.model.validation import (
-    _XML_FORBIDDEN,
-    SdmxConformanceError,
-    ValidationError,
-    _first_xml_incompatible,
-)
+from sdmxlib.model.validation import SdmxConformanceError, ValidationError
 from tests.support.strategies import names
 from tests.support.unchecked import unchecked
 

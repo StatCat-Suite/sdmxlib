@@ -11,10 +11,11 @@ import pytest
 from lxml import etree
 
 from sdmxlib.formats import serialize
+from sdmxlib.model._shared_checks import TIME_DATA_TYPES
 from sdmxlib.model.datastructure import DataStructure, Measure, TimeDimension
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.representation import DataType, Facet
-from sdmxlib.model.validation import _TIME_DATA_TYPES, ValidationError
+from sdmxlib.model.validation import ValidationError
 from tests.support import repo
 from tests.support.factories import concept_ref
 
@@ -32,7 +33,7 @@ def _schema_time_data_types(folder: str) -> frozenset[str]:
 
 @pytest.mark.parametrize("folder", ["sdmx_ml21", "sdmx_ml30", "sdmx_ml31"])
 def test_the_rule_is_the_schemas_time_data_type(folder: str) -> None:
-    assert _schema_time_data_types(folder) == _TIME_DATA_TYPES
+    assert _schema_time_data_types(folder) == TIME_DATA_TYPES
 
 
 def _dsd(text_type: DataType | str | None) -> DataStructure:
@@ -52,7 +53,7 @@ def test_a_non_time_text_type_is_invalid() -> None:
         _dsd(DataType.String)
 
 
-@pytest.mark.parametrize("text_type", sorted(_TIME_DATA_TYPES))
+@pytest.mark.parametrize("text_type", sorted(TIME_DATA_TYPES))
 def test_every_time_type_is_valid(text_type: str) -> None:
     """Discrimination: the rule refuses `String`, not the time types."""
     _dsd(text_type)

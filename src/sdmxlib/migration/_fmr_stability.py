@@ -44,10 +44,10 @@ from collections.abc import Collection, Iterator, Mapping
 import attrs
 
 from sdmxlib.migration._types import Move, Omit, Option, Question, RuleEntry, asked
+from sdmxlib.model._references import collect_refs
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.ref import SupportsUrn, artefact_urn
 from sdmxlib.model.urn import SdmxUrn
-from sdmxlib.model.validation import _collect_refs
 
 #: The stability rule, for `rules`.
 CATALOGUE: tuple[RuleEntry, ...] = (
@@ -130,7 +130,7 @@ def references(msg: StructureMessage) -> dict[SdmxUrn[object], list[SdmxUrn[obje
         urn = _urn(artefact)
         label = f"{artefact.sdmx_class}:{artefact.agency_id}:{artefact.id}"
         targets = found.setdefault(urn, [])
-        for _, ref in _collect_refs(artefact, label):
+        for _, ref in collect_refs(artefact, label):
             target = _owner(ref.urn)
             if not ref.urn.is_latest and target != urn and target not in targets:
                 targets.append(target)

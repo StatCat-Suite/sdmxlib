@@ -35,11 +35,11 @@ import re
 from collections.abc import Iterator
 
 from sdmxlib.migration._types import Blocked, Change, Move, Omit, Option, Question, RuleEntry, SetField, asked
+from sdmxlib.model._references import collect_refs
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.ref import SupportsUrn, artefact_urn
 from sdmxlib.model.rewrite import annotation_urns
 from sdmxlib.model.urn import SdmxUrn
-from sdmxlib.model.validation import _collect_refs
 from sdmxlib.model.version import compliance
 
 #: The organisation schemes, which SDMX 3.x writes with no version.
@@ -304,7 +304,7 @@ def _referenced(msg: StructureMessage, annotation_refs: frozenset[str]) -> Itera
     """Every URN *msg*'s artefacts reference: their `Ref`s, then the annotation URNs *annotation_refs* names."""
     for artefact in msg.all_artefacts():
         label = f"{artefact.sdmx_class}:{artefact.agency_id}:{artefact.id}"
-        for _, ref in _collect_refs(artefact, label):
+        for _, ref in collect_refs(artefact, label):
             yield ref.urn
         yield from annotation_urns(artefact, annotation_refs)
 

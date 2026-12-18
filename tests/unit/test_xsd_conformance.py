@@ -29,7 +29,7 @@ import pytest
 
 import sdmxlib as sl
 import sdmxlib.model as model_package
-from sdmxlib.model import validation
+from sdmxlib.model import _serialisable, validation
 from sdmxlib.model._rules import ncname_id_type
 from tests.support import xsd_facts
 from tests.support.repo import ROOT
@@ -296,7 +296,7 @@ _RULE_XSD_TYPE_BY_VERSION = {
 def test_required_content_rules_agree_with_the_schemas():
     """Every write-boundary rule must be one the schemas actually state.
 
-    This is the loop the milestone closes. `validation._REQUIRED_CONTENT` has
+    This is the loop the milestone closes. `_serialisable._REQUIRED_CONTENT` has
     to live in `src/` — the vendored XSDs are test-only and `sdmxlib.model` may
     not depend on them — so the rules are *stated* there and *verified* here.
     A rule the schema does not support fails; so does a schema refresh that
@@ -309,7 +309,7 @@ def test_required_content_rules_agree_with_the_schemas():
     rules themselves — which cannot be empty without the rules disappearing.
     """
     wrong: list[str] = []
-    for message_field, attribute, element, versions in validation._REQUIRED_CONTENT:
+    for message_field, attribute, element, versions in _serialisable._REQUIRED_CONTENT:
         for version in xsd_facts.all_versions():
             xsd_type = _RULE_XSD_TYPE_BY_VERSION.get((message_field, version), _RULE_XSD_TYPE[message_field])
             required = element in xsd_facts.required_children(version).get(xsd_type, ())
@@ -335,7 +335,7 @@ def test_every_required_content_rule_is_mapped_to_a_type():
     raise `KeyError`, which is a worse failure than a sentence saying what to
     add.
     """
-    unmapped = sorted({field for field, _a, _e, _v in validation._REQUIRED_CONTENT} - set(_RULE_XSD_TYPE))
+    unmapped = sorted({field for field, _a, _e, _v in _serialisable._REQUIRED_CONTENT} - set(_RULE_XSD_TYPE))
     assert not unmapped, f"{unmapped} are required-content rules with no XSD type in _RULE_XSD_TYPE"
 
 

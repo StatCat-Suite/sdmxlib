@@ -43,10 +43,11 @@ from datetime import datetime
 import msgspec
 
 from sdmxlib.formats._tags import current_message_language, tag, texts
+from sdmxlib.model._rules import first_xml_incompatible as _first_xml_incompatible
 from sdmxlib.model.annotations import Annotation as _ModelAnnotation
 from sdmxlib.model.annotations import Annotations, AnnotationURL
 from sdmxlib.model.istring import InternationalString
-from sdmxlib.model.validation import SdmxConformanceError, _first_xml_incompatible
+from sdmxlib.model.validation import SdmxConformanceError
 
 # ── Wire-name convention ─────────────────────────────────────────────────────
 # Struct fields are snake_case; `rename=_camel_rename` maps them to the SDMX-JSON
