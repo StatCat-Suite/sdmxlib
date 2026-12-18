@@ -549,10 +549,13 @@ under = (
 
 ## Limitations
 
-- **Submit** metadata to a registry — read-only REST client.
+- **Submit** MetadataSets to a registry: `FmrRegistry.submit` takes a
+  `StructureMessage` only, so it loads MSDs and metadataflows but not a
+  `MetadataMessage`.
 - Fetch metadata from a live SDMX 3.0 reference-metadata REST endpoint
   via a typed builder (e.g. `reg.metadata(metadataflow).attached_to(urn)
   .fetch()`). The model and wire-format support is in place; the HTTP
   helper is deferred until validated against a real provider.
 - SDMX-ML 2.1 structure-specific metadata (`SDMXMetadataStructureSpecific.xsd`).
-  2.1 *generic* metadata reads and writes, as below.
+  2.1 *generic* metadata reads and writes; see SDMX-ML 2.1 reference metadata
+  above.

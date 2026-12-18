@@ -125,8 +125,8 @@ answer rather than wait for a provider to declare it.
 `DataConstraint` of type `ACTUAL` — one inclusive `CubeRegion` whose
 `KeyValue`s are the distinct values present per dimension:
 
-It reads the lake, so it takes a `LocalRegistry` — the one holding both the
-binding and the rows:
+It reads the lake, so it takes the registry holding both the binding and the
+rows, a sealed `EditionRegistry` or a `LocalRegistry`:
 
 ```python
 from sdmxlib.builders.contentconstraint import build_dataflow_constraint

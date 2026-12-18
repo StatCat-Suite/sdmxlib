@@ -97,7 +97,8 @@ DuckDB, but binding is slow and other backends cap bind parameters.
 `ComponentFilter` filter values accept either an eager `list[str]`
 *or* a `SqlRelation` — a lazy single-column subquery. `LazyCodelist`'s
 hierarchy methods (`narrower_transitive`, `roots`, etc.) return
-a projection, which satisfies `SqlRelation`. The SQL builder splices
+a lazy `Query`; `.select(sl.q.code.id)` on it gives a single-column
+projection, which satisfies `SqlRelation`. The SQL builder splices
 the subquery inline:
 
 ```python

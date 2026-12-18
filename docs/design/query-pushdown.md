@@ -75,7 +75,7 @@ Every one of those already existed as a field or a declared edge:
 | --- | --- |
 | `Scan` | `Plan.root` — the accessor, carrying `__table__` and `__constraint__` |
 | `Filter` | `Plan.predicates`, a typed tree of `Pred[R]` |
-| `Join(edge)` | `query/_edges.py` — declared, with cardinality derived |
+| `Join(edge)` | `storage/_edges.py` — declared, with cardinality derived |
 | `Sort` | `Plan.order_keys` / `default_order` / `unordered` |
 | `Limit` | `Plan.limit_n` / `offset_n` / `cursor` |
 | `Project`, `Aggregate`, `Nest` | `Select.items`, `Select.group_keys` |

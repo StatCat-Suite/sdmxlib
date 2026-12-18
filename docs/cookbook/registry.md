@@ -12,9 +12,8 @@ artefacts.
     Use `sl.RestRegistry` for any SDMX 2.1 or 3.0 REST endpoint. If your
     agency runs Fusion Metadata Registry (FMR), `sl.FmrRegistry` is a
     `RestRegistry` preset for it: it defaults to the SDMX Global Registry
-    (itself an FMR), speaks the 2.1 API, and takes `auth=` as either a
-    `(user, password)` pair or an `sl.BearerToken`. For an FMR serving the 3.0
-    API, use `sl.RestRegistry(url, api="3.0")` instead.
+    (itself an FMR), speaks the 2.1 API unless given `api="3.0"`, and takes
+    `auth=` as either a `(user, password)` pair or an `sl.BearerToken`.
 
 sdmxlib works with any SDMX 2.1 or 3.0 REST endpoint. Use it as a context
 manager so the HTTP connection is cleaned up automatically.
@@ -51,7 +50,7 @@ Available built-in providers: `ECB`, `BIS`, `ESTAT`, `IMF`, `OECD`,
 `SDMX_GLOBAL`. Both attribute and subscript access work:
 
 ```python
-sl.Provider.ECB  # ProviderInfo(url="https://data-api.ecb.europa.eu/service", api="2.1", id="ECB")
+sl.Provider.ECB  # ProviderInfo(url="https://data-api.ecb.europa.eu/service", api="2.1", id="ECB", csv_media_type="text/csv")
 sl.Provider["ECB"]  # same
 sl.Provider.ECB.url  # "https://data-api.ecb.europa.eu/service"
 sl.Provider.ECB.api  # "2.1"
@@ -93,9 +92,10 @@ Total codes: 249
 
 ## Connecting to a Fusion Metadata Registry
 
-`sl.FmrRegistry` takes the same arguments as `RestRegistry` apart from `api`,
-which it fixes at 2.1, and turns a `BearerToken` into an `Authorization`
-header:
+`sl.FmrRegistry` is a `RestRegistry` for Fusion Metadata Registry. It
+defaults to the SDMX Global Registry and the 2.1 API (pass `api="3.0"` for an
+FMR's `/sdmx/v2` endpoint), turns a `BearerToken` into an `Authorization`
+header, and adds `submit()` and `submit_url=`:
 
 ```python
 with sl.FmrRegistry() as reg:  # the SDMX Global Registry

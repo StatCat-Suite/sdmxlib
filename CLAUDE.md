@@ -356,7 +356,7 @@ by a different mechanism).
 fails when its subject moves; `sites >= 20` does not, and kept a guard green
 while the file it read became a 49-line stub. Use a bound only when the true
 value legitimately varies — a discovery floor, a per-item budget — and say so
-in the message, as `test_cascade_dispatch`'s `<= 10` and
+in the message, as `test_cascade_dispatch`'s `<= 12` and
 `test_field_converters`' `>= 30` do. A bare `assert len(x) > 1` is a defect.
 
 **2. A comparison needs a discrimination check.** If a test asserts two things
@@ -469,7 +469,7 @@ exposed a question the DSL had never answered.
 
 ### SDMX-ML XSD validation
 
-The official SDMX-ML 2.1 and 3.0 XSDs are vendored under `tests/schemas/`
+The official SDMX-ML 2.1, 3.0 and 3.1 XSDs are vendored under `tests/schemas/`
 (test-only — excluded from the wheel) and the writer round-trip tests validate
 emitted XML against them via `tests/support/xsd.py`:
 

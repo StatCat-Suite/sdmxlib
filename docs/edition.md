@@ -604,12 +604,16 @@ not only the first:
 | `lake` | every file the current snapshot references exists at the size DuckLake recorded and none is a delete file, and every file the catalog references from any snapshot it keeps is in the manifest; runs only when `tables.ducklake` exists | yes | yes | no | continues |
 | `bindings` | the store's bindings are the manifest's, and each table holds the count the manifest gives | yes | yes | no | continues |
 | `references` | every reference in the store names an artefact or an item in the store; for a structure product given `structures=`, or a full artefact or an item of one in those editions | yes | unless `references=False` | no | continues |
+| `tags` | every language tag in the store is in the form `normalize_tag` gives | yes | yes | no | continues |
 | `fingerprints` | every artefact, binding and content fingerprint, recomputed, is the manifest's (§9) | unless `fingerprints=False` | with `fingerprints=True` | no | continues |
 | `availability` | every coded column holds codes of its enumeration or `NULL`, and the stored availability is the data's: each dimension's values and the observation count, rescanned (§4) | yes | no | no | continues |
 | `partials` | every partial whose entry records `partial_of` has a full artefact at its URN with that fingerprint in one of the `structures=` editions (one edition, or a sequence of structure products), and the partial's items, each under the same parent, are among the full artefact's; a codelist's, concept scheme's and category scheme's items are compared, another scheme's fingerprint alone | with `structures=` | with `structures=` | no | continues |
 
 A store file that cannot be read, a damaged `metadata.duckdb` or `tables.ducklake`,
 is a finding under the check that tried to read it, and ends the run.
+
+With `remote=` and no `lookup=`, the `remote` check runs after the second
+`manifest` check, as the first check that reads the store.
 
 At `receive` the lake and the bindings read the data where the registry
 reads it, local or mounted, even when `lookup=` checks `data/` in the blob

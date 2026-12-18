@@ -63,8 +63,10 @@ extends others (`_plain`).
   codes it inherits.
 - A refused artefact is recorded and never partly built. The rest of the
   document is still read.
-- A 2.1 `ContentConstraint` is read as a `DataConstraint`, unless it
-  constrains metadata; that one is refused (`METADATA_CONSTRAINT`).
+- A 2.1 `ContentConstraint` is read as a `DataConstraint`, or as a
+  `MetadataConstraint` when it constrains metadata. An Actual one on metadata
+  is refused, and so is an `AttachmentConstraint` on metadata
+  (`METADATA_CONSTRAINT`).
 - Each `<str:HierarchicalCodelist>` is unwrapped into top-level `Hierarchy`
   artefacts and kept as a peer that references them. It is dropped when it
   only wraps one hierarchy and carries nothing of its own (`_wraps_only`).

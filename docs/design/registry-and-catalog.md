@@ -314,7 +314,7 @@ Counted rather than estimated: **435 call sites, of which 14 are in `src/`** —
 
 **It does not generalise below maintainables, and the docstring must say so.**
 `Concept.urn` takes `scheme=` as well as `agency`/`id`, and a `Code` instance
-cannot derive its own URN at all (`hasattr(Code("A"), "urn")` is `False`) —
+cannot derive its own URN at all (`hasattr(Code(id="A", name={"en": "A"}), "urn")` is `False`) —
 items are identified within their scheme, not independently. So `.urn` is a
 property on `MaintainableArtefact` and the item builders keep their classmethod
 shape.
@@ -365,7 +365,7 @@ from the design, the rule column says so.
 | `dsd(flow)` | identity | `DataStructure \| None` | Y | Y | | | derived structural fact — needs a store; on R the DSD is a `get` |
 | `binding_for(flow)` | identity | `DataflowBinding \| None` | Y | Y | | | derived structural fact; R synthesises its binding inside `obs()` |
 | `locate(binding)` | a binding | `DataflowBinding` | Y | Y | | | derived — the binding with its `database_role` naming the attached catalog |
-| `availability(flow)` | identity | the stored availability | Y | Y | | | derived — what data the flow holds, stored when the bundle was published |
+| `availability(flow, key=…)` | identity | the flow's availability | Y | Y | Y | | derived — what data the flow holds: stored at seal on B and L, asked of the provider on R |
 | `check_binding_drift` / `validate_binding` | a binding | issues | Y | Y | Y | Y | derived structural fact — reads artefacts only |
 | `refused` | — | refusals | Y | Y | Y | | what a read refused to build, with why (#492) |
 | `browse()` | — | entries | Y | Y | | | enumerate bindings — "which flows have rows" |
@@ -373,11 +373,11 @@ from the design, the rule column says so.
 | `write_observations` | rows | — | | Y | | | write — into this registry's lake; refuses without one (GH-198) |
 | `sql(text, **params)` | SQL | `RawSql` | | Y | | | escape hatch — needs a database of record |
 | `execute(sql, params)` | one statement | rows | Y | Y | | | a statement on this thread's handle |
-| `bundle(path)` | a directory | `EditionRegistry` | Y | Y | | | construction — opens a published bundle, read-only (GH-122) |
+| `edition(path)` | a directory | `EditionRegistry` | Y | Y | | | construction — opens a sealed edition, read-only (GH-122) |
 | `build(path)` | a directory | `LocalRegistry` | | Y | | | construction — starts a publication (GH-123) |
 | `from_connection(conn)` | a DuckDB connection | the registry | Y | Y | | | construction |
-| `manifest` / `data_path` / `lake_alias` | — | bundle facts | Y | Y | | | the manifest `bundle()` read, where the lake reads its files, the lake's catalog name |
-| `publication` | — | `Path` | | Y | | | the publication directory `build` created |
+| `manifest` / `data_path` / `lake_alias` | — | bundle facts | Y | Y | | | the manifest `edition()` read, where the lake reads its files, the lake's catalog name |
+| `edition_dir` | — | `Path` | | Y | | | the edition directory `build` created |
 | `open` / `closed` / `connection` / `uri` | — | — | Y | Y | | | lifecycle of a database of record |
 | `close` | — | — | Y | Y | Y | | lifecycle |
 | `transaction` | — | — | | Y | | | lifecycle — a write transaction |

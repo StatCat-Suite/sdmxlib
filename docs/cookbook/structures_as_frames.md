@@ -34,6 +34,8 @@ cl.codes.select(
 │ CAN ┆ 0     ┆ null   │
 │ ON  ┆ 1     ┆ CAN    │
 │ QC  ┆ 1     ┆ CAN    │
+│ CA  ┆ 0     ┆ null   │
+│ US  ┆ 0     ┆ null   │
 └─────┴───────┴────────┘
 ```
 

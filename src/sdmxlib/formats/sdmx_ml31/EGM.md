@@ -12,7 +12,7 @@ metadata module.
 - `read(data, *, registry=None) -> StructureMessage` (`reader.py`): a
   `V3Reader` bound to the 3.1 URIs.
 - `write(msg, *, pretty_print=False, metadata_links=None, base_url=None) ->
-  bytes` and `write_kept(msg, *, pretty_print=False) -> bytes` (`writer.py`):
+  bytes` and `write_kept(msg, *, pretty_print=False, stated_defaults=frozenset()) -> bytes` (`writer.py`):
   a `V3Writer` with `V3_1`.
 - `MES`, `STR`, `COM`, `MD` and `XML_LANG`
   (`namespaces.py`): the 3.1 namespace URIs.

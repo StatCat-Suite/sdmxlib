@@ -419,8 +419,8 @@ when `write_observations` rewrites a table.
 - **Bindings are immutable references to pinned versions.** When the
   upstream DSD republishes, `check_binding_drift` enumerates the
   mismatches and `validate_binding` raises on them; you decide whether
-  to re-ingest or re-bind. Following `(latest)` in a binding is opt-in
-  via the `structural_version` field.
+  to re-ingest or re-bind. `structural_version` is compared exactly, so a
+  binding never follows `(latest)`.
 - **The data store knows nothing about codelists.** Result
   annotation runs in the registry, using the resolved DSD from the
   structural side. The `DataStore` Protocol stays minimal so non-DuckDB

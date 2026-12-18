@@ -253,8 +253,8 @@ dataflow's observations are now a root of the same `Query`
 so the data plane accepts field references and literals and nothing else,
 like every other root (`data-plane-query.md`). `ComponentFilter` reaches it
 structurally through `obs.filter_components(...)`;
-`ComponentFilter.to_where_clauses` survives only inside
-`builders/contentconstraint.py`, rendering bound parameters.
+`ComponentFilter.to_where_clauses` (`rest.py`) survives only in
+`local/_availability.py`, rendering bound parameters.
 
 The structural language's safety property is that it **never accepts SQL text
 in the language** — a caller supplies field references and literals, and #272

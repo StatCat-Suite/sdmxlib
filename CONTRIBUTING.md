@@ -16,7 +16,8 @@ Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 ### Before you open a pull request
 
 - **Run `just ci` and read its last line.** It is the gate, and it runs on
-  your machine: hosted CI only publishes the documentation. `just check`
+  your machine: hosted CI runs no tests. GitHub runs `just check`, fuzzes the
+  readers, publishes the documentation and releases to PyPI. `just check`
   (lint and type check) and `just test` are the faster loop while you work.
 - **Write commits as conventional commits** that name the issue:
   `fix(query): keep the limit when refining a query (GH-12)`. The type decides
@@ -63,7 +64,9 @@ Toute personne qui participe suit le [Code de conduite](CODE_OF_CONDUCT.md#code-
 
 - **Exécutez `just ci` et lisez sa dernière ligne.** C'est le contrôle
   d'intégration, et il s'exécute sur votre machine : l'intégration continue
-  hébergée ne fait que publier la documentation. `just check` (analyse
+  hébergée n'exécute aucun test. GitHub exécute `just check`, soumet les
+  lecteurs au fuzzing, publie la documentation et publie les versions sur
+  PyPI. `just check` (analyse
   statique et vérification des types) et `just test` sont la boucle plus
   rapide pendant le travail.
 - **Rédigez les commits selon les Conventional Commits** en nommant l'enjeu :

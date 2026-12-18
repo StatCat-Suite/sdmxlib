@@ -185,10 +185,10 @@ ride along because they are what you join observations on.
 
 Three rules:
 
-- a node **at** the level maps to itself (`"ON" -> "ON"`),
+- a node **at** the level maps to itself (`"CA.ON" -> "CA.ON"`),
 - a node below maps to its **nearest** ancestor at that level,
 - a node with **no** ancestor at that level is **absent** -- not mapped to
-  `None`. `"CAN"` sits above `PR`, so it does not appear. Were it mapped to
+  `None`. `"CA"` sits above `PR`, so it does not appear. Were it mapped to
   null it would quietly become a null group in every rollup aggregate.
 
 These are the semantics of `inherit_along_broader` above, seeded with each
@@ -255,7 +255,7 @@ with sl.LocalRegistry("classifications.duckdb") as local:
 
 ## Filtering by level
 
-When a `Hierarchy` carries SDMX 3.1 `Level` definitions, you can filter
+When a `Hierarchy` carries `Level` definitions (SDMX 3.0 and later), you can filter
 nodes by their structural level. SDMX reads levels as a chain by depth: the
 hierarchy's top codes sit at its first level, their children at the second,
 and so on. A code names its level only to skip *down* from its depth, so the
