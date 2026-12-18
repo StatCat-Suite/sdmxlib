@@ -14,7 +14,7 @@ and this needs none.
 
 A class rather than a closure factory, for the reason #209 records: the factory
 form scored 88 on C901 with 210 statements and erased every signature behind
-`Callable[...]`. `ReaderHelpers` in `_common.py` is the same decision.
+`Callable[...]`. `ReaderHelpers` in `_read_helpers.py` is the same decision.
 
 The cost this removes is the one #345 was: **every fix to a shared path had to
 be applied twice, by someone who knew to look.** When nobody knew, two branches
@@ -37,9 +37,10 @@ from sdmxlib.formats._coerce import to_date, to_enum, to_int
 from sdmxlib.formats._positions import check_positions
 from sdmxlib.formats._refuse import build_each_xml
 from sdmxlib.formats.sdmx_ml._closed_world import required
-from sdmxlib.formats.sdmx_ml._common import ReaderHelpers, ReferenceFields, component_id, flag, node_level
+from sdmxlib.formats.sdmx_ml._common import ReferenceFields, component_id, flag, node_level
 from sdmxlib.formats.sdmx_ml._header import read_header
 from sdmxlib.formats.sdmx_ml._losses import account
+from sdmxlib.formats.sdmx_ml._read_helpers import ReaderHelpers
 from sdmxlib.model._resolvers import document_binding
 from sdmxlib.model.annotations import Annotations
 from sdmxlib.model.base import MaintainableArtefact

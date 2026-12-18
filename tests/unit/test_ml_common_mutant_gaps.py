@@ -1,7 +1,8 @@
 """What mutation found the tests of the shared SDMX-ML helpers could not see (#458).
 
-`formats/sdmx_ml/_common.py` holds what the 2.1 and 3.x readers and writers
-share. The triage of the rest — equivalent, and why — is in
+`formats/sdmx_ml/_common.py`, `_read_helpers.py` and `_write_helpers.py` hold
+what the 2.1 and 3.x readers and writers share. The triage of the rest
+(equivalent, and why) is in
 `docs/design/evidence/mutation-runs.md`.
 
 Two causes account for most of these. A refusal was tested by its type and

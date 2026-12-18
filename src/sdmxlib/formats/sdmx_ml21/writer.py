@@ -19,14 +19,9 @@ from lxml import etree
 from typing_extensions import TypedDict
 
 from sdmxlib.formats.gaps import without_dropped
-from sdmxlib.formats.sdmx_ml._common import (
-    SectionEntry,
-    WriterHelpers,
-    coding_format_attrs,
-    hierarchy_containers,
-    section_entry,
-)
+from sdmxlib.formats.sdmx_ml._common import SectionEntry, coding_format_attrs, hierarchy_containers, section_entry
 from sdmxlib.formats.sdmx_ml._header import write_header
+from sdmxlib.formats.sdmx_ml._write_helpers import WriterHelpers
 from sdmxlib.model._container import inner_id
 from sdmxlib.model._serialisable import PRIMARY_MEASURE_ID_21
 from sdmxlib.model.annotations import Annotation, Annotations

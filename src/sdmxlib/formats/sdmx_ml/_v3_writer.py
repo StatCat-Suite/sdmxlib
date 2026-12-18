@@ -40,12 +40,12 @@ from sdmxlib.formats.gaps import with_derived_targets, without_dropped
 from sdmxlib.formats.sdmx_ml._common import (
     SectionEntry,
     StatedDefault,
-    WriterHelpers,
     coding_format_attrs,
     core_enumeration_format,
     section_entry,
 )
 from sdmxlib.formats.sdmx_ml._header import write_header
+from sdmxlib.formats.sdmx_ml._write_helpers import WriterHelpers
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.category import Categorisation
 from sdmxlib.model.codelist import (
