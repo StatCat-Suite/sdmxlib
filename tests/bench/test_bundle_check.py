@@ -1,4 +1,4 @@
-"""The published census bundle checks clean at every profile (GH-67, GH-130).
+"""The published census bundle checks clean at every profile.
 
 The checker against 2.0 GB of real files and a real lake, read in place. At
 ``publish``: every digest, every file DuckLake references, the bound

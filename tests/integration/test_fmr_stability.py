@@ -1,4 +1,4 @@
-"""`fmr.unstable-reference`: a stable artefact references only stable ones (GH-466).
+"""`fmr.unstable-reference`: a stable artefact references only stable ones.
 
 The registry-rules recording sent FMR 12.5.0 a concept scheme at each kind of
 version referencing a draft, a major-0 and a legacy codelist. The rule's
@@ -139,7 +139,8 @@ def _question(plan: Plan) -> sl.migration.Question:
 
 
 def _non_final() -> sl.StructureMessage:
-    """GH-466's CAT_DEMOGRAPHY: a scheme non-final in 2.1, referenced by a final one."""
+    """CAT_DEMOGRAPHY: a scheme non-final in 2.1, referenced by a final one."""
+    # CAT_DEMOGRAPHY is the case recorded in GH-466.
     codelist = _codelist("1.0", final=None)
     return sl.StructureMessage(codelists=[codelist], concept_schemes=[_scheme("1.0", codelist)])
 
@@ -164,7 +165,8 @@ def test_a_target_that_is_not_fmr_asks_nothing():
 
 
 def test_draft_referrer_drafts_what_references_it_too():
-    """GH-466's CCEI:DS_NRCAN_EE: drafting the scheme leaves the DSD and its dataflow referencing a draft."""
+    """CCEI:DS_NRCAN_EE: drafting the scheme leaves the DSD and its dataflow referencing a draft."""
+    # CCEI:DS_NRCAN_EE is the case recorded in GH-466.
     codelist = _codelist("0.2")
     scheme = _scheme("1.0", codelist)
     dsd, flow = _flow(scheme, _codelist("1.0", id_="CL_D"))
@@ -250,7 +252,8 @@ def test_a_policy_answers_the_rule():
 
 
 def test_a_reference_to_an_item_is_judged_by_its_scheme():
-    """GH-466's categorisations reference a category; a dimension's concept is the same shape."""
+    """Categorisations reference a category; a dimension's concept is the same shape."""
+    # The categorisations are the case recorded in GH-466.
     concepts = attrs.evolve(_scheme("1.0", _codelist("1.0")), legacy_is_final=None)
     dsd, _ = _flow(concepts, _codelist("1.0"))
     plan = sl.migration.plan(

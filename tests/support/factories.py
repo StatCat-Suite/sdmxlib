@@ -32,7 +32,7 @@ from sdmxlib.storage.schema import create_schema
 
 
 def code_ref(item_id: str, *, agency: str = "T", codelist_id: str = "CL", version: str = "1.0") -> Ref[Code]:
-    """An unresolved `Ref` to a code: what a hierarchical code places (#492 requires one).
+    """An unresolved `Ref` to a code: what a hierarchical code places, which requires one.
 
     Args:
         item_id: The code's id within the codelist.
@@ -287,7 +287,7 @@ def footnote_msd(
     point of those tests.
 
     Its attribute names a concept, because every format requires one and
-    `Registry.add` refuses an attribute without (#419).
+    `Registry.add` refuses an attribute without one.
 
     Args:
         name: English name for the MSD.

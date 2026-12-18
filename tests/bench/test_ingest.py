@@ -1,7 +1,7 @@
 """End-to-end ingest benchmarks for ``local.Registry.add_all``.
 
-Targets the per-row hot paths called out in issue #139 (`_put_refs`,
-`_put_spine`, `_put_localized_text`). Three workload shapes:
+Targets the per-row hot paths (`_put_refs`, `_put_spine`,
+`_put_localized_text`). Three workload shapes:
 
 - ``ingest_refs`` — one Hierarchy with N code-referencing nodes.
   Exercises ``_put_refs`` (one INSERT per edge in main).

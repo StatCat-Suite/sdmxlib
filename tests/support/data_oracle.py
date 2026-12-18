@@ -1,14 +1,14 @@
-"""A Polars reference interpreter for `ComponentFilter` (#258).
+"""A Polars reference interpreter for `ComponentFilter`.
 
-The two structural DSLs have oracle-backed differential properties (#248/#249).
-The data plane — the builder that turns SDMX query parameters into
-``SELECT … WHERE col IN (?)`` over an observation table — had none, despite
-being *more* differential-testable than they are: "which observations match
+The two structural DSLs have oracle-backed differential properties; this gives
+the data plane — the builder that turns SDMX query parameters into
+``SELECT … WHERE col IN (?)`` over an observation table — the same. The data
+plane is *more* differential-testable than they are: "which observations match
 this filter" is a one-line Polars expression over the same frame the fixture
 built.
 
-`rest.py` was at 100% line coverage while the empty-``IN ()`` bug (#256) sat in
-it untouched. Same lesson as `code_query`, on a module nobody had pointed a
+`rest.py` was at 100% line coverage while an empty-``IN ()`` bug sat in it
+untouched. Same lesson as `code_query`, on a module nobody had pointed a
 generative test at.
 
 ## The semantics being modelled
@@ -20,17 +20,16 @@ modelling expressiveness the library does not have.
 
 - ``None`` on a dimension is a wildcard: no constraint.
 - ``[]`` is *not* a wildcard. It is the empty permitted set, which no
-  observation satisfies, so it selects nothing (#256).
+  observation satisfies, so it selects nothing.
 - A `SqlRelation` value resolves to the id set the relation produces, and is
   then an ordinary OR set.
 
-## NULL semantics, which the library had not decided
+## NULL semantics
 
 A nullable attribute filtered with ``IN (...)`` does not match rows whose value
 is NULL, because SQL's ``NULL IN (…)`` is NULL rather than false. That is the
 same three-valued-logic trap the structural side already met — ``parent_id != x``
-excludes roots because ``NULL != ?`` is NULL — and #258 predicted the data
-plane would have it too.
+excludes roots because ``NULL != ?`` is NULL.
 
 Measured rather than assumed: it does, and this interpreter matches it by
 using `pl.Expr.is_in`, which drops nulls the same way. Written down here
@@ -41,6 +40,9 @@ Shares no code with `rest.py`, per the oracle rules in CLAUDE.md.
 
 Test-only; not packaged with sdmxlib.
 """
+
+# The interpreter is #258, which predicted the NULL behaviour; the structural
+# oracles are #248 and #249; the empty-set bug is #256.
 
 from __future__ import annotations
 

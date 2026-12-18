@@ -1,4 +1,4 @@
-"""Modelled shapes the maximal fixture does not write, for the element and JSON censuses (#422).
+"""Modelled shapes the maximal fixture does not write, for the element and JSON censuses.
 
 Each is a *variant* of something `maximal` already exercises field by field — an
 exclusive rather than an inclusive selection, a time range open at its end,
@@ -8,7 +8,7 @@ checks. The censuses need them *written*, so a schema pair the writer can
 produce is not mistaken for one it drops.
 
 Two variants are here rather than in `maximal` because SDMX-ML 2.1 refuses
-them (#242) and the field census writes the fixture to every format: a regex
+them and the field census writes the fixture to every format: a regex
 and an index value map.
 """
 
@@ -89,7 +89,7 @@ def message() -> StructureMessage:
         name={"en": "csm"},
         description={"en": "maps one category scheme onto another"},
         # The maximal fixture has no category scheme map, so its attributes
-        # are written here (#422).
+        # are written here.
         uri="https://example.org/uri/CSM",
         links=(sl.Link(rel="alternate", url="https://example.org/link/CSM"),),
         is_external_reference=True,
@@ -102,7 +102,7 @@ def message() -> StructureMessage:
         source=Ref.to(schemes[0]),
         target=Ref.to(schemes[1]),
         # Annotated: 2.1's `CategoryMap` is the only item map the maximal
-        # fixture, which has no category scheme map, does not reach (#422).
+        # fixture, which has no category scheme map, does not reach.
         maps=(ItemMap("X", "X", annotations=sl.Annotations([sl.Annotation(type="NOTE", title="x")])),),
     )
     type_map = sl.RepresentationMap(
@@ -167,7 +167,7 @@ def message() -> StructureMessage:
             RepresentationMapping(sources=(SourceValue("GX", start_index=0, end_index=1),), targets=("A",)),
         ),
     )
-    # N:M (#422): two endpoints a side, a mapping with a value per endpoint, and
+    # N:M: two endpoints a side, a mapping with a value per endpoint, and
     # one with no target at all. A value at a codelist endpoint is one of its
     # codes: FMR refused `B` and `Z`, which neither codelist holds, and nothing
     # here checks it (#457, #483).
@@ -204,7 +204,7 @@ def message() -> StructureMessage:
         ],
     )
     # The attachment alternatives `maximal` cannot hold, since SDMX-ML 3.1
-    # and SDMX-JSON have no data sources (#422): several dataflows with queryable sources
+    # and SDMX-JSON have no data sources: several dataflows with queryable sources
     # beside them, and simple data sources.
     queryable = sl.DataConstraint(
         id="DC_QUERYABLE",
@@ -229,7 +229,7 @@ def message() -> StructureMessage:
         name={"en": "s"},
         attachment=ConstraintAttachment(simple_data_sources=("https://example.org/a.xml", "https://example.org/b.xml")),
     )
-    # And a metadata constraint's (GH-23): the data sources 3.1 has none of.
+    # And a metadata constraint's: the data sources 3.1 has none of.
     metadata_constraints = [
         sl.MetadataConstraint(
             id="MC_SIMPLE",
@@ -265,15 +265,15 @@ def message() -> StructureMessage:
 
 
 def message_31() -> StructureMessage:
-    """The shapes SDMX-ML 3.1 and SDMX-JSON can carry: all but the data sources (#422).
+    """The shapes SDMX-ML 3.1 and SDMX-JSON can carry: all but the data sources.
 
-    Plus 3.1's availability constraint (#421), which SDMX-JSON leaves out.
+    Plus 3.1's availability constraint, which SDMX-JSON leaves out.
 
     3.1 and SDMX-JSON 2.1 removed them, and the JSON writer's output validates
     against 2.1 as well as 2.0.
     """
     shapes = message()
-    # 3.1's own: an availability statement, which has no identity (#421).
+    # 3.1's own: an availability statement, which has no identity.
     availability = sl.AvailabilityConstraint(
         attachment=ConstraintAttachment(dataflows=(Ref.to(shapes.dataflows[0]),)),
         region=CubeRegion(keys=(KeyValue(dimension_id="FREQ", values=frozenset({"A"})),)),
@@ -292,16 +292,16 @@ def message_31() -> StructureMessage:
 def message_21() -> StructureMessage:
     """The shapes SDMX-ML 2.1 can carry, and those only it has.
 
-    Less the data-type, regex/index and N:M value maps, which 2.1 refuses
-    (#242, #422); the MSD, which has no 2.1 target layer; and the geographic
-    codes and codelist extension, which 2.1 writes as plain codes and cannot
-    write (`gaps.py`).
+    Less the data-type, regex/index and N:M value maps, which 2.1 refuses; the
+    MSD, which has no 2.1 target layer; and the geographic codes and codelist
+    extension, which 2.1 writes as plain codes and cannot write (`gaps.py`).
 
     Plus 2.1's own: an `AttachmentConstraint`, which the store refuses and 3.x
-    writes as a data constraint (#395), so it cannot join `maximal`; a data
-    set attachment; and of a DSD, a group by attachment constraint, an
-    attachment group and the reporting year's start day (#422).
+    writes as a data constraint, so it cannot join `maximal`; a data set
+    attachment; and of a DSD, a group by attachment constraint, an attachment
+    group and the reporting year's start day.
     """
+    # The store's refusal of an `AttachmentConstraint` is #395.
     shapes = message()
     flow = shapes.dataflows[0]
     attachment = sl.AttachmentConstraint(
@@ -326,7 +326,7 @@ def message_21() -> StructureMessage:
     # and read back optional, so it is stated.
     (dsd,) = shapes.data_structures
     dsd = attrs.evolve(dsd, attributes=[attrs.evolve(a, usage="optional") for a in dsd.attributes])
-    # What only 2.1 has of a DSD (#422): a group defined by an attachment
+    # What only 2.1 has of a DSD: a group defined by an attachment
     # constraint, an attribute's attachment group, and the reporting year's
     # start day — an attribute by its reserved id.
     (concepts,) = shapes.concept_schemes
@@ -402,7 +402,7 @@ def message_21() -> StructureMessage:
 
 
 def _final_unit_scheme() -> sl.OrganisationUnitScheme:
-    """An organisation unit scheme only 2.1 can write (#469).
+    """An organisation unit scheme only 2.1 can write.
 
     2.1 alone lets an organisation unit scheme carry a version other than 1.0;
     3.x prohibits the attribute and SDMX-JSON fixes it. At a final version it

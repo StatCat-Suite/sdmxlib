@@ -1,4 +1,4 @@
-"""The information-model rule census (#456): every normative sentence of the IM, and what owns it.
+"""The information-model rule census: every normative sentence of the IM, and what owns it.
 
 SDMX 3.1 Section 2 is vendored as text beside the XSDs; each `Rule` quotes it
 verbatim and names one owner:
@@ -7,7 +7,7 @@ verbatim and names one owner:
   modules, each with a test
   that fails when the check is disabled;
 - `Warned` — the same, for a rule no wire schema enforces: breaking it builds
-  the artefact with an `ImRuleWarning` rather than refusing it (#481);
+  the artefact with an `ImRuleWarning` rather than refusing it;
 - `Structural` — the model's types cannot hold the violation;
 - `NotChecked` — knowingly not enforced, with the reason, usually an issue.
 
@@ -65,7 +65,9 @@ class Validated:
 
 @frozen
 class Warned:
-    """The rule is a named check that warns rather than refuses (#481)."""
+    """The rule is a named check that warns rather than refuses."""
+
+    # Warning rather than refusing is decided in #481.
 
     checks: tuple[Check, ...]
 
@@ -103,7 +105,7 @@ def _v(*pairs: tuple[str, str]) -> Validated:
 
 
 def _sequence(rule: str) -> Warned:
-    """`_check_facet_sequence`, cited by its case for `rule` in `test_im_rule_warnings.py` (#482)."""
+    """`_check_facet_sequence`, cited by its case for `rule` in `test_im_rule_warnings.py`."""
     test = f"tests/unit/model/test_im_rule_warnings.py::test_a_facet_sequence_rule_warns[{rule}]"
     return Warned((Check("_check_facet_sequence", test),))
 

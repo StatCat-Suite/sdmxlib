@@ -9,8 +9,8 @@ self-contained ``$schema`` document per message kind
 **2.0**; the 2.1 schemas describe SDMX 3.1 and disagree about far more than a
 version number — 2.1 closes every object with ``unevaluatedProperties: false``
 where 2.0 leaves them open. Validating 2.0 output against 2.1 reports
-violations that are version differences rather than defects, and #358 was
-nearly decided on a conclusion drawn that way.
+violations that are version differences rather than defects, and one design
+decision was nearly made on a conclusion drawn that way.
 
 Schema compilation is the slow part (~100 ms — large schema, draft
 2019-09 keyword support). Tests should pull the compiled validator via
@@ -18,6 +18,8 @@ the session-scoped fixtures in ``tests/unit/conftest.py``; this module
 exposes the compile primitive plus a validation helper that raises a
 readable ``AssertionError`` with the full error list.
 """
+
+# The decision nearly made that way is #358.
 
 from __future__ import annotations
 
@@ -101,13 +103,14 @@ def compile_json_schema(kind: SchemaKind, version: SchemaVersion = "2.1") -> Val
 def is_declared_time_bound(err: ValidationError) -> bool:
     """Whether *err* is a data message's TIME_PERIOD ``start``/``end`` with no zone.
 
-    A declared deviation (#496): the schema requires a zone, but .Stat's
+    A declared deviation: the schema requires a zone, but .Stat's
     ``refineTimePeriod`` reads these with ``parseISO`` and then shifts by the
     local offset (``dateWithTZ``), which is right only for a zoneless value —
     a ``Z`` would show 2021-01-01 as 2020-12-31 west of UTC. The data writers'
     `sdmxlib.model.period` says why. Only that: a well-formed date-time at a time
     dimension value's ``start``/``end``, lacking only its zone.
     """
+    # The deviation is declared in #496.
     path = list(err.absolute_path)
     if err.validator != "format" or err.validator_value != "date-time" or len(path) < 6:
         return False
@@ -137,7 +140,7 @@ def _is_zoneless_date_time(text: object) -> bool:
 def with_time_range_bounds_zoned(node: Any) -> Any:
     """A copy of *node* with ``Z`` added to each zoneless date-time bound of a constraint's ``timeRange``.
 
-    The second declared deviation (#496, GH-392): the constraint writers write
+    The second declared deviation: the constraint writers write
     a time range's bounds zoneless, as NSI does, because the .Stat Data
     Explorer reads a bound with a zone, or a bare date, as UTC and shows it a
     day or a year early west of UTC (`sdmx_json/_periods.py` says how). Adding
@@ -145,6 +148,7 @@ def with_time_range_bounds_zoned(node: Any) -> Any:
     other field and refuses a malformed bound. Only a bound's ``period`` is
     touched, and only one that reads as a date-time with no zone.
     """
+    # The deviation is declared in #496 and GH-392.
     if isinstance(node, list):
         return [with_time_range_bounds_zoned(item) for item in node]
     if not isinstance(node, dict):

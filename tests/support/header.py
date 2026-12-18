@@ -1,4 +1,4 @@
-"""What the element and attribute censuses find unwritten under the message header, and why (#447, #480).
+"""What the element and attribute censuses find unwritten under the message header, and why.
 
 The generated table keys an element by its name, so ``mes:Header`` holds every
 message type's header at once: a structure message's seven elements, which
@@ -8,9 +8,11 @@ there. Each is classified here, exactly, with its reason.
 
 ``mes:Structure`` is two elements by one name: a structure message's root and
 a data or metadata header's structure reference. The footer is the root's.
-Until #480 one rule set the whole header aside, and the name collision let it
-absorb the footer unexamined.
+Each element is classified on its own, so the name collision cannot carry the
+footer past unexamined.
 """
+
+# The header census is #447; #480 found the footer a single header rule hid.
 
 from sdmxlib.formats.sdmx_ml._allowed_children import ALLOWED
 

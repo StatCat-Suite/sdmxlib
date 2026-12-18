@@ -1,10 +1,10 @@
-"""A fixed corpus of queries and the SQL they compile to (#267, rebuilt #304).
+"""A fixed corpus of queries and the SQL they compile to .
 
 For a refactor that must not change behaviour, comparing *emitted SQL* is
 sharper than timing it: if the SQL is byte-identical then execution cannot
 regress, and the check is exact rather than statistical.
 
-This is deliberately **not** the golden-file strategy rejected in %13. A golden
+This is deliberately **not** the golden-file strategy the project rejected. A golden
 file used as the primary test passes when the semantics are wrong, which is why
 the differential properties exist. Used as a *migration equivalence check* it
 answers a different and narrower question — "did this refactor change
@@ -19,13 +19,11 @@ Usage across a refactor::
 An empty diff means every predicate kind, every column kind and every hop shape
 still produces the same statement and the same binds.
 
-## Why it was rebuilt
+## What it covers
 
-The original was written for the four hand-written DSLs and imported
-`FrameQuery` / `CodeQuery` / `HierarchyNodeQuery`, so #306 deleted it with
-them. That left the compiler about to be restructured into an IR (#312) with
-**no** equivalence check — the one tool that would show the restructure changed
-nothing. This version covers the path language instead.
+The corpus covers the path language. A restructure of its compiler, such as
+the move to an IR, needs an equivalence check, and this corpus is the one tool
+that shows the restructure changed nothing.
 
 ## It is guarded, not just written
 
@@ -37,6 +35,9 @@ the same shape as the oracles' `test_every_predicate_kind_is_covered`.
 
 Test-only; not packaged with sdmxlib.
 """
+
+# The golden-file strategy was rejected in %13. The corpus replaced the one
+# #306 deleted with the hand-written DSLs, ahead of the IR restructure (#312).
 
 from __future__ import annotations
 
@@ -343,12 +344,13 @@ def _sections() -> Iterator[tuple[str, Iterator[tuple[str, _Compiles]]]]:
 def dump() -> str:
     """Every case's emitted ``(sql, params)``, normalised for diffing.
 
-    One line moved in #311: `qualify/rank` orders by `version_sort` rather
-    than `version`, because ranking text puts `1.9` after `1.10`. That the
-    diff was exactly one line is the evidence the change was scoped — an
-    earlier cut also dropped the language bind from every label's ORDER BY,
-    and this is what caught it.
+    The version-ordering fix moved one line: `qualify/rank` orders by
+    `version_sort` rather than `version`, because ranking text puts `1.9`
+    after `1.10`. That the diff was exactly one line is the evidence the change
+    was scoped — an earlier cut also dropped the language bind from every
+    label's ORDER BY, and this is what caught it.
     """
+    # The version-ordering fix is #311.
     global _CONN  # noqa: PLW0603
     _CONN = create_schema(duckdb.connect(":memory:"))
     put_codelist(_CONN, _codelist())

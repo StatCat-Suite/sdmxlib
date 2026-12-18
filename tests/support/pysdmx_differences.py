@@ -1,4 +1,4 @@
-"""Every way pysdmx 1.20.0's copy of our SDMX-ML 3.1 differs from what we sent, and whose it is (#457).
+"""Every way pysdmx 1.20.0's copy of our SDMX-ML 3.1 differs from what we sent, and whose it is.
 
 `tests.support.pysdmx_oracle.differences` reads both through our reader and
 lists what differs beyond the gaps `formats.gaps` declares for 3.1. Each

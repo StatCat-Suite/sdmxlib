@@ -1,4 +1,4 @@
-"""Reading the FMR oracle's recordings: what we sent, and what FMR served back (#457).
+"""Reading the FMR oracle's recordings: what we sent, and what FMR served back.
 
 `bench/fmr` records against a live Fusion Metadata Registry; this reads the
 recordings, offline, for `tests/integration/test_fmr_oracle.py`, and compares

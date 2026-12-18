@@ -2,11 +2,10 @@
 
 Every other fixture under `tests/bench/` is built in Python by `fixtures.py`,
 and the largest size parameter anywhere is 10k items. That is not a criticism
-of those benchmarks — it is why a second kind exists. The costs milestone %18
-is about are invisible at 10k, and one of them is invisible at *any* size a
+of those benchmarks — it is why a second kind exists. The read costs this tier
+measures are invisible at 10k, and one of them is invisible at *any* size a
 synthetic fixture reaches: `fixtures.py` attaches no annotations at all, while
-`group_annotations_by_owner` is 52% of `q.code…collect()` on a real bundle
-(#377).
+`group_annotations_by_owner` is 52% of `q.code…collect()` on a real bundle.
 
 So this tier reads a bundle that is not, and cannot be, in the repo.
 
@@ -42,8 +41,11 @@ census bundle; asking makes it a test of whatever bundle it is pointed at,
 and the shape each benchmark needs is a property any real bundle has.
 
 It also keeps the numbers honest when the bundle is rebuilt: `H_CP_GEO_FED`
-was "~700k nodes" in #154 and is 499,138 today.
+was once recorded at "~700k nodes" and is 499,138 today.
 """
+
+# The costs are milestone %18's; the 52% is measured in #377, and the "~700k
+# nodes" is #154's.
 
 import os
 from collections.abc import Callable, Generator
@@ -68,7 +70,7 @@ REQUIRED = "manifest.json"
 #: The structural store every benchmark reads.
 STORE = "metadata.duckdb"
 
-#: What the observation tier needs on top of the store (#391): the lake's
+#: What the observation tier needs on top of the store: the lake's
 #: catalog. Its data files are in the bundle's ``data/``, beside the
 #: publication.
 #:
@@ -77,13 +79,14 @@ STORE = "metadata.duckdb"
 #: saying which file it lacked.
 DATA_PLANE_FILES = ("tables.ducklake",)
 
+# The 4.5x and 2600x are measured in %19.
 #: Ceiling on the partition the observation benchmarks materialise.
 #:
 #: "The biggest one" is the obvious choice and was wrong: the 2021 Census Profile bundle's
 #: largest is `DisseminationArea` at **842,209,475** rows, and collecting it a
 #: few times took this tier from two minutes to **35**. The partition only has
-#: to be large enough for the clause costs to dominate — %19 measured its 4.5x
-#: and 2600x on a 4.26 M-row one — so the largest *under* this bound is both
+#: to be large enough for the clause costs to dominate — a profile measured
+#: its 4.5x and 2600x on a 4.26 M-row one — so the largest *under* this bound is both
 #: representative and affordable. On the census bundle it picks
 #: `FederalElectoralDistrict`, 4,915,280 rows.
 MAX_BENCH_PARTITION_ROWS = 10_000_000
@@ -106,8 +109,8 @@ def data_plane_skip_reason(path: Path, missing: str) -> str:
     """Why the observation half is not running.
 
     Names `$SDMXLIB_BENCH_BUNDLE` deliberately: `conftest.pytest_terminal_summary`
-    matches on it to decide whether to report the tier as unrun, and since #390
-    these assertions are part of `just ci` — a skip the summary cannot see is a
+    matches on it to decide whether to report the tier as unrun, and these
+    assertions are part of `just ci` — a skip the summary cannot see is a
     gap in the gate that prints nothing.
     """
     return (
@@ -212,14 +215,16 @@ class Shapes:
 
     Discovered per bundle rather than named. `small_hierarchy_over_codelist` is
     the one that needs explaining: it is the *smallest* hierarchy placing codes
-    from `codelist`, and it exists to isolate #378 — an eager read whose cost
+    from `codelist`, and it exists to isolate an eager read whose cost
     comes from the codelist its nodes reference rather than from its own size.
     Pairing its node count against `codelist_codes` is what makes that visible.
     """
 
+    # The eager read is #378.
+
     #: `SdmxUrn`, not `str`. The bundle stores URNs as text and these are read
     #: straight out of SQL, so parsing here is the boundary: `get` takes an
-    #: identity, and a bare string stopped being one in #370. Parsing at
+    #: identity, and a bare string is not one. Parsing at
     #: discovery also means a bundle holding an unparseable URN fails *there*,
     #: naming the row, rather than at the first read that uses it.
     codelist: SdmxUrn[object]
@@ -310,9 +315,9 @@ def counting(cls: type, method: str = "__init__") -> Generator[list[int]]:
         assert n[0] == 0
 
     Same monkeypatch shape as `test_materialize_builds_no_level_it_then_discards`
-    (`ee10df9`), which is the guard that caught #154 and whose absence on the
-    sibling builder is #377.
+    (`ee10df9`), the guard that caught a level being built and discarded.
     """
+    # That guard caught #154; its absence on the sibling builder is #377.
     total = [0]
     original: Callable[..., object] = getattr(cls, method)
 
@@ -335,14 +340,14 @@ class ObsShapes:
     writing `DF_CP_2021` and `GEO_LEVEL` here would make this a test of one
     census build instead of a test of whatever bundle it is pointed at.
 
-    `sidecar` is the field that decides whether #388's benchmarks can run at
+    `sidecar` is the field that decides whether the sidecar-join benchmarks can run at
     all — pruning a join is not observable on a binding that has no join.
     """
 
     dataflow_urn: str
     #: Physical column the observations are partitioned by, or `None`.
     partition: str | None
-    #: The partition the benchmarks run on: large enough for the %19 ratios to
+    #: The partition the benchmarks run on: large enough for the measured ratios to
     #: be real, small enough to materialise a few times — see
     #: `MAX_BENCH_PARTITION_ROWS`. And the smallest one, for contrast. Both
     #: `None` when the binding declares no partition column.
@@ -352,7 +357,7 @@ class ObsShapes:
     #: Whether the binding puts series attributes in a separate table.
     sidecar: bool
     #: An attribute id that lives on the sidecar, for the "does reference it"
-    #: half of #388. `None` when there is no sidecar.
+    #: half of the sidecar-join benchmarks. `None` when there is no sidecar.
     sidecar_component: str | None
 
 

@@ -1,4 +1,4 @@
-"""Two implementations of the Inventory protocol for the conformance suite (GH-252).
+"""Two implementations of the Inventory protocol for the conformance suite.
 
 - `FileBackend`: the spec's file protocol over a local directory, written by
   the reference writer in `tests.support.inventory` and read by sdmxlib's

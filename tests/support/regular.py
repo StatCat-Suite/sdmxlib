@@ -1,4 +1,4 @@
-"""Equality of regular languages, decided over every string (GH-504).
+"""Equality of regular languages, decided over every string.
 
 sdmxlib holds its id and version regexes to the patterns the SDMX schemas
 publish. Sampling strings compares the two only on the samples; this module

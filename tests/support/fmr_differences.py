@@ -1,11 +1,11 @@
-"""Every way FMR's copy of our artefacts differs from what we sent, and whose it is (#457).
+"""Every way FMR's copy of our artefacts differs from what we sent, and whose it is.
 
 `tests.support.fmr_oracle.differences` reads both through our reader and
 lists what differs beyond the gaps `formats.gaps` already declares. Each
 difference is classified by one `Rule` here, found by reading FMR's raw
 response rather than inferred from the diff -- a field our reader came back
-without could as well be one it failed to read, and three were (#489, #490,
-and the coding-format types below):
+without could as well be one it failed to read, and three were (two reader
+defects and the coding-format types below):
 
 - **fmr-drops** -- FMR serves the artefact without it.
 - **fmr-changes** -- FMR serves a different value, which means something else.
@@ -21,8 +21,10 @@ Checked both ways, for each FMR version recorded: every difference is matched
 by exactly one rule -- the rules are disjoint, so a broad rule cannot quietly
 absorb what a narrow one was written for -- and every rule matches a
 difference, so a rule FMR stops needing is reported. A rule carries the FMR
-versions it holds for (`Rule.versions`) when they differ (GH-407).
+versions it holds for (`Rule.versions`) when they differ.
 """
+
+# The two reader defects are #489 and #490.
 
 from typing import Literal
 

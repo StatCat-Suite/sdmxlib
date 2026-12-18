@@ -1,4 +1,4 @@
-"""`Applied.expected` held against what FMR 12.5.0 did with the same messages (GH-479).
+"""`Applied.expected` held against what FMR 12.5.0 did with the same messages.
 
 The registry-rules recording (`bench/fmr/registry_rules.py`) sent FMR small
 messages, each after the ones it builds on, and kept FMR's answers. Here each
@@ -133,7 +133,8 @@ _SEMANTIC_REFERRERS = sorted(set(registry_rules.REFERRERS) - {"legacy"})
 
 @pytest.mark.parametrize("referrer", _SEMANTIC_REFERRERS)
 def test_a_reference_left_at_a_two_part_version_is_expected_refused_as_fmr_refused_it(referrer: str):
-    """GH-488: FMR refused each semantic referrer of the codelist it held at 1.0."""
+    """FMR refused each semantic referrer of the codelist it held at 1.0."""
+    # The FMR finding is in GH-488.
     step = f"reference-{referrer}-to-legacy"
     plan = sl.migration.plan(_read(step), target=Target.fmr("12.5.0"), policy={"version.external": "leave"})
     (urn,) = [str(sl.artefact_urn(artefact)) for artefact in _read(step).all_artefacts()]

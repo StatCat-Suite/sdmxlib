@@ -1,4 +1,4 @@
-"""pysdmx as an independent SDMX-ML 3.1 oracle: what it makes of our documents, replayed (#457).
+"""pysdmx as an independent SDMX-ML 3.1 oracle: what it makes of our documents, replayed.
 
 FMR 12.4.2 reads no SDMX-ML 3.1 (`test_fmr_oracle.py` holds it to that), so
 `bench/pysdmx_oracle` had pysdmx read our 3.1 maximal fixture and shape, and

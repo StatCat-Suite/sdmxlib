@@ -6,8 +6,8 @@ a field the reader never populates and the writer never emits was never in the
 generated artefact, so nothing looks for it. Starting from a *document* is what
 makes the loss observable.
 
-The rule this supports is stated in #237: reading a document and writing it back
-to the same format must not lose or reshape information. Transforming the
+This supports the rule that reading a document and writing it back to the same
+format must not lose or reshape information. Transforming the
 document into sdmxlib's model is fine and is the library's job — the internal
 shape is free to differ from any wire format. What is not fine is a
 transformation that cannot be undone.
@@ -20,6 +20,8 @@ hundred false losses the moment the writer emitted sections in its own order.
 
 Test-only; not packaged with sdmxlib.
 """
+
+# The rule is stated in #237.
 
 import hashlib
 from datetime import UTC, datetime
@@ -87,7 +89,8 @@ def _comparable_attributes(el: etree._Element) -> dict[str, str]:
 
 
 def _case(key: object, value: str) -> str:
-    """A language tag in lowercase: RFC 5646 tags are case-insensitive, and sdmxlib writes them lowercase (GH-280)."""
+    """A language tag in lowercase: RFC 5646 tags are case-insensitive, and sdmxlib writes them lowercase."""
+    # Writing tags lowercase is decided in GH-280.
     return value.lower() if key == _XML_LANG else value
 
 
@@ -99,9 +102,9 @@ def _normalise_value(value: str) -> str:
 def _normalise_instant(value: str) -> str:
     """Collapse date-times that name the same instant.
 
-    The model holds every datetime tagged UTC (#440, `_time.as_utc`), reading
-    an unqualified ``xs:dateTime`` as UTC — the reading `_time` already chose
-    for the store (#321). So ``2020-01-01T00:00:00`` comes back written as
+    The model holds every datetime tagged UTC (`_time.as_utc`), reading an
+    unqualified ``xs:dateTime`` as UTC — the reading `_time` chose for the
+    store. So ``2020-01-01T00:00:00`` comes back written as
     ``2020-01-01T00:00:00+00:00``: the same instant, a different spelling. A
     *different* instant still differs.
     """

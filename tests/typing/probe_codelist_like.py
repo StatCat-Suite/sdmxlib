@@ -1,4 +1,4 @@
-"""Static probe: `resolved_codelist` declares what it returns (#398).
+"""Static probe: `resolved_codelist` declares what it returns.
 
 `Dimension.resolved_codelist` declared `Codelist | None` while a DSD read from
 a `LocalRegistry` handed back a `LazyCodelist`, so `len(dim.codes)` and

@@ -4,7 +4,7 @@
 is real in the type and impossible in the test. basedpyright exempted these
 for `tests/` (`reportOptionalMemberAccess`); pyrefly cannot — its
 `missing-attribute` covers the Optional case and genuine attribute errors
-alike, and exempting it would hide the second kind too (#425). So the tests
+alike, and exempting it would hide the second kind too. So the tests
 say it, once per site:
 
     assert present(reg.get(urn)).id == "CL_FREQ"
@@ -13,6 +13,8 @@ A function rather than `assert x is not None`, because most sites are call
 chains — `reg.get(urn).id` — that an assert would have to split into a local
 first.
 """
+
+# The decision not to exempt `missing-attribute` is in #425.
 
 from __future__ import annotations
 

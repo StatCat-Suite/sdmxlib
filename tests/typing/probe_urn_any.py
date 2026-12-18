@@ -1,4 +1,4 @@
-"""Static probe: what a URN parsed from text declares, and what `get` answers for it (#399).
+"""Static probe: what a URN parsed from text declares, and what `get` answers for it.
 
 `SdmxUrn.parse(text)` and `artefact_urn(x)` are `SdmxUrn[object]`: a URN string,
 or a URN taken off any artefact, can name anything, so nothing downstream may
@@ -15,14 +15,16 @@ ambiguous across `get`'s overloads, and the checkers split on the typing spec's
 rule for that: basedpyright took the first overload and answered a confident,
 wrong `LazyCodelist | None`; pyrefly answered an unchecked `Any | None`.
 Neither was acceptable. `tests/unit/test_overload_any_ambiguity.py` recorded
-that checker disagreement until basedpyright was retired (#425); it is in git
-history.
+that checker disagreement while both checkers ran; it is in git history.
 
 Narrowing `parse` cost 61 findings when measured (28 in `src/`), all readers
 filling typed `Ref` fields from URN text — which is why the typed path is
 `<Class>.parse_urn` (`model/urn.py:ParsesUrn`) rather than a `kind=` argument on
 `parse`, whose witness would have been an unused parameter.
 """
+
+# The narrowing and its 61-finding measurement are #399; basedpyright's
+# retirement is #425.
 
 from typing import assert_type
 
@@ -62,9 +64,10 @@ def _a_typed_urn_is_unaffected(reg: LocalRegistry) -> None:
     """The discrimination check for the ones above.
 
     Without these, the probe would pass just as well against a `get` that
-    answered `LazyCodelist | None` for *every* URN — which is the shape of the
-    bug #397 fixed, and the reason the overloads are ordered the way they are.
+    answered `LazyCodelist | None` for *every* URN — which is the shape of an
+    earlier bug, and the reason the overloads are ordered the way they are.
     """
+    # Regression: #397.
     assert_type(reg.get(sl.Codelist.urn_for(agency="AG", id="CL")), LazyCodelist | None)
     assert_type(reg.get(sl.Hierarchy.urn_for(agency="AG", id="H")), LazyHierarchy | None)
     assert_type(reg.get(DataStructure.urn_for(agency="AG", id="DSD")), DataStructure | None)

@@ -1,11 +1,11 @@
-"""`fetch_edition` against a real provider, replayed from cassettes (GH-68).
+"""`fetch_edition` against a real provider, replayed from cassettes.
 
 ECB's `EXR`, narrowed to one series and a quarter so the cassette stays small:
 the structural closure, the observations, the binding and the manifest,
 provenance included, end to end — and the bundle passes `check_edition` with
 every check, the structural closure among them.
 
-The FMR cassettes pin the closure's incoming references (GH-221): a data
+The FMR cassettes pin the closure's incoming references: a data
 constraint, a hierarchy and a hierarchy association that each refer to
 `ECB:EXR(1.0)` and that `EXR` itself does not reference. They were recorded
 against a local FMR 12.4.2 (`bench/fmr/README.md`) holding ECB's `EXR` closure
@@ -14,6 +14,8 @@ and, submitted on top of it, `tests/integration/fmr/12.4.2/incoming.xml`:
     curl -u root:password -H "ACTION: REPLACE" --data-binary @tests/integration/fmr/12.4.2/incoming.xml http://localhost:8080/ws/secure/sdmxapi/rest/
     uv run pytest tests/integration/test_bundle_fetch_live.py -k fmr --record-mode=rewrite
 """
+
+# The incoming references are GH-221.
 
 from pathlib import Path
 

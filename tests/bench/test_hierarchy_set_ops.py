@@ -1,6 +1,6 @@
-"""The four hierarchy shapes a census consumer actually hits (#348).
+"""The four hierarchy shapes a census consumer actually hits.
 
-Filed against an older release, where these were 1.38 s, 0.39 s, ~40 s and
+Reported against an older release, where these were 1.38 s, 0.39 s, ~40 s and
 **~220 s** on a 266,966-node hierarchy — because the API materialised every
 row as a `HierarchicalCode` for callers that only ever read `.id`. Re-measured
 on a comparable synthetic hierarchy they are 48 ms, 52 ms, 51 ms and 233 ms.
@@ -17,6 +17,8 @@ The ceilings are deliberately loose — roughly 20x the measured value — so th
 fire on *a change of algorithm*, not on a slow CI box. The number that matters
 is the ratio to the 220 s report, not the millisecond.
 """
+
+# The report and its measurements are #348.
 
 from __future__ import annotations
 
@@ -132,7 +134,7 @@ def test_the_ancestor_at_level_map_is_one_query(lazy_hierarchy) -> None:
 
 
 def test_the_rollup_can_be_had_as_a_frame(lazy_hierarchy) -> None:
-    """#348's memory point: rows that stay in the engine are not Python heap,
+    """The report's memory point: rows that stay in the engine are not Python heap,
     so they sit inside DuckDB's `memory_limit` rather than beside it."""
     frame = lazy_hierarchy.ancestor_at("CMA").collect()
     assert frame.height == _N_CMA * _PER_CMA + _N_CMA

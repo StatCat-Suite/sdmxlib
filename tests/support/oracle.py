@@ -15,11 +15,9 @@ Two rules keep it honest:
    a fresh traversal, which is the invariant `docs/design/caching.md` implies
    for baked data but nothing currently enforces.
 
-2. **Every function stays small enough to read in one sitting.** Originally
-   this said the *module* did. #249 grew it from nine predicates to twenty-four
-   — the DSL has around twenty-five operations and modelling eight of them was
-   never a defensible stopping point — so the rule now attaches where it
-   actually bites. What must be readable at a glance is the predicate a failing
+2. **Every function stays small enough to read in one sitting.** The module
+   models about two dozen predicates, close to every operation the DSL has, so
+   the rule attaches to each function. What must be readable at a glance is the predicate a failing
    property names; the module being long is fine, a single clever predicate is
    not. Nothing here shares a helper with `sdmxlib.model.code_query`, and
    `tests.support.hierarchy_oracle` deliberately restates rather than imports
@@ -102,7 +100,7 @@ def evaluate(pred: Pred, codes: Sequence[Code]) -> list[str]:
     return [c.id for c in codes if pred(c, codes)]
 
 
-# ── Boolean combinators (#262) ───────────────────────────────────────────────
+# ── Boolean combinators ──────────────────────────────────────────────────────
 #
 # A `Pred` returns `bool`, so this side is two-valued while SQL is three-valued.
 # That does *not* make the comparison unsound, and the reason is worth stating
@@ -163,27 +161,27 @@ def _apply_op(haystack: str, op: str, fragment: str) -> bool:
 def _matches(value: str | None, op: str, needle: str) -> bool:
     """``LIKE`` semantics for the three string ops at `Fold.NONE`.
 
-    Exact. Until #222 this folded case, because the compiler emitted ``ILIKE``
-    at every strength — so ``id == "cl_freq"`` found nothing while
-    ``id.contains("cl_freq")`` found ``CL_FREQ``, and the floor of the fold
-    ladder was not a floor. `caseless_matches` is the rung that behaviour
-    moved to.
+    Exact, so the floor of the fold ladder folds nothing: ``id == "cl_freq"``
+    and ``id.contains("cl_freq")`` both miss ``CL_FREQ``. Case folding is the
+    rung above, `caseless_matches`.
 
     ``None`` never matches: SQL ``NULL LIKE ?`` is ``NULL``, which a ``WHERE``
     clause treats as false.
     """
+    # Regression: #222 (this rung folded case).
     if value is None:
         return False
     return _apply_op(value, op, needle)
 
 
 def caseless_eq(value: str | None, other: str, *, negate: bool) -> bool:
-    """``COLLATE NOCASE =`` — ``code.id.caseless == x`` (#222).
+    """``COLLATE NOCASE =`` — ``code.id.caseless == x``.
 
     ``None`` is never equal *and* never unequal: SQL ``NULL = ?`` and
     ``NULL != ?`` are both ``NULL``. Modelling ``negate`` as ``not`` would make
     the oracle claim a NULL row satisfies ``!=``, which it does not.
     """
+    # The case-folding decision is in #222.
     if value is None:
         return False
     return (value.lower() != other.lower()) if negate else (value.lower() == other.lower())
@@ -243,10 +241,11 @@ def _kept_whole(ch: str) -> bool:
     """A character `strip_accents` leaves exactly as it is, though NFD would change it.
 
     The Unicode 16.0 additions its tables predate, and the 11,172 precomposed
-    Hangul syllables, U+AC00 to U+D7A3 (#494). NFD splits a syllable into its
+    Hangul syllables, U+AC00 to U+D7A3. NFD splits a syllable into its
     conjoining jamo and DuckDB does not, so a needle of one syllable's leading
     jamo matched inside another here and nowhere in SQL.
     """
+    # Regression: #494.
     return ch in _UNICODE_16_ONLY or "\uac00" <= ch <= "\ud7a3"
 
 
@@ -278,7 +277,7 @@ def _label_norm(value: str, *, punctuation: bool) -> str:
 
 
 def _folded_matches(value: str | None, op: str, needle: str, *, punctuation: bool) -> bool:
-    """String matching at one of the two folded strengths (#255).
+    """String matching at one of the two folded strengths.
 
     ``punctuation=False`` models ``.unaccented`` — diacritics only, the safe
     strength both Postgres ``unaccent`` and DuckDB ``COLLATE NOACCENT``
@@ -286,7 +285,7 @@ def _folded_matches(value: str | None, op: str, needle: str, *, punctuation: boo
     collapses runs of punctuation and separators.
 
     Both are opt-in, and both fold case as well — the ladder is cumulative, so
-    each rung ignores everything the ones below it ignore. Since #222 the rung
+    each rung ignores everything the ones below it ignore. The rung
     below is `caseless_matches`, not the plain ops: plain ``contains`` folds
     nothing at all.
 
@@ -295,10 +294,11 @@ def _folded_matches(value: str | None, op: str, needle: str, *, punctuation: boo
     match-everything behaviour.
 
     The case fold is `str.lower`, as in `caseless_matches` — the SQL is
-    ``strip_accents(x) ILIKE ?``. This rung kept `str.casefold` after #222
-    fixed the one below it, and the deep profile found it on ``Sß``, which
-    casefolds to ``sss`` and so "ends with" ``S`` where SQL says it does not.
+    ``strip_accents(x) ILIKE ?``. `str.casefold` would disagree on ``Sß``,
+    which casefolds to ``sss`` and so "ends with" ``S`` where SQL says it does
+    not; the deep profile found that case.
     """
+    # The fold strengths are decided in #255; the case fold follows #222.
     if value is None:
         return False
     folded_needle = _label_norm(needle, punctuation=punctuation)
@@ -323,12 +323,13 @@ def id_eq(value: str, *, negate: bool = False) -> Pred:
 
 
 def id_match(op: str, value: str) -> Pred:
-    """``code.id.contains`` / ``starts_with`` / ``ends_with`` — exact since #222."""
+    """``code.id.contains`` / ``starts_with`` / ``ends_with`` — exact, case-sensitive."""
+    # The case-sensitivity decision is in #222.
     return lambda c, _codes: _matches(c.id, op, value)
 
 
 def uri_eq(value: str, *, negate: bool = False) -> Pred:
-    """``code.uri ==`` / ``!=`` (#444). Under ``!=`` a code with no uri drops out: ``NULL != ?`` is NULL."""
+    """``code.uri ==`` / ``!=``. Under ``!=`` a code with no uri drops out: ``NULL != ?`` is NULL."""
     if negate:
         return lambda c, _codes: c.uri is not None and c.uri != value
     return lambda c, _codes: c.uri == value
@@ -376,8 +377,9 @@ def has_ancestor(ancestor_id: str, *, include_self: bool = False) -> Pred:
     """``descendants_of(ancestor_id)`` over the intrinsic parent chain.
 
     ``include_self`` adds the anchor itself. Defaults to False, matching the
-    SKOS-aligned closure semantics the DSL uses (#274).
+    SKOS-aligned closure semantics the DSL uses.
     """
+    # The closure semantics are decided in #274.
     return lambda c, codes: ancestor_id in ancestors(c.id, codes) or (include_self and c.id == ancestor_id)
 
 
@@ -414,9 +416,10 @@ def annotation_eq(ann_type: str, value: str, *, negate: bool = False) -> Pred:
     Existence-scoped: the compiler reaches annotations through an inner
     ``JOIN``, so a code carrying no annotation of this type never matches,
     whichever way the comparison runs. (That same join also duplicates a row
-    when one code carries two matching annotations of a type — #254. The
+    when one code carries two matching annotations of a type. The
     duplication is not modelled here; it is pinned by its own test.)
     """
+    # The row duplication is #254.
     if negate:
         return lambda c, _codes: any(t is not None and t != value for t in _annotation_titles(c, ann_type))
     return lambda c, _codes: any(t == value for t in _annotation_titles(c, ann_type))
@@ -428,12 +431,13 @@ def annotation_present(ann_type: str, lang: str | None = None) -> Pred:
     The only annotation predicate that reads no value. Every other one here
     filters `_annotation_titles` or `_annotation_texts` and so is implicitly
     scoped to an annotation that exists *and* has the value asked about; this
-    one stops at the type. That difference is the whole of #292, and modelling
-    it separately is what lets the property show the two are not the same.
+    one stops at the type. Modelling that difference
+    separately is what lets the property show the two are not the same.
 
     With *lang*, presence of localised text in that language — a note carrying
     only French text does not satisfy ``exists("en")``.
     """
+    # The difference is #292.
     if lang is None:
         return lambda c, _codes: any(a.type == ann_type for a in c.annotations)
     return lambda c, _codes: any(a.type == ann_type and _text_in(a.text, lang) is not None for a in c.annotations)
@@ -484,16 +488,17 @@ def any_descendant_matches(sub: Pred, *, hops: int | None = None) -> Pred:
 def in_set(values: Collection[object]) -> Pred:
     """``id.is_in(values)`` — membership in an eager set.
 
-    An empty set matches nothing (#256, #261): the permitted set is empty, so
+    An empty set matches nothing: the permitted set is empty, so
     no value satisfies it. The compiler emits ``FALSE`` rather than ``IN ()``,
     which is not valid SQL.
     """
+    # Regressions: #256 and #261.
     permitted = set(values)
     return lambda c, _rows: c.id in permitted
 
 
 def depth_cmp(op: str, value: int) -> Pred:
-    """``depth <`` / ``<=`` / ``>`` / ``>=`` — against a freshly walked depth (#263)."""
+    """``depth <`` / ``<=`` / ``>`` / ``>=`` — against a freshly walked depth."""
     ops = {
         "<": lambda d: d < value,
         "<=": lambda d: d <= value,

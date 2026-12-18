@@ -1,4 +1,4 @@
-"""What each fuzz target feeds its bytes to, and what counts as a finding (GH-241, GH-247).
+"""What each fuzz target feeds its bytes to, and what counts as a finding.
 
 `sl.parse` promises one exception type for input it cannot read:
 `SdmxParseError` and its subclasses (`SdmxConformanceError`, `LossyReadError`,

@@ -3,7 +3,7 @@
 Marks every test in this directory with ``bench`` so the suite is opt-in
 via ``pytest -m bench``.
 
-Also carries the shared fixtures for the **bundle tier** (#379) — the
+Also carries the shared fixtures for the **bundle tier** — the
 benchmarks that read a real published SDMX bundle (the 2021 Census Profile,
 2.0 GB, 1.14 billion observations) rather than a synthetic fixture. Those are
 additionally marked ``bundle`` and deselected from ``just bench``, so
@@ -38,7 +38,7 @@ def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter) -> None:
     acts on*, in its quietest form.
 
     **It says "the gate did not check this", not "some benchmarks skipped"**,
-    because since #390 these assertions are part of `just ci`. A green gate
+    because these assertions are part of `just ci`. A green gate
     that skipped them is a green gate that checked less than it looks like it
     did, and that is the one thing a skip here must not be able to hide.
 

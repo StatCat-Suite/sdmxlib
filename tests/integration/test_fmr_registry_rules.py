@@ -1,10 +1,12 @@
-"""The registry rules FMR 12.5.0 enforces beyond the XSD, replayed (GH-407).
+"""The registry rules FMR 12.5.0 enforces beyond the XSD, replayed.
 
 `bench/fmr/registry_rules.py` recorded them against small messages of its own;
-the migration's FMR target (GH-399) rests on these. Each assertion compares
+the migration's FMR target rests on these. Each assertion compares
 what FMR did with what was sent, so it fails if the recording stops showing
 the behaviour.
 """
+
+# The replay is GH-407; the FMR target it supports is GH-399.
 
 import json
 
@@ -65,7 +67,8 @@ def test_a_later_version_that_removes_codes_needs_the_next_major():
 
 
 def test_a_later_version_that_removes_codes_at_or_past_the_next_major_is_taken():
-    """Removing codes at 2.0.0 after 1.1.0, then at 4.0.0 after 2.0.0 (GH-434)."""
+    """Removing codes at 2.0.0 after 1.1.0, then at 4.0.0 after 2.0.0."""
+    # The behaviour is recorded in GH-434.
     assert _outcome("codelist-2.0.0-removes")["refusal"] is None
     assert _outcome("codelist-4.0.0-removes")["refusal"] is None
 
@@ -75,7 +78,8 @@ def test_a_later_version_that_only_adds_codes_is_a_minor():
 
 
 def test_a_version_is_judged_against_the_final_version_numbered_before_it():
-    """1.2.0 adds to 1.1.0 and is taken after 4.0.0, which it removes codes from (GH-468)."""
+    """1.2.0 adds to 1.1.0 and is taken after 4.0.0, which it removes codes from."""
+    # The behaviour is recorded in GH-468.
     sent = _message("codelist-1.2.0-adds.xml").codelists["AG:CL_V"].codes.ids()
     assert set(_message("codelist-1.1.0-adds.xml").codelists["AG:CL_V"].codes.ids()) < set(sent)
     assert set(_message("codelist-4.0.0-removes.xml").codelists["AG:CL_V"].codes.ids()) - set(sent)
@@ -84,7 +88,8 @@ def test_a_version_is_judged_against_the_final_version_numbered_before_it():
 
 @pytest.mark.parametrize("kind", registry_rules.SCHEMES)
 def test_an_item_scheme_that_removes_items_needs_the_next_major(kind: str):
-    """GH-467: FMR versions a concept scheme, a category scheme and a value list as it does a codelist."""
+    """FMR versions a concept scheme, a category scheme and a value list as it does a codelist."""
+    # The behaviour is recorded in GH-467.
     assert _outcome(f"{kind}-1.0.0")["refusal"] is None
     refusal = _outcome(f"{kind}-1.1.0-removes")["refusal"]
     assert isinstance(refusal, str)
@@ -94,7 +99,8 @@ def test_an_item_scheme_that_removes_items_needs_the_next_major(kind: str):
 
 @pytest.mark.parametrize(("referrer", "refused"), [("final", True), ("draft", True), ("zero", True), ("legacy", False)])
 def test_a_semantic_version_cannot_reference_a_legacy_one(referrer: str, *, refused: bool):
-    """A semantic referrer, stable or not, cannot reference a two-part version; a legacy one can (GH-466)."""
+    """A semantic referrer, stable or not, cannot reference a two-part version; a legacy one can."""
+    # The behaviour is recorded in GH-466.
     refusal = _outcome(f"reference-{referrer}-to-legacy")["refusal"]
     assert (refusal is not None) == refused
     if refusal is not None:
@@ -110,7 +116,8 @@ def test_related_dimensions_come_back_in_the_dsd_order():
 
 
 def test_a_monolingual_metadata_attribute_comes_back_with_no_text_format():
-    """FMR drops a bare monolingual String; the bounds, maxOccurs written out, come back as sent (GH-443)."""
+    """FMR drops a bare monolingual String; the bounds, maxOccurs written out, come back as sent."""
+    # The behaviour is recorded in GH-443.
     sent = _message("base.xml").metadata_structures["AG:MSD"].attributes["MA"]
     served = _message("back/AG-ml30.xml").metadata_structures["AG:MSD"].attributes["MA"]
     assert sent.representation == Facet(type="String", is_multilingual=False)
@@ -126,7 +133,8 @@ def test_a_non_ncname_parent_is_accepted_and_served():
 
 
 def test_a_lower_case_id_is_upper_cased():
-    """GH-426: FMR accepts ``CL_low`` as ``CL_LOW``, so a reference to ``CL_low`` no longer resolves."""
+    """FMR accepts ``CL_low`` as ``CL_LOW``, so a reference to ``CL_low`` no longer resolves."""
+    # The behaviour is recorded in GH-426.
     assert _outcome("codelist-lower-case-1.0")["accepted"] == [
         "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW(1.0)"
     ]
@@ -136,7 +144,8 @@ def test_a_lower_case_id_is_upper_cased():
 
 
 def test_a_case_clash_replaces_a_legacy_version_and_is_refused_at_a_semantic_one():
-    """GH-426: the second of two ids differing only by case takes the first one's URN."""
+    """The second of two ids differing only by case takes the first one's URN."""
+    # The behaviour is recorded in GH-426.
     served = _message("back/AG-ml30.xml").codelists
     assert _outcome("codelist-case-clash-1.0")["refusal"] is None
     assert served["AG:CL_LOW"].codes.ids() == ["X", "Y"]
@@ -147,7 +156,8 @@ def test_a_case_clash_replaces_a_legacy_version_and_is_refused_at_a_semantic_one
     assert served["AG:CL_SEM"].codes.ids() == ["A", "B"]
 
 
-#: The structure probes FMR refused at 1.1.0 (GH-474); it took every other one there.
+# The refusals are recorded in GH-474.
+#: The structure probes FMR refused at 1.1.0; it took every other one there.
 _STRUCTURE_REFUSED = {
     "dsd-adds-dimension",
     "dsd-removes-dimension",
@@ -186,8 +196,9 @@ def test_every_refused_structure_probe_is_one_the_recorder_sends():
 def test_a_structure_change_short_of_the_next_major_is_refused_or_taken_as_recorded(probe: str):
     """FMR versions a DSD and an MSD by whether a change is compatible, and a flow by its reference's major.
 
-    GH-474, GH-521 and GH-532: FMR takes each at 2.0.0.
+    FMR takes each at 2.0.0.
     """
+    # The behaviour is recorded in GH-474, GH-521 and GH-532.
     assert _outcome(f"{probe}-1.0.0")["refusal"] is None
     refusal = _outcome(f"{probe}-1.1.0")["refusal"]
     if probe in _STRUCTURE_REFUSED:

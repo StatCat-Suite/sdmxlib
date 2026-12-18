@@ -45,7 +45,7 @@ _FIXTURES_21 = ROOT / "tests" / "fixtures" / "sdmx_ml21"
 _STAMP = datetime(2026, 1, 1, tzinfo=UTC)
 
 
-#: The tutorial's config names each component's concept, as a DSD must (#492).
+#: The tutorial's config names each component's concept, as a DSD must.
 _PRICES_CONCEPTS = "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=MY_AGENCY:CS_PRICES(1.0)."
 
 
@@ -74,7 +74,7 @@ def _geo_codelist() -> sl.Codelist:
 
 
 #: The broadest level first: SDMX reads a hierarchy's top codes at its first
-#: level, so the country is a level of its own, not an unlevelled root (#455).
+#: level, so the country is a level of its own, not an unlevelled root.
 _COUNTRY = sl.Level(id="CO", name={"en": "Country"})
 _PR = sl.Level(id="PR", name={"en": "Province"})
 _CD = sl.Level(id="CD", name={"en": "Census division"})
@@ -568,7 +568,7 @@ _DIVISION = sl.Level(id="CD", name={"en": "Census division"})
 
 
 #: `CL_GEO_STAT`'s codes and their names: what a node shows, since a
-#: hierarchical code has no name of its own (#419).
+#: hierarchical code has no name of its own.
 _GEO_NAMES = {
     "A": "Agriculture",
     "01": "Crop production",
@@ -602,7 +602,7 @@ def _geo(code_id: str) -> Ref[sl.Code]:
 
     Every node needs one: `HierarchicalCodeType` requires the code in every
     format, and `classifications.xml` below is written from this hierarchy —
-    without them it was schema-invalid, and #434 refuses the write.
+    without them it is schema-invalid, and the writer refuses it.
     """
     return _geo_stat_codelist().ref_to(code_id)
 
@@ -684,10 +684,11 @@ def _second_classification() -> sl.Hierarchy:
     """A second tree over the same node ids, overlapping the first in part.
 
     The subtree-intersection example needs two hierarchies and a **non-empty**
-    answer: the country-scale pair in #375's own measurement intersects to
-    zero, and an example built on that would read as working while proving
-    nothing. `ON` and `QC` are in both; `NS` is only here.
+    answer: the measured country-scale pair intersects to zero, and an example
+    built on that would read as working while proving nothing. `ON` and `QC`
+    are in both; `NS` is only here.
     """
+    # The country-scale measurement is in #375.
     return sl.Hierarchy(
         id="H_GEO_POP",
         maintainer="STATCAN",

@@ -1,4 +1,4 @@
-"""Mutators that turn a valid SDMX document into a hostile one (#247).
+"""Mutators that turn a valid SDMX document into a hostile one.
 
 The generative strategies in `tests.support.strategies` only ever produce
 artefacts that are *correct*. That is the right shape for round-trip

@@ -1,4 +1,4 @@
-"""Object-store emulators in containers, and an upload into each (GH-180).
+"""Object-store emulators in containers, and an upload into each.
 
 Each emulator runs from an image pinned by digest, on a free local port, for
 the session. Uploading is the publish job's work, which sdmxlib leaves to the

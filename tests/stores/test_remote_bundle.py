@@ -1,4 +1,4 @@
-"""A server holding tiers 1 and 2 reads a bundle's data files from each object store (GH-180).
+"""A server holding tiers 1 and 2 reads a bundle's data files from each object store.
 
 The publish job's sequence against Azurite, an S3 server and a GCS
 emulator: publish locally, upload the files unchanged (data first, manifest

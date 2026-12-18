@@ -1,4 +1,4 @@
-"""Wall time of the observation reads a consumer makes, against a real bundle (GH-205).
+"""Wall time of the observation reads a consumer makes, against a real bundle.
 
 `test_bundle_observations.py` asserts clauses and two ratios; this file
 measures the paths themselves, so a change to how `obs()` plans can be
@@ -12,8 +12,8 @@ dimensions with the most values, and each read takes the first of them in
 sorted order. On the 2021 Census Profile those are `REF_AREA` (78,487
 geographies) and `CHARACTERISTIC` (2,631).
 
-Measured on that bundle when GH-205 moved the partition layout from the
-binding into DuckLake's catalog, best of 3 per process, 3 interleaved
+Measured on that bundle when the partition layout moved from the binding
+into DuckLake's catalog, best of 3 per process, 3 interleaved
 processes per side, DuckDB on 4 threads; the two sides agreed within noise:
 
 | Read | Before | After |
@@ -53,7 +53,7 @@ against rows along a Hilbert curve over geography and characteristic
 
 The `test_availability_*` reads time the `/availability` calls the .Stat
 Data Explorer makes on every selection change, which sdmxlib-rest answers with
-`build_component_availability` (GH-211). Each key selects the middle value, in
+`build_component_availability`. Each key selects the middle value, in
 sort order, of one dimension the stored availability lists, and leaves every
 other slot a wildcard:
 
@@ -62,7 +62,7 @@ other slot a wildcard:
   runs in `exact` and `available` mode over every component;
 - `available` mode enumerating the widest dimension alone under the broad key.
   The broad key selects one value of a dimension that holds many, so the
-  stored availability cannot answer it and the call scans (GH-210). On the
+  stored availability cannot answer it and the call scans. On the
   census every geography holds the chosen characteristic, so the scan finds
   all 78,487;
 - the same distinct values through `obs()`: `select(...).unique()` under the
@@ -71,7 +71,7 @@ other slot a wildcard:
 On the census bundle at store schema 2.51, one median of 3 each, in s: the
 broad key selects characteristic `2182`, the narrow key a DisseminationArea.
 Written order (`census-base`) against the Hilbert curve (`census-hilbert`),
-with GH-210's shortcut in place:
+with the stored-availability shortcut in place:
 
 | read | written order | Hilbert |
 | --- | --- | --- |
@@ -82,6 +82,9 @@ with GH-210's shortcut in place:
 | the widest dimension under the broad key | 0.66 | 0.27 |
 | the same through `obs()` | 0.66 | 0.25 |
 """
+
+# The before/after table was measured for GH-205's layout move. The
+# availability reads are GH-211's, and the scan and its shortcut are GH-210's.
 
 from pathlib import Path
 from typing import Literal

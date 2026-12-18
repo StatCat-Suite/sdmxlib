@@ -98,7 +98,7 @@ def test_get_takes_identity_and_a_depth() -> None:
     """The guide's central before/after. `get(Type, agency=…)` is gone;
     `get(urn, resolve=…, partial=…)` is what replaced it."""
     parameters = inspect.signature(sl.RestRegistry.get, annotation_format=annotationlib.Format.FORWARDREF).parameters
-    # `expect` joined the list in #406 — a keyword, not a change to the
+    # `expect` is a keyword, not a change to the
     # identity-and-depth shape this test is about. The exact list rather than a
     # subset, so the next addition is also a deliberate edit here.
     assert list(parameters) == ["self", "target", "expect", "resolve", "partial"]
@@ -142,11 +142,12 @@ def test_a_lazy_codelist_refuses_len_and_iteration() -> None:
 
 
 def test_a_str_is_refused_by_every_get() -> None:
-    """The guide says a bare string raises and names both replacements (#370).
+    """The guide says a bare string raises and names both replacements.
 
     Worth asserting rather than trusting: the old behaviour was *silent*, so a
     reader who does not believe the guide gets no signal from trying it.
     """
+    # Regression: #370.
     urn = sl.Codelist.urn_for(agency="ECB", id="CL_FREQ", version="1.0")
     with sl.LocalRegistry(":memory:") as registry:
         registry.add(
@@ -188,7 +189,7 @@ def test_key_slot_ids_replaced_key_dimension_ids() -> None:
 
 
 def test_bundle_reads_and_build_writes() -> None:
-    """The guide's read-only bundle section (GH-122): `bundle()` lost
+    """The guide's read-only bundle section: `bundle()` lost
     `require_manifest=` and returns a type with no writes; `build()` opens for
     writing."""
     parameters = inspect.signature(
@@ -203,7 +204,7 @@ def test_bundle_reads_and_build_writes() -> None:
 
 
 def test_build_starts_publications_over_a_shared_data_directory() -> None:
-    """The guide's bundle-layout section (GH-123): `build()` takes `previous=`
+    """The guide's bundle-layout section: `build()` takes `previous=`
     and `resume=`, the manifest is format 2 with the layout fields, and
     `copy_edition` exists."""
     parameters = inspect.signature(sl.LocalRegistry.build, annotation_format=annotationlib.Format.FORWARDREF).parameters
@@ -214,7 +215,7 @@ def test_build_starts_publications_over_a_shared_data_directory() -> None:
 
 
 def test_the_manifest_records_engines_artefacts_tiers_and_md5() -> None:
-    """The same section's GH-124 fields, the `tiers=` arguments and `StoreFormatError`."""
+    """The same section's manifest fields, the `tiers=` arguments and `StoreFormatError`."""
     assert {
         "duckdb_version",
         "duckdb_storage_version",

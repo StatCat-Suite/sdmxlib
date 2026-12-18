@@ -2,10 +2,9 @@
 
 The round-trip guards are only ever as good as what the fixture sets. A field
 left `None` makes every check over it vacuous — the writer can drop it and the
-comparison still passes, because there was nothing to lose. That is not a
-hypothetical: `test_roundtrip_property_guard` has run since #159 with
-hand-written `Check`s over six of the twenty artefact slots, and the ten
-uncovered slots is where #345, #346 and #354 all came from.
+comparison still passes, because there was nothing to lose. Hand-written
+`Check`s over six of the twenty artefact slots let three writer defects through
+in the slots they did not cover.
 
 So this fixture is *maximal* by construction and by test. Every attrs field on
 every artefact class reachable from the message carries a value, and
@@ -18,6 +17,8 @@ plausible URL, because a round-trip diff reports the value it lost and a
 distinctive one says which field it came from. Where the SDMX grammar
 constrains the value — ids, versions, URNs — the constraint wins.
 """
+
+# The three defects are #345, #346 and #354.
 
 from __future__ import annotations
 
@@ -149,7 +150,7 @@ def _annotations(marker: str) -> Annotations:
                 id=f"{marker}-ANN",
                 type=f"{marker}-TYPE",
                 title=f"{marker}-TITLE",
-                # Several, one localised (#422): 2.1 keeps only the first.
+                # Several, one localised: 2.1 keeps only the first.
                 # The second carries SDMX-JSON's URN and type, which no
                 # SDMX-ML version writes.
                 urls=[
@@ -193,7 +194,7 @@ def _concept_ref(item_id: str) -> Ref[Concept]:
 def _maintainable(marker: str, **kwargs: Any) -> dict[str, Any]:
     """The `MaintainableArtefact` fields every artefact below shares.
 
-    `Any` rather than `object`, and deliberately (#347). The result is splatted
+    `Any` rather than `object`, and deliberately. The result is splatted
     into twenty different constructors — `Codelist(**_maintainable_21(...))` — so
     every value lands in a differently-typed parameter. Declared `object`, the
     splat erased all of them and basedpyright reported 250 argument mismatches
@@ -205,6 +206,7 @@ def _maintainable(marker: str, **kwargs: Any) -> dict[str, Any]:
     boundary where the `Any` dies" case CLAUDE.md describes, and it is confined
     to this helper's signature rather than riding out into the fixture.
     """
+    # The decision is recorded in #347.
     return {
         "id": marker,
         "maintainer": AGENCY,
@@ -217,7 +219,7 @@ def _maintainable(marker: str, **kwargs: Any) -> dict[str, Any]:
         "uri": f"https://example.org/uri/{marker}",
         "links": _links(marker),
         # Every one a stub, by the fixture's rule of setting each field off its
-        # default — nothing checks a stub's content against its URLs (#422).
+        # default — nothing checks a stub's content against its URLs.
         "is_external_reference": True,
         "service_url": f"https://example.org/registry/{marker}",
         "structure_url": f"https://example.org/structure/{marker}.xml",
@@ -227,12 +229,12 @@ def _maintainable(marker: str, **kwargs: Any) -> dict[str, Any]:
 
 
 #: What a 2.1 reader gives a map in `structure_set` beside the id `member_id`
-#: composes (#421): the set's external reference, as its validity already is.
+#: composes: the set's external reference, as its validity already is.
 _IN_SS = {"service_url": "https://example.org/registry/SS", "structure_url": "https://example.org/structure/SS.xml"}
 
 
 def _links(marker: str) -> tuple[Link, ...]:
-    """Two links, every field of the first set (#422) — its language SDMX-JSON's alone.
+    """Two links, every field of the first set — its language SDMX-JSON's alone.
 
     Neither is a ``self`` or ``describedby`` link, which SDMX-JSON spells as
     the identity and the uri; and the URN is an SDMX one, as its schema asks.
@@ -257,7 +259,7 @@ def _without_links(fields: dict[str, Any]) -> dict[str, Any]:
 def _maintainable_21(marker: str, **kwargs: Any) -> dict[str, Any]:
     """`_maintainable`, plus the `legacy_is_final` 2.1 lets this class carry.
 
-    `True`, which disagrees with `VERSION` (`1.0` is never final, #420), so
+    `True`, which disagrees with `VERSION` (`1.0` is never final), so
     the field holds something rather than the agreeing `None` a reader keeps.
     Only for the classes SDMX 2.1 gives an `isFinal`; the rest have no field.
     """
@@ -289,14 +291,14 @@ def _enumeration_facet() -> Facet:
     """An `enumeration_format`, which every format types `CodedTextFormatType`.
 
     `_facet()` without `decimals` and `is_multilingual`: codes are strings, no
-    format can carry either there, and `Registry.add` refuses them (#419) —
+    format can carry either there, and `Registry.add` refuses them —
     so this is maximal within the grammar, like `_coding_facet()`.
     """
     return attrs.evolve(_facet(), decimals=None, is_multilingual=False)
 
 
 def _sentinels(marker: str, values: tuple[str, str] = ("-1", "NA")) -> tuple[SentinelValue, ...]:
-    """A text format's sentinel values (#422) — never an enumeration or coding format's.
+    """A text format's sentinel values — never an enumeration or coding format's.
 
     Each is a value of the format's type (IM §5.3.2.2): a time format's are
     time periods.
@@ -316,7 +318,7 @@ def _coding_facet() -> Facet:
     `xs:positiveInteger`, and `decimals`, `isMultiLingual` and the three time
     facets are absent in every format. So this cannot just be `_facet()` — a
     maximal fixture has to be maximal *within the grammar*, and `Registry.add`
-    refuses what is outside it (#419).
+    refuses what is outside it.
     """
     return Facet(
         type="Numeric",
@@ -347,11 +349,12 @@ def _contact() -> Contact:
 
 
 def _other_region(name: str) -> CubeRegion:
-    """The region of `CC_<name>`: one excluded, with an after-period, so both defaults' opposites are written (#503).
+    """The region of `CC_<name>`: one excluded, with an after-period, so both defaults' opposites are written.
 
     An included region and an inclusive bound are what every format defaults
     to, and left out; the main constraint holds the rest of the bounds.
     """
+    # The minimal-output decision is #503.
     if name != "provision_agreements":
         return CubeRegion(include=True, keys=(KeyValue(dimension_id="DIM", values=frozenset({"PARENT"})),))
     after = KeyValue(
@@ -362,7 +365,7 @@ def _other_region(name: str) -> CubeRegion:
 
 
 def _header() -> Header:
-    """Every element `StructureHeaderType` allows (#480).
+    """Every element `StructureHeaderType` allows.
 
     Its contacts have no id: SDMX-ML's message `ContactType` has none, a gap
     `formats.gaps` declares, and maximal means maximal within the grammar.
@@ -435,7 +438,7 @@ def message() -> StructureMessage:
             ],
         )
     )
-    # SDMX 3.x's geographic codelists (#422): a codelist each, with codes of
+    # SDMX 3.x's geographic codelists: a codelist each, with codes of
     # their own class. 2.1 writes both as plain codelists — a declared gap.
     geographic = GeographicCodelist(
         **_maintainable_21(
@@ -462,7 +465,7 @@ def message() -> StructureMessage:
                     value="POLYGON((0 0, 1 0, 1 1, 0 0))",
                 ),
             ],
-            # Excludes every code it extends (#421): 2.1 inlines what an
+            # Excludes every code it extends: 2.1 inlines what an
             # extension inherits, and a count changed by inherited codes would
             # hide what 2.1 loses from each of this codelist's own — the
             # census stops at a length mismatch. `CL_EXT` covers inheriting.
@@ -495,7 +498,7 @@ def message() -> StructureMessage:
         ),
         grid_definition="1kmN[0-9]{4}E[0-9]{4}",
     )
-    # SDMX 3.x's value list (#422), and a concept scheme whose concept it
+    # SDMX 3.x's value list, and a concept scheme whose concept it
     # enumerates. 2.1 has neither the class nor a way to name it, so a 2.1 write
     # leaves both out (`sdmxlib.dropped`); the census clears them for 2.1.
     value_list = ValueList(
@@ -553,7 +556,7 @@ def message() -> StructureMessage:
                     core_representation=Facet(type=DataType.String, is_multilingual=False),
                 ),
                 # Enumerated, so its core representation can carry an
-                # enumeration format, and with an ISO 11179 counterpart (#422).
+                # enumeration format, and with an ISO 11179 counterpart.
                 # A concept no component names: one that did would hand it the
                 # codelist in place of a representation of its own.
                 Concept(
@@ -596,7 +599,7 @@ def message() -> StructureMessage:
                 # input no valid document can carry.
                 representation=Facet(
                     type="ObservationalTimePeriod",
-                    # A time format's bounds (#422).
+                    # A time format's bounds.
                     start_time="2020-01",
                     end_time="2030-12",
                     sentinel_values=_sentinels("TIME", ("9999", "9999-12-31")),
@@ -619,7 +622,7 @@ def message() -> StructureMessage:
                     related_dimensions=["DIM"],
                     optional_dimensions={"DIM"},
                     # Not "all measures" (None): a list, so a format that
-                    # drops the relationship shows a loss (#422).
+                    # drops the relationship shows a loss.
                     related_measures=("OBS_VALUE",),
                     concept=_concept_ref("PARENT"),
                     representation=Ref.to(codelist),
@@ -687,7 +690,7 @@ def message() -> StructureMessage:
                     uri="https://example.org/uri/grp",
                 )
             ],
-            # The component lists' own (#422).
+            # The component lists' own.
             dimension_descriptor_annotations=_annotations("DIMLIST"),
             attribute_descriptor_annotations=_annotations("ATTRLIST"),
             measure_descriptor_annotations=_annotations("MEASLIST"),
@@ -699,7 +702,7 @@ def message() -> StructureMessage:
             measure_descriptor_links=_links("measlist"),
             evolving_structure=True,
             # `MSD_DSD` below, flat as a data structure's metadata structure
-            # must be (GH-299); by URN because it is built later (#422).
+            # must be (GH-299); by URN because it is built later.
             metadata=MetadataStructure.urn_for(agency=AGENCY, id="MSD_DSD", version=VERSION),
             metadata_attributes=[
                 MetadataAttributeUsage(
@@ -795,7 +798,7 @@ def message() -> StructureMessage:
         )
     )
     # Another agency's: SDMX-ML 2.1 writes metadata providers into their
-    # agency's DATA_PROVIDERS scheme (#421), and the scheme properties of two
+    # agency's DATA_PROVIDERS scheme, and the scheme properties of two
     # schemes sharing one element must agree — which every field set off its
     # default, as here, would not. Alone it round-trips whole.
     metadata_providers = MetadataProviderScheme(
@@ -834,7 +837,7 @@ def message() -> StructureMessage:
         )
     )
     # A tree, so `parent_id` is held off its default: the one organisation item
-    # with a hierarchy (#469).
+    # with a hierarchy.
     units = OrganisationUnitScheme(
         **_maintainable(
             "UNITS",
@@ -875,7 +878,7 @@ def message() -> StructureMessage:
                     annotations=_annotations("REGION"),
                     keys=(
                         # Every qualifier a dimension's value set and value
-                        # may carry, each off its default (#422).
+                        # may carry, each off its default.
                         KeyValue(
                             dimension_id="DIM",
                             values=[
@@ -904,7 +907,7 @@ def message() -> StructureMessage:
                                 # Exclusive too: an inclusive bound is the default, left out (#503).
                                 end=TimeBound(period="2030-12-31T00:00:00Z", inclusive=False),
                                 # The range's own validity, apart from the
-                                # value set's — SDMX 3.x only (#422).
+                                # value set's — SDMX 3.x only.
                                 valid_from="2021-01-01",
                                 valid_to="2029-12-31",
                             ),
@@ -912,7 +915,7 @@ def message() -> StructureMessage:
                     ),
                     components=(
                         # Excluding, the non-default, so a format that
-                        # drops `include="false"` shows a loss (#422).
+                        # drops `include="false"` shows a loss.
                         ComponentValueSet(
                             component_id="ATTR",
                             # `INCLUDE_DESCENDANTS`: not `EXCLUDE_ROOT`, which
@@ -955,7 +958,7 @@ def message() -> StructureMessage:
                             annotations=_annotations("KEY"),
                             valid_from="2020-01-01",
                             valid_to="2030-12-31",
-                            # The attribute values the key's data has (#422).
+                            # The attribute values the key's data has.
                             components=(
                                 ComponentValueSet(
                                     component_id="ATTR",
@@ -1022,12 +1025,12 @@ def message() -> StructureMessage:
         )
     )
     # A value map as an SDMX-ML 2.1 reader builds one from a component map's
-    # inline <ValueMap> (#422): data type to data type, marked, named after the
+    # inline <ValueMap>: data type to data type, marked, named after the
     # structure map and the component map's position, and nothing else set —
     # so a 2.1 write puts it back inline and the read builds it again, equal.
     value_map = RepresentationMap(
         # Its structure map's set's, as the reader gives every map in a set
-        # (#421) — the built one too.
+        # — the built one too.
         id="SM_VALUE_MAP_2@SS",
         maintainer=AGENCY,
         version=VERSION,
@@ -1054,12 +1057,12 @@ def message() -> StructureMessage:
                     sources=["DIM"],
                     targets=["DIM"],
                     annotations=_annotations("COMPMAP"),
-                    # SDMX 3.x's value map for a component (#422); in 2.1 a
+                    # SDMX 3.x's value map for a component; in 2.1 a
                     # <CodelistMap> of the same structure set.
                     representation_map=Ref.to(representation_map),
                 ),
                 # 2.1's inline <ValueMap>, and its <ToTextFormat> and
-                # <ToValueType>, which only 2.1 has (#422).
+                # <ToValueType>, which only 2.1 has.
                 ComponentMap(sources=["DIM"], targets=["DIM"], representation_map=Ref.to(value_map)),
                 ComponentMap(
                     sources=["DIM"],
@@ -1069,7 +1072,7 @@ def message() -> StructureMessage:
                     to_value_type=ToValueType.NAME,
                 ),
             ],
-            # SDMX 3.x's date and value maps (#422): each choice branch once —
+            # SDMX 3.x's date and value maps: each choice branch once —
             # an epoch map by frequency dimension, a date-pattern map by
             # target frequency, a fixed value for a source and for a target.
             epoch_maps=[
@@ -1149,7 +1152,7 @@ def message() -> StructureMessage:
         )
     )
     # Agencies onto data providers: an organisation scheme map's ends may be
-    # schemes of different kinds (#448).
+    # schemes of different kinds.
     organisation_scheme_map = OrganisationSchemeMap(
         **_maintainable(
             "OSM",
@@ -1178,7 +1181,7 @@ def message() -> StructureMessage:
         links=_links("level"),
     )
     # A second level, so a format that writes levels as a chain is held to it:
-    # SDMX-ML 3.x wrote siblings, XSD-invalid past one (#422).
+    # SDMX-ML 3.x wrote siblings, XSD-invalid past one.
     second_level = Level(
         id="L2",
         name=_text("LEVEL-2-NAME"),
@@ -1192,7 +1195,7 @@ def message() -> StructureMessage:
         **_maintainable(
             "H",
             # What a 2.1 reader gives a hierarchy in `hierarchical_codelist`
-            # below (#421): the id `member_id` composes, and the codelist's
+            # below: the id `member_id` composes, and the codelist's
             # external reference, as its validity already is.
             id="H@HCL",
             service_url="https://example.org/registry/HCL",
@@ -1274,7 +1277,7 @@ def message() -> StructureMessage:
                             annotations=_annotations("TARGET-COMP"),
                             uri="https://example.org/uri/target-comp",
                         ),
-                        # A second target object (#422): 2.1 lets a target
+                        # A second target object: 2.1 lets a target
                         # combine kinds — an object *within* a data set.
                         TargetObject(
                             id="DATA_SET_TARGET",
@@ -1286,7 +1289,7 @@ def message() -> StructureMessage:
                     uri="https://example.org/uri/target",
                 ),
                 # The other four kinds, each with the id and text type 2.1 fixes
-                # for it — never written until the 2.1 census asked (#422).
+                # for it.
                 *(
                     MetadataTarget(
                         id=f"TARGET_{kind.upper()}",
@@ -1295,7 +1298,7 @@ def message() -> StructureMessage:
                                 id=component_id,
                                 kind=kind,
                                 representation=Facet(type=text_type),
-                                # Every kind element is annotable (#422); one
+                                # Every kind element is annotable; one
                                 # plain annotation each, so 2.1's annotation
                                 # limits stay at the first target.
                                 annotations=Annotations([Annotation(type=kind)]),
@@ -1491,7 +1494,7 @@ def message() -> StructureMessage:
     )
     # The other 2.1 container (#239), absent for the same reason: the 2.1
     # census found `related_structures` neither written nor read, and
-    # `isFinal` not read (#422).
+    # `isFinal` not read.
     structure_set = StructureSet(
         **_without_links(
             _maintainable_21(

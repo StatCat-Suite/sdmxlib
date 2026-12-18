@@ -1,6 +1,6 @@
 """Build an artefact with *every* field set to a distinguishable value.
 
-The material for the derived round-trip guard (#316). Three bugs of one shape
+The material for the derived round-trip guard. Three bugs of one shape
 have shipped — `Facet.is_multilingual`, `Concept.parent_id`,
 `DataProvider.contacts` — where the field existed in the model and storage
 silently dropped it. None was caught by a test, because **an absence does not
@@ -94,7 +94,7 @@ def _extensions(_name: str) -> tuple[CodelistExtension, ...]:
     Prefix, selection mode, member value and cascade are all distinct, because
     the storage tables keep them in two tables joined on `(codelist_urn,
     position)` — a writer that stored the extension and dropped its members
-    would round-trip a plausible-looking artefact (#160).
+    would round-trip a plausible-looking artefact.
     """
     return (
         CodelistExtension(

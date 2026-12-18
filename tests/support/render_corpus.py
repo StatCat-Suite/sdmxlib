@@ -1,4 +1,4 @@
-"""Every wire format sdmxlib writes, written from one pinned input each (GH-132).
+"""Every wire format sdmxlib writes, written from one pinned input each.
 
 `sdmxlib.formats.RENDER_VERSION` holds, per media type, the first 16 hex
 characters of the sha256 of that format's golden file here. The writers'
