@@ -125,7 +125,7 @@ including:
 ## Development
 
 ```bash
-just check           # lint + typecheck
+just check           # lint, typecheck and the repository checks (docstrings, prose, ratchets)
 just test            # unit tests
 just test-integration  # end-to-end tests, replayed from recorded cassettes
 just ci              # the full gate: lint, typecheck, unit, docs, integration

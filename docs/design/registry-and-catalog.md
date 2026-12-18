@@ -376,7 +376,7 @@ from the design, the rule column says so.
 | `edition(path)` | a directory | `EditionRegistry` | Y | Y | | | construction — opens a sealed edition, read-only (GH-122) |
 | `build(path)` | a directory | `LocalRegistry` | | Y | | | construction — starts a publication (GH-123) |
 | `from_connection(conn)` | a DuckDB connection | the registry | Y | Y | | | construction |
-| `manifest` / `data_path` / `lake_alias` | — | bundle facts | Y | Y | | | the manifest `edition()` read, where the lake reads its files, the lake's catalog name |
+| `manifest` / `data_path` / `lake_alias` / `catalog_name` | — | bundle facts | Y | Y | | | the manifest `edition()` read, where the lake reads its files, the lake's catalog name, the catalog the `sdmx` schema is in |
 | `edition_dir` | — | `Path` | | Y | | | the edition directory `build` created |
 | `open` / `closed` / `connection` / `uri` | — | — | Y | Y | | | lifecycle of a database of record |
 | `close` | — | — | Y | Y | Y | | lifecycle |
