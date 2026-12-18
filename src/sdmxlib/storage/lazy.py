@@ -17,7 +17,7 @@ import duckdb
 
 from sdmxlib._duckdb import count, first
 from sdmxlib.model._items import item_ref
-from sdmxlib.model._tree import refuse_bare_id
+from sdmxlib.model._tree import descendants_of, refuse_bare_id
 from sdmxlib.model.annotations import Annotations
 from sdmxlib.model.codelist import (
     Code,
@@ -477,20 +477,7 @@ class LazyCodelist:
 
     def descendants_map(self) -> dict[str, tuple[str, ...]]:
         """``{code_id: (descendant_id, ...)}`` in pre-order DFS, excluding self."""
-        narrower = self.narrower_map()
-        cache: dict[str, tuple[str, ...]] = {}
-
-        def _desc(cid: str) -> tuple[str, ...]:
-            if cid in cache:
-                return cache[cid]
-            out: list[str] = []
-            for child_id in narrower.get(cid, ()):
-                out.append(child_id)
-                out.extend(_desc(child_id))
-            cache[cid] = tuple(out)
-            return cache[cid]
-
-        return {cid: _desc(cid) for cid in narrower}
+        return descendants_of(self.narrower_map())
 
     def inherit_along_broader[T](self, values: dict[str, T]) -> dict[str, T]:
         """Propagate ``values`` down the parent chain. One SQL query.
@@ -1135,20 +1122,7 @@ class LazyHierarchy:
 
     def descendants_map(self) -> dict[str, tuple[str, ...]]:
         """``{path: (descendant_path, ...)}`` in pre-order, excluding self."""
-        narrower = self.narrower_map()
-        cache: dict[str, tuple[str, ...]] = {}
-
-        def _desc(path: str) -> tuple[str, ...]:
-            if path in cache:
-                return cache[path]
-            out: list[str] = []
-            for child in narrower.get(path, ()):
-                out.append(child)
-                out.extend(_desc(child))
-            cache[path] = tuple(out)
-            return cache[path]
-
-        return {path: _desc(path) for path in narrower}
+        return descendants_of(self.narrower_map())
 
     def inherit_along_broader[T](self, values: dict[str, T]) -> dict[str, T]:
         """Propagate ``values`` (keyed by path) down the parent chain. One SQL query."""

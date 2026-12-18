@@ -22,7 +22,7 @@ second path; `duplicate_paths` keeps them so the rules can say so instead
 of the index silently keeping one.
 """
 
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from typing import NamedTuple
 
 from sdmxlib.model.collections import ItemList, SupportsId
@@ -361,6 +361,28 @@ class PathNavigation[T: SupportsId]:
                     break
                 current = index.parent(current)
         return result
+
+
+def descendants_of(narrower: Mapping[str, Sequence[str]]) -> dict[str, tuple[str, ...]]:
+    """``{key: (descendant, ...)}`` for every key of *narrower*, in pre-order, excluding the key.
+
+    *narrower* maps each item to its children in declaration order, as a
+    scheme's ``narrower_map`` returns it. Each subtree is walked once: a
+    parent's tuple is built from its children's.
+    """
+    built: dict[str, tuple[str, ...]] = {}
+
+    def below(key: str) -> tuple[str, ...]:
+        if key in built:
+            return built[key]
+        out: list[str] = []
+        for child in narrower.get(key, ()):
+            out.append(child)
+            out.extend(below(child))
+        built[key] = tuple(out)
+        return built[key]
+
+    return {key: below(key) for key in narrower}
 
 
 def sibling_duplicates[T: SupportsId](scheme: PathNavigation[T]) -> tuple[str, ...]:
