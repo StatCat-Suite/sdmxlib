@@ -94,7 +94,7 @@ def artefacts_in(message: StructureMessage) -> list[object]:
     found: list[object] = []
     for name in attrs.fields_dict(type(message)):
         # `_`-prefixed fields are not artefact slots — `StructureMessage._refused`
-        # holds `Refusal` records, which are nothing to materialise (#435).
+        # holds `Refusal` records, which are nothing to materialise.
         if name.startswith("_"):
             continue
         collection: Iterable[object] | None = getattr(message, name, None)
@@ -139,7 +139,7 @@ def fetch_into[R: RowKind](
     caller wants *artefacts*, so the fetch must be `full`: a stub carries no
     items, and resolving against one yields a hollow artefact and no error.
     `projected_paths` are the paths that projection reads across edges, which
-    `references=` must reach (GH-271).
+    `references=` must reach.
 
     Raises:
         PushdownError: If the plan cannot be served within the bound — raised

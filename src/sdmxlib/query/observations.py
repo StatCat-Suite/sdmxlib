@@ -1,4 +1,4 @@
-"""A dataflow's observations as a query root (#297 step 4).
+"""A dataflow's observations as a query root.
 
 The path language compiles predicates, projections, aggregates and windows
 against a *relation*. Every relation it has served so far is structural and
@@ -20,8 +20,8 @@ second set of bugs.
 
 A root with the binding's table, its dimensions as the key, and
 `obs["GEO"]` resolving a component id to its physical column — including one
-that lives on a series-attributes sidecar, which #332 added as a root join
-(`Sidecar` below).
+that lives on a series-attributes sidecar, joined to the root (`Sidecar`
+below).
 
 Typed columns: `obs["GEO"]` (or `obs.col("GEO")`) is the permissive `Col`;
 `obs.text(...)` and `obs.num(...)` give a typed column, checked against the
@@ -29,7 +29,7 @@ DSD's representation (§6.3).
 
 The artefact terminals have nothing to return for an observation:
 `ids()`, `urns()`, `page()` and the terminals that build artefacts raise
-`TypeError` before any SQL runs (§6.2, #511).
+`TypeError` before any SQL runs (§6.2).
 """
 
 from collections.abc import Callable, Iterator, Mapping
@@ -77,7 +77,7 @@ class Sidecar:
     **One row per series, enforced.** "Once per series" means unique on the
     join keys, and a sidecar that is not would multiply every observation it
     matches — silently, in every count and aggregate over its columns.
-    `SchemaInspector.plan` refuses one with `SidecarNotUniqueError` (#412), so
+    `SchemaInspector.plan` refuses one with `SidecarNotUniqueError`, so
     a `Sidecar` that exists has been checked.
 
     Attributes:
@@ -116,7 +116,7 @@ class Observations(Cols[ObsRow]):
 
     Unlike every other accessor this is built per binding rather than being a
     module singleton, which is why the compiler reads a root's identity from
-    the *instance* (!338): two dataflows are two tables behind one class.
+    the *instance*: two dataflows are two tables behind one class.
 
     Columns are named by SDMX component id, not by physical column:
 
@@ -167,7 +167,7 @@ class Observations(Cols[ObsRow]):
                 a column lives on is answered by which table has it, so a
                 store-built root reads a sidecar perfectly well without a DSD.
             physical: The table's ``{column: DuckDB type}``, asked for only
-                when a component's DSD gives it no type (#511). A callable,
+                when a component's DSD gives it no type. A callable,
                 because most components never need it and a remote table does
                 not exist until its first fetch.
             partitions: The physical columns the table is partitioned by, in
@@ -202,7 +202,7 @@ class Observations(Cols[ObsRow]):
         self.__key__ = tuple(binding.dimension_column_map.values())
         #: Each key column enumerated by a codelist or value list, with the
         #: scheme whose positions order it: observations come in codelist
-        #: order, not code-id text order (GH-213). Empty without a DSD, which
+        #: order, not code-id text order. Empty without a DSD, which
         #: alone says what enumerates a column.
         self.__key_ranks__ = _key_ranks(binding, dsd)
         #: The table's partition columns, as the store's catalog records them.
@@ -250,13 +250,10 @@ class Observations(Cols[ObsRow]):
     def __getitem__(self, component_id: str) -> Untyped[ObsRow]:
         """The column for one SDMX component.
 
-        Returns `Untyped`, which is what it has always constructed — the
-        declaration said `Col` and the docstring claimed comparisons and
-        ordering were "on the base". They are not: `Col` carries `__eq__`
-        alone, and `>=` on an observation column type-checked nowhere while
-        working everywhere (#347). `Untyped` is the class that offers exactly
-        the operations meaning one thing without knowing the column's type,
-        which is the property this method is trading on.
+        Returns `Untyped`. `Col` carries `__eq__` alone, so ordering
+        comparisons such as `>=` need more than `Col`. `Untyped` is the class
+        that offers exactly the operations meaning one thing without knowing
+        the column's type, which is the property this method is trading on.
 
         Still no *typed* column: the physical column is whatever its producer
         wrote, so nothing here claims a type the binding cannot confirm. §6.3
@@ -271,7 +268,7 @@ class Observations(Cols[ObsRow]):
         return Untyped((), self._table_of(column), column, component_id, self.kind_of(component_id))
 
     def text(self, component_id: str) -> Str[ObsRow]:
-        """The column for one component, as text — exact `Str`, checked against what it holds (#511).
+        """The column for one component, as text — exact `Str`, checked against what it holds.
 
         Raises:
             KeyError: If *component_id* is not a component, naming those that are.
@@ -288,7 +285,7 @@ class Observations(Cols[ObsRow]):
         return ComponentStr((), self._table_of(column), column, component_id)
 
     def num(self, component_id: str) -> Num[ObsRow]:
-        """The column for one component, as a number — exact `Num`, checked against what it holds (#511).
+        """The column for one component, as a number — exact `Num`, checked against what it holds.
 
         Raises:
             KeyError: If *component_id* is not a component, naming those that are.
@@ -460,8 +457,7 @@ class ObsQuery(Query[ObsRow]):
     position there, then by the code id; one the scheme does not list sorts
     after every listed code. `TIME_PERIOD` and an unenumerated dimension sort
     as stored. So a page by `limit` / `offset` or `after` holds the top of
-    each codelist, and the order needs one join per enumerated dimension
-    ([GH-213](https://github.com/StatCat-Suite/sdmxlib/issues/213)).
+    each codelist, and the order needs one join per enumerated dimension.
 
     `order_by(obs.col(id))` sorts by the stored value, codes included: as text,
     as `==` and `<` compare it, and as polars sorts the frame's `pl.Enum`
@@ -525,9 +521,7 @@ class ObsQuery(Query[ObsRow]):
 
     #: What an observation query answers with instead of `ids()`, `collect()`
     #: and the rest: an observation is a row keyed by its dimensions, not an
-    #: artefact with an id, so those reached the database and failed there on
-    #: a column it does not have — and the refusal the others gave named
-    #: `.ids()` as the fix (#511).
+    #: artefact with an id, so those terminals refuse it before any SQL runs.
     _ROWS_NOT_ARTEFACTS: ClassVar[str] = (
         "an observation is a row of its dataflow, keyed by its dimensions — it has no id and builds "
         "no artefact. Use .frame() or .select(obs.col(...)) for its columns, or .stream() for batches."

@@ -81,12 +81,13 @@ def stream_by_partition[R: RowKind, A](
     on the columns the order starts with. What differs is the memory: each sort
     covers one partition, so peak tracks the largest partition rather than the
     table — 39.7 MB against 126 MB over 4M rows on a partitioned DuckLake
-    table, and lower still as partitions get smaller (#331).
+    table, and lower still as partitions get smaller.
 
     Returns `None` when there is nothing to plan — no partition values, so the
     caller falls back to the ordinary path rather than streaming an empty
     reader with no schema to give it.
     """
+    # The memory measurement is in #331.
     values = query._partition_values(partitions)
     if not values:
         return None
@@ -259,7 +260,7 @@ def labelled(
 def _as_utc(frame: pl.DataFrame, items: Sequence[tuple[str, AnyCol | AnyAgg]]) -> pl.DataFrame:
     """Label every projected `Temporal` column UTC.
 
-    The store is UTC-naive by convention (#321) and `readers` re-attach the
+    The store is UTC-naive by convention and `readers` re-attach the
     zone on the way out, so `reg.get(urn).valid_from` is tz-aware. Without
     this a projected frame gave the same field naive, and the two neither
     compare nor subtract.
@@ -268,6 +269,7 @@ def _as_utc(frame: pl.DataFrame, items: Sequence[tuple[str, AnyCol | AnyAgg]]) -
     UTC and must not move. That is the third row of `sdmxlib/_time.py`'s
     round-trip table — *same wall time, now labelled*.
     """
+    # The UTC-naive convention is decided in #321.
     temporal = [name for name, item in items if isinstance(item, Temporal)]
     if not temporal:
         return frame
@@ -404,12 +406,13 @@ class Resolver(Protocol):
     `storage.readers`' job rather than the compiler's.
 
     `annotations` exists because the annotation read is a *separate query* for
-    some roots and inseparable for others (#381). Roots that cannot skip it
+    some roots and inseparable for others. Roots that cannot skip it
     raise on `annotations=False` rather than accepting and ignoring it — a flag
     silently ignored leaves the caller measuring no improvement with no way to
     learn why.
     """
 
+    # What the annotation read costs is measured in #381.
     def __call__(self, keys: Sequence[tuple[object, ...]], *, annotations: bool = True) -> Sequence[object]:
         """Build one object per key row, in the order the keys were given."""
         ...
@@ -435,7 +438,7 @@ class Select[R: RowKind, A = object]:
     #: subqueries.
     group_keys: tuple[Col[R], ...] = ()
     #: True when every item is a plain aggregate over the query's rows — a
-    #: `group_by().agg()` (with keys) or a root `Query.agg()` (without, #414).
+    #: `group_by().agg()` (with keys) or a root `Query.agg()` (without).
     #: Separate from `group_keys` because zero keys is a real case: one row
     #: summarising the whole filtered query.
     aggregated: bool = False

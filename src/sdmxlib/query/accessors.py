@@ -102,7 +102,7 @@ if TYPE_CHECKING:
     # ordinary imports — `q.codelist` and `q.hierarchy` pin them as *string*
     # forward references, which no linter counts as a reference. The aliases
     # below are that reference, and they are what `_Codelist` / `_Hierarchy`
-    # actually name (#396).
+    # actually name.
     from sdmxlib.storage.lazy import LazyCodelist, LazyHierarchy
 
     type CollectedCodelist = LazyCodelist
@@ -244,19 +244,19 @@ class DataProviderRow(RowKind):
 
 
 class MetadataProviderRow(RowKind):
-    """One metadata provider within a metadata-provider scheme (#315)."""
+    """One metadata provider within a metadata-provider scheme."""
 
     __slots__ = ()
 
 
 class DataConsumerRow(RowKind):
-    """One data consumer within a data-consumer scheme (#469)."""
+    """One data consumer within a data-consumer scheme."""
 
     __slots__ = ()
 
 
 class OrganisationUnitRow(RowKind):
-    """One organisation unit within an organisation-unit scheme (#469)."""
+    """One organisation unit within an organisation-unit scheme."""
 
     __slots__ = ()
 
@@ -405,11 +405,11 @@ class _Late[T: AnyCols]:
     built on first read instead, then binds onto the reading accessor exactly
     as one written in the body would.
 
-    It replaced an annotation in the body plus a `setattr` once the target
-    existed. An annotation binds nothing, so a forgotten `setattr` type-checked
-    and raised `AttributeError` (#307), and pyrefly 1.4's
-    `uninitialized-instance-variable` refuses the shape. Here the declaration
-    is the binding, and its type is the class it builds.
+    An annotation in the body plus a `setattr` once the target exists would
+    bind nothing, so a forgotten `setattr` would type-check and raise
+    `AttributeError`, and pyrefly's `uninitialized-instance-variable` refuses
+    the shape. Here the declaration is the binding, and its type is the class
+    it builds.
     """
 
     __slots__ = ("_declaration", "_make")
@@ -532,7 +532,7 @@ class _AttributeFacet[R: RowKind](_Facet[R]):
 
 
 class _AnnotationURL[R: RowKind](Cols[R, Never]):
-    """One `annotation_url` row — a URL an annotation points at (#422).
+    """One `annotation_url` row — a URL an annotation points at.
 
     Keyed by the annotation and the URL's position rather than its language:
     two URLs may share a language, or have none.
@@ -581,7 +581,7 @@ class _Annotation[R: RowKind](Cols[R, Never]):
     #: `annotation_id` is SDMX's own optional identifier, which is what the
     #: `id` *accessor* above exposes.
     text: SideLocalised[R] = text("", owner="id", table="annotation_text", key="annotation_id")
-    #: Every URL, each with the language of its resource (#422) — a fan-out,
+    #: Every URL, each with the language of its resource — a fan-out,
     #: since SDMX 3.x allows several: `.urls.url.contains(...)` is *some* URL.
     urls: _ManyAnnotationURL[R] = many("urls", _ManyAnnotationURL)
     position: Num[R] = ncol("annotation", "ordinal")
@@ -626,10 +626,10 @@ class _Maintainable[R: RowKind, A = Maintainable](Cols[R, A]):
     #: needs to narrow by type at runtime.
     type: Vocabulary[R] = vocab("artefact", "artefact_type", _artefact_types, "q.artefact.type")
     id: Str[R] = col("artefact", "resource_id")
-    #: SDMX ``@uri``: an external link describing it, not an identifier (#444).
+    #: SDMX ``@uri``: an external link describing it, not an identifier.
     uri: Str[R] = col("artefact", "uri")
     #: `Version`, not `Str`: it compares as text and *orders* by the sort key
-    #: baked beside it, because `1.9` sorts after `1.10` otherwise (#311).
+    #: baked beside it, because `1.9` sorts after `1.10` otherwise.
     version: Version[R] = vcol("artefact", "version")
     is_final: Bool[R] = bcol("artefact", "is_final")
     #: The validity window SDMX gives every maintainable. Stored since the
@@ -761,7 +761,7 @@ class _HCode[R: RowKind](Cols[R, HierarchicalCode]):
     the hierarchy"* — so one `Code` may be placed several times in one
     hierarchy, and each placement needs its own identity. `sdmx.code` is keyed
     `(codelist_urn, code_id)`; a placement is keyed `(hierarchy_urn, path)` —
-    its id may repeat in another branch (#439) — carries its own parent, level
+    its id may repeat in another branch — carries its own parent, level
     and validity period, and *may*
     reference a code in some codelist. The same tree shape over two relations,
     which is why a predicate built for one must not compile against the other.
@@ -769,14 +769,15 @@ class _HCode[R: RowKind](Cols[R, HierarchicalCode]):
     The storage table keeps its physical name, `hierarchy_node` — layout is not
     API, and renaming it would touch the writers and readers for no gain.
 
-    `code` is optional here though SDMX 3.0 requires it: #276's survey found
-    real hierarchies with bare placements, so the leniency is deliberate.
+    `code` is optional here though SDMX 3.0 requires it: real hierarchies
+    have bare placements, so the leniency is deliberate.
 
     No `name` or `description`: a hierarchical code is identifiable, not
     nameable, in every SDMX format, and the name it shows is its code's —
-    ``hcode.code.name[lang]`` (#419).
+    ``hcode.code.name[lang]``.
     """
 
+    # The survey that found bare placements is in #276.
     __slots__ = ()
     __table__ = "hierarchy_node"
     __id__ = "node_id"
@@ -787,7 +788,7 @@ class _HCode[R: RowKind](Cols[R, HierarchicalCode]):
     id: Str[R] = col("hierarchy_node", "node_id")
     uri: Str[R] = col("hierarchy_node", "uri")
     #: The node's dotted path from its root — its identity in the hierarchy,
-    #: where `id` may repeat across branches (#439). SDMX's name for it: a 2.1
+    #: where `id` may repeat across branches. SDMX's name for it: a 2.1
     #: item reference's ``@id`` is a ``NestedIDType``. Not ``path``, which every
     #: accessor already uses for its own hop tuple.
     nested_id: Str[R] = col("hierarchy_node", "path")
@@ -974,7 +975,7 @@ class _Dsd[R: RowKind](_Maintainable[R, DataStructure]):
     dataflows: _ManyDataflow[R] = many(("dataflows", "spine"), _ManyDataflow)
     #: Group descriptors — partial keys that attributes attach to.
     groups: _ManyGroup[R] = many("groups", _ManyGroup)
-    #: The reporting categories that name this structure (GH-24).
+    #: The reporting categories that name this structure.
     reporting_categories = _Late(
         lambda: _ManyReportingCategory[R](("data_structure", "reporting_categories", "category"))
     )
@@ -1010,7 +1011,7 @@ class _Dataflow[R: RowKind](_Maintainable[R, Dataflow]):
     #: The agreements covering this flow — built lazily (`_Late`) once
     #: `_ManyProvisionAgreement` exists, which needs `_Dataflow` in turn.
     provision_agreements = _Late(lambda: _ManyProvisionAgreement[R](("provision_agreements", "spine")))
-    #: The reporting categories that name this flow (GH-24).
+    #: The reporting categories that name this flow.
     reporting_categories = _Late(lambda: _ManyReportingCategory[R](("dataflow", "reporting_categories", "category")))
 
 
@@ -1287,7 +1288,7 @@ class _Msd[R: RowKind](_Maintainable[R, MetadataStructure]):
     #: Sets structured by this MSD. Bound late — `_ManyMetadataSet` is a
     #: maintainable and cannot be named here.
     metadata_sets = _Late(lambda: _ManyMetadataSet[R](("metadata_sets", "spine")))
-    #: The reporting categories that name this structure (GH-24).
+    #: The reporting categories that name this structure.
     reporting_categories = _Late(
         lambda: _ManyReportingCategory[R](("metadata_structure", "reporting_categories", "category"))
     )
@@ -1311,9 +1312,9 @@ class _Metadataflow[R: RowKind](_Maintainable[R, Metadataflow]):
     metadata_provision_agreements = _Late(
         lambda: _ManyMetadataProvisionAgreement[R](("metadata_provision_agreements", "spine"))
     )
-    #: The metadata constraints attached to this flow (GH-23).
+    #: The metadata constraints attached to this flow.
     metadata_constraints = _Late(lambda: _ManyMetadataConstraint[R](("metadata_constraints", "constraint", "spine")))
-    #: The reporting categories that name this flow (GH-24).
+    #: The reporting categories that name this flow.
     reporting_categories = _Late(
         lambda: _ManyReportingCategory[R](("metadataflow", "reporting_categories", "category"))
     )
@@ -1378,7 +1379,7 @@ class _Agency[R: RowKind](Cols[R, Never]):
     the scheme actually declares, with a name, a description and contacts.
 
     Not a tree: ``AgencyType`` restricts ``Parent`` away in every SDMX format,
-    so an agency scheme is flat and the model has no `Agency.parent` (#419).
+    so an agency scheme is flat and the model has no `Agency.parent`.
     """
 
     __slots__ = ()
@@ -1433,10 +1434,9 @@ class _ManyDataProvider[P: RowKind](_DataProvider[P], FanOut[P, DataProviderRow]
 
 
 class _MetadataProvider[R: RowKind](Cols[R, Never]):
-    """One `MetadataProvider` — an item of a `MetadataProviderScheme` (#315).
+    """One `MetadataProvider` — an item of a `MetadataProviderScheme`.
 
-    The far end of `metadata_provision_agreement.metadata_provider`, which
-    until this existed pointed at a relation that was not there.
+    The far end of `metadata_provision_agreement.metadata_provider`.
     """
 
     __slots__ = ()
@@ -1459,7 +1459,7 @@ class _ManyMetadataProvider[P: RowKind](_MetadataProvider[P], FanOut[P, Metadata
 
 
 class _DataConsumer[R: RowKind](Cols[R, Never]):
-    """One `DataConsumer` — an item of a `DataConsumerScheme` (#469)."""
+    """One `DataConsumer` — an item of a `DataConsumerScheme`."""
 
     __slots__ = ()
     __table__ = "data_consumer"
@@ -1482,7 +1482,7 @@ class _ManyDataConsumer[P: RowKind](_DataConsumer[P], FanOut[P, DataConsumerRow]
 
 
 class _OrganisationUnit[R: RowKind](Cols[R, Never]):
-    """One `OrganisationUnit` — an item of an `OrganisationUnitScheme`, and a tree within it (#469).
+    """One `OrganisationUnit` — an item of an `OrganisationUnitScheme`, and a tree within it.
 
     `parent` and `children` walk `parent_id` within the scheme, as a code's do
     within its codelist. No `ancestors`: a code's are baked at write time
@@ -1530,7 +1530,7 @@ class _DataProviderScheme[R: RowKind](_Maintainable[R, DataProviderScheme]):
 
 
 class _MetadataProviderScheme[R: RowKind](_Maintainable[R, MetadataProviderScheme]):
-    """A metadata-provider scheme (#315)."""
+    """A metadata-provider scheme."""
 
     __slots__ = ()
     __constraint__ = ("artefact_type", ("MetadataProviderScheme",))
@@ -1539,7 +1539,7 @@ class _MetadataProviderScheme[R: RowKind](_Maintainable[R, MetadataProviderSchem
 
 
 class _DataConsumerScheme[R: RowKind](_Maintainable[R, DataConsumerScheme]):
-    """A data-consumer scheme (#469)."""
+    """A data-consumer scheme."""
 
     __slots__ = ()
     __constraint__ = ("artefact_type", ("DataConsumerScheme",))
@@ -1548,7 +1548,7 @@ class _DataConsumerScheme[R: RowKind](_Maintainable[R, DataConsumerScheme]):
 
 
 class _OrganisationUnitScheme[R: RowKind](_Maintainable[R, OrganisationUnitScheme]):
-    """An organisation-unit scheme (#469)."""
+    """An organisation-unit scheme."""
 
     __slots__ = ()
     __constraint__ = ("artefact_type", ("OrganisationUnitScheme",))
@@ -1585,7 +1585,7 @@ class _ManyProvisionAgreement[P: RowKind](_ProvisionAgreement[P], FanOut[P, Prov
 
 
 class _RepresentationMapping[R: RowKind](Cols[R, Never]):
-    """One `RepresentationMapping` — source values to target values, N:M (#422).
+    """One `RepresentationMapping` — source values to target values, N:M.
 
     `sources` and `targets` are stored lists, one value per endpoint of the
     map, so a test on one value is `.has()`:
@@ -1612,7 +1612,7 @@ class _ManyRepresentationMapping[P: RowKind](_RepresentationMapping[P], FanOut[P
 
 
 class _MapSource[R: RowKind](Cols[R, Never]):
-    """One source of a `RepresentationMap`: a codelist (or value list), or a data type (#422).
+    """One source of a `RepresentationMap`: a codelist (or value list), or a data type.
 
     `codelist` is null for a data-type endpoint, and `data_type` for a
     codelist one.
@@ -1636,7 +1636,7 @@ class _ManyMapSource[P: RowKind](_MapSource[P], FanOut[P, MapEndpointRow]):
 
 
 class _MapTarget[R: RowKind](Cols[R, Never]):
-    """One target of a `RepresentationMap` — `_MapSource`'s twin (#422)."""
+    """One target of a `RepresentationMap` — `_MapSource`'s twin."""
 
     __slots__ = ()
     __table__ = "representation_map_target"
@@ -1658,7 +1658,7 @@ class _ManyMapTarget[P: RowKind](_MapTarget[P], FanOut[P, MapEndpointRow]):
 class _RepresentationMap[R: RowKind](_Maintainable[R, RepresentationMap]):
     """A `RepresentationMap` — how values of some representations translate to others.
 
-    N:M (#422): several endpoints a side, reached as fan-outs, and mappings
+    N:M: several endpoints a side, reached as fan-outs, and mappings
     holding one value per endpoint. The endpoints are children of the
     extension row rather than the spine — see `_edges.py` — hence the
     two-step paths.
@@ -1685,7 +1685,7 @@ class _ItemMap[R: RowKind](Cols[R, Never]):
     `artefact`, so an edge each would all be `artefact.item_maps` and the
     reverse hop would be ambiguous. Rooting at `q.concept_scheme_map`,
     `q.category_scheme_map`, `q.organisation_scheme_map` or
-    `q.reporting_taxonomy_map` is what picks a kind (#395).
+    `q.reporting_taxonomy_map` is what picks a kind.
     """
 
     __slots__ = ()
@@ -1710,7 +1710,7 @@ class _ComponentMap[R: RowKind](Cols[R, Never]):
 
     Separate from `_ItemMap` because `ComponentMap` is a separate class in the
     information model: it maps *components* of a structure, not items of a
-    scheme. SDMX 3.x makes it N:M (#422), so `sources` and `targets` are
+    scheme. SDMX 3.x makes it N:M, so `sources` and `targets` are
     stored lists: `q.structure_map.component_maps.sources.has("FREQ")`.
     """
 
@@ -1764,7 +1764,7 @@ class _OrganisationSchemeMap[R: RowKind](_Maintainable[R, OrganisationSchemeMap]
     Its ends are any organisation scheme — agencies, data or metadata
     providers, or a data consumer or organisation unit scheme sdmxlib does
     not model — so `source` / `target` reach the maintainable, not one scheme
-    class (#448): `q.organisation_scheme_map.source.id == "AGENCIES"`.
+    class: `q.organisation_scheme_map.source.id == "AGENCIES"`.
     """
 
     __slots__ = ()
@@ -1850,13 +1850,13 @@ class _KeyValue[R: RowKind](Cols[R, Never]):
 
     component: Str[R] = col("region_key_value", "component_id")
     value: Str[R] = col("region_key_value", "value")
-    #: False when the value set excludes this value (#422). Read with the
+    #: False when the value set excludes this value. Read with the
     #: region's own `is_included`: an included region can still exclude
     #: some of one component's values.
     is_included: Bool[R] = bcol("region_key_value", "is_included")
     #: Whether the code's descendants are selected too: `"true"`,
-    #: `"excluderoot"`, `"false"`, or null for the default — the code alone
-    #: (#422). A query for the codes a region names has to read it.
+    #: `"excluderoot"`, `"false"`, or null for the default — the code alone.
+    #: A query for the codes a region names has to read it.
     cascade: Str[R] = col("region_key_value", "cascade")
     region = _Late(lambda: _CubeRegion[R](("region",)))
 
@@ -1910,12 +1910,13 @@ class _DataConstraint[R: RowKind](_Maintainable[R, DataConstraint]):
 
     What it is attached to: a provider, a to-one edge, or several data
     structures, dataflows or provision agreements, each a fan-out through a
-    table of its own (#422). The provider is a column on the extension table;
+    table of its own. The provider is a column on the extension table;
     modelled only as role-filtered `artefact_ref` rows it would have needed an
     edge mechanism this language does not have, and whose cardinality could
-    not be derived. See #308 and the schema comment on `data_constraint`.
+    not be derived. See the schema comment on `data_constraint`.
     """
 
+    # The rejected `artefact_ref` model is argued in #308.
     __slots__ = ()
     __constraint__ = ("artefact_type", ("DataConstraint",))
 
@@ -1939,11 +1940,11 @@ class _ManyDataConstraint[P: RowKind](_DataConstraint[P], FanOut[P, DataConstrai
 
 # `constraints` lands on a `data_constraint_dataflow` row, `constraint` on the
 # extension table, and `spine` crosses back out, for the reason `_Dsd.dataflows`
-# carries `spine` (#422).
+# carries `spine`.
 
 
 class _MetadataValue[R: RowKind](Cols[R, Never]):
-    """One value a metadata target region names for one metadata attribute (GH-23).
+    """One value a metadata target region names for one metadata attribute.
 
     A `region_key_value` row, as a cube region's value is, so `q.key_value`
     returns these rows too. `q.key_value.region.is_included.is_not_null()`
@@ -1970,7 +1971,7 @@ class _ManyMetadataValue[P: RowKind](_MetadataValue[P], FanOut[P, MetadataValueR
 
 
 class _MetadataTargetRegion[R: RowKind](Cols[R, Never]):
-    """One `MetadataTargetRegion` — the values a metadata constraint includes or excludes (GH-23).
+    """One `MetadataTargetRegion` — the values a metadata constraint includes or excludes.
 
     As a cube region, `is_included` decides whether its values are allowed or
     excluded, and it is keyed `(constraint_urn, region_idx)`.
@@ -2008,7 +2009,7 @@ class _ManyAttachedMetadataflow[P: RowKind](_Metadataflow[P], FanOut[P, Metadata
 
 
 class _MetadataConstraint[R: RowKind](_Maintainable[R, MetadataConstraint]):
-    """A `MetadataConstraint` — the values reported metadata may take (GH-23).
+    """A `MetadataConstraint` — the values reported metadata may take.
 
     The metadata mirror of `_DataConstraint`: a provider is a to-one edge, and
     the structures, metadataflows, agreements and metadata sets it attaches to
@@ -2040,7 +2041,7 @@ class _ManyMetadataConstraint[P: RowKind](_MetadataConstraint[P], FanOut[P, Meta
 
 
 class _ReportingCategory[R: RowKind](Cols[R, Never]):
-    """One `reporting_category` row — a part of a reporting framework (GH-24).
+    """One `reporting_category` row — a part of a reporting framework.
 
     A tree shaped as `_Category`, keyed by path. What it names is a fan-out
     per kind: a category names data and metadata structures, or dataflows and
@@ -2081,7 +2082,7 @@ class _ManyReportingCategory[P: RowKind](_ReportingCategory[P], FanOut[P, Report
 
 
 class _ReportingTaxonomy[R: RowKind](_Maintainable[R, ReportingTaxonomy]):
-    """A reporting taxonomy — how a reporting framework is composed (GH-24)."""
+    """A reporting taxonomy — how a reporting framework is composed."""
 
     __slots__ = ()
     __constraint__ = ("artefact_type", ("ReportingTaxonomy",))
@@ -2090,7 +2091,7 @@ class _ReportingTaxonomy[R: RowKind](_Maintainable[R, ReportingTaxonomy]):
 
 
 class _ReportingTaxonomyMap[R: RowKind](_Maintainable[R, ReportingTaxonomyMap]):
-    """A `ReportingTaxonomyMap` — how one taxonomy's reporting categories map to another's (GH-24)."""
+    """A `ReportingTaxonomyMap` — how one taxonomy's reporting categories map to another's."""
 
     __slots__ = ()
     __constraint__ = ("artefact_type", ("ReportingTaxonomyMap",))
@@ -2114,7 +2115,7 @@ class _HierarchyAssociation[R: RowKind](_Maintainable[R, HierarchyAssociation]):
     #: The linked object *as a maintainable*. Reads its URN, and nothing else:
     #: an association usually links a Dimension, whose item URN is not in
     #: `sdmx.artefact`, so every other column comes back NULL. Reach for
-    #: `component` instead when the link is to a DSD component (#372).
+    #: `component` instead when the link is to a DSD component.
     linked_object: _Maintainable[R] = edge(("hierarchy_association", "linked_object"), "_Maintainable")
     #: The DSD component this association binds a hierarchy to — the ordinary
     #: case, and the one `linked_object` cannot answer.
@@ -2147,14 +2148,15 @@ class _Applicability[R: RowKind](Cols[R, Never]):
     dataflow x dsd_component x hierarchy_association, and the scoped-beats-
     unscoped rule lives in its DDL. `rank == 1` is the winner; the losers are
     present too, so a component with two equally applicable hierarchies can be
-    *seen* rather than silently resolved — which is the disagreement #372
-    found between this library and a downstream one.
+    *seen* rather than silently resolved, which is where this library and a
+    downstream one can disagree.
 
     Over REST the root fetches its three source relations rather than one
     endpoint (`__derived_from__`), so it needs an agency the way a
     maintainable root does.
     """
 
+    # The disagreement with a downstream library is recorded in #372.
     __slots__ = ()
     __table__ = "hierarchy_applicability"
     __id__ = "component_id"

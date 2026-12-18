@@ -36,7 +36,7 @@ def scanned[R: RowKind, A](root: Cols[R, A]) -> Cols[R]:
     in `A` (pyrefly infers that for a phantom parameter, where basedpyright did
     not), so `Cols[R, Dataflow]` is not a `Cols[R]`. This is the one place that
     says so — `build()` and any test constructing a `Plan` directly go through
-    it rather than each carrying the cast (#425). Both parameters are phantoms,
+    it rather than each carrying the cast. Both parameters are phantoms,
     so the cast has no runtime meaning.
     """
     return cast("Cols[R]", root)
@@ -62,7 +62,7 @@ class Plan[R: RowKind]:
     silent `False` there is a filter that compiles and matches nothing. So the
     `==` attrs synthesises here raises too, which is inherited rather than
     chosen and is fine: `canonical_key` is the comparison this type needs, it
-    treats `predicates` as a set, and it is what a cache keys on anyway (#270).
+    treats `predicates` as a set, and it is what a cache keys on anyway.
 
     Attributes:
         root: The relation scanned, as an accessor carrying `__table__` and
@@ -71,7 +71,7 @@ class Plan[R: RowKind]:
             `_common._COMMUTATIVE_FIELDS` keys this field for `canonical_key`.
         qualifiers: Windowed predicates — SQL's `QUALIFY`. A conjunction too,
             and keyed commutatively for the same reason.
-        order_keys: The caller's sort, replacing rather than appending (#294).
+        order_keys: The caller's sort, replacing rather than appending.
         default_order: The relation's *natural* order, set by the collection a
             query came from rather than by a caller. Distinct from
             `order_keys` because the two are different claims — see
@@ -79,7 +79,7 @@ class Plan[R: RowKind]:
         unordered: Whether the caller has declined a total order — the third
             state `order_by(None)` sets, distinct from *having no keys*. Empty
             `order_keys` still emits the root-key tiebreak; this drops it, and
-            with it the `ORDER BY` entirely (#389).
+            with it the `ORDER BY` entirely.
         cursor: Keyset paging position, or `None` for the first page.
         limit_n: Window size, or `None` for unbounded.
         offset_n: Window start.
