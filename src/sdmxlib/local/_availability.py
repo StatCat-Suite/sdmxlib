@@ -1,19 +1,19 @@
 """The availability builders' implementation, behind `sdmxlib.builders.contentconstraint`.
 
 Here in `local/` because `EditionRegistry.availability` computes a keyed
-answer with `build_component_availability`. This module names the registry
-classes through the module (`local_registry.EditionRegistry`), so it loads
-while `local/registry.py`, which imports it, is still loading.
+answer with `build_component_availability`. The builders take an
+`AvailabilitySource`, the protocol of the registry members they read, so this
+module does not import `local/registry.py`, which imports it.
 """
 
-from typing import Literal
+from typing import ClassVar, Literal, Protocol
 
 import duckdb
 
 from sdmxlib._duckdb import located, quote_identifier
-from sdmxlib.local import registry as local_registry
 from sdmxlib.model.binding import DataflowBinding
 from sdmxlib.model.constraint import (
+    AvailabilityConstraint,
     ComponentValueSet,
     ConstraintAttachment,
     ConstraintType,
@@ -22,6 +22,7 @@ from sdmxlib.model.constraint import (
     KeyValue,
 )
 from sdmxlib.model.dataflow import Dataflow
+from sdmxlib.model.datastructure import DataStructure
 from sdmxlib.model.istring import InternationalString
 from sdmxlib.model.period import period_range
 from sdmxlib.model.ref import Ref
@@ -30,8 +31,33 @@ from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.rest import ComponentFilter, parse_components
 
 
+class AvailabilitySource(Protocol):
+    """The registry members the availability builders read: `EditionRegistry` and `LocalRegistry` have them."""
+
+    #: True for a registry opened on a sealed edition, whose stored
+    #: availability describes its data; False for a `LocalRegistry`.
+    _READ_ONLY: ClassVar[bool]
+
+    @property
+    def connection(self) -> duckdb.DuckDBPyConnection:
+        """The store's DuckDB connection."""
+        ...
+
+    def binding_for(self, flow: SdmxUrn[Dataflow]) -> DataflowBinding | None:
+        """The dataflow's binding to its observations, or None."""
+        ...
+
+    def dsd(self, flow: SdmxUrn[Dataflow]) -> DataStructure | None:
+        """The dataflow's data structure, or None."""
+        ...
+
+    def availability(self, flow: SdmxUrn[Dataflow]) -> AvailabilityConstraint | None:
+        """The availability stored at publish, or None."""
+        ...
+
+
 def build_dataflow_constraint(
-    registry: local_registry.EditionRegistry,
+    registry: AvailabilitySource,
     dataflow_urn: SdmxUrn[Dataflow],
     *,
     name: InternationalString | dict[str, str],
@@ -130,7 +156,7 @@ def build_dataflow_constraint(
 
 
 def build_component_availability(
-    registry: local_registry.EditionRegistry,
+    registry: AvailabilitySource,
     dataflow_urn: SdmxUrn[Dataflow],
     *,
     name: InternationalString | dict[str, str],
@@ -303,9 +329,7 @@ def build_component_availability(
     )
 
 
-def _resolve_key_slot_ids(
-    registry: local_registry.EditionRegistry, dataflow_urn: SdmxUrn[Dataflow], api: ApiVersion
-) -> list[str]:
+def _resolve_key_slot_ids(registry: AvailabilitySource, dataflow_urn: SdmxUrn[Dataflow], api: ApiVersion) -> list[str]:
     """Resolve the DSD's key-dimension ids (SDMX-key order) for the dataflow.
 
     The key order (regular dimensions then time) is what the dotted key is
@@ -332,7 +356,7 @@ def _check_time_dimension(time_dimension: str) -> None:
         raise ValueError(err)
 
 
-def _time_dimension_id(registry: local_registry.EditionRegistry, dataflow_urn: SdmxUrn[Dataflow]) -> str | None:
+def _time_dimension_id(registry: AvailabilitySource, dataflow_urn: SdmxUrn[Dataflow]) -> str | None:
     """The id of the dataflow's DSD's time dimension; None without a DSD in the registry or a time dimension in it."""
     dsd = registry.dsd(dataflow_urn)
     if dsd is None or dsd.time_dimension is None:
@@ -366,9 +390,7 @@ def _component_column(binding: DataflowBinding, component_id: str) -> str:
     return column
 
 
-def _held_values(
-    registry: local_registry.EditionRegistry, dataflow_urn: SdmxUrn[Dataflow]
-) -> dict[str, frozenset[str]]:
+def _held_values(registry: AvailabilitySource, dataflow_urn: SdmxUrn[Dataflow]) -> dict[str, frozenset[str]]:
     """The values each dimension holds, from the edition's stored availability; empty when it has none.
 
     Only a sealed edition's stored availability describes its data. A
@@ -377,7 +399,7 @@ def _held_values(
     lake may already hold other rows, so it reads as none here and every
     component scans.
     """
-    if isinstance(registry, local_registry.LocalRegistry):
+    if not registry._READ_ONLY:
         return {}
     stored = registry.availability(dataflow_urn)
     if stored is None:

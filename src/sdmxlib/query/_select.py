@@ -5,9 +5,9 @@
 `as_artefacts`) and the partitioned streaming (`partition_prefix`,
 `stream_by_partition`) serve both `Query` and `Select`.
 
-`query.py` imports this module, and this module names `Query` only in
-annotations. It reaches `Query` through `query_module`, which Python resolves
-when an annotation is evaluated, after both modules have loaded.
+`query.py` imports this module. A `Select` or `Grouped` holds the query it
+projects as a `Projectable`, the protocol of the `Query` members this module
+reads, so this module does not import `query.py`.
 """
 
 import itertools
@@ -15,6 +15,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from typing import Never, Protocol, Self, cast, override
 
 import attrs
+import duckdb
 import polars as pl
 import pyarrow as pa
 
@@ -22,7 +23,6 @@ from sdmxlib import polars as frames
 from sdmxlib._read_errors import csv_errors, type_mismatch
 from sdmxlib.model.datastructure import DataStructure
 from sdmxlib.model.representation import Facet
-from sdmxlib.query import query as query_module
 from sdmxlib.query._common import (
     Descending,
 )
@@ -38,13 +38,121 @@ from sdmxlib.query._expr import (
     AnyCol,
     AnyCols,
     Col,
+    Cols,
     Cursor,
     OrderKey,
+    Pred,
     RowKind,
     Temporal,
     Win,
+    WinPred,
 )
+from sdmxlib.query._plan import Plan
 from sdmxlib.session import frame_of, own_handle
+
+
+class Partitionable(Protocol):
+    """What `stream_by_partition` reads from the query it streams."""
+
+    def _partition_values(self, partitions: tuple[str, ...]) -> list[tuple[object, ...]]:
+        """The distinct values of the partition columns, in key order."""
+        ...
+
+    def _narrowed_to(self, partitions: tuple[str, ...], values: tuple[object, ...]) -> Self:
+        """The query, restricted to one partition."""
+        ...
+
+    def _cursor(
+        self,
+        projection: frozenset[tuple[str, str]] | None = None,
+        projected_paths: frozenset[tuple[str, ...]] = frozenset(),
+    ) -> duckdb.DuckDBPyConnection:
+        """The connection to run on, after any fetch the backend owes."""
+        ...
+
+
+class Projectable[R: RowKind](Partitionable, Protocol):
+    """The `Query` members a `Select`, a `Grouped` and the partitioned stream read.
+
+    `Query` satisfies it. Naming the members here keeps this module from
+    importing `query.py`, which imports this module.
+    """
+
+    @property
+    def root(self) -> Cols[R]:
+        """The query's root columns."""
+        ...
+
+    @property
+    def predicates(self) -> tuple[Pred[R], ...]:
+        """The row predicates, in the order they were added."""
+        ...
+
+    @property
+    def qualifiers(self) -> tuple[WinPred[R], ...]:
+        """The window predicates, in the order they were added."""
+        ...
+
+    @property
+    def order_keys(self) -> tuple[OrderKey, ...]:
+        """The order the caller asked for."""
+        ...
+
+    @property
+    def unordered(self) -> bool:
+        """Whether the caller dropped the default order."""
+        ...
+
+    @property
+    def source(self) -> object:
+        """The store the query reads."""
+        ...
+
+    @property
+    def source_label(self) -> str:
+        """How to name that store in a message."""
+        ...
+
+    @property
+    def _order(self) -> tuple[OrderKey, ...]:
+        """The order the query runs in, with its tiebreak."""
+        ...
+
+    @property
+    def _fetch_scope(self) -> str | None:
+        """The scope a fetch-on-demand backend reads, or None."""
+        ...
+
+    @property
+    def _prepare(
+        self,
+    ) -> Callable[[Plan[R], frozenset[tuple[str, str]] | None, frozenset[tuple[str, ...]]], None] | None:
+        """The fetch the backend owes before a read, or None."""
+        ...
+
+    def limit(self, n: int) -> Self:
+        """The query, keeping its first `n` rows."""
+        ...
+
+    def offset(self, n: int) -> Self:
+        """The query, skipping its first `n` rows."""
+        ...
+
+    def _window_sql(self) -> str:
+        """The SQL that applies the query's limit and offset."""
+        ...
+
+    def _is_ordered(self) -> bool:
+        """Whether a read gives the rows in a defined order."""
+        ...
+
+    def _projection_columns(self, items: tuple[tuple[str, AnyCol | AnyAgg], ...]) -> frozenset[tuple[str, str]] | None:
+        """The columns a projection reads, for the backend's fetch."""
+        ...
+
+    def _converting(self, reader: pa.RecordBatchReader) -> pa.RecordBatchReader:
+        """`reader`, converting a scanned file's read errors as it is drained."""
+        ...
 
 
 def partition_prefix(root: AnyCols, order: Sequence[OrderKey]) -> tuple[str, ...]:
@@ -69,11 +177,11 @@ def partition_prefix(root: AnyCols, order: Sequence[OrderKey]) -> tuple[str, ...
     return partitions
 
 
-def stream_by_partition[R: RowKind, A](
-    query: query_module.Query[R, A],
+def stream_by_partition[Q: Partitionable](
+    query: Q,
     partitions: tuple[str, ...],
     chunk_rows: int,
-    compile_one: Callable[[query_module.Query[R, A]], CompiledQuery],
+    compile_one: Callable[[Q], CompiledQuery],
 ) -> pa.RecordBatchReader | None:
     """One sorted read per partition, visited in key order.
 
@@ -306,7 +414,7 @@ class Grouped[R: RowKind, A = object]:
     here produces a `Select`.
     """
 
-    _query: query_module.Query[R, A] = attrs.field(alias="query")
+    _query: Projectable[R] = attrs.field(alias="query")
     keys: tuple[Col[R], ...]
 
     def agg(self, **named: Agg[R] | Col[R]) -> Select[R, A]:
@@ -430,7 +538,7 @@ class Select[R: RowKind, A = object]:
     real: both errors predate it and both fall out of it.
     """
 
-    _query: query_module.Query[R, A] = attrs.field(alias="query")
+    _query: Projectable[R] = attrs.field(alias="query")
     items: tuple[tuple[str, AnyCol | AnyAgg], ...]
     distinct: bool = False
     #: Non-empty when this frame came from `group_by`, in which case its
