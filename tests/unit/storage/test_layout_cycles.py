@@ -12,6 +12,11 @@ a cycle through it.
 objects for `LazyCodelist` and `LazyHierarchy`, and `query` reads the edge
 graph and the artefact kinds from `storage`. Breaking it moves the public
 `storage/lazy.py`, which `docs/design/public-api-pass.md` takes up.
+
+Between modules, an import at module level is an edge, and an import inside
+a function or class is not, since it runs after every module has loaded. The
+module cycles left are the four that run through a `TYPE_CHECKING` block,
+each named in `CLAUDE.md` with its reason.
 """
 
 import ast
@@ -126,3 +131,71 @@ def test_a_relative_import_resolves_against_its_package() -> None:
     module = PACKAGE / "builders" / "__init__.py"
     imported = list(_imported(module, ast.parse("from .contentconstraint import x\n")))
     assert imported == [["sdmxlib", "builders", "contentconstraint", "x"]]
+
+
+#: The module-level cycles, each through one `TYPE_CHECKING` block.
+KNOWN_MODULE_CYCLES = [
+    frozenset({"sdmxlib.local._scan", "sdmxlib.local.data_store", "sdmxlib.local.registry"}),
+    frozenset(
+        {
+            "sdmxlib.model._items",
+            "sdmxlib.model._refshape",
+            "sdmxlib.model.base",
+            "sdmxlib.model.collections",
+            "sdmxlib.model.organisation",
+            "sdmxlib.model.ref",
+        }
+    ),
+    frozenset({"sdmxlib.model.datastructure", "sdmxlib.model.metadatastructure"}),
+    frozenset(
+        {
+            "sdmxlib.query._closure",
+            "sdmxlib.query._pushdown",
+            "sdmxlib.query.accessors",
+            "sdmxlib.query.query",
+            "sdmxlib.storage.lazy",
+        }
+    ),
+]
+
+
+def _modules() -> dict[str, Path]:
+    return {".".join(_module_name(path)): path for path in PACKAGE.rglob("*.py")}
+
+
+def _module_of(parts: list[str], modules: Mapping[str, Path]) -> str | None:
+    """The longest dotted prefix of `parts` that names a module of `sdmxlib`."""
+    for end in range(len(parts), 1, -1):
+        name = ".".join(parts[:end])
+        if name in modules:
+            return name
+    return None
+
+
+def module_graph() -> dict[str, set[str]]:
+    """Each module's module-level imports of other `sdmxlib` modules, the package root left out."""
+    modules = _modules()
+    graph: dict[str, set[str]] = {}
+    for name, path in modules.items():
+        edges = graph.setdefault(name, set())
+        for statement in ast.parse(path.read_text()).body:
+            if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                continue
+            for parts in _imported(path, ast.Module(body=[statement], type_ignores=[])):
+                target = _module_of(parts, modules)
+                if target not in {None, name, "sdmxlib"}:
+                    edges.add(str(target))
+    return graph
+
+
+def test_the_module_cycles_are_the_type_checking_ones() -> None:
+    assert cycles(module_graph()) == sorted(KNOWN_MODULE_CYCLES, key=sorted)
+
+
+def test_a_module_level_import_back_is_a_module_cycle() -> None:
+    graph = module_graph()
+    assert "sdmxlib.query._select" in graph["sdmxlib.query.query"]
+    graph["sdmxlib.query._select"].add("sdmxlib.query.query")
+    assert frozenset({"sdmxlib.query._select", "sdmxlib.query.query"}) <= next(
+        cycle for cycle in cycles(graph) if "sdmxlib.query._select" in cycle
+    )

@@ -236,6 +236,8 @@ class EditionRegistry(SessionFactory):
     """
 
     #: Whether `open` connects read-only. `LocalRegistry` connects read-write.
+    #: The availability builders also read it: only a read-only registry
+    #: holds a sealed edition, whose stored availability describes its data.
     _READ_ONLY: ClassVar[bool] = True
 
     def __init__(

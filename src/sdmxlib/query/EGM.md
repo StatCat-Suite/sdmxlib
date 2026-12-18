@@ -32,10 +32,10 @@ pushdown planning, fetch-then-materialise execution, observation queries
   `Grouped` comes from `group_by` and offers `agg` and `len`. `Page` is one
   page that has already run, with its `urns`, next `cursor` and `collect`.
   `_select.py` also holds the frame helpers both `Query` and `Select` use
-  (`typed`, `labelled`, `as_artefacts`) and the partitioned streaming. The
-  two modules import each other: `_select.py` imports `query` as a module
-  and names `Query` only in annotations, which Python evaluates after both
-  have loaded.
+  (`typed`, `labelled`, `as_artefacts`) and the partitioned streaming.
+  `query.py` imports `_select.py`, and `_select.py` holds the query it
+  projects as a `Projectable`, the protocol of the `Query` members it reads,
+  so it does not import `query.py`.
 - `_Q` and the `*Row` row kinds (`accessors.py`): the `sl.q` root, with one
   lowercase singleton per relation (`dataflow`, `dsd`, `codelist`, `code`,
   `component` and more). A path carries the root's row kind. `_Many*` classes

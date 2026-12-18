@@ -7344,7 +7344,7 @@
       "severity": "error"
     },
     {
-      "column": 46,
+      "column": 36,
       "path": "src/sdmxlib/query/_select.py",
       "name": "partially-unknown-type",
       "concise_description": "The type of attribute `field` is partially unknown; it contains an implicit `Any`",
@@ -7372,7 +7372,7 @@
       "severity": "error"
     },
     {
-      "column": 46,
+      "column": 36,
       "path": "src/sdmxlib/query/_select.py",
       "name": "partially-unknown-type",
       "concise_description": "The type of attribute `field` is partially unknown; it contains an implicit `Any`",

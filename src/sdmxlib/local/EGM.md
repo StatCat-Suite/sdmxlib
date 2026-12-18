@@ -15,9 +15,11 @@ plane: it attaches the catalogs, serves observation reads and takes writes.
   `distinct_values` (`_availability.py`): the availability builders, public
   as `sdmxlib.builders.contentconstraint`. `EditionRegistry.availability`
   calls `build_component_availability` for a keyed answer, and the edition
-  writer calls `distinct_values`. The module names the registry classes
-  through `local.registry` as a module, so it loads while `registry.py`,
-  which imports it, is still loading.
+  writer calls `distinct_values`. The builders take an `AvailabilitySource`,
+  the protocol of the registry members they read (`binding_for`, `dsd`,
+  `availability`, `connection`, and `_READ_ONLY`, which tells a sealed
+  edition's stored availability from a `LocalRegistry`'s), so the module
+  does not import `registry.py`.
 - `EditionRegistry` (`registry.py`): read-only registry over an edition. Methods
   include `get`, `get_all`, `codelist`, `artefacts`, `query`, `obs`, `dsd`,
   `binding_for`, `availability`, `browse`, `metadata_report`, `code_map`,
