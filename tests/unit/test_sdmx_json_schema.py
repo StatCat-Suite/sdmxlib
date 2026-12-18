@@ -7,15 +7,15 @@ the milestone tracking issue.
 """
 
 import json
-from pathlib import Path
 
 import pytest
 
 from tests.support.json_schema import assert_valid_sdmx_json, compile_json_schema
+from tests.support.repo import ROOT
 
 pytestmark = pytest.mark.unit
 
-_SAMPLES_DIR = Path(__file__).parent.parent / "schemas" / "sdmx_json" / "2.1" / "samples"
+_SAMPLES_DIR = ROOT / "tests" / "schemas" / "sdmx_json" / "2.1" / "samples"
 
 
 @pytest.mark.parametrize(
@@ -65,7 +65,7 @@ def test_vendored_sample_validates(version: str, sample: str) -> None:
     Sanity-checks that the vendor + validator pipeline is wired.
     """
     validator = compile_json_schema("data", version=version)
-    path = Path(__file__).parent.parent / "schemas" / "sdmx_json" / version / "samples" / sample
+    path = ROOT / "tests" / "schemas" / "sdmx_json" / version / "samples" / sample
     errors = sorted(validator.iter_errors(json.loads(path.read_text())), key=lambda e: list(e.absolute_path))
     found = [f"/{'/'.join(str(p) for p in e.absolute_path)}: {e.message}" for e in errors]
     assert found == _UPSTREAM_SAMPLE_DEFECTS.get((version, sample), [])
@@ -77,7 +77,7 @@ def test_unavailable_kind_for_legacy_version() -> None:
         compile_json_schema("metadata", version="1.0")
 
 
-_XML30_FIXTURES_DIR = Path(__file__).parent.parent / "fixtures" / "sdmx_ml30"
+_XML30_FIXTURES_DIR = ROOT / "tests" / "fixtures" / "sdmx_ml30"
 
 _CONFORMANT_XML30_FIXTURES = [
     "minimal",

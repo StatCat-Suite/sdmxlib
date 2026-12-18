@@ -1,7 +1,5 @@
 """Unit tests for SDMX-ML 2.1 reader."""
 
-from pathlib import Path
-
 import pytest
 
 import sdmxlib as sl
@@ -15,11 +13,12 @@ from sdmxlib.model.ref import Ref
 from sdmxlib.model.representation import Facet
 from tests.support.factories import concept_ref
 from tests.support.narrow import present
+from tests.support.repo import ROOT
 from tests.support.roundtrip import as_structure
 
 pytestmark = pytest.mark.unit
 
-_FIXTURES = Path(__file__).parent.parent / "fixtures" / "sdmx_ml21"
+_FIXTURES = ROOT / "tests" / "fixtures" / "sdmx_ml21"
 
 
 def _minimal() -> bytes:

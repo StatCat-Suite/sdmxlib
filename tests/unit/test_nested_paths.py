@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
-from pathlib import Path
 from typing import Any
 
 import attrs
@@ -42,6 +41,7 @@ from sdmxlib.model.validation import SdmxConformanceError, ValidationError, chec
 from sdmxlib.query.accessors import q
 from tests.support.factories import code_ref, concept_ref
 from tests.support.narrow import present
+from tests.support.repo import ROOT
 from tests.support.xsd import SchemaVersion, assert_valid_sdmx_ml, compile_structure_schema
 
 pytestmark = pytest.mark.unit
@@ -323,7 +323,7 @@ def test_a_2_1_write_names_a_node_by_the_container_it_wrote(version: str) -> Non
 
 def _msd_21(second: bytes) -> bytes:
     """The fixture MSD with *second* added as another root of ``REPORT_B``."""
-    doc = (Path(__file__).parents[1] / "fixtures/sdmx_ml21/with_metadata_structure.xml").read_bytes()
+    doc = (ROOT / "tests" / "fixtures/sdmx_ml21/with_metadata_structure.xml").read_bytes()
     marker = b'<str:ReportStructure id="REPORT_B">'
     return doc.replace(marker, marker + second)
 

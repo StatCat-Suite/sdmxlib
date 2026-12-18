@@ -18,7 +18,6 @@ zoneless for .Stat (GH-392).
 import json
 from collections.abc import Callable, Iterable
 from datetime import UTC, date, datetime, timedelta, timezone
-from pathlib import Path
 from typing import Any
 
 import msgspec
@@ -49,10 +48,11 @@ from tests.support.json_schema import (
     compile_json_schema,
     is_declared_time_bound,
 )
+from tests.support.repo import ROOT
 
 pytestmark = pytest.mark.unit
 
-_SCHEMAS = Path(__file__).parents[1] / "schemas" / "sdmx_json"
+_SCHEMAS = ROOT / "tests" / "schemas" / "sdmx_json"
 
 
 def _formats() -> set[str]:

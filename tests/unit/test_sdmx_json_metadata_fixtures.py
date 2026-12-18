@@ -11,15 +11,14 @@ exercises shapes our hand-written tests don't necessarily cover:
 - A real Metadataflow URN as the structure ref
 """
 
-from pathlib import Path
-
 import pytest
 
 import sdmxlib as sl
+from tests.support.repo import ROOT
 
 pytestmark = pytest.mark.unit
 
-_SAMPLE = Path(__file__).parent.parent / "fixtures" / "sdmx_metadata" / "sdmx_twg_constructed_sample.json"
+_SAMPLE = ROOT / "tests" / "fixtures" / "sdmx_metadata" / "sdmx_twg_constructed_sample.json"
 
 
 def test_parses_as_metadata_message() -> None:

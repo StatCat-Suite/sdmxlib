@@ -1,7 +1,6 @@
 """Unit tests for SDMX-JSON writer — round-trip, XML→JSON, JSON→XML."""
 
 import json
-from pathlib import Path
 
 import attrs
 import pytest
@@ -13,13 +12,14 @@ from sdmxlib.formats.sdmx_ml21.reader import read as read_xml21
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.ref import Ref
 from tests.support.narrow import present
+from tests.support.repo import ROOT
 from tests.support.roundtrip import as_structure, roundtrip_json
 
 pytestmark = pytest.mark.unit
 
-_JSON_FIXTURES = Path(__file__).parent.parent / "fixtures" / "sdmx_json"
-_XML21_FIXTURES = Path(__file__).parent.parent / "fixtures" / "sdmx_ml21"
-_XML30_FIXTURES = Path(__file__).parent.parent / "fixtures" / "sdmx_ml30"
+_JSON_FIXTURES = ROOT / "tests" / "fixtures" / "sdmx_json"
+_XML21_FIXTURES = ROOT / "tests" / "fixtures" / "sdmx_ml21"
+_XML30_FIXTURES = ROOT / "tests" / "fixtures" / "sdmx_ml30"
 
 _JSON_FIXTURE_NAMES = ["minimal", "with_groups", "with_categories"]
 

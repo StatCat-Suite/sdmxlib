@@ -26,17 +26,16 @@ containers are the genuine wall: `StructureSet` and `HierarchicalCodelist`
 assert "these artefacts belong together", and 3.x has no way to say it.
 """
 
-import pathlib
-
 import pytest
 
 from sdmxlib.formats import parse, serialize
 from sdmxlib.model.validation import ValidationError
 from tests.support.fidelity import compare
+from tests.support.repo import ROOT
 
 pytestmark = pytest.mark.unit
 
-_FIXTURES = pathlib.Path(__file__).parent.parent / "fixtures"
+_FIXTURES = ROOT / "tests" / "fixtures"
 
 _VERSION_OF = {b"schemas/v2_1/": "2.1", b"schemas/v3_0/": "3.0", b"schemas/v3_1/": "3.1"}
 _VERSIONS = ("2.1", "3.0", "3.1")

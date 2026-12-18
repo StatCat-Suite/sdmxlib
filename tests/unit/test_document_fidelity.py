@@ -24,19 +24,18 @@ The equivalences are documented in `tests.support.fidelity`; each is a claim
 about what the format says two documents mean, not a convenience.
 """
 
-import pathlib
-
 import pytest
 
 from sdmxlib.formats import parse, serialize
 from sdmxlib.model.metadatastructure import MetadataStructure
 from sdmxlib.model.validation import ValidationError
 from tests.support.fidelity import compare
+from tests.support.repo import ROOT
 from tests.support.roundtrip import as_structure
 
 pytestmark = pytest.mark.unit
 
-_FIXTURES = pathlib.Path(__file__).parent.parent / "fixtures"
+_FIXTURES = ROOT / "tests" / "fixtures"
 
 #: Namespace marker -> the `serialize` version that reproduces it.
 _VERSION_OF = {b"schemas/v2_1/": "2.1", b"schemas/v3_0/": "3.0", b"schemas/v3_1/": "3.1"}

@@ -23,7 +23,6 @@ alone:
 import importlib
 import pkgutil
 import re
-from pathlib import Path
 
 import attrs
 import pytest
@@ -31,10 +30,11 @@ import pytest
 import sdmxlib.model as model_package
 from sdmxlib.model._items import CLASS_ALIAS_GROUPS
 from sdmxlib.model.base import MaintainableArtefact
+from tests.support.repo import ROOT
 
 pytestmark = pytest.mark.unit
 
-_SCHEMAS = Path(__file__).resolve().parent.parent / "schemas"
+_SCHEMAS = ROOT / "tests" / "schemas"
 
 #: Identifiable classes that are deliberately **not** SDMX items, with the
 #: reason. Each name must still exist — `test_every_exclusion_is_a_real_class`

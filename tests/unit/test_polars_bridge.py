@@ -1,7 +1,5 @@
 """Unit tests for sdmxlib.polars bridge functions."""
 
-from pathlib import Path
-
 import polars as pl
 import pytest
 
@@ -16,11 +14,12 @@ from sdmxlib.model.ref import Ref
 from sdmxlib.model.representation import Facet
 from sdmxlib.model.urn import SdmxUrn
 from tests.support.factories import concept_ref
+from tests.support.repo import ROOT
 from tests.support.roundtrip import as_structure
 
 pytestmark = pytest.mark.unit
 
-_FIXTURES = Path(__file__).parent.parent / "fixtures" / "sdmx_ml21"
+_FIXTURES = ROOT / "tests" / "fixtures" / "sdmx_ml21"
 
 
 def _msg():

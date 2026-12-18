@@ -13,16 +13,16 @@ each spelling alone.
 """
 
 import json
-from pathlib import Path
 
 import pytest
 
 import sdmxlib as sl
 from sdmxlib.model.datastructure import AttachmentLevel, DataStructure
+from tests.support.repo import ROOT
 
 pytestmark = pytest.mark.unit
 
-_MINIMAL = Path(__file__).parents[1] / "fixtures" / "sdmx_json" / "minimal.json"
+_MINIMAL = ROOT / "tests" / "fixtures" / "sdmx_json" / "minimal.json"
 _RELATIONSHIP = '"attributeRelationship":{"observation":{}}'
 _MEASURE = '"measures":[{"id":"OBS_VALUE",'
 
