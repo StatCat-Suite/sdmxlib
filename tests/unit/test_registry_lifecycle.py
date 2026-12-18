@@ -92,8 +92,9 @@ def _build_binding(local: LocalRegistry) -> DataflowBinding:
 
 
 def test_data_store_protocol_conformance():
+    """The annotation is the check: pyrefly holds the assignment to every method of the protocol and its signature."""
     with LocalRegistry(":memory:") as local:
-        store = DuckDBDataStore.from_registry(local)
+        store: DataStore = DuckDBDataStore.from_registry(local)
         assert isinstance(store, DataStore)
 
 

@@ -65,16 +65,17 @@ def _validate_against_3_1(xml: bytes, schema: etree.XMLSchema) -> list[str]:
     return [e.message for e in schema.error_log]
 
 
-def test_with_groups_30_validates_against_31(sdmx_ml31_schema: etree.XMLSchema) -> None:
-    """``with_groups.xml`` exercises DSD / group / measure shapes that
-    transferred unchanged from 3.0 to 3.1."""
-    xml = (_FIXTURES_30 / "with_groups.xml").read_bytes()
-    assert _validate_against_3_1(xml, sdmx_ml31_schema) == []
-
-
-def test_with_metadata_30_validates_against_31(sdmx_ml31_schema: etree.XMLSchema) -> None:
-    """MSD + Metadataflow shapes from MR !61 transferred unchanged to 3.1."""
-    xml = (_FIXTURES_30 / "with_metadata.xml").read_bytes()
+@pytest.mark.parametrize(
+    "fixture",
+    [
+        pytest.param("with_groups.xml", id="with_groups"),
+        pytest.param("with_metadata.xml", id="with_metadata"),
+    ],
+)
+def test_a_3_0_fixture_validates_against_3_1(sdmx_ml31_schema: etree.XMLSchema, fixture: str) -> None:
+    """``with_groups.xml`` exercises the DSD, group and measure shapes, ``with_metadata.xml`` the MSD and
+    Metadataflow shapes; both transferred unchanged from 3.0 to 3.1."""
+    xml = (_FIXTURES_30 / fixture).read_bytes()
     assert _validate_against_3_1(xml, sdmx_ml31_schema) == []
 
 

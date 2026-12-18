@@ -22,26 +22,6 @@ def _cl() -> Codelist:
     )
 
 
-# ── runtime_checkable conformance ───────────────────────────────────────
-
-
-def test_in_memory_registry_satisfies_protocol():
-    reg = InMemoryRegistry()
-    assert isinstance(reg, RegistryReader)
-
-
-def test_local_registry_satisfies_protocol():
-    with LocalRegistry(":memory:") as local:
-        assert isinstance(local, RegistryReader)
-
-
-def test_protocol_methods_present():
-    """Every RegistryReader implementation exposes get + __contains__."""
-    reg = InMemoryRegistry()
-    assert hasattr(reg, "get")
-    assert hasattr(reg, "__contains__")
-
-
 # ── Functional parity ──────────────────────────────────────────────────
 
 

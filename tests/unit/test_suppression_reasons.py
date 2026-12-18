@@ -58,12 +58,15 @@ def test_every_suppression_in_src_says_why() -> None:
     assert missing == [], f"suppressions without a reason: {missing}"
 
 
-def test_a_bare_suppression_is_reported() -> None:
-    assert unexplained("x = 1\ny = 'a' * 200  # noqa: E501\n") == [2]
-
-
-def test_a_bare_pyrefly_ignore_is_reported() -> None:
-    assert unexplained("x = 1\ny = f()  # pyrefly: ignore[bad-return]\n") == [2]
+@pytest.mark.parametrize(
+    "source",
+    [
+        pytest.param("x = 1\ny = 'a' * 200  # noqa: E501\n", id="noqa"),
+        pytest.param("x = 1\ny = f()  # pyrefly: ignore[bad-return]\n", id="pyrefly_ignore"),
+    ],
+)
+def test_a_bare_suppression_is_reported(source: str) -> None:
+    assert unexplained(source) == [2]
 
 
 def test_a_reason_on_the_line_is_accepted() -> None:
@@ -71,8 +74,15 @@ def test_a_reason_on_the_line_is_accepted() -> None:
     assert unexplained("y = f()  # pyrefly: ignore[bad-return]  # phantom T\n") == []
 
 
-def test_a_reason_on_the_line_above_is_accepted() -> None:
-    assert unexplained("x = 1\n# a URL\ny = 'a' * 200  # noqa: E501\n") == []
+@pytest.mark.parametrize(
+    "source",
+    [
+        pytest.param("x = 1\n# a URL\ny = 'a' * 200  # noqa: E501\n", id="reason_on_the_line_above"),
+        pytest.param('"""Carries a scoped ``# noqa: ANN401``."""\n', id="quoted_in_a_docstring"),
+    ],
+)
+def test_a_suppression_that_is_not_bare_is_accepted(source: str) -> None:
+    assert unexplained(source) == []
 
 
 def test_a_reason_above_the_decorators_is_accepted() -> None:
@@ -80,7 +90,3 @@ def test_a_reason_above_the_decorators_is_accepted() -> None:
         "class C:\n    # why\n    @override\n    def __eq__(self, o):  # pyrefly: ignore[bad-override]\n        pass\n"
     )
     assert unexplained(source) == []
-
-
-def test_a_suppression_quoted_in_a_docstring_is_prose() -> None:
-    assert unexplained('"""Carries a scoped ``# noqa: ANN401``."""\n') == []

@@ -28,16 +28,16 @@ def test_a_final_version_held_with_other_content_conflicts():
     assert set(conflict.differences) == {"Codelist.codes[] (only left)", "Codelist.codes[] (only right)"}
 
 
-def test_the_same_content_does_not_conflict():
-    assert sl.migration.conflicts(_msg(_codelist("1.0.0", "A")), _msg(_codelist("1.0.0", "A"))) == ()
-
-
-def test_a_draft_may_be_replaced():
-    assert sl.migration.conflicts(_msg(_codelist("1.0.0-draft", "X")), _msg(_codelist("1.0.0-draft", "A"))) == ()
-
-
-def test_a_version_the_target_lacks_does_not_conflict():
-    assert sl.migration.conflicts(_msg(_codelist("1.1.0", "X")), _msg(_codelist("1.0.0", "A"))) == ()
+@pytest.mark.parametrize(
+    ("left_version", "left_code", "right_version"),
+    [
+        pytest.param("1.0.0", "A", "1.0.0", id="same_content"),
+        pytest.param("1.0.0-draft", "X", "1.0.0-draft", id="a_draft_may_be_replaced"),
+        pytest.param("1.1.0", "X", "1.0.0", id="a_version_the_target_lacks"),
+    ],
+)
+def test_no_conflict(left_version: str, left_code: str, right_version: str):
+    assert sl.migration.conflicts(_msg(_codelist(left_version, left_code)), _msg(_codelist(right_version, "A"))) == ()
 
 
 def test_the_check_can_fail_on_a_name_alone():

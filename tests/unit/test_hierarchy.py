@@ -407,14 +407,16 @@ def test_descendants_intermediate_node():
     assert sorted(h.descendants("ON")) == ["OTTAWA", "TORONTO"]
 
 
-def test_descendants_leaf_returns_empty():
+@pytest.mark.parametrize(
+    "code_id",
+    [
+        pytest.param("OTTAWA", id="leaf"),
+        pytest.param("NOPE", id="unknown_code"),
+    ],
+)
+def test_descendants_of_a_leaf_or_an_unknown_code_is_empty(code_id: str):
     h = _make_hierarchy()
-    assert h.descendants("OTTAWA") == []
-
-
-def test_descendants_unknown_code_returns_empty():
-    h = _make_hierarchy()
-    assert h.descendants("NOPE") == []
+    assert h.descendants(code_id) == []
 
 
 def test_descendants_falls_back_to_node_id_when_code_ref_missing():

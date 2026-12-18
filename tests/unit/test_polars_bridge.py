@@ -135,22 +135,18 @@ def test_schema_text_none_defaults_to_string():
     assert s["DIM"] == pl.String()
 
 
-def test_schema_time_dimension():
+@pytest.mark.parametrize(
+    "column",
+    [
+        pytest.param("TIME_PERIOD", id="time_dimension"),
+        pytest.param("OBS_STATUS", id="obs_status"),
+        pytest.param("OBS_VALUE", id="measure_defaults_to_string"),
+    ],
+)
+def test_schema_column_is_a_string(column: str):
     s = slpl.schema(_dsd())
-    assert "TIME_PERIOD" in s
-    assert s["TIME_PERIOD"] == pl.String()
-
-
-def test_schema_from_fixture_has_obs_status():
-    s = slpl.schema(_dsd())
-    assert "OBS_STATUS" in s
-    assert s["OBS_STATUS"] == pl.String()
-
-
-def test_schema_measure_defaults_to_string():
-    s = slpl.schema(_dsd())
-    assert "OBS_VALUE" in s
-    assert s["OBS_VALUE"] == pl.String()
+    assert column in s
+    assert s[column] == pl.String()
 
 
 # ── validation_report ─────────────────────────────────────────────────────────

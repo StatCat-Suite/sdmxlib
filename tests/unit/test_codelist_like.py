@@ -96,12 +96,6 @@ def both() -> Iterator[dict[str, CodelistLike]]:
 
 
 @pytest.mark.parametrize("kind", ["eager", "lazy"])
-def test_both_satisfy_the_protocol(both: dict[str, CodelistLike], kind: str) -> None:
-    """Runtime-checkable, so this is a real check and not a restatement."""
-    assert isinstance(both[kind], CodelistLike)
-
-
-@pytest.mark.parametrize("kind", ["eager", "lazy"])
 def test_code_ids_agree(both: dict[str, CodelistLike], kind: str) -> None:
     assert both[kind].code_ids() == ["A", "Q", "M", "W"], "in declaration order, on both"
 

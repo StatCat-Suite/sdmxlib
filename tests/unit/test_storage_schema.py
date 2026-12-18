@@ -130,14 +130,20 @@ def test_artefact_no_language_columns():
 # ── Localized text ──────────────────────────────────────────────────
 
 
-def test_localized_text_columns():
+@pytest.mark.parametrize(
+    ("table", "columns"),
+    [
+        pytest.param("localized_text", {"owner_urn", "field", "lang", "text"}, id="localized_text"),
+        pytest.param("artefact_ref", {"source_urn", "target_urn", "role", "ordinal"}, id="artefact_ref"),
+        pytest.param("annotation_text", {"annotation_id", "lang", "text"}, id="annotation_text"),
+        pytest.param("provision_agreement", {"urn", "dataflow_urn", "data_provider_urn"}, id="provision_agreement"),
+        pytest.param("categorisation", {"urn", "source_urn", "target_urn"}, id="categorisation"),
+    ],
+)
+def test_table_has_its_columns(table: str, columns: set[str]) -> None:
     conn = duckdb.connect(":memory:")
     cursor = create_schema(conn)
-    cols = _column_info(cursor, "localized_text")
-    assert "owner_urn" in cols
-    assert "field" in cols
-    assert "lang" in cols
-    assert "text" in cols
+    assert columns <= _column_info(cursor, table).keys()
 
 
 # ── Annotations ─────────────────────────────────────────────────────
@@ -166,26 +172,7 @@ def test_annotation_columns():
     }
 
 
-def test_annotation_text_columns():
-    conn = duckdb.connect(":memory:")
-    cursor = create_schema(conn)
-    cols = _column_info(cursor, "annotation_text")
-    assert "annotation_id" in cols
-    assert "lang" in cols
-    assert "text" in cols
-
-
 # ── Reference graph ─────────────────────────────────────────────────
-
-
-def test_artefact_ref_columns():
-    conn = duckdb.connect(":memory:")
-    cursor = create_schema(conn)
-    cols = _column_info(cursor, "artefact_ref")
-    assert "source_urn" in cols
-    assert "target_urn" in cols
-    assert "role" in cols
-    assert "ordinal" in cols
 
 
 # ── Item tables with MAP columns ────────────────────────────────────
@@ -289,24 +276,6 @@ def test_dataflow_columns():
     cols = _column_info(cursor, "dataflow")
     assert "urn" in cols
     assert "dsd_urn" in cols
-
-
-def test_provision_agreement_columns():
-    conn = duckdb.connect(":memory:")
-    cursor = create_schema(conn)
-    cols = _column_info(cursor, "provision_agreement")
-    assert "urn" in cols
-    assert "dataflow_urn" in cols
-    assert "data_provider_urn" in cols
-
-
-def test_categorisation_columns():
-    conn = duckdb.connect(":memory:")
-    cursor = create_schema(conn)
-    cols = _column_info(cursor, "categorisation")
-    assert "urn" in cols
-    assert "source_urn" in cols
-    assert "target_urn" in cols
 
 
 def test_hierarchy_node_columns():

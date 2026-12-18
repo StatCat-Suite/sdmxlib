@@ -94,27 +94,38 @@ def test_a_sphinx_role_is_found(tmp_path: Path, role: str) -> None:
     assert role in found[0][2]
 
 
-def test_an_rst_literal_block_is_found(tmp_path: Path) -> None:
-    body = '"""Summary.\n\n    Example::\n\n        x = 1\n    """\n'
+@pytest.mark.parametrize(
+    ("body", "finding"),
+    [
+        pytest.param(
+            '"""Summary.\n\n    Example::\n\n        x = 1\n    """\n',
+            "RST literal block: Example::",
+            id="example_section",
+        ),
+        pytest.param(
+            '"""Summary.\n\n    Use it as a context manager::\n\n        with x:\n            pass\n    """\n',
+            "RST literal block: Use it as a context manager::",
+            id="prose_line_ending_in_a_marker",
+        ),
+    ],
+)
+def test_an_rst_literal_block_is_found(tmp_path: Path, body: str, finding: str) -> None:
+    """RST opens a literal block after `Example::` and at the end of any sentence, `like this::`."""
     found = check_docstrings.rst_markup(_tree(tmp_path, body))
-    assert [f[2] for f in found] == ["RST literal block: Example::"]
+    assert [f[2] for f in found] == [finding]
 
 
-def test_a_prose_line_ending_in_a_literal_block_marker_is_found(tmp_path: Path) -> None:
-    """RST also opens a literal block at the end of any sentence, `like this::`."""
-    body = '"""Summary.\n\n    Use it as a context manager::\n\n        with x:\n            pass\n    """\n'
-    found = check_docstrings.rst_markup(_tree(tmp_path, body))
-    assert [f[2] for f in found] == ["RST literal block: Use it as a context manager::"]
-
-
-def test_a_double_colon_inside_a_line_is_not_markup(tmp_path: Path) -> None:
-    body = '"""Summary naming std::vector and x[::2] mid-line."""\nx = [1, 2][::2]\n'
-    assert check_docstrings.rst_markup(_tree(tmp_path, body)) == []
-
-
-def test_a_google_example_section_is_not_markup(tmp_path: Path) -> None:
-    """One colon is the Google spelling and must stay legal."""
-    body = '"""Summary.\n\n    Example:\n        x = 1\n    """\n'
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param(
+            '"""Summary naming std::vector and x[::2] mid-line."""\nx = [1, 2][::2]\n', id="double_colon_inside_a_line"
+        ),
+        pytest.param('"""Summary.\n\n    Example:\n        x = 1\n    """\n', id="google_example_section"),
+    ],
+)
+def test_text_that_is_not_markup_is_not_found(tmp_path: Path, body: str) -> None:
+    """A `::` inside a line opens no block, and one colon is the Google spelling, which must stay legal."""
     assert check_docstrings.rst_markup(_tree(tmp_path, body)) == []
 
 

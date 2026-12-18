@@ -90,8 +90,15 @@ def test_validation_issue_str():
 # ── validate — id format ──────────────────────────────────────────────────────
 
 
-def test_validate_valid_codelist_no_raise():
-    Codelist(name={"en": "CL_FREQ"}, id="CL_FREQ", maintainer="SDMX", version="1.0")
+@pytest.mark.parametrize(
+    "version",
+    [
+        pytest.param("1.0", id="two_parts"),
+        pytest.param("1.2.3", id="three_parts"),
+    ],
+)
+def test_a_valid_version_constructs(version: str):
+    Codelist(name={"en": "CL_FREQ"}, id="CL_FREQ", maintainer="SDMX", version=version)
 
 
 def test_validate_invalid_id_special_chars():
@@ -124,10 +131,6 @@ def test_validate_invalid_version():
         lambda: Codelist(name={"en": "CL_FREQ"}, id="CL_FREQ", maintainer="SDMX", version="not-a-version")
     )
     assert [i.path for i in issues] == ["Codelist.version"]
-
-
-def test_validate_version_with_three_parts():
-    Codelist(name={"en": "CL_FREQ"}, id="CL_FREQ", maintainer="SDMX", version="1.2.3")
 
 
 # ── whole-artefact rules, refused as the artefact is built (#492) ─────────────

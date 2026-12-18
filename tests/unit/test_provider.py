@@ -24,13 +24,15 @@ def test_all_builtins_accessible_via_subscript():
         assert info.url.startswith("https://")
 
 
-def test_unknown_key_raises_key_error():
-    with pytest.raises(KeyError, match="NOPE"):
-        _ = Provider["NOPE"]
-
-
-def test_key_error_message_lists_available():
-    with pytest.raises(KeyError, match="ECB"):
+@pytest.mark.parametrize(
+    "match",
+    [
+        pytest.param("NOPE", id="the_key"),
+        pytest.param("ECB", id="the_available_keys"),
+    ],
+)
+def test_an_unknown_key_raises_a_key_error_naming(match: str):
+    with pytest.raises(KeyError, match=match):
         _ = Provider["NOPE"]
 
 

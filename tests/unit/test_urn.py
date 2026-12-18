@@ -78,25 +78,21 @@ def test_make_factory():
     assert str(urn) == _FULL_URN
 
 
-def test_make_invalid_agency():
-    with pytest.raises(ValueError, match="Invalid agency"):
+@pytest.mark.parametrize(
+    ("match", "agency", "artefact_id"),
+    [
+        pytest.param("Invalid agency", "BAD AGENCY", "CL_FREQ", id="agency"),
+        pytest.param("Invalid artefact", "SDMX", "CL FREQ", id="id"),
+    ],
+)
+def test_make_refuses_an_invalid(match: str, agency: str, artefact_id: str):
+    with pytest.raises(ValueError, match=match):
         SdmxUrn.make(
             object,
             package="codelist",
             artefact_class="Codelist",
-            agency="BAD AGENCY",
-            id="CL_FREQ",
-        )
-
-
-def test_make_invalid_id():
-    with pytest.raises(ValueError, match="Invalid artefact"):
-        SdmxUrn.make(
-            object,
-            package="codelist",
-            artefact_class="Codelist",
-            agency="SDMX",
-            id="CL FREQ",
+            agency=agency,
+            id=artefact_id,
         )
 
 
@@ -145,14 +141,16 @@ def test_parse_item_id_with_nested_dots():
     assert urn.is_item_urn
 
 
-def test_parse_multipart_version():
-    urn = SdmxUrn.parse("urn:sdmx:org.sdmx.infomodel.codelist.Codelist=SDMX:CL_FREQ(1.2.3)")
-    assert urn.version == "1.2.3"
-
-
-def test_parse_version_single_digit():
-    urn = SdmxUrn.parse("urn:sdmx:org.sdmx.infomodel.codelist.Codelist=SDMX:CL_FREQ(2)")
-    assert urn.version == "2"
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param("urn:sdmx:org.sdmx.infomodel.codelist.Codelist=SDMX:CL_FREQ(1.2.3)", "1.2.3", id="multipart"),
+        pytest.param("urn:sdmx:org.sdmx.infomodel.codelist.Codelist=SDMX:CL_FREQ(2)", "2", id="single_digit"),
+    ],
+)
+def test_parse_version(text: str, expected: str):
+    urn = SdmxUrn.parse(text)
+    assert urn.version == expected
 
 
 def test_parse_no_version_with_item():
@@ -162,30 +160,30 @@ def test_parse_no_version_with_item():
     assert urn.item_id == "A"
 
 
-def test_parse_id_with_hyphen():
-    urn = SdmxUrn.parse("urn:sdmx:org.sdmx.infomodel.codelist.Codelist=SDMX:CL-FREQ(1.0)")
-    assert urn.id == "CL-FREQ"
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param("urn:sdmx:org.sdmx.infomodel.codelist.Codelist=SDMX:CL-FREQ(1.0)", "CL-FREQ", id="hyphen"),
+        pytest.param("urn:sdmx:org.sdmx.infomodel.codelist.Codelist=SDMX:CL@FREQ(1.0)", "CL@FREQ", id="at_sign"),
+        pytest.param("urn:sdmx:org.sdmx.infomodel.codelist.Codelist=SDMX:CL$FREQ(1.0)", "CL$FREQ", id="dollar"),
+    ],
+)
+def test_parse_id_with(text: str, expected: str):
+    """`-`, `@` and `$` are valid in SDMX IDType per SDMXCommonReferences.xsd."""
+    urn = SdmxUrn.parse(text)
+    assert urn.id == expected
 
 
-def test_parse_id_with_at_sign():
-    """@ is valid in SDMX IDType per SDMXCommonReferences.xsd."""
-    urn = SdmxUrn.parse("urn:sdmx:org.sdmx.infomodel.codelist.Codelist=SDMX:CL@FREQ(1.0)")
-    assert urn.id == "CL@FREQ"
-
-
-def test_parse_id_with_dollar():
-    """$ is valid in SDMX IDType per SDMXCommonReferences.xsd."""
-    urn = SdmxUrn.parse("urn:sdmx:org.sdmx.infomodel.codelist.Codelist=SDMX:CL$FREQ(1.0)")
-    assert urn.id == "CL$FREQ"
-
-
-def test_parse_round_trip_dotted_agency():
-    raw = "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=IMF.STAT:CL_FREQ(1.0)"
-    assert str(SdmxUrn.parse(raw)) == raw
-
-
-def test_parse_round_trip_nested_item():
-    raw = "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=SDMX:CS_COMMON(1.0).PARENT.CHILD"
+@pytest.mark.parametrize(
+    "raw",
+    [
+        pytest.param("urn:sdmx:org.sdmx.infomodel.codelist.Codelist=IMF.STAT:CL_FREQ(1.0)", id="dotted_agency"),
+        pytest.param(
+            "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=SDMX:CS_COMMON(1.0).PARENT.CHILD", id="nested_item"
+        ),
+    ],
+)
+def test_parse_round_trip(raw: str):
     assert str(SdmxUrn.parse(raw)) == raw
 
 

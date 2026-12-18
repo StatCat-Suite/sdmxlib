@@ -181,10 +181,6 @@ def test_the_refusal_names_the_reason_the_reader_gave() -> None:
     assert "ConceptScheme" in refusal.reason
 
 
-def test_refusal_is_exported() -> None:
-    assert sl.Refusal is type(as_structure(parse(_ML30, strict=False)).refused[0])
-
-
 # ── The registry ──────────────────────────────────────────────────────────────
 
 

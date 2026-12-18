@@ -18,20 +18,17 @@ pytestmark = pytest.mark.unit
 _SAMPLES_DIR = Path(__file__).parent.parent / "schemas" / "sdmx_json" / "2.1" / "samples"
 
 
-def test_structure_schema_compiles() -> None:
-    """The vendored SDMX-JSON 2.1 structure schema parses and is itself valid
-    against its meta-schema (draft 2019-09)."""
-    validator = compile_json_schema("structure")
-    assert validator is not None
-
-
-def test_metadata_schema_compiles() -> None:
-    validator = compile_json_schema("metadata")
-    assert validator is not None
-
-
-def test_data_schema_compiles() -> None:
-    validator = compile_json_schema("data")
+@pytest.mark.parametrize(
+    "name",
+    [
+        pytest.param("structure", id="structure"),
+        pytest.param("metadata", id="metadata"),
+        pytest.param("data", id="data"),
+    ],
+)
+def test_the_vendored_schema_compiles(name: str) -> None:
+    """Each vendored SDMX-JSON 2.1 schema parses and is itself valid against its meta-schema (draft 2019-09)."""
+    validator = compile_json_schema(name)
     assert validator is not None
 
 

@@ -570,7 +570,10 @@ def test_a_projected_column_takes_its_component_id(plane) -> None:
 
 
 def test_an_explicit_alias_still_wins(plane) -> None:
-    """Naming a column is the caller's to override, as everywhere else."""
+    """Naming a column is the caller's to override, as everywhere else.
+
+    The default projection applies only where a caller named nothing.
+    """
     store, binding, obs = plane
     frame = store.obs(binding).select(area=obs["REF_AREA"]).collect()
     assert frame.columns == ["area"]
@@ -938,14 +941,6 @@ def test_a_sidecar_column_is_named_by_component_id_too(with_sidecar) -> None:
     change the name a caller sees."""
     store, binding, _obs = with_sidecar
     assert "GEO_NAME" in store.obs(binding).frame().columns
-
-
-def test_an_explicit_projection_still_wins(plane) -> None:
-    """`select()` names its own outputs; the default projection applies only
-    where a caller named nothing."""
-    store, binding, obs = plane
-    frame = store.obs(binding).select(area=obs["REF_AREA"]).collect()
-    assert frame.columns == ["area"]
 
 
 def test_labels_now_work_on_a_renamed_binding(plane_with_dsd) -> None:
