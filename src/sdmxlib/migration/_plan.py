@@ -1,4 +1,4 @@
-"""`plan` a migration, then `Plan.apply` the answers to it (GH-399)."""
+"""`plan` a migration, then `Plan.apply` the answers to it."""
 
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from typing import Literal

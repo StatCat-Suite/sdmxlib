@@ -1,9 +1,9 @@
-"""How long a `latest` pointer may go un-re-asked (#339).
+"""How long a `latest` pointer may go un-re-asked.
 
-#338 settled the *rule*: a pinned URN names an immutable artefact and caches
-forever, while `latest` names a mutable pointer and is never itself a cache
-key. It left the *window* — how long the library may skip re-asking where the
-pointer points — as this issue.
+A pinned URN names an immutable artefact and caches forever, while `latest`
+names a mutable pointer and is never itself a cache key. This module decides
+the *window*: how long the library may skip re-asking where the pointer
+points.
 
 **The provider decides, with a caller override.** This is the one place HTTP
 cache semantics legitimately apply: a pinned artefact's lifetime is settled by
@@ -29,6 +29,9 @@ The override is a **floor, not a ceiling**: it can only make a stingy provider
 more permissive, never shorten what a generous one offered. A caller who wants
 less can pass a pinned URN, which is not a pointer at all.
 """
+
+# The pinned/latest rule is argued in #338; the window and the provider
+# measurements are in #339.
 
 import re
 from collections.abc import Mapping
@@ -73,8 +76,8 @@ class Freshness:
         generous one.
 
         A provider that said nothing at all gets `0` rather than a guess — the
-        library has no basis for inventing a duration, and #338's rule (re-ask
-        every time) is the safe end of that trade.
+        library has no basis for inventing a duration, and re-asking every
+        time is the safe end of that trade.
         """
         allowed = 0 if self.no_store else (self.max_age or 0)
         window = max(allowed, floor)

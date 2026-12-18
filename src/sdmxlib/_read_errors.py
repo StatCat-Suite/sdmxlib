@@ -1,4 +1,4 @@
-"""What reading observations raises, in sdmxlib's terms (GH-247).
+"""What reading observations raises, in sdmxlib's terms.
 
 Two failures, two exceptions:
 

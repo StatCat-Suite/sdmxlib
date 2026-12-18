@@ -1,4 +1,4 @@
-"""Every structure resource each SDMX-REST API names (GH-402).
+"""Every structure resource each SDMX-REST API names.
 
 What `RestRegistry.download_all_structures` asks a registry for, and what the
 registry sweep (`bench/sweep`) measures. Unmodelled resources are listed too:
@@ -32,9 +32,10 @@ RESOURCES_21: tuple[str, ...] = (
     "structureset",
 )
 
+# #422 lists what each unmodelled resource loses on read.
 #: Every structure resource the 3.0 REST API names, with the same reasoning for
 #: the unmodelled ones (`valuelist`, `metadataconstraint`, the geo codelists,
-#: the VTL schemes) — #422 is the list of what they lose.
+#: the VTL schemes).
 RESOURCES_30: tuple[str, ...] = (
     "agencyscheme",
     "categorisation",

@@ -1,4 +1,4 @@
-"""The Inventory's documents: ``catalog.json``, ``CURRENT``, roots, leaves and history (GH-251, GH-361).
+"""The Inventory's documents: ``catalog.json``, ``CURRENT``, roots, leaves and history.
 
 The sharded catalog spec §6 defines them. A catalog's Inventory is a chain of
 versions; each version is a root, ``inventory/<seq>.json``, naming one leaf
@@ -64,7 +64,7 @@ type State = Literal["embargoed", "live", "superseded", "withdrawn"]
 #: What an Inventory version records it was written for (spec §6.2). ``describe`` records a
 #: change to the catalog description in ``extensions.statcat`` and nothing else. A writer
 #: records one of these (`next_root` and `validate_root` refuse any other); a reader accepts
-#: any string within format 1.x, so adding a kind is a minor-version change (GH-338).
+#: any string within format 1.x, so adding a kind is a minor-version change.
 type EventKind = Literal[
     "seal",
     "release",

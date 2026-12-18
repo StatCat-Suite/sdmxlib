@@ -4,7 +4,7 @@ DuckDB's `TIMESTAMP` carries no zone, so handing it a tz-aware value converts
 to the *session's* local time and returns something naive. On a UTC-5 machine
 `2021-02-03T04:05:06Z` came back as `2021-02-02 23:05:06` — a different
 instant, and a different one per reader's machine, which is worse than a
-constant offset because it is not reproducible (#321).
+constant offset because it is not reproducible.
 
 **The convention is UTC-naive**, and it is not new: `dataflow_binding` has
 stored `materialized_at` / `bound_at` this way since it was written, for the
@@ -37,7 +37,7 @@ from typing import overload
 
 
 # Overloaded so a value known to be present stays `datetime` on the way out —
-# a query literal (#415) is never None, and widening it to `datetime | None`
+# a query literal is never None, and widening it to `datetime | None`
 # would push a pointless check onto every caller.
 @overload
 def to_storage(value: datetime) -> datetime: ...
@@ -89,7 +89,7 @@ def as_utc(value: datetime) -> datetime: ...
 @overload
 def as_utc(value: None) -> None: ...
 def as_utc(value: datetime | None) -> datetime | None:
-    """A datetime as the *model* holds it: the instant, tagged UTC (#440).
+    """A datetime as the *model* holds it: the instant, tagged UTC.
 
     The attrs converter on every model `datetime`. The store already returned
     this form (`from_storage`), but the model held whatever a reader handed

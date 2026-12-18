@@ -24,7 +24,7 @@ Filter values may be eager ``list[str]`` of allowed codes *or* a
 ``LazyCodelist.narrower_transitive(...).select(sl.q.code.id)``).
 Relations let a 50k-code
 hierarchy traversal compose into one ``IN (SELECT ...)`` clause rather
-than 50k bind parameters — see #62.
+than 50k bind parameters.
 
 Example:
     >>> cf = parse_components(
@@ -173,7 +173,7 @@ def _emit_in_clause(col: str, value: list[str] | SqlRelation) -> tuple[str, list
 
     An empty list compiles to ``FALSE`` rather than ``IN ()``, which is not
     valid SQL in DuckDB or anywhere else — the empty OR-set admits no value, so
-    the predicate is a contradiction (#256). SQLAlchemy emits the same thing
+    the predicate is a contradiction. SQLAlchemy emits the same thing
     spelled ``IN (NULL) AND (1 != 1)``; the extra terms buy cross-dialect
     portability we do not need.
     """

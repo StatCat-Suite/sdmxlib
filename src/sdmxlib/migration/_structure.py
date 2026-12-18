@@ -1,4 +1,4 @@
-"""The structure rules of a 2.1 → 3.x migration: what the target format cannot carry (GH-399).
+"""The structure rules of a 2.1 → 3.x migration: what the target format cannot carry.
 
 Each rule reads what sdmxlib already knows about the target format, so the
 plan states nothing the writer would not do: `formats.gaps.dropped` for the

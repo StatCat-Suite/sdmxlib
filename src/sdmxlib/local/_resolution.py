@@ -27,8 +27,8 @@ from sdmxlib.storage._kinds import NAME_TO_CLASS as _TYPE_REGISTRY
 from sdmxlib.storage.lazy import LazyCodelist, LazyHierarchy
 
 #: Item classes with a batched by-URN read, so resolving a few does not load a
-#: whole scheme (#378). A hierarchy node's stored URN carries its path, which
-#: is exactly what a reference to it carries, so it can join the codes (#439).
+#: whole scheme. A hierarchy node's stored URN carries its path, which
+#: is exactly what a reference to it carries, so it can join the codes.
 _TARGETED_READS: Final[dict[str, Callable[[duckdb.DuckDBPyConnection, Sequence[str]], Mapping[str, object]]]] = {
     "Code": resolve.codes_by_urn,
     "HierarchicalCode": resolve.hcodes_by_urn,
@@ -36,7 +36,7 @@ _TARGETED_READS: Final[dict[str, Callable[[duckdb.DuckDBPyConnection, Sequence[s
 
 
 def _memo_items(parent: object, owner: type, item_urns: list[SdmxUrn[object]], memo: CallScopedMemo) -> None:
-    """Memoise each of *item_urns* found in *parent*, by path (#439)."""
+    """Memoise each of *item_urns* found in *parent*, by path."""
     for parsed in item_urns:
         target = find_item(parent, parsed, owner)
         if target is not None:
@@ -46,10 +46,10 @@ def _memo_items(parent: object, owner: type, item_urns: list[SdmxUrn[object]], m
 def _owner_of(artefact_class: str) -> type[MaintainableArtefact] | None:
     """The stored scheme class holding items of URN class *artefact_class*.
 
-    Derived from the model (`model._items.owner_classes`), not listed: the
-    resolver kept a two-row table — `Concept` and `Code` — so a reference to a
-    category, a hierarchy node or a metadata attribute was never resolved by a
-    `LocalRegistry` while an `InMemoryRegistry` resolved it (#439). The first
+    Derived from the model (`model._items.owner_classes`), not listed: a
+    hand-kept table goes stale, and a reference to a category, a hierarchy
+    node or a metadata attribute it missed would not resolve in a
+    `LocalRegistry` while an `InMemoryRegistry` resolves it. The first
     owner that storage registers; the model has no item class with two today.
     """
     for owner in owner_classes(artefact_class):
@@ -72,9 +72,9 @@ def _scheme_urn_for(artefact_class: str, package: str, agency: str, resource_id:
     an item URN, one level up: there it is the *parse* that re-derives a
     constant, here it is the *construction*.
 
-    Bounded by count at 512 like `parse_item`'s, and right for the same reason
-    it would be wrong in #386 — the entries are one short string per scheme in
-    play, uniform and tiny.
+    Bounded by count at 512 like `parse_item`'s. A count suits these entries,
+    one short string per scheme in play, uniform and tiny; the resolver cache
+    bounds items because its entries are not uniform.
 
     Returns:
         The URN string, or `None` when the item's class has no known parent
@@ -102,7 +102,7 @@ def _drain_ref_containers(
     ref_containers: frozenset[str],
     pending: list[tuple[object, str | None, Ref[object]]],
 ) -> None:
-    """Record the `Ref`s of every container-of-`Ref` field on *obj* (#392).
+    """Record the `Ref`s of every container-of-`Ref` field on *obj*.
 
     Reached only for the three classes that have such a field; `walk_plan` has
     already removed them from the fields the caller loops over, so this and
@@ -119,7 +119,7 @@ def _collect_container_refs(
     value: Iterable[object],
     pending: list[tuple[object, str | None, Ref[object]]],
 ) -> None:
-    """Record the unresolved `Ref`s of a container-of-`Ref`s field (#392).
+    """Record the unresolved `Ref`s of a container-of-`Ref`s field.
 
     Reached only for a field `ref_container_fields` names — five in the whole
     model, each holding a handful of elements — so the `isinstance` here is
@@ -128,7 +128,7 @@ def _collect_container_refs(
     entire measured cost of this fix before the branch moved to the field.
 
     `None` for the field name because a `Ref` inside a container has no
-    `owner.name`; nothing is assigned to either kind any more (#492).
+    `owner.name`; nothing is assigned to either kind.
     """
     pending.extend((owner, None, item) for item in value if isinstance(item, Ref) and not item.resolved)
 
@@ -172,7 +172,7 @@ class RefResolution:
         """The targets the memo now holds and no round has walked: the next frontier.
 
         Nothing is written: each `Ref` is bound to this call's memo as it was
-        built (#492), so filling the memo is what resolved it. Following the
+        built, so filling the memo is what resolved it. Following the
         new targets is what makes transitive references resolve within one
         call.
         """
@@ -202,7 +202,7 @@ class RefResolution:
         3. `_frontier` — the newly reached targets, the next round's work, so
            transitive references resolve in the same call (a DSD ref resolves
            to a Codelist whose own Refs also get resolved). Nothing is
-           assigned: every `Ref` built here is bound to the memo (#492).
+           assigned: every `Ref` built here is bound to the memo.
 
         Idempotent: already-resolved Refs are skipped. ``memo`` and ``walked``
         may be passed in to share state across artefacts (`get_all`'s batch
@@ -243,7 +243,7 @@ class RefResolution:
         per-class cache rather than re-deriving the class's shape per object.
         For a `Code` it is False, so the walk returns without reading a single
         field — 579,951 times on the 2021 Census Profile's
-        `CL_GEOGRAPHY`, where this function was 52% of the eager read (#376).
+        `CL_GEOGRAPHY`, where this function was 52% of the eager read.
 
         A class that returns False is deliberately *not* added to `walked`.
         Marking it would cost a `set` entry per object for a lookup that can
@@ -252,6 +252,7 @@ class RefResolution:
         contributes nothing to `pending`, and the next frontier is built from
         `pending`.
         """
+        # The eager-read profile is in #376.
         # Bind the class once: `attrs.has` is a TypeGuard, and a guard on a
         # `type(obj)` *call* lands on the discarded call expression, not on
         # `obj` — so it cannot be carried to the next use. A local can.
@@ -265,8 +266,8 @@ class RefResolution:
         walked.add(oid)
 
         # One cached lookup, not two: `walk_plan` returns the fields to read
-        # with the container-of-`Ref` ones already removed, so #392's case
-        # costs this walk a branch and no extra call. Three classes in the
+        # with the container-of-`Ref` ones already removed, so those fields
+        # cost this walk a branch and no extra call. Three classes in the
         # model have such a field and this runs once per object in the graph —
         # 499,138 times on `H_CP_GEO_FED` — so a per-field branch would have
         # charged every node for a shape almost none of them has.
@@ -289,7 +290,7 @@ class RefResolution:
                 # `_collect_refs` opens with exactly that pair, so re-asking it
                 # here only decided whether the early return happened at this
                 # frame or the next. Dropping it costs a call on a non-attrs
-                # leaf and buys the branch #392 needs.
+                # leaf and buys the container-of-`Ref` branch.
                 self._collect_refs(value, walked, pending)
 
     def _resolve_urns(
@@ -353,10 +354,10 @@ class RefResolution:
 
         1. **A scheme already resolved** — free, and covers the caller who
            genuinely wants the whole thing.
-        2. **A targeted batched read** of exactly the item URNs asked for. This
-           is the #378 fix. The previous behaviour loaded the item's *entire*
-           parent scheme, which is why a 28-node hierarchy over `CL_GEOGRAPHY`
-           cost 2.09 s to read 28 codes out of 579,951. Reading only what was
+        2. **A targeted batched read** of exactly the item URNs asked for.
+           Loading the item's *entire* parent scheme instead makes a 28-node
+           hierarchy over `CL_GEOGRAPHY` cost 2.09 s to read 28 codes out of
+           579,951. Reading only what was
            asked for is never slower and up to 178x faster — see
            `resolve.codes_by_urn` for the measurements.
         3. **Loading the scheme**, for the two cases (2) cannot serve.
@@ -370,6 +371,7 @@ class RefResolution:
             item_urns: Item URNs to resolve. Must be non-empty.
             memo: Resolution memo, mutated in place.
         """
+        # The targeted read and its measurements are in #378.
         sample = item_urns[0]
         owner = _owner_of(sample.artefact_class)
         if owner is None:
@@ -400,8 +402,9 @@ class RefResolution:
         subscript queries the store once per item, where the targeted read
         queries once per scheme. A data structure's read caches its codelists
         as facades, and a 499,138-node hierarchy read after it took 337 s
-        instead of 0.8 s (GH-150).
+        instead of 0.8 s.
         """
+        # The facade measurement is in GH-150.
         parent = memo.get(parent_urn_str)
         if parent is None or isinstance(parent, (LazyCodelist, LazyHierarchy)):
             return False
@@ -419,7 +422,7 @@ class RefResolution:
     ) -> None:
         """Load the whole parent scheme, then take the items from it.
 
-        The pre-#378 path, kept for the two cases the targeted read cannot
+        The whole-scheme path, kept for the two cases the targeted read cannot
         serve: a `Concept`, which has no batched by-URN reader (concept schemes
         are small — 349 concepts in the whole 2021 Census Profile edition — so there is
         nothing to win by adding one), and a `version="latest"` item URN, whose

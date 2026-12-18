@@ -1,4 +1,4 @@
-"""What a migration plan holds: its target, its findings and the edits they imply (GH-399).
+"""What a migration plan holds: its target, its findings and the edits they imply.
 
 A finding is one of three kinds. A `Change` is made with no input, a
 `Question` needs a person to pick one of its `Option`s, and a `Blocked` item

@@ -2,7 +2,7 @@
 
 A server reads tier-3 files from object storage by byte range and never holds
 them, so it cannot hash them. What a store reports is the file's size and the
-digests it keeps, each base64 (GH-125, GH-181):
+digests it keeps, each base64:
 
 - **Azure Blob Storage** keeps ``Content-MD5`` when the uploader sets it, on a
   block upload through ``x-ms-blob-content-md5``.

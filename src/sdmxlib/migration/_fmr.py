@@ -1,4 +1,4 @@
-"""The FMR rules of a migration: what Fusion Metadata Registry 12.5.0 does beyond the XSD (GH-399).
+"""The FMR rules of a migration: what Fusion Metadata Registry 12.5.0 does beyond the XSD.
 
 Each rule states a behaviour recorded against FMR 12.5.0 by
 `bench/fmr/registry_rules.py` and replayed by
@@ -374,7 +374,7 @@ def structure_findings(
     item-scheme answers can move it, changes the representation. An MSD
     needs the next major to remove an attribute or change its representation;
     any attribute it adds is taken. `bench/fmr/registry_rules.py` records each
-    case (GH-474).
+    case.
 
     Args:
         msg: The message the plan reads.
@@ -401,7 +401,7 @@ def flow_findings(
     FMR 12.5.0 refuses a later final dataflow or metadataflow whose structure
     reference moves to a new major short of the flow's own next major, and
     takes one whose reference moves a minor, or that changes only its name or
-    annotations. `bench/fmr/registry_rules.py` records each case (GH-521).
+    annotations. `bench/fmr/registry_rules.py` records each case.
     `plan` runs this once the DSD and MSD questions are answered, as those
     answers can move a structure to its next major.
 
@@ -437,8 +437,8 @@ def agreement_findings(
     """`fmr.next-major` for each provision agreement, judged on the planned major of its dataflow or metadataflow.
 
     FMR 12.5.0 holds a provision agreement to the dataflow rule of
-    `flow_findings` on its dataflow (GH-521), and a metadata provision
-    agreement on its metadataflow (GH-532). `plan` runs this once the flow
+    `flow_findings` on its dataflow, and a metadata provision
+    agreement on its metadataflow. `plan` runs this once the flow
     questions are answered, as those answers can move a flow to its next
     major.
 

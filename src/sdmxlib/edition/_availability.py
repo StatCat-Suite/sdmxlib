@@ -1,4 +1,4 @@
-"""What a binding's data holds, and the coded values it must not hold (GH-194).
+"""What a binding's data holds, and the coded values it must not hold.
 
 One scan per component column at publish answers two questions:
 

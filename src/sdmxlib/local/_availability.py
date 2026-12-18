@@ -67,7 +67,7 @@ def build_dataflow_constraint(
             binding and (when ``conn`` is omitted) the DuckDB connection.
         dataflow_urn: URN of the dataflow to describe.
         name: The constraint's name, in each language it has. Required: SDMX
-            requires one, and which language is the caller's to say (#492).
+            requires one, and which language is the caller's to say.
         conn: DuckDB connection to scan. Defaults to the registry's own
             store connection (the registry's own connection); pass an
             explicit connection when the data store is not DuckDB-backed.
@@ -157,7 +157,7 @@ def build_component_availability(
     One ``SELECT DISTINCT`` per component is deliberate, and measured. Batching
     them into a single scan of ``array_agg(DISTINCT c) FILTER (…)`` per column
     — the shape a consumer hand-wrote on the assumption it would be cheaper
-    (#277) — is **1.2x to 2.5x slower** across every width, row count and
+    — is **1.2x to 2.5x slower** across every width, row count and
     cardinality tried, on parquet and in-memory alike. Parquet is columnar, so
     N queries projecting one column each read the same bytes as one query
     projecting N; there is no I/O to save, and a single-column parallel
@@ -193,14 +193,14 @@ def build_component_availability(
         registry: An open registry: a published `EditionRegistry` or a `LocalRegistry`.
         dataflow_urn: URN of the dataflow to describe.
         name: The constraint's name, in each language it has. Required: SDMX
-            requires one, and which language is the caller's to say (#492).
+            requires one, and which language is the caller's to say.
         key: SDMX dotted key over the DSD key dimensions
             (e.g. ``"A5..1._T.count.2021"``). ``"all"`` or ``""`` means the
             whole-wildcard key (no filter); then no DSD resolution is needed.
         api: SDMX-REST generation the caller is serving — ``"2.1"`` or
             ``"3.0"``. Required and never inferred: the dotted key has one
             fewer segment on 2.1, where the time dimension is filtered by
-            ``startPeriod`` / ``endPeriod`` rather than by a slot (#337). A
+            ``startPeriod`` / ``endPeriod`` rather than by a slot. A
             default would read a key of the other shape with every value one
             position out.
         component_id: The component to enumerate. ``"all"`` enumerates every
@@ -230,6 +230,7 @@ def build_component_availability(
         TypeError: If ``conn`` is omitted and the registry cannot
             not expose a DuckDB ``connection``.
     """
+    # The batched-scan measurement is in #277.
     if mode not in ("exact", "available"):
         err = f"Unrecognised mode {mode!r}; expected 'exact' or 'available'."
         raise ValueError(err)
@@ -255,7 +256,7 @@ def build_component_availability(
 
     # The dotted key is positional over the DSD's key slots, and how many
     # slots there are depends on the API version the *caller* is serving —
-    # the time dimension takes one on 2.2.2 and not on 1.5 (#337). So the
+    # the time dimension takes one on 2.2.2 and not on 1.5. So the
     # version is a parameter here rather than a guess, and the DSD is only
     # needed when an actual key is supplied.
     slot_ids = [] if key in ("", "all") else _resolve_key_slot_ids(registry, dataflow_urn, api)
@@ -282,8 +283,8 @@ def build_component_availability(
             )
             values = frozenset(distinct_values(conn, table, column, where=where, params=params))
         # A dimension is a region's key; an attribute is one of its component
-        # value sets (2.1 `Attribute`, 3.x `Component`). Both were keys until
-        # #433 gave components a field, so an attribute read as a dimension.
+        # value sets (2.1 `Attribute`, 3.x `Component`), so it is never read
+        # as a dimension.
         if target in binding.dimension_column_map:
             key_values.append(_key_value(target, values, time_id))
         else:

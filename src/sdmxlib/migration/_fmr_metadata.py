@@ -1,4 +1,4 @@
-"""The FMR rules for an artefact's metadata: links, annotation URLs, uri and isExternalReference (GH-452).
+"""The FMR rules for an artefact's metadata: links, annotation URLs, uri and isExternalReference.
 
 Recorded by `bench/fmr/registry_rules.py` (``read-back-metadata`` and
 ``external-without-uri``), one variant per codelist, and checked at every

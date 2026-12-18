@@ -537,7 +537,7 @@ def run(new: Callable[[], Backend]) -> list[str]:
     return ran
 
 
-# ── the history fields (Inventory 1.2, stage 1; GH-361) ─────────────────────
+# ── the history fields (Inventory 1.2, stage 1) ────────────────────────────
 
 
 class HistoryBackend(Backend, Protocol):

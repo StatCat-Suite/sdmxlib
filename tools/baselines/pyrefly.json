@@ -49603,20 +49603,6 @@
       "severity": "error"
     },
     {
-      "column": 74,
-      "path": "tests/unit/repo/test_rendered_docstrings.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `LINK_RE` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 82,
-      "path": "tests/unit/repo/test_rendered_docstrings.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `sub` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
       "column": 9,
       "path": "tests/unit/repo/test_rendered_docstrings.py",
       "name": "explicit-any-use",

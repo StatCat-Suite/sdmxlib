@@ -1,4 +1,4 @@
-"""The FMR rules for a text format's start and end time (GH-452).
+"""The FMR rules for a text format's start and end time.
 
 Recorded by `bench/fmr/registry_rules.py` (``read-back-time-facets``): an
 attribute per spelling, year to date-time, and the time dimension. FMR 12.5.0

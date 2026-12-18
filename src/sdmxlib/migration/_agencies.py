@@ -1,4 +1,4 @@
-"""The agency rule of a migration: every sub-agency declared by its parent's scheme (GH-399).
+"""The agency rule of a migration: every sub-agency declared by its parent's scheme.
 
 A maintainer ``CA1.QOL`` is agency ``QOL`` declared in the agency scheme
 ``CA1`` maintains, ``CA1:AGENCIES(1.0)``. A registry resolves every
@@ -27,9 +27,9 @@ against it the same way, named by ``agency_names["UNICEF"]``. When the
 target is FMR 12.5.0, the 19 agencies an empty FMR declares there
 (`FMR_ROOT_AGENCIES`) count as declared too, since FMR adds the agencies sent
 to its own; when the message holds no ``SDMX:AGENCIES``, the ones FMR lacks go
-in a new one under FMR's own name (GH-464). For any other target and a
+in a new one under FMR's own name. For any other target and a
 message without the scheme, the registry's own scheme declares the agency, so
-nothing is checked. An artefact a caller's rule leaves out needs no agency (GH-440).
+nothing is checked. An artefact a caller's rule leaves out needs no agency.
 
 `omit_agencies` is a rule a caller adds (`Target(rules=...)`):
 

@@ -1,4 +1,4 @@
-"""The SDMX-ML 3.0 constructs FMR 12.5.0 refuses, and how a plan takes them out (GH-399).
+"""The SDMX-ML 3.0 constructs FMR 12.5.0 refuses, and how a plan takes them out.
 
 Each `Refusal` is one construct FMR's 3.0 reader or registry rules refuse,
 named by the XPath its refusal was recorded under: the FMR oracle's ledger

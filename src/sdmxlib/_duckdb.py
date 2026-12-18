@@ -7,9 +7,11 @@ Every single-row read goes through `first`. A thread's handle is shared by
 every read on that thread, and DuckDB 2.0 refuses a relation call (`sql`,
 `register`, `unregister`) on a handle holding an `execute()` result nobody
 finished. `fetchone()` never finishes one, even on a one-row result, so a bare
-`fetchone()` breaks the next relation call, usually in an unrelated module
-(GH-75). `tests/unit/toplevel/test_session.py` refuses a bare one in `src/`.
+`fetchone()` breaks the next relation call, usually in an unrelated module.
+`tests/unit/toplevel/test_session.py` refuses a bare one in `src/`.
 """
+
+# The DuckDB 2.0 refusal and its reproduction are in GH-75.
 
 from typing import Any
 

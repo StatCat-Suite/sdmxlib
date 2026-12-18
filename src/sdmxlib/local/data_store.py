@@ -71,11 +71,10 @@ def _is_ducklake_version_mismatch(exc: Exception) -> bool:
 
 
 def store_path(uri: object, *, owner: str, wrap: str) -> Path:
-    """`uri` as the path of a DuckDB file, refusing anything else (#505).
+    """`uri` as the path of a DuckDB file, refusing anything else.
 
-    The constructors took ``str | Path`` and passed anything that was not a
-    `str` through untouched, so a `DuckDBPyConnection` reached `duckdb.connect`
-    as its own `repr` — a new database file named
+    Passing anything that is not a `str` through untouched would let a
+    `DuckDBPyConnection` reach `duckdb.connect` as its own `repr` — a new database file named
     ``<_duckdb.DuckDBPyConnection object at 0x…>`` in the working directory,
     holding everything the caller meant to put in theirs, and no error.
 
@@ -174,10 +173,10 @@ class DuckDBDataStore(SessionFactory):
         #: The catalog whose ``sdmx`` schema the handles read: the registry's,
         #: or this file's own, read when it opens.
         self._catalog: str | None = None
-        # Per-thread read cursor (#80); see LocalRegistry._read_cursor.
+        # Per-thread read cursor; see LocalRegistry._read_cursor.
         self._thread_local: threading.local = threading.local()
         # Lazily-bound schema inspector, shared by the internal query path
-        # and consumers' custom SQL (#163). Reset on close(). The lock
+        # and consumers' custom SQL. Reset on close(). The lock
         # single-flights its lazy construction under concurrent reads.
         self._inspector: SchemaInspector | None = None
         self._inspector_lock: threading.Lock = threading.Lock()
@@ -299,7 +298,7 @@ class DuckDBDataStore(SessionFactory):
             # env vars at handshake time.
             #
             # ``SET GLOBAL`` (not bare ``SET``) is required because the
-            # data-plane uses per-thread cursors (Phase 5 of #75). A
+            # data-plane uses per-thread cursors. A
             # bare ``SET`` is session-scoped and bypassed by every cursor
             # opened later, so the curl transport wouldn't take effect on
             # the codepath where abfss reads actually happen — surfacing
@@ -318,7 +317,7 @@ class DuckDBDataStore(SessionFactory):
         A DuckLake catalog whose format is newer than the installed
         ``ducklake`` extension surfaces as an opaque DuckDB exception; we
         re-raise it as `DuckLakeVersionError` with the fix. Any other
-        ATTACH failure propagates unchanged. See issue #156.
+        ATTACH failure propagates unchanged.
         """
         conn = self._conn
         if conn is None:  # guarded by caller; narrows the type here too
@@ -362,8 +361,9 @@ class DuckDBDataStore(SessionFactory):
         purely local lakes, but the cost of a spurious curl-transport SET
         is zero (DuckDB ignores it until something talks to Azure); the
         cost of a false negative is a TLS handshake failure on every data
-        query. See issue #81.
+        query.
         """
+        # The TLS handshake failure is #81.
         if self._azure_credentials:
             return True
         if self._attach:
@@ -420,7 +420,7 @@ class DuckDBDataStore(SessionFactory):
     def _read_cursor(self) -> duckdb.DuckDBPyConnection:
         """Return this thread's read cursor for reads.
 
-        Mirror of `_read_cursor` (#80). Lazily created on
+        Mirror of `LocalRegistry._read_cursor`. Lazily created on
         first call per thread, reused for the thread's lifetime.
         """
         # `getattr` on threading.local is untyped; annotate at the boundary so
@@ -541,7 +541,7 @@ class DuckDBDataStore(SessionFactory):
         )
 
     def _physical_types(self, binding: DataflowBinding, dsd: DataStructure | None) -> Mapping[str, str]:
-        """``{physical column: DuckDB type}`` for the binding's table — what a column's kind falls back to (#511).
+        """``{physical column: DuckDB type}`` for the binding's table — what a column's kind falls back to.
 
         From the table when it exists (`SchemaInspector.column_types`, one
         cached ``DESCRIBE``). A remote registry's table does not exist until
@@ -637,7 +637,7 @@ class DuckDBDataStore(SessionFactory):
         refuse_mixed_structures(conn, target, kind="TABLE")
         refuse_actions(conn, target, kind="TABLE")
         # A column `types` leaves out is inferred, so a replacement may change
-        # its type (#518) — and the inspector's cached `DESCRIBE` with it.
+        # its type — and the inspector's cached `DESCRIBE` with it.
         self.inspect().invalidate(target)
 
     def write_observations(
@@ -1144,9 +1144,9 @@ def column_types(binding: DataflowBinding, dsd: DataStructure) -> dict[str, str]
 
     A measure takes its type from the DSD: `DOUBLE` for a numeric facet,
     `VARCHAR` for a declared text type or an enumerated one. **A measure the
-    DSD leaves untyped is not forced at all** (#518): DuckDB infers it from
+    DSD leaves untyped is not forced at all**: DuckDB infers it from
     the values, so a fetch of numbers is `DOUBLE` and compares as one. Forcing
-    it to `VARCHAR`, as this did, made every numeric filter on the common
+    it to `VARCHAR` would make every numeric filter on the common
     untyped ``OBS_VALUE`` a refusal whose only fix — declaring a `Facet` — is
     the provider's to make. Inference is safe for a measure and not for a
     code: a wrong guess is a type a comparison refuses by name, not a code

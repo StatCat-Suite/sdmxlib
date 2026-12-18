@@ -1,4 +1,4 @@
-"""Final versions a migration would change in the target registry (GH-399).
+"""Final versions a migration would change in the target registry.
 
 A final version is immutable: the IM says so, and FMR refuses to replace one
 with different content ("Semantically versioned structure can not be
@@ -18,7 +18,7 @@ structural details). Such a path in a conflict is the registry's
 spelling; the rest is content the target would refuse to replace. FMR also
 keeps agencies of its own in ``SDMX:AGENCIES``, so a migrated copy of that
 scheme conflicts with ``AgencyScheme.agencies[]`` held only by FMR; FMR adds
-the agencies sent to its own rather than replacing them (GH-442).
+the agencies sent to its own rather than replacing them.
 """
 
 from attrs import field, frozen

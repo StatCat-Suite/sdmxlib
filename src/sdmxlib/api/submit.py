@@ -1,10 +1,10 @@
-"""Submitting structures to a registry, and reading its verdict on each (GH-400).
+"""Submitting structures to a registry, and reading its verdict on each.
 
 A Fusion Metadata Registry takes structures as a POST to its secure REST
 endpoint, with the action in an ``ACTION`` header, and answers with an SDMX
 2.1 ``RegistryInterface`` holding one ``SubmissionResult`` per maintainable.
 Three things about that answer shape this module, each seen loading a .Stat
-space into FMR 12.5.0 (GH-399):
+space into FMR 12.5.0:
 
 - **A submission is atomic, and FMR names only its first problem.** One
   undeclared agency refuses the whole message. So `submission_order` puts the
@@ -21,6 +21,8 @@ space into FMR 12.5.0 (GH-399):
   refused earlier in the same load, quoting the URN it could not resolve;
   `SubmissionResult.follows` names that refusal.
 """
+
+# The .Stat-into-FMR load that found these is recorded in GH-399.
 
 import re
 from collections.abc import Iterable, Iterator, Mapping, Sequence

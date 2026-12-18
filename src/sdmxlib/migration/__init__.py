@@ -1,4 +1,4 @@
-"""Migrate a message from SDMX 2.1 to 3.x: plan, decide, apply (GH-399).
+"""Migrate a message from SDMX 2.1 to 3.x: plan, decide, apply.
 
 `plan` finds what a migration takes without changing anything: the changes it
 makes on its own, the questions a person has to answer, and what cannot move.

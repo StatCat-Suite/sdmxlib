@@ -1,4 +1,4 @@
-"""Landing one dataflow from an SDMX REST source as a sealed edition (GH-68).
+"""Landing one dataflow from an SDMX REST source as a sealed edition.
 
 A thin composition over `build_edition`: a `RestRegistry` fetches the
 dataflow's structural closure; its observation query fetches the rows, the key

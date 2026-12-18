@@ -11,15 +11,15 @@ from sdmxlib.model.urn import SdmxUrn
 
 
 class Completeness(IntEnum):
-    """How completely a URN's references are known — #344.
+    """How completely a URN's references are known.
 
-    This replaced a boolean. `_resolved_map` recorded *that* a URN had been
-    fetched with its references and not *how completely*, so a
-    ``detail=referencepartial`` fetch and a ``detail=full`` one set the same
-    flag and the second was a cache hit on the first. A caller writing
-    ``partial=False`` against a pinned URN was handed the trimmed codelists,
-    silently — #338's defect verbatim, and its regression test missed it
-    because every case there used `latest`, which re-asks for other reasons.
+    A level rather than a flag. A flag records *that* a URN was fetched with
+    its references and not *how completely*, so a
+    ``detail=referencepartial`` fetch and a ``detail=full`` one would set the
+    same flag and the second would be a cache hit on the first: a caller
+    writing ``partial=False`` against a pinned URN would be handed the trimmed
+    codelists, silently. A test that asks only for `latest` misses this,
+    because `latest` re-asks for other reasons.
 
     **Ordered, and compared with `>=`.** The question a read asks is "is what
     we hold at least as complete as what was requested", which a set of flags
@@ -33,6 +33,8 @@ class Completeness(IntEnum):
     documents — so this is a record of what has been learned about that one
     object, not a second copy of it.
     """
+
+    # The boolean this replaced is #344; the trimmed-codelist defect is #338.
 
     #: Fetched without references. The artefact's own fields, nothing followed.
     UNRESOLVED = 0
@@ -60,7 +62,7 @@ def completeness_of(*, detail: str, references: str) -> Completeness:
     A request for the artefacts that refer to this one (``parents``, and the
     other directions that point up the graph) follows none of its own
     references, so it is `UNRESOLVED` too. What it learns is recorded apart,
-    by `Session.record_parents` (GH-221).
+    by `Session.record_parents`.
     """
     if references in _UPWARD:
         return Completeness.UNRESOLVED
@@ -81,22 +83,23 @@ class Session:
     and a set, ``_parents``, of the URNs whose referring artefacts were
     fetched too (``references=parents`` or ``all``). Direction is apart from
     depth: a ``descendants`` fetch at any depth says nothing about what refers
-    to an artefact, so it must not answer a request that needs that (GH-221).
+    to an artefact, so it must not answer a request that needs that.
 
     The second is a record, not a second cache: `_map` holds the one object
     per URN, and a fuller fetch replaces it — a reference held into the older
-    one finds the fuller one through its registry (#492). `get_at_least` reads the pair — see `Completeness` for why
-    it is a level and not the boolean it replaced (#344).
+    one finds the fuller one through its registry. `get_at_least` reads the
+    pair — see `Completeness` for why it is a level.
 
-    **There were two more, keyed ``cls:agency:id``, and they answered a
-    `latest` URN from cache.** That is what #338 reports: a pointer served
-    from a cache that never re-asks where it points, for the life of a process
-    that may run for weeks. Removed rather than bounded — a `latest` URN is
-    not an artefact identity and has no business being a cache key. The
-    artefact a `latest` fetch resolves to is still interned here under its
-    *pinned* URN, which is immutable and cacheable forever, so
-    ``get(CL_X(1.0))`` after ``get(CL_X(latest))`` still hits.
+    **No index is keyed by a `latest` URN.** Such an index would serve a
+    pointer from a cache that never re-asks where it points, for the life of
+    a process that may run for weeks: a `latest` URN is not an artefact
+    identity and has no business being a cache key. The artefact a `latest`
+    fetch resolves to is interned here under its *pinned* URN, which is
+    immutable and cacheable forever, so ``get(CL_X(1.0))`` after
+    ``get(CL_X(latest))`` hits.
     """
+
+    # Serving a `latest` URN from a cache is the defect in #338.
 
     def __init__(self) -> None:
         # ``_map``/``_resolved_map`` only store + return-via-get (the unsafe
@@ -112,7 +115,7 @@ class Session:
     ) -> None:
         """Add artefacts to the identity map — a message's, as the registry stored them.
 
-        The registry's copies, not the message's own (#492): `add` stores an
+        The registry's copies, not the message's own: `add` stores an
         artefact with its references bound to the registry, so those are the
         ones that resolve across messages.
 
@@ -151,7 +154,7 @@ class Session:
         and only the authority knows where it points now. Answering from a
         cache would serve a superseded artefact for the life of the registry —
         which, for the FastAPI shape this API is built for, is the life of the
-        process (#338).
+        process.
 
         The pinned URN a `latest` fetch resolves to *is* cached, forever: a
         pinned version is immutable under SDMX's versioning rules, and no
@@ -165,7 +168,8 @@ class Session:
 
         `None` otherwise — including when the artefact *is* held but less
         completely than asked. That case must go to
-        the provider, and returning the shallower object is #344. With
+        the provider: returning the shallower object would answer a deep
+        request with a shallow artefact. With
         `parents`, also `None` unless the artefacts referring to it were
         fetched (`record_parents`).
 

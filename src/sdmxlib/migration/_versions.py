@@ -1,4 +1,4 @@
-"""The version rules of a 2.1 → 3.x migration (GH-399).
+"""The version rules of a 2.1 → 3.x migration.
 
 SDMX 2.1 versions are ``X.Y`` with a separate ``isFinal`` flag. SDMX 3.0
 reads finality from the version itself: ``X.Y.Z`` is final, ``X.Y.Z-draft``

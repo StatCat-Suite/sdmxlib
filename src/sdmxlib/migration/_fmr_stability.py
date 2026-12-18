@@ -1,4 +1,4 @@
-"""The FMR stability rule of a migration: a stable artefact references only stable ones (GH-466).
+"""The FMR stability rule of a migration: a stable artefact references only stable ones.
 
 FMR 12.5.0 refuses a stable artefact, one at a semantic version of major 1
 or more with no suffix, that references an unstable one: a draft (``-draft``)

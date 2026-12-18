@@ -1,10 +1,9 @@
-"""The docstrings the API reference renders carry no bare issue reference (GH-85).
+"""The docstrings the API reference renders carry no issue reference.
 
 `docs/api.md` renders each `:::` target with mkdocstrings, which shows a
-class's public members and a module's own public objects. A reader there sees
-`#492` as a number on a tracker they have no reason to open, and GitHub links
-a bare `#N` to the wrong issue, so CLAUDE.md's "Issue references" asks for a
-full link or nothing. GH-85 took 239 out; this keeps them out.
+class's public members and a module's own public objects. CLAUDE.md's "Issue
+references" keeps every reference out of docstrings: an open limitation is
+stated in words, and the user docs page for the feature links the issue.
 
 The walk mirrors mkdocstrings' defaults (`filters: ["!^_[^_]"]`, no inherited
 members) through griffe, the library mkdocstrings itself reads the source
@@ -30,9 +29,9 @@ check_prose = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(check_prose)
 
 
-def _bare_references(text: str) -> list[str]:
-    """The issue references in `text` outside a Markdown link."""
-    return [str(ref) for ref in check_prose.ISSUE_RE.findall(check_prose.LINK_RE.sub("", text))]
+def _references(text: str) -> list[str]:
+    """The issue references in `text`, linked or bare."""
+    return [str(ref) for ref in check_prose.ISSUE_RE.findall(text)]
 
 
 @functools.cache
@@ -60,16 +59,16 @@ def _rendered() -> dict[str, str]:
     return {path: obj.docstring.value for path, obj in seen.items() if obj.docstring}
 
 
-def test_no_rendered_docstring_carries_a_bare_issue_reference() -> None:
-    found = {path: refs for path, text in _rendered().items() if (refs := _bare_references(text))}
-    assert found == {}, "state the fact, or link the issue in full (CLAUDE.md, Issue references)"
+def test_no_rendered_docstring_carries_an_issue_reference() -> None:
+    found = {path: refs for path, text in _rendered().items() if (refs := _references(text))}
+    assert found == {}, "state the fact in words; the user docs link the issue (CLAUDE.md, Issue references)"
 
 
 def test_the_walk_reaches_what_the_api_reference_renders() -> None:
     """The guard above passes on an empty walk, so its reach is checked by name.
 
     A class target, a public member of one, a module target's own function, and
-    the one rendered docstring that links an issue in full. The size is a floor
+    a public function in a private module. The size is a floor
     rather than an exact count, because every new public member adds to it: 706
     of the 1,996 rendered objects carried a docstring when this landed.
     """
@@ -78,7 +77,7 @@ def test_the_walk_reaches_what_the_api_reference_renders() -> None:
     assert "sdmxlib.api.registry.RestRegistry.get" in rendered
     assert "sdmxlib.model.codelist.Codelist.apply_extensions" in rendered
     assert "sdmxlib.edition._write.seal" in rendered
-    assert "issues/19" in rendered["sdmxlib.edition._overlay.apply_overlays"]
+    assert "sdmxlib.edition._overlay.apply_overlays" in rendered
     assert len(rendered) >= 650, "a discovery floor: the walk must reach the API reference, not a stub of it"
 
 
@@ -87,9 +86,9 @@ def test_the_walk_reaches_what_the_api_reference_renders() -> None:
     [
         ("Refused as it is built (#492).", ["#492"]),
         ("Opened before the store (GH-57).", ["GH-57"]),
-        ("See [GH-19](https://github.com/StatCat-Suite/sdmxlib/issues/19).", []),
+        ("See [GH-19](https://github.com/StatCat-Suite/sdmxlib/issues/19).", ["GH-19"]),
         ("A relative path such as a/#12 is not one.", []),
     ],
 )
-def test_a_bare_reference_is_found_and_a_link_is_not(text: str, expected: list[str]) -> None:
-    assert _bare_references(text) == expected
+def test_a_reference_is_found_linked_or_bare(text: str, expected: list[str]) -> None:
+    assert _references(text) == expected

@@ -25,7 +25,7 @@ compatibility shim**, emitted only because every ``.Stat`` component
 (DLM/NSI/Explorer) predates and cannot consume the SDMX 3.0 metadata
 ``links`` mechanism. It is deprecated-on-arrival: once consumers move to
 FMR / native 3.0 links, `annotate_structure_message` can be dropped
-without touching the derivation. See issue #162.
+without touching the derivation.
 
 Because all three structure writers already serialise ``dsd.annotations``
 (SDMX-JSON 2.0, SDMX-ML 2.1 / 3.0), the projection needs no writer
@@ -44,7 +44,7 @@ The association is derived from two sources, unioned:
   dataflow / DSD URNs.
 
 Native SDMX 3.0 reference-metadata ``links`` (the FMR discovery mechanism
-that supersedes this annotation) remain future work — see #191.
+that supersedes this annotation) remain future work.
 
 The producer side (bundle-build) and consumer side (a downstream SDMX REST
 service, which can then delete its hand-rolled post-serialise splice) call
@@ -61,6 +61,8 @@ Example:
         md_map = build_dsd_metadata_map(cat)
         msg = annotate_structure_message(msg, md_map)   # msg: StructureMessage
 """
+
+# Native `links` support, which supersedes this annotation, is #191.
 
 import duckdb
 from attrs import evolve, frozen
