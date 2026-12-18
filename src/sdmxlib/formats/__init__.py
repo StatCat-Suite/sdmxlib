@@ -184,7 +184,7 @@ def parse(
     """
     try:
         # Read straight into an in-memory registry: its references are bound
-        # to it as they are built, so `add_all` below copies nothing (#492).
+        # to it as they are built, so `add_all` below copies nothing.
         with binding(registry._resolver) if isinstance(registry, InMemoryRegistry) else nullcontext():
             msg = _dispatch(data, version=version)
     except SdmxParseError:
@@ -197,7 +197,7 @@ def parse(
         err = f"could not read {len(data)} bytes as SDMX: {exc}"
         raise SdmxParseError(err) from exc
     except ValidationError as exc:
-        # A value the model refuses as it is set (#492), built where no
+        # A value the model refuses as it is set, built where no
         # per-artefact refusal catches it — a metadata set, say. The structure
         # readers refuse such an artefact alone (`build_each`); this keeps
         # `parse`'s one exception type for whatever else holds one.
@@ -233,7 +233,7 @@ def _interned(msg: StructureMessage, registry: SupportsAddAll) -> StructureMessa
     A registry that says what it cannot store (`SupportsUnstorable`), as a
     `LocalRegistry` does for a class it has no storage kind for, gets the rest,
     and each one left out is recorded in `StructureMessage.refused` with its
-    reason, so one class a store lacks does not cost the read (GH-23).
+    reason, so one class a store lacks does not cost the read.
     """
     artefacts = msg.all_artefacts()
     refusals: list[Refusal] = []
@@ -362,7 +362,7 @@ def serialize(
 
     # Before validating: a draft is left out of 2.1 rather than refused, with
     # what references it (#424), as is an artefact of a class the format
-    # lacks (#421), and what is left out is not written and so not checked.
+    # lacks, and what is left out is not written and so not checked.
     # `dropped(msg, version)` says what that was.
     msg = without_dropped(msg, version)
 
@@ -476,7 +476,7 @@ class _ErrorProbe(msgspec.Struct):
 
 
 def _refuse_error_message(data: bytes, version: str) -> None:
-    """Raise `SdmxErrorMessage` if *data* is an SDMX error message (GH-31).
+    """Raise `SdmxErrorMessage` if *data* is an SDMX error message.
 
     SDMX-ML: the root is ``<mes:Error>``. SDMX-JSON: ``errors`` is non-empty
     and there is no ``data``, since a message may also carry errors beside
@@ -619,7 +619,7 @@ def _detect_json_kind(data: bytes) -> str:
     presence of ``data.metadataSets`` — not on whether a token appears anywhere
     in the bytes. The previous substring form read a structure message whose
     codelist was merely *named* "... metadata-schema ..." as an empty
-    MetadataMessage, with no error (#220).
+    MetadataMessage, with no error.
 
     A payload that does not decode falls back to ``"structure"`` so the real
     reader raises the parse error, rather than this probe masking it.

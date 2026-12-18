@@ -52,11 +52,10 @@ def parse_dataflow_id(dataflow_id: str) -> tuple[str, str, str]:
 #: The values SDMX-CSV 2.0's ``STRUCTURE`` column may carry.
 #:
 #: Verbatim from the field guide: "The first column contains: ``dataflow``,
-#: ``datastructure`` or ``dataprovision``". Worth stating because two of our own
-#: docstrings said ``provisionagreement`` — which is the RFC 5988 *link
-#: relation* SDMX-JSON uses, a different vocabulary — and a caller following
-#: them wrote a non-conformant file. sdmx1's CSV reader enumerates the same
-#: three (#409).
+#: ``datastructure`` or ``dataprovision``". ``provisionagreement`` is the
+#: RFC 5988 *link relation* SDMX-JSON uses, a different vocabulary, and a file
+#: that names it is non-conformant. sdmx1's CSV reader enumerates the same
+#: three.
 STRUCTURE_KINDS: Final[tuple[str, ...]] = ("dataflow", "datastructure", "dataprovision")
 
 
@@ -91,7 +90,7 @@ def peek_structure(source: str | Path | bytes) -> tuple[str | None, str | None]:
 
     The kind matters: an SDMX-CSV file may name a dataflow, a data structure or
     a provision agreement, and resolving all three is the difference between
-    honouring the column and assuming what it says (#409). SDMX-CSV 1.0 has no
+    honouring the column and assuming what it says. SDMX-CSV 1.0 has no
     ``STRUCTURE`` column at all — its ``DATAFLOW`` implies the kind — so the
     first element is None there and the caller treats it as a dataflow.
     """
@@ -135,15 +134,12 @@ def resolve_structure(
 ) -> tuple[DataStructure, Ref[Dataflow] | None]:
     """The `DataStructure` this file names, looked up in *registry*.
 
-    Every SDMX-CSV 2.0 row names its own structure, and this reader has always
-    parsed that column and then thrown it away — `scan_csv` required the DSD as
-    a positional argument, so the file's answer was only available after you had
-    supplied it. #409 is that asymmetry.
+    Every SDMX-CSV 2.0 row names its own structure, so the file answers which
+    DSD it needs without the caller supplying one.
 
-    All three kinds are honoured rather than assuming `dataflow`, which is what
-    "only `dataflow` appears to be considered" described. A provision agreement
-    resolves through its dataflow, which is the same second hop a dataflow makes
-    to its structure.
+    All three kinds are honoured rather than assuming `dataflow`. A provision
+    agreement resolves through its dataflow, which is the same second hop a
+    dataflow makes to its structure.
 
     Raises:
         ValueError: If the file names no structure (no ``STRUCTURE_ID`` and no

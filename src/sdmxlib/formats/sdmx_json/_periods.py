@@ -1,4 +1,4 @@
-"""A date-time with no zone is SDMX-ML's, and SDMX-JSON writes it only as a time range's bound (#496).
+"""A date-time with no zone is SDMX-ML's, and SDMX-JSON writes it only as a time range's bound.
 
 A constraint's periods are held as written: a `TimeBound.period` and every
 selection's ``valid_from`` / ``valid_to`` are SDMX's time-period text, which in
@@ -9,7 +9,7 @@ never gave, so the JSON writers refuse a zoneless validity date-time, as they
 refuse an unwritable version.
 
 A `TimeRange`'s start and end are the declared exception, written zoneless
-and schema-invalid, as NSI writes them (GH-392). The .Stat Suite Data Explorer
+and schema-invalid, as NSI writes them. The .Stat Suite Data Explorer
 turns each bound into a JavaScript ``Date`` with ``new Date(p.toString())``
 (dotstatsuite-data-explorer ``src/web/lib/sdmx/index.js``, line 158 at
 ``b85ec0a4``). A bare date or a bound with ``Z`` parses as UTC, so west of UTC
@@ -19,6 +19,8 @@ written. `sdmxlib.builders` writes availability bounds this way
 (`sdmxlib.model.period`), and the data messages' time bounds carry the same
 deviation.
 """
+
+# The zoneless time-range bound is argued in GH-392.
 
 from collections.abc import Iterator
 from datetime import datetime

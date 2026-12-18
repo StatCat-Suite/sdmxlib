@@ -67,7 +67,7 @@ from ._structure_dto import (
 def _write_structure_set_maps(msg: StructureMessage) -> dict[str, list[Any]]:
     """Per-kind top-level map arrays for the SDMX-JSON 2.1 ``/data`` envelope.
 
-    SDMX-JSON 2.1 dropped the 2.0-style ``structureSets`` wrapper (#129): each
+    SDMX-JSON 2.1 dropped the 2.0-style ``structureSets`` wrapper: each
     map kind lives at its own ``/data`` key. Returns only the keys present in
     *msg*; the caller folds them into the top-level ``data`` dict (as Struct
     DTOs, encoded in the mixed tree).
@@ -96,8 +96,10 @@ class _Section(NamedTuple):
 
     Storage erases the artefact type to `Any`; entries are built through
     `_section`, which binds the accessor and converter to one type variable so
-    the erasure happens *after* the pairing has been checked. See #210.
+    the erasure happens *after* the pairing has been checked.
     """
+
+    # The design is argued in #210.
 
     key: str
     # `Any`, not a bound: each entry in the section table has a *different*
@@ -136,7 +138,7 @@ def _data_constraints_for_json(msg: StructureMessage) -> list[DataConstraint]:
 
     The JSON schema follows the 3.0 model and has no AttachmentConstraint, so
     an attachment constraint is written as its equivalent `DataConstraint`
-    rather than refused (#244).
+    rather than refused.
     """
     return [*msg.constraints, *(ac.to_data_constraint() for ac in msg.attachment_constraints)]
 
@@ -199,7 +201,7 @@ def _metadata_link_dtos(set_urns: list[str], base_url: str) -> list[Link]:
 
 #: The SDMX-JSON 2.0.0 structure schema, where SDMX publishes it and where FMR,
 #: the reference implementation, points. Optional in `meta`, but pysdmx will
-#: not read a structure message without it (#465). The schema's own `$id` is a
+#: not read a structure message without it. The schema's own `$id` is a
 #: GitHub URL that stopped resolving when the repository's `master` dropped its
 #: versioned folders; this copy declares the same `$id`.
 STRUCTURE_SCHEMA_URL = "https://json.sdmx.org/2.0.0/sdmx-json-structure-schema.json"
@@ -221,7 +223,7 @@ def write(
             map (from ``builders.metadata_annotation.build_metadata_target_links``).
             For each maintainable in the message whose URN is a key, emit a
             native SDMX 3.0 ``rel="metadata"`` link per report — the FMR
-            discovery mechanism (#191). Placed on the targeted artefact
+            discovery mechanism. Placed on the targeted artefact
             (dataflow, DSD, …), matching FMR.
         base_url: REST service base (e.g. ``https://host/FusionRegistry/sdmx/v2``)
             used to build absolute ``href``s. Required when ``metadata_links``
@@ -273,11 +275,12 @@ def write_kept(
 
     `serialize` leaves out what the format cannot hold before it validates,
     then calls this: through `write`, the same walk ran twice, and it was half
-    the cost of an SDMX-ML 2.1 DSD write (#464). Arguments as `write`.
+    the cost of an SDMX-ML 2.1 DSD write. Arguments as `write`.
 
     Raises:
         ValueError: If ``metadata_links`` is given without ``base_url``.
     """
+    # The measurement is in #464.
     link_base: str | None = None
     if metadata_links:
         if base_url is None:
@@ -286,7 +289,7 @@ def write_kept(
         link_base = base_url
     # A metadataflow read from 2.1 is given the targets SDMX-JSON requires.
     # What it cannot hold at all, a HierarchicalCodelist say, `write` has
-    # already left out, its hierarchies written without it (#421).
+    # already left out, its hierarchies written without it.
     msg = with_derived_targets(msg)
     # SDMX-JSON's member value is a plain id, so a `%` wildcard is written as
     # the codes it matches (#451); `validate` refuses one that cannot be.
@@ -312,7 +315,7 @@ def write_kept(
                     # Extend rather than assign: the converter may already have
                     # put the artefact's `@uri` here under `rel="describedby"`,
                     # and replacing the list would drop it (#238). A report a
-                    # held link already points at is not linked twice (#422).
+                    # held link already points at is not linked twice.
                     held = dto.links or []
                     linked = {link.urn for link in held if link.rel == "metadata"}
                     fresh = [u for u in set_urns if u not in linked]
@@ -321,7 +324,7 @@ def write_kept(
         data[sec.key] = dtos
 
     # SDMX-JSON 2.1: each map kind lives at its own top-level key under
-    # /data (#129) rather than the legacy ``structureSets`` wrapper.
+    # /data rather than the legacy ``structureSets`` wrapper.
     data.update(_write_structure_set_maps(msg))
 
     # `data` is a mixed tree: migrated sections are Struct DTOs, not-yet-migrated

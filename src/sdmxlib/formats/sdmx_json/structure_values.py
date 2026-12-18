@@ -110,7 +110,7 @@ def annotation_dict(ann: Annotation) -> AnnotationJson:
     """Render one ``Annotation`` as a SDMX-JSON 2.0 ``annotations[*]`` entry.
 
     Plainly named rather than underscored because the *data* writers render
-    the same object into their own annotation pool (#366) — a package-internal
+    the same object into their own annotation pool — a package-internal
     API in the sense of the `_name` rules, not a published one: it is
     deliberately absent from this package's ``__all__``.
 

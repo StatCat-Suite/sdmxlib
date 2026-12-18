@@ -1,4 +1,4 @@
-"""The render version of each wire format sdmxlib writes, for cache keys (GH-132).
+"""The render version of each wire format sdmxlib writes, for cache keys.
 
 A served response's bytes depend on the edition and on the code that writes
 them. The effective token covers the bundle and its overlays; the render

@@ -334,11 +334,12 @@ def _read_attachment(
 ) -> tuple[AttachmentLevel, list[str] | None, str | None]:
     """Parse AttributeRelationship → (level, related_dimensions, related_group).
 
-    The ``<PrimaryMeasure>`` branch yields no measure id (#360). 2.1 does put a
+    The ``<PrimaryMeasure>`` branch yields no measure id. 2.1 does put a
     ``<Ref id=…/>`` there, but 2.1 also pins ``PrimaryMeasure/@id`` to
     ``OBS_VALUE`` and permits one measure, so the id is a constant restating
     what `AttachmentLevel.OBSERVATION` already says.
     """
+    # The argument is in #360.
     pm_el = ar_el.find("str:PrimaryMeasure", namespaces=_NS)
     if pm_el is not None:
         return AttachmentLevel.OBSERVATION, None, None
@@ -372,7 +373,7 @@ def _read_attribute(attr_el: etree._Element, index: dict[str, object]) -> Attrib
         enumeration_format = _helpers.read_enumeration_format(local_rep_el)
 
     # Required by the schema; one a document omits varies with nothing, and
-    # is read as reported once per data set, as the 3.x readers read FMR's (#421).
+    # is read as reported once per data set, as the 3.x readers read FMR's.
     attachment: AttachmentLevel = AttachmentLevel.DATASET
     related_dims: list[str] | None = None
     related_group: str | None = None
@@ -381,14 +382,14 @@ def _read_attribute(attr_el: etree._Element, index: dict[str, object]) -> Attrib
     if ar_el is not None:
         attachment, related_dims, related_group = _read_attachment(ar_el)
         # Beside the related dimensions, the groups the value may also be
-        # reported with (#422).
+        # reported with.
         attachment_groups = tuple(
             required(ref_el, "id")
             for g in ar_el.findall("str:AttachmentGroup", namespaces=_NS)
             if (ref_el := g.find("Ref")) is not None
         )
 
-    # `ReportingYearStartDay`'s id is fixed (#422); any other attribute's is
+    # `ReportingYearStartDay`'s id is fixed; any other attribute's is
     # its concept's when omitted (#477).
     if etree.QName(attr_el).localname == "ReportingYearStartDay":
         attribute_id = attr_el.get("id", REPORTING_YEAR_START_DAY)
@@ -436,7 +437,7 @@ def _read_measure(pm_el: etree._Element, index: dict[str, object]) -> Measure:
 def _read_groups(components_el: etree._Element) -> list[Group]:
     result: list[Group] = []
     for group_el in components_el.findall("str:Group", namespaces=_NS):
-        # 2.1's alternative to the dimensions: an attachment constraint (#422).
+        # 2.1's alternative to the dimensions: an attachment constraint.
         constraint_el = group_el.find("str:AttachmentConstraint", namespaces=_NS)
         dim_ids: list[str] = []
         for gd_el in group_el.findall("str:GroupDimension", namespaces=_NS):
@@ -482,7 +483,7 @@ def _read_dsd_components(
     attr_list_el = components_el.find("str:AttributeList", namespaces=_NS)
     if attr_list_el is not None:
         # `ReportingYearStartDay` is an attribute whose id 2.1 fixes; 3.x has
-        # no element for it, and holds it as an attribute by that id (#422).
+        # no element for it, and holds it as an attribute by that id.
         attributes.extend(
             _read_attribute(a, index)
             for a in attr_list_el
@@ -568,7 +569,7 @@ def _read_metadataflows(
     Description?, Structure? — with no ``<Target>``, which 3.0 added and made
     mandatory. So a metadataflow read from 2.1 has empty ``targets``, and one
     written to 2.1 loses them; `validation` states that rather than leaving it
-    to be discovered (#225).
+    to be discovered.
     """
     container = structures.find("str:Metadataflows", namespaces=_NS)
     if container is None:
@@ -623,7 +624,7 @@ def _read_attachment_constraints(
             attachment=attach,
             # The same `DataKeySetType` as a ContentConstraint's, so the same
             # reader: a copy of its own read no annotations, validity or
-            # components, and no `isIncluded` (#479).
+            # components, and no `isIncluded`.
             data_key_sets=_helpers.read_data_key_sets(ac_el),
             annotations=_helpers.read_annotations(ac_el),
             valid_from=_helpers.read_datetime_attr(ac_el, "validFrom"),
@@ -675,7 +676,7 @@ def _read_id_pair_maps[T](parent: etree._Element, tag: str, cls: Callable[..., T
 
 @frozen
 class _SetMembership:
-    """What every map read from one ``<str:StructureSet>`` takes from it (#421).
+    """What every map read from one ``<str:StructureSet>`` takes from it.
 
     Attributes:
         agency: The set's agency, each map's.
@@ -721,7 +722,7 @@ def _read_component_map(
     held: _SetMembership,
     built: list[RepresentationMap],
 ) -> ComponentMap | None:
-    """One 2.1 ``<str:ComponentMap>``, its ``<RepresentationMapping>`` included (#422).
+    """One 2.1 ``<str:ComponentMap>``, its ``<RepresentationMapping>`` included.
 
     The mapping is one of three. A ``<CodelistMap>`` names a codelist map of
     the same structure set, which the reader already reads as a
@@ -820,17 +821,17 @@ def _read_structure_sets(
     maintainable, inheriting the container's agency/version, *and* the
     container itself is kept as a `StructureSet` referencing them. It is a
     maintainable in 2.1 — its own id, name, validity dates — and discarding it
-    meant a document's set identity and grouping were lost on re-emission
-    (#239). The 2.1
+    would lose a document's set identity and grouping on re-emission. The 2.1
     ``<str:CodelistMap>``/``<str:CodeMap>`` shape rehydrates into the
     3.0-native ``RepresentationMap``/``RepresentationMapping``; ``StructureMap`` covers
     both the DSD- and dataflow-source cases (dispatch on the
     source ref class).
 
-    The unit of refusal is the StructureSet, not each map in it (#435): the
-    maps are maintainables only because this model promotes them, and the
-    document's author published them as one artefact.
+    The unit of refusal is the StructureSet, not each map in it: the maps are
+    maintainables only because this model promotes them, and the document's
+    author published them as one artefact.
     """
+    # Regression: #239, where the set's identity and grouping were lost.
     container = structures.find("str:StructureSets", namespaces=_NS)
     if container is None:
         return [], [], [], [], [], [], []
@@ -850,7 +851,7 @@ def _read_structure_sets(
         annotations = _helpers.read_annotations(ss_el)
         synthetic = SYNTHETIC_STRUCTURE_SET_TYPE in annotations.types
         ss_id = required(ss_el, "id")
-        # What a map takes from its set, which 3.0 made each map's own (#421):
+        # What a map takes from its set, which 3.0 made each map's own:
         # an id unique within the agency, and the maintainable's attributes.
         held = _SetMembership(
             agency=_helpers.resolve_agency(required(ss_el, "agencyID"), agencies),
@@ -998,7 +999,7 @@ def _read_structure_sets(
         # Whatever this container contributed is what it groups. Refs rather
         # than values, so each map stays single-sourced at top level. A value
         # map built from a component map's <ValueMap> is not among them: the
-        # set holds the structure map, and the pairs are its (#422).
+        # set holds the structure map, and the pairs are its.
         grouped = [
             *(m for m in rep_maps if not is_built_value_map(m)),
             *struct_maps,
@@ -1202,21 +1203,22 @@ def _read_hierarchies(
     """Unwrap ``<str:HierarchicalCodelists>``, keeping the containers that say something.
 
     Each ``<str:Hierarchy>`` becomes a top-level `Hierarchy` as in SDMX 3.0,
-    with the id `member_id` gives it (#421), and with the container's agency,
+    with the id `member_id` gives it, and with the container's agency,
     version, validity and external-reference attributes, which 3.0 made its
     own. The ``<str:HierarchicalCodelist>`` around it is kept as a peer
-    referencing them. Discarding it lost the container's own name — a
-    "Geographic hierarchy" containing "Canada → provinces → cities" came back
-    with only the latter (#239).
+    referencing them. Discarding it would lose the container's own name — a
+    "Geographic hierarchy" containing "Canada → provinces → cities" would come
+    back with only the latter.
 
     Unless it is only a wrapper (`_wraps_only`): the container every 2.1
     writer puts around a standalone hierarchy, ECB's 36 and BIS's 48 among
     them. It carries nothing the hierarchy does not, and holding it would turn
     one hierarchy written to 2.1 into two artefacts read back.
 
-    The unit of refusal is the HierarchicalCodelist, hierarchies and all
-    (#435) — it is the maintainable the document published.
+    The unit of refusal is the HierarchicalCodelist, hierarchies and all —
+    it is the maintainable the document published.
     """
+    # Regression: #239.
     container = structures.find("str:HierarchicalCodelists", namespaces=_NS)
     if container is None:
         return [], []
@@ -1287,7 +1289,7 @@ def _read_hierarchies(
 
 
 def _wraps_only(hcl: HierarchicalCodelist, hierarchies: list[Hierarchy]) -> bool:
-    """Whether `hcl` is only the container 2.1 requires around one hierarchy (#421).
+    """Whether `hcl` is only the container 2.1 requires around one hierarchy.
 
     One hierarchy, with the codelist's id, uri, name, description and
     annotations, and nothing the hierarchy lacks: no included codelists, no
@@ -1312,16 +1314,17 @@ def _merge_report_attributes(
     """Add one report structure's root attributes to the MSD's single list.
 
     2.1 gives each `ReportStructure` its own attribute tree; the model keeps the
-    3.0 shape — one list, which each report references by id (#245). A root id
-    two reports declare is one attribute when the declarations are identical,
-    and is kept once. Declared *differently*, the same id names two attributes
-    the single list cannot hold apart, so the MSD is refused (#439) rather than
-    keeping whichever came last — what concatenating them did, and what the
-    2.1 writer's id lookup then wrote back for both reports.
+    3.0 shape — one list, which each report references by id. A root id two
+    reports declare is one attribute when the declarations are identical, and
+    is kept once. Declared *differently*, the same id names two attributes the
+    single list cannot hold apart, so the MSD is refused rather than keeping
+    whichever came last, which the 2.1 writer's id lookup would write back for
+    both reports.
 
     Raises:
         SdmxConformanceError: When two reports declare one root id differently.
     """
+    # The one-list decision is #245; the refusal of a conflicting id is #439.
     for attr in own:
         seen = attrs.get(attr.id)
         if seen is None:
@@ -1387,7 +1390,7 @@ _TARGET_KINDS = (
 
 
 def _read_metadata_target(mt_el: etree._Element) -> MetadataTarget:
-    """Parse one ``<str:MetadataTarget>`` and every target object in it, in order (#422).
+    """Parse one ``<str:MetadataTarget>`` and every target object in it, in order.
 
     2.1 models a target object's kind as a *choice of element*, not an
     attribute, so the kind is the element's name.
@@ -1434,10 +1437,11 @@ def _read_metadata_structures(
     `MetadataStructure.attributes`, in document order.
 
     The targets and the report-structure grouping are kept too, on
-    `MetadataStructure.targets` and `report_structures` (#245), so a 2.1 MSD
-    writes back as itself — unless the layer is one sdmxlib invented for an
-    MSD that had none, which is dropped (#421).
+    `MetadataStructure.targets` and `report_structures`, so a 2.1 MSD writes
+    back as itself — unless the layer is one sdmxlib invented for an MSD that
+    had none, which is dropped.
     """
+    # The 2.1 <-> 3.0 decision for MSD targets is #245.
     container = structures.find("str:MetadataStructures", namespaces=_NS)
     if container is None:
         return []
@@ -1478,7 +1482,7 @@ def _read_metadata_structures(
             annotations=_helpers.read_annotations(msd_el),
             attributes=ItemList([attr for _, attr in attrs.values()]),
             # A layer this library invented for an MSD that had none is not
-            # the document's (#421): dropped, so a 3.x MSD comes back as itself.
+            # the document's: dropped, so a 3.x MSD comes back as itself.
             targets=tuple(t for t in targets if SYNTHETIC_REPORT_LAYER_TYPE not in t.annotations.types),
             report_structures=tuple(r for r in reports if SYNTHETIC_REPORT_LAYER_TYPE not in r.annotations.types),
             valid_from=_helpers.read_datetime_attr(msd_el, "validFrom"),
@@ -1497,7 +1501,7 @@ def _read_metadata_provision_agreements(
     agencies: dict[str, Agency],
     refused: list[Refusal],
 ) -> list[MetadataProvisionAgreement]:
-    """Parse each ``<str:ProvisionAgreement>`` over a metadataflow as the metadata provision agreement it is (#421).
+    """Parse each ``<str:ProvisionAgreement>`` over a metadataflow as the metadata provision agreement it is.
 
     2.1 provisioned metadata with a plain agreement naming a data provider;
     SDMX 3.0 gave metadata an agreement and a provider of its own. The
@@ -1546,9 +1550,9 @@ def read(data: bytes, *, registry: SupportsAddAll | None = None) -> StructureMes
     ``registry.add_all()``, their Refs bound to it for cross-message resolution.
     An artefact that contradicts the schema is refused — recorded in
     `StructureMessage.refused`, never partly built — and the rest are read;
-    whether that fails the call is `sdmxlib.formats.parse`'s decision (#435).
+    whether that fails the call is `sdmxlib.formats.parse`'s decision.
 
-    Every reference is bound to the document's index (#492), so it finds what
+    Every reference is bound to the document's index, so it finds what
     the document defines wherever it defines it; refusing an artefact removes
     it from the index (`formats._refuse.refuse_invalid`). Read into a
     registry, they are bound to the registry instead (`document_binding`).
@@ -1569,14 +1573,14 @@ def _read(data: bytes, index: dict[str, object]) -> StructureMessage:
         return StructureMessage(header=header, lost=() if header_lost is None else (header_lost,))
 
     # Artefacts refused for contradicting the schema, each read on past
-    # rather than failing the document (#435).
+    # rather than failing the document.
     refused: list[Refusal] = []
 
     # ── Phase 1: parse leaf artefacts (no refs to other artefacts) ──────────
     organisation_schemes = _read_organisation_schemes(structures, refused)
     agency_schemes, data_provider_schemes = organisation_schemes.agency, organisation_schemes.data_provider
     # 2.1 has no metadata provider; sdmxlib writes a 3.x one into its
-    # agency's data provider scheme, marked, and takes it back out (#421).
+    # agency's data provider scheme, marked, and takes it back out.
     data_provider_schemes, metadata_provider_schemes = split_provider_schemes(data_provider_schemes)
 
     # Build agency lookup for opportunistic resolution in subsequent phases
@@ -1608,7 +1612,7 @@ def _read(data: bytes, index: dict[str, object]) -> StructureMessage:
     _helpers.index_all(index, dataflows, Dataflow)
     _helpers.index_all(index, metadataflows, Metadataflow)
     # So a metadataflow's structure resolves within the document, which a
-    # metadata constraint's 2.1 report layer is read from (GH-23).
+    # metadata constraint's 2.1 report layer is read from.
     _helpers.index_all(index, metadata_structures, MetadataStructure)
     for scheme in metadata_provider_schemes:
         for provider in scheme.providers:
@@ -1666,5 +1670,5 @@ def _read(data: bytes, index: dict[str, object]) -> StructureMessage:
         hierarchical_codelists=ArtefactList(hierarchical_codelists),
         refused=tuple(refused),
     )
-    # Before interning: what the read could not hold (#422).
+    # Before interning: what the read could not hold.
     return account(structures, msg)

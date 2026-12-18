@@ -1,7 +1,7 @@
 """SDMX-ML 3.0 writer: domain model → lxml.
 
 The implementation is `sdmxlib.formats.sdmx_ml._v3_writer.V3Writer`, shared
-with 3.1 (#346). This module binds it to the 3.0 namespace URIs and to
+with 3.1. This module binds it to the 3.0 namespace URIs and to
 `V3_0`, the flag set saying what 3.0's XSD allows.
 
 SDMX 3.0 differences from 2.1, handled in the shared writer:
@@ -55,5 +55,5 @@ def write(
 def write_kept(
     msg: StructureMessage, *, pretty_print: bool = False, stated_defaults: Collection[StatedDefault] = frozenset()
 ) -> bytes:
-    """`write` for a message `without_dropped` has already narrowed to SDMX-ML 3.0, for `serialize` (#464)."""
+    """`write` for a message `without_dropped` has already narrowed to SDMX-ML 3.0, for `serialize`."""
     return _WRITER.write_kept(msg, pretty_print=pretty_print, stated_defaults=stated_defaults)

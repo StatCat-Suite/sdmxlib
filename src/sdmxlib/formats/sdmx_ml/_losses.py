@@ -1,4 +1,4 @@
-"""What an SDMX-ML read could not hold, declared and detected (#422).
+"""What an SDMX-ML read could not hold, declared and detected.
 
 The read-side twin of `formats/gaps.py`. The readers fetch what the model has
 a field for and nothing else, so SDMX 3.x content with no field vanished
@@ -20,7 +20,7 @@ side. Two halves, one per shape the loss takes:
   the readers skip is caught whether or not anyone thought to list it, and so
   is a reader that drops one it does model.
 
-#436's closed-world check cannot do either: it refuses elements the schema
+The closed-world check in `_closed_world` cannot do either: it refuses elements the schema
 forbids, and everything here is content the schema allows.
 """
 
@@ -76,7 +76,7 @@ _DEFINED_LEVELS = "ancestor::str:Hierarchy[1]/descendant::str:Level[@id]/@id"
 #: Every construct an SDMX-ML reader is known to drop. A row is deleted when
 #: the model learns to hold its construct.
 #:
-#: #422 burned the table down to these, which stay as declared losses — the
+#: The rows left stay as declared losses — the
 #: structure set kept, the map reported: a ``HybridCodelistMap``, which is
 #: 2.1's alone.
 #:
@@ -92,8 +92,8 @@ LOSSES: tuple[Loss, ...] = (
         "the model has no HybridCodelistMap; a structure set holds the maps it has a class for",
         "count(descendant-or-self::str:StructureSet/str:HybridCodelistMap)",
     ),
-    # A 2.1 content constraint on metadata, read as a MetadataConstraint
-    # (GH-23): 3.x restricts metadata attribute values only, with no target
+    # A 2.1 content constraint on metadata, read as a MetadataConstraint:
+    # 3.x restricts metadata attribute values only, with no target
     # objects and no metadata keys, and names a metadata set by URN.
     Loss(
         ("2.1",),
@@ -135,7 +135,7 @@ LOSSES: tuple[Loss, ...] = (
 
 @frozen
 class Assumption:
-    """One required construct a reader fills in when a document omits it (#474).
+    """One required construct a reader fills in when a document omits it.
 
     `LOSSES`' counterpart for what a reader supplies rather than drops: the
     reader keeps its tolerance, and the read records it on
@@ -160,7 +160,7 @@ class Assumption:
 
 
 def _dimensions_matched_by_case(dsd: etree._Element) -> float:
-    """How many of a DSD's attribute relationships name a dimension in another case (#454).
+    """How many of a DSD's attribute relationships name a dimension in another case.
 
     Counted on the document, beside `_attachment.match_dimension_case`, which
     the readers run on the model: a reference that is no dimension's id but
@@ -288,7 +288,7 @@ ASSUMPTIONS: tuple[Assumption, ...] = (
 
 #: Containers whose children have no identity to account by. 3.1's
 #: availability constraints have no id, agency or version; the reader builds or
-#: refuses each one itself, by position (#421).
+#: refuses each one itself, by position.
 _NOT_MAINTAINABLE = frozenset({"AvailabilityConstraints"})
 
 
@@ -345,7 +345,7 @@ def account(structures: etree._Element, msg: StructureMessage) -> StructureMessa
 
 
 def _invented(el: etree._Element) -> bool:
-    """A StructureSet sdmxlib invented on a 2.1 write: its maps are read, it is not (#242)."""
+    """A StructureSet sdmxlib invented on a 2.1 write: its maps are read, it is not."""
     return any(
         (t.text or "").strip() == SYNTHETIC_STRUCTURE_SET_TYPE
         for t in el.iterfind("{*}Annotations/{*}Annotation/{*}AnnotationType")
@@ -358,9 +358,9 @@ def _invented(el: etree._Element) -> bool:
 #: - a HierarchicalCodelist read as the one hierarchy it only wraps, which
 #:   has its agency, id and version;
 #: - a ProvisionAgreement over a metadataflow, read as a metadata provision
-#:   agreement (#421);
+#:   agreement;
 #: - a DataProviderScheme of metadata providers, read as the metadata
-#:   provider scheme sdmxlib wrote it from (#421).
+#:   provider scheme sdmxlib wrote it from.
 _FOLDED = {
     "HierarchicalCodelist": ((".HierarchicalCodelist=", ".Hierarchy="),),
     "ProvisionAgreement": ((".ProvisionAgreement=", ".MetadataProvisionAgreement="),),
@@ -435,7 +435,7 @@ def _urn(name: str, el: etree._Element, classes: dict[str, type[MaintainableArte
     what a reader built from it.
     """
     agency, id_, version = xml_identity(el)
-    # A 2.1 content constraint on metadata is read as a MetadataConstraint (GH-23).
+    # A 2.1 content constraint on metadata is read as a MetadataConstraint.
     built_as = "MetadataConstraint" if name == "ContentConstraint" and constrains_metadata(el) else name
     cls = classes.get(_BUILT_AS.get(built_as, built_as))
     if cls is not None:

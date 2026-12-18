@@ -87,7 +87,7 @@ class MetadataSetJson(WireStruct, rename=_camel_rename):
     #: ingest falls back to the model default, which is semver. It cannot fall
     #: back to "1.0": the metadata schema pins VersionType to x.y.z, so the
     #: reader would turn a valid version-less payload into output its own
-    #: schema rejects (#234).
+    #: schema rejects.
     version: str | None = None
     name: str | dict[str, str] | None = None
     names: dict[str, str] | None = None
@@ -95,7 +95,7 @@ class MetadataSetJson(WireStruct, rename=_camel_rename):
     descriptions: dict[str, str] | None = None
     valid_from: str | None = None
     valid_to: str | None = None
-    #: A maintainable's external reference (#422); `None` when false, so the
+    #: A maintainable's external reference; `None` when false, so the
     #: default is never emitted.
     is_external_reference: bool | None = None
     service_url: str | None = None
@@ -108,7 +108,7 @@ class MetadataSetJson(WireStruct, rename=_camel_rename):
     targets: list[str] = msgspec.field(default_factory=list)
     attributes: list[ReportedAttributeJson] = msgspec.field(default_factory=list)
     #: The set's ``@uri`` under ``rel="describedby"`` and its other links, as
-    #: a structure artefact carries them (#422).
+    #: a structure artefact carries them.
     links: list[Link] | None = None
 
 
@@ -228,7 +228,7 @@ def _from_metadata_set(ms: MetadataSetJson) -> MetadataSet:
         version=ms.version or _DEFAULT_SET_VERSION,
         name=_ingest_meta_name(ms.name, ms.names, "name"),
         description=_ingest_meta_name(ms.description, ms.descriptions, "description"),
-        # Writer emits validFrom/validTo; parse them back so they round-trip (#159).
+        # Writer emits validFrom/validTo; parse them back so they round-trip.
         valid_from=_parse_dt(ms.valid_from),
         valid_to=_parse_dt(ms.valid_to),
         is_external_reference=bool(ms.is_external_reference),

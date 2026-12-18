@@ -161,7 +161,7 @@ def _dto_identity(dto: MaintainableJson) -> Identity:
 def _each[D: MaintainableJson, T](
     dtos: list[D] | None, build: Callable[[D], T], cls: type[MaintainableArtefact], refused: list[Refusal]
 ) -> list[T]:
-    """Build one artefact per DTO, refusing each that contradicts the schema (#435).
+    """Build one artefact per DTO, refusing each that contradicts the schema.
 
     Takes the section as the message holds it, absent included: a caller's
     ``section or []`` made the empty literal part of `D`, which then could not
@@ -190,7 +190,7 @@ def _read_organisation_schemes(
 def _read_consumer_and_unit_schemes(
     data: StructureDataJson, refused: list[Refusal]
 ) -> tuple[list[DataConsumerScheme], list[OrganisationUnitScheme]]:
-    """The two organisation schemes with no role elsewhere in the message (#469)."""
+    """The two organisation schemes with no role elsewhere in the message."""
     return (
         _each(data.data_consumer_schemes or [], from_data_consumer_scheme, DataConsumerScheme, refused),
         _each(data.organisation_unit_schemes or [], from_organisation_unit_scheme, OrganisationUnitScheme, refused),
@@ -524,7 +524,7 @@ def read(data: bytes, *, registry: SupportsAddAll | None = None) -> StructureMes
     ``registry.add_all()``, their Refs bound to it for cross-message resolution.
     An artefact that contradicts the schema is refused — recorded in
     `StructureMessage.refused`, never partly built — and the rest are read;
-    whether that fails the call is `sdmxlib.formats.parse`'s decision (#435).
+    whether that fails the call is `sdmxlib.formats.parse`'s decision.
 
     Args:
         data: Raw JSON bytes of an SDMX-JSON 2.0 Structure message.
@@ -533,7 +533,7 @@ def read(data: bytes, *, registry: SupportsAddAll | None = None) -> StructureMes
     Returns:
         A fully constructed StructureMessage with resolved cross-references.
 
-    Every reference is bound to the document's index (#492), so it finds what
+    Every reference is bound to the document's index, so it finds what
     the document defines wherever it defines it; refusing an artefact removes
     it from the index (`formats._refuse.refuse_invalid`). Read into a
     registry, they are bound to the registry instead (`document_binding`).
@@ -548,7 +548,7 @@ def read(data: bytes, *, registry: SupportsAddAll | None = None) -> StructureMes
 
 def _read(data: bytes, index: dict[str, object]) -> StructureMessage:
     # Artefacts refused for contradicting the schema, each read on past
-    # rather than failing the document (#435).
+    # rather than failing the document.
     refused: list[Refusal] = []
     payload, meta = _decode(data, refused)
     with message_language(None if meta is None else meta.content_languages):
@@ -619,7 +619,7 @@ def _build(
     metadataflows = _read_metadataflows(payload, agencies, refused)
     metadata_provision_agreements = _read_metadata_provision_agreements(payload, agencies, refused)
     # Indexed so a reference to one resolves within the document: a metadata
-    # provision agreement's flow, and a metadata constraint's attachment (GH-23).
+    # provision agreement's flow, and a metadata constraint's attachment.
     for mdf in metadataflows:
         _index_artefact(index, mdf, Metadataflow)
     for mpa in metadata_provision_agreements:
@@ -659,7 +659,7 @@ def _build(
         metadata_provision_agreements=ArtefactList(metadata_provision_agreements),
         refused=tuple(refused),
     )
-    # Before interning: what the read could not hold (#422).
+    # Before interning: what the read could not hold.
     return _account(data, payload, msg, header_lost)
 
 
@@ -704,7 +704,7 @@ class _MetaOnly(msgspec.Struct):
 
 
 def _decode(data: bytes, refused: list[Refusal]) -> tuple[StructureDataJson, MetaJson | None]:
-    """`data`'s sections, typed, and its ``meta``; an entry its struct cannot decode is refused alone (#474).
+    """`data`'s sections, typed, and its ``meta``; an entry its struct cannot decode is refused alone.
 
     One typed pass over the whole document is the fast path. msgspec stops it
     at the first entry missing something its struct requires, so only then is
@@ -768,9 +768,10 @@ def _account(
     or lossless `parse` raises, and finding them reads only the section keys
     and the DTOs already decoded. The losses are left to
     `StructureMessage.lost`, because finding them walks every key of every
-    artefact, and that walk was 40% of the read (#461). Until then the message
+    artefact, and that walk was 40% of the read. Until then the message
     holds `data`, and nothing else of the read.
     """
+    # The 40% measurement is in #461.
     built = frozenset(str(artefact_urn(artefact)) for artefact in msg.all_artefacts())
     unread = unread_sections(raw_sections(data))
     supplied: list[ReadAssumption] = []
@@ -789,7 +790,7 @@ def _account(
 
 
 def _losses(data: bytes, built: frozenset[str], header_lost: ReadGap | None) -> tuple[ReadGap, ...]:
-    """What `data`'s structs skipped, for each artefact in `built` (#422), after the header's, if it was lost.
+    """What `data`'s structs skipped, for each artefact in `built`, after the header's, if it was lost.
 
     Each entry is decoded twice: typed, as the read did, and untyped, for the
     keys the structs had no field for. One at a time, because an entry the

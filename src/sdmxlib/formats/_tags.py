@@ -1,4 +1,4 @@
-"""Language tags as the readers meet them (GH-280).
+"""Language tags as the readers meet them.
 
 `normalize_tag` raises `ValueError`, which no reader catches: `build_each`
 refuses an artefact for a `SdmxConformanceError` and lets anything else
@@ -30,8 +30,8 @@ XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
 
 #: The language of a `TextType` or `XHTMLType` element with no ``xml:lang``.
 #: Not a library default: every SDMX-ML schema declares the attribute
-#: ``default="en"``, so the element *is* English. The readers dropped it
-#: instead, and an artefact named only that way lost its name unreported (#422).
+#: ``default="en"``, so the element *is* English, and the readers read it
+#: as English.
 SCHEMA_DEFAULT_LANG = "en"
 
 #: The characters XML Schema's whitespace collapse removes.
@@ -95,7 +95,7 @@ def texts(pairs: Iterable[tuple[str, str]], where: str) -> InternationalString:
 def xml_texts(elements: Iterable[etree._Element], where: str) -> InternationalString:
     """An `InternationalString` from SDMX-ML text elements, as `texts` builds one.
 
-    An empty element is read as the empty text it is (#452).
+    An empty element is read as the empty text it is.
 
     Raises:
         SdmxConformanceError: As `texts`, and for an empty ``xml:lang``.

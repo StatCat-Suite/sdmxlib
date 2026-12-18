@@ -1,4 +1,4 @@
-"""A 3.x metadata provider and its agreements, as SDMX-ML 2.1 writes them (#421).
+"""A 3.x metadata provider and its agreements, as SDMX-ML 2.1 writes them.
 
 2.1 has no metadata provider and no metadata provision agreement: it
 provisioned reference metadata with a plain ``ProvisionAgreement`` whose

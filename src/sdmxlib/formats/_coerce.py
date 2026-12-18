@@ -3,8 +3,8 @@
 Every value a reader converts came out of a payload, so a value that will not
 convert means the payload is malformed — not that the caller made a mistake.
 Python's builtins disagree: ``int("")``, ``float("x")`` and
-``datetime.fromisoformat("")`` all raise a bare ``ValueError``, and before
-#247 each of those escaped `sdmxlib.formats.parse` as itself.
+``datetime.fromisoformat("")`` all raise a bare ``ValueError``, which would
+escape `sdmxlib.formats.parse` as itself.
 
 Fuzzing found them one family at a time — ``minOccurs=""``, then a
 ``maxLength`` that was not a numeral, then a ``startTime`` of ``""`` — which
@@ -14,6 +14,8 @@ reader to convert something gets the right behaviour by importing from here.
 Shared by the XML and SDMX-JSON readers, hence `sdmxlib.formats` rather than
 either package.
 """
+
+# The fuzzing that found them is #247.
 
 from datetime import date, datetime
 from enum import Enum

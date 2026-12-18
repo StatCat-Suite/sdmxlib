@@ -1,12 +1,7 @@
-"""The SDMX-ML v3 structure writer, shared by 3.0 and 3.1 (#346).
+"""The SDMX-ML v3 structure writer, shared by 3.0 and 3.1.
 
-`sdmx_ml31/writer.py` was a copy of `sdmx_ml30/writer.py`: 47 of 50 functions
-byte-identical, with **three** genuine wire-format divergences. Those three are
-now a `V3Generation` flag set rather than a second copy of the file.
-
-Unlike the reader — which merged with nothing to parameterise (#346, !487) —
-the writer needs that set, and it is the "what this generation omits" of about
-three entries the issue predicted:
+The two generations differ on the wire only where a `V3Generation` flag says
+so. The v3 reader needs no such set; the writer needs these flags:
 
 | flag | 3.0 | 3.1 | XSD |
 | --- | --- | --- | --- |
@@ -19,16 +14,19 @@ three entries the issue predicted:
 | `availability_constraint` | no | yes | 3.1 added `<AvailabilityConstraints>`, where Actual content went |
 
 Each flag has a row in `formats/gaps.py` saying the same thing to a caller, and
-`tests/unit/test_ml3_writer_generations.py` asserts the two agree — two
-statements of one fact are how #345 happened.
+`tests/unit/formats/sdmx_ml/test_ml3_fork_drift.py` asserts the two agree, so the two
+statements of one fact cannot drift apart.
 
 The version *grammar* is not a flag. `check_writable(version, "3.0")` is
 correct for both: `model/version.py` declares two grammars, `2.1` and `3.0`,
 and 3.1 shares 3.0's.
 
-A class rather than a closure factory, per #209 — see `_v3_reader` for the
-same decision and the measurement behind it.
+A class rather than a closure factory — see `_v3_reader` for the same
+decision and the measurement behind it.
 """
+
+# The merge of the 3.0 and 3.1 writers is #346 (!487); the drift between two
+# statements of one fact that the flag test guards against is #345.
 
 from collections.abc import Collection
 from datetime import datetime
@@ -163,7 +161,7 @@ class V3Generation:
 
     #: `<str:DataConstraint role="Allowed|Actual">`. 3.1 removed it — its
     #: DataConstraint is allowed-only by definition, the Actual semantic having
-    #: moved to `AvailabilityConstraint` (#69).
+    #: moved to `AvailabilityConstraint`.
     data_constraint_role: bool
 
     #: `<ReleaseCalendar>` inside `DataConstraintType`. Removed in 3.1 for the
@@ -176,12 +174,12 @@ class V3Generation:
     dimension_constraint: bool
 
     #: `@isPartialLanguage` on a maintainable and `@evolvingStructure` on a
-    #: DataStructure — both 3.1's alone (#422).
+    #: DataStructure — both 3.1's alone.
     partial_language: bool
     evolving_structure: bool
 
     #: `<str:AvailabilityConstraints>` — 3.1's alone, where the Actual role
-    #: went: an Actual `DataConstraint` that fits is written there (#421).
+    #: went: an Actual `DataConstraint` that fits is written there.
     availability_constraint: bool
 
     @property
@@ -214,7 +212,7 @@ V3_1 = V3Generation(
 
 
 def _states_availability(dc: DataConstraint) -> bool:
-    """Whether 3.1 writes `dc` as an `AvailabilityConstraint`: Actual, and fitting one (#421)."""
+    """Whether 3.1 writes `dc` as an `AvailabilityConstraint`: Actual, and fitting one."""
     return dc.constraint_type is ConstraintType.ACTUAL and not dc.availability_misfits()
 
 
@@ -246,11 +244,9 @@ class V3Writer:
         """Emit `validFrom` / `validTo`, which `MaintainableType` gives every one.
 
         `_write_maintainable_attrs` already does this, but eight writers per
-        version set `id` / `agencyID` / `version` by hand instead of calling it —
-        the organisation schemes because their version is schema-fixed, the rest
-        for no reason anyone recorded. All eight therefore dropped an artefact's
-        validity window silently, while a Codelist written through the shared
-        helper kept it (#355).
+        version set `id` / `agencyID` / `version` by hand instead of calling it,
+        the organisation schemes because their version is schema-fixed. Each of
+        them calls this, or it would drop the artefact's validity window.
 
         Defensive `getattr`: validity is declared per subclass rather than on the
         maintainable base.
@@ -284,7 +280,7 @@ class V3Writer:
 
     @staticmethod
     def _set_uri(el: etree._Element, uri: str | None) -> None:
-        """A component list's ``@uri`` (#422), which no model class carries for it."""
+        """A component list's ``@uri``, which no model class carries for it."""
         if uri is not None:
             el.set("uri", uri)
 
@@ -423,15 +419,14 @@ class V3Writer:
     ) -> None:
         """SDMX 3.0: Enumeration is a URN-text element, not a wrapped Ref.
 
-        `occurs` is a DSD attribute's or measure's ``(min_occurs, max_occurs)``
-        (#422), written only where it differs from the schema's default of 1.
+        `occurs` is a DSD attribute's or measure's ``(min_occurs, max_occurs)``,
+        written only where it differs from the schema's default of 1.
 
         ``RepresentationType`` is ``TextFormat | (Enumeration, EnumerationFormat?)``
         here exactly as in 2.1, so an enumerated component may also carry a facet
-        constraining the codes. `enumeration_format` was wired into the 2.1 writer
-        only when it was added, so a component round-tripping through 3.x lost it
-        (#243).
+        constraining the codes, and both versions write it.
         """
+        # Regression: #243, where a component round-tripping through 3.x lost it.
         if representation is None and enumeration_format is None:
             return
         rep_el = etree.SubElement(parent, self._s(tag))
@@ -678,7 +673,7 @@ class V3Writer:
             self._write_urn_text(el, "Source", sm.source)
         if sm.target is not None:
             self._write_urn_text(el, "Target", sm.target)
-        # In `StructureMapType`'s order (#422): date maps and formats, the
+        # In `StructureMapType`'s order: date maps and formats, the
         # component maps, then the fixed values.
         self._write_date_maps(el, sm)
         for comp in sm.maps:
@@ -699,7 +694,7 @@ class V3Writer:
                 etree.SubElement(fv_el, self._s("Value")).text = value
 
     def _write_date_maps(self, el: etree._Element, sm: StructureMap) -> None:
-        """A structure map's epoch and date-pattern maps and frequency formats (#422)."""
+        """A structure map's epoch and date-pattern maps and frequency formats."""
         for epoch_map in sm.epoch_maps:
             em_el = self._write_date_map(el, "EpochMap", epoch_map)
             em_el.set("basePeriod", epoch_map.base_period)
@@ -718,7 +713,7 @@ class V3Writer:
             etree.SubElement(fm_el, self._s("DatePattern")).text = mapping.date_pattern
 
     def _write_date_map(self, parent: etree._Element, tag: str, date_map: EpochMap | DatePatternMap) -> etree._Element:
-        """What `DateMapType` gives an epoch and a date-pattern map alike (#422)."""
+        """What `DateMapType` gives an epoch and a date-pattern map alike."""
         el = etree.SubElement(parent, self._s(tag))
         el.set("id", date_map.id)
         self._helpers.write_uri(el, date_map)
@@ -876,7 +871,7 @@ class V3Writer:
             self._write_contact(el, contact)
 
     def _write_metadata_provider_scheme(self, parent: etree._Element, scheme: MetadataProviderScheme) -> None:
-        """The metadata twin of `_write_data_provider_scheme` (#315)."""
+        """The metadata twin of `_write_data_provider_scheme`."""
         el = etree.SubElement(parent, self._s("MetadataProviderScheme"))
         el.set("agencyID", scheme.agency_id)
         el.set("id", scheme.id)
@@ -893,7 +888,7 @@ class V3Writer:
             self._write_metadata_provider(el, provider)
 
     def _write_organisation(self, parent: etree._Element, tag: str, item: DataConsumer | OrganisationUnit) -> None:
-        """One organisation item, a unit's `<Parent>` text before its contacts as the schema orders them (#469)."""
+        """One organisation item, a unit's `<Parent>` text before its contacts as the schema orders them."""
         el = etree.SubElement(parent, self._s(tag))
         el.set("id", item.id)
         self._helpers.write_uri(el, item)
@@ -910,7 +905,7 @@ class V3Writer:
     def _write_organisation_scheme(
         self, parent: etree._Element, tag: str, scheme: DataConsumerScheme | OrganisationUnitScheme
     ) -> None:
-        """A data consumer or organisation unit scheme: never versioned, as every 3.x organisation scheme (#469)."""
+        """A data consumer or organisation unit scheme: never versioned, as every 3.x organisation scheme."""
         el = etree.SubElement(parent, self._s(tag))
         el.set("agencyID", scheme.agency_id)
         el.set("id", scheme.id)
@@ -1014,7 +1009,7 @@ class V3Writer:
                 etree.SubElement(relationship, self._s("Measure")).text = measure_id
 
     def _write_metadata_attribute_usage(self, parent: etree._Element, usage: MetadataAttributeUsage) -> None:
-        """A `<str:MetadataAttributeUsage>` (#422).
+        """A `<str:MetadataAttributeUsage>`.
 
         No `@urn`: the 3.0 XSD's pattern for it admits only a
         VtlMappingScheme, an erratum, so a written one is invalid.
@@ -1075,7 +1070,7 @@ class V3Writer:
 
         self._write_dsd_components(etree.SubElement(el, self._s("DataStructureComponents")), dsd)
 
-        # `DataStructureType` puts it after the components (#422).
+        # `DataStructureType` puts it after the components.
         if dsd.metadata is not None:
             self._write_urn_text(el, "Metadata", dsd.metadata)
 
@@ -1134,7 +1129,7 @@ class V3Writer:
         SDMX 3.0 unified 2.1's two constraint artefacts into one, so an
         `AttachmentConstraint` is written as the `DataConstraint` it is equivalent
         to rather than refused. Everything it carries — attachment, key set,
-        identity, validity — is a `DataConstraint` field (#244).
+        identity, validity — is a `DataConstraint` field.
         """
         converted = [*msg.constraints, *(ac.to_data_constraint() for ac in msg.attachment_constraints)]
         if not self._gen.availability_constraint:
@@ -1142,7 +1137,7 @@ class V3Writer:
         return [dc for dc in converted if not _states_availability(dc)]
 
     def _availability_constraints(self, msg: StructureMessage) -> list[AvailabilityConstraint]:
-        """3.1's availability: those read as such, and each Actual constraint that fits (#421)."""
+        """3.1's availability: those read as such, and each Actual constraint that fits."""
         if not self._gen.availability_constraint:
             return []
         return [
@@ -1199,7 +1194,7 @@ class V3Writer:
         # 2.1 source) but the 3.0 writer must not emit it. Silent drop.
 
     def _write_metadata_constraint(self, parent: etree._Element, mc: MetadataConstraint) -> None:
-        """``MetadataConstraintType`` (GH-23): its attachment, release calendar and target regions.
+        """``MetadataConstraintType``: its attachment, release calendar and target regions.
 
         3.0 fixes ``role`` to Allowed and requires it; 3.1 has no role and no
         release calendar.
@@ -1532,7 +1527,7 @@ class V3Writer:
         Per ``MaintainableBaseType`` the links sit after ``<com:Annotations>`` and
         before ``<com:Name>``; matches FMR's output (rel/url/urn, no ``type``).
         Appended after the links the artefact already holds, and a report one
-        of those already points at is not linked twice (#422).
+        of those already points at is not linked twice.
         """
         base = base_url.rstrip("/")
         held = [child for child in el if child.tag == self._c("Link")]
@@ -1562,7 +1557,7 @@ class V3Writer:
             metadata_links: Optional ``artefact_urn -> [metadataset_urn, ...]`` map
                 (from ``builders.metadata_annotation.build_metadata_target_links``).
                 Emits a native SDMX 3.0 ``<com:Link rel="metadata">`` per report on
-                each targeted maintainable — the FMR discovery mechanism (#191).
+                each targeted maintainable — the FMR discovery mechanism.
             base_url: REST service base used to build the link ``url``. Required
                 when ``metadata_links`` is given.
 
@@ -1594,13 +1589,14 @@ class V3Writer:
         """`write` for a message `without_dropped` has already narrowed to its SDMX-ML generation.
 
         `serialize` leaves out what the format cannot hold before it validates,
-        then calls this: through `write`, the same walk ran twice, and it was half
-        the cost of an SDMX-ML 2.1 DSD write (#464). Arguments as `write`, and
-        *stated_defaults*, the attributes written at their default too.
+        then calls this: through `write`, the same walk would run twice. Arguments
+        as `write`, and *stated_defaults*, the attributes written at their default
+        too.
 
         Raises:
             ValueError: If ``metadata_links`` is given without ``base_url``.
         """
+        # The measurement (half the cost of a 2.1 DSD write) is in #464.
         link_base: str | None = None
         if metadata_links:
             if base_url is None:
@@ -1609,7 +1605,7 @@ class V3Writer:
             link_base = base_url
         # A metadataflow read from 2.1 is given the targets 3.x requires. What
         # the generation cannot hold at all, a HierarchicalCodelist or 3.0's
-        # AvailabilityConstraint, `write` has already left out (#421).
+        # AvailabilityConstraint, `write` has already left out.
         msg = with_derived_targets(msg)
 
         root = etree.Element(self._m("Structure"), nsmap=self._nsmap)

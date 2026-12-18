@@ -1,4 +1,4 @@
-"""Arrow record batch → polars frame, on the fast path (#427).
+"""Arrow record batch → polars frame, on the fast path.
 
 The data writers convert every batch they encode, so the conversion is on the
 hot path of every bulk download. `pl.from_arrow(batch)` is the zero-copy
@@ -15,6 +15,8 @@ constructor rather than being mislabelled.
 
 Shared by the SDMX-CSV and SDMX-JSON data writers, hence `sdmxlib.formats`.
 """
+
+# The measurements are in #427.
 
 import polars as pl
 import pyarrow as pa

@@ -1,4 +1,4 @@
-"""Read a document artefact by artefact, refusing the ones that are wrong (#435).
+"""Read a document artefact by artefact, refusing the ones that are wrong.
 
 Every structure reader — SDMX-ML 2.1, the shared 3.0/3.1 reader, SDMX-JSON —
 refuses a wrong artefact and keeps reading. registry.sdmx.org's 3.0
@@ -18,9 +18,9 @@ What a refusal does *not* do: construct a partial artefact (the build either
 returns one whole or raises), or refuse what references the refused artefact
 (its ref is simply left unresolved, as for any artefact a message omits).
 
-What no store would take is refused the same way (#419): one invalid DSD
+What no store would take is refused the same way: one invalid DSD
 in a registry's bulk document is refused, and `add_all` takes the rest. Every
-rule runs as the artefact is built (#492), so a refused artefact is never built, never in the document's
+rule runs as the artefact is built, so a refused artefact is never built, never in the document's
 index, and a reference to it is left unresolved like any other.
 """
 
@@ -62,7 +62,7 @@ def build_each[E, T](
         check: Run on each element before it is built; raises
             `SdmxConformanceError` to refuse it. The SDMX-ML readers pass
             ``check_artefact``, which refuses an element the schema allows
-            nowhere in the subtree (#436) — run *first*, so the refusal names
+            nowhere in the subtree — run *first*, so the refusal names
             the stray element rather than what its absence broke downstream.
 
     Returns:
@@ -75,7 +75,7 @@ def build_each[E, T](
                 check(el)
             built.append(build(el))
         # A value no SDMX id or version can hold is refused as the model's
-        # field is set (#492), and refuses the artefact as a contradiction does.
+        # field is set, and refuses the artefact as a contradiction does.
         except (SdmxConformanceError, ValidationError) as exc:
             agency, id_, version = identify(el)
             refused.append(
@@ -100,7 +100,7 @@ def build_each_xml[T](
     """`build_each` for SDMX-ML: named by `xml_identity`, checked by ``check_artefact``.
 
     Every SDMX-ML top-level loop goes through here, so closing the world
-    (#436) — refusing an artefact whose subtree holds an element the schema
+    — refusing an artefact whose subtree holds an element the schema
     allows nowhere under its parent — is one argument in one place rather
     than one per loop.
 

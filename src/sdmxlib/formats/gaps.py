@@ -6,10 +6,10 @@ format can express, and writing one to that format has three possible
 outcomes:
 
 * **refused** — `write` raises, naming the fix. A 2.1 DataStructure with no
-  measures does this, and so does an unrepresentable version (#319).
+  measures does this, and so does an unrepresentable version.
 * **dropped** — the field is silently absent from the output. A 2.1
   `legacy_is_final` into 3.0, a metadataflow's targets into 2.1. Or the whole
-  artefact: a draft into 2.1, which `dropped` names with its cascade (#424).
+  artefact: a draft into 2.1, which `dropped` names with its cascade.
 * **downgraded** — reshaped into something the format does have.
 
 **Dropping is the one that burns an author.** A refusal is visible; a drop is
@@ -181,7 +181,7 @@ def _any_map_has(attribute: str, collection: str = "maps") -> Callable[[object],
 
 
 def _unnameable_in_21(obj: object) -> bool:
-    """A component map's value map 2.1 cannot name from the structure map's set (#422).
+    """A component map's value map 2.1 cannot name from the structure map's set.
 
     A 2.1 ``<CodelistMap>`` reference is local — an id in the same structure
     set — and a reader puts a set's maps under its agency and version, so a
@@ -275,13 +275,13 @@ def _annotation_value_at(path: str) -> Callable[[object], bool]:
 
 
 def _beyond_2_1_urls(ann: object) -> bool:
-    """More URLs than 2.1's one, or a localised one — what a 2.1 write cannot keep (#422)."""
+    """More URLs than 2.1's one, or a localised one — what a 2.1 write cannot keep."""
     urls: tuple[AnnotationURL, ...] = getattr(ann, "urls", ())
     return len(urls) > 1 or any(u.lang is not None for u in urls)
 
 
 def _url_has(attribute: str) -> Callable[[object], bool]:
-    """True when one of an annotation's URLs carries `attribute` — SDMX-JSON's `urn` or `type` (#422)."""
+    """True when one of an annotation's URLs carries `attribute` — SDMX-JSON's `urn` or `type`."""
 
     def check(ann: object) -> bool:
         urls: tuple[AnnotationURL, ...] = getattr(ann, "urls", ())
@@ -313,7 +313,7 @@ def _annotation_at(path: str, test: Callable[[object], bool]) -> Callable[[objec
 
 
 def _sentinels_at(path: str) -> Callable[[object], bool]:
-    """True when a text format reachable at *path* — a representation — holds sentinel values (#422)."""
+    """True when a text format reachable at *path* — a representation — holds sentinel values."""
 
     def check(obj: object) -> bool:
         return any(isinstance(facet, Facet) and facet.sentinel_values for facet in _reach(obj, path))
@@ -350,7 +350,7 @@ def _links_at(path: str) -> Callable[[object], bool]:
 
 
 def _link_languages_at(path: str) -> Callable[[object], bool]:
-    """True when a link in the `links` field at *path* names its resource's language (#422)."""
+    """True when a link in the `links` field at *path* names its resource's language."""
     host_path, _, field = path.rpartition(".")
 
     def check(obj: object) -> bool:
@@ -390,7 +390,7 @@ def _extended(version: str) -> bool:
 
 
 def _states_availability(obj: object) -> bool:
-    """An Actual constraint SDMX-ML 3.1 writes as an `AvailabilityConstraint` (#421)."""
+    """An Actual constraint SDMX-ML 3.1 writes as an `AvailabilityConstraint`."""
     return (
         isinstance(obj, DataConstraint)
         and obj.constraint_type is ConstraintType.ACTUAL
@@ -399,17 +399,17 @@ def _states_availability(obj: object) -> bool:
 
 
 def _lacks_targets(obj: object) -> bool:
-    """A metadataflow whose 3.x targets are derived on write, having none of its own (#421)."""
+    """A metadataflow whose 3.x targets are derived on write, having none of its own."""
     return isinstance(obj, Metadataflow) and not obj.targets
 
 
 def _mandatory_measure(obj: object) -> bool:
-    """A DSD with a mandatory measure, which 2.1 reads back optional, as 3.x defaults it (#421)."""
+    """A DSD with a mandatory measure, which 2.1 reads back optional, as 3.x defaults it."""
     return isinstance(obj, DataStructure) and any(m.usage is AttributeUsage.MANDATORY for m in obj.measures)
 
 
 def _has_wildcard_member(obj: object) -> bool:
-    """A codelist whose extension selects codes by a `%` pattern (#451)."""
+    """A codelist whose extension selects codes by a `%` pattern."""
     return isinstance(obj, Codelist) and any(
         "%" in member.value
         for extension in obj.extensions
@@ -431,7 +431,7 @@ def _references_a_draft(obj: object) -> bool:
 
 
 def _value_list_refs(artefact: MaintainableArtefact) -> list[Ref[object]]:
-    """References naming a `ValueList`, which 2.1 has no class for (#422)."""
+    """References naming a `ValueList`, which 2.1 has no class for."""
     return [ref for _path, ref in collect_refs(artefact, "") if ref.urn.artefact_class == ValueList.sdmx_class]
 
 
@@ -485,7 +485,7 @@ _ANNOTATION_SITES: tuple[tuple[type, str], ...] = (
 
 #: `_ANNOTATION_SITES` and the places only SDMX 3.x annotates: a 2.1 write
 #: loses those whole, so a gap in an annotation's parts is 3.x's to declare
-#: there — an annotation URL's URN and type (#422).
+#: there — an annotation URL's URN and type.
 _ANNOTATION_SITES_3X: tuple[tuple[type, str], ...] = (
     *_ANNOTATION_SITES,
     (DataConstraint, "regions[]."),
@@ -501,7 +501,7 @@ _ANNOTATION_SITES_3X: tuple[tuple[type, str], ...] = (
 
 
 #: Every `links` field in the model, by the path a reader of the model would
-#: write (#422) — SDMX 3.x's ``<com:Link>``, which ``IdentifiableType`` carries
+#: write — SDMX 3.x's ``<com:Link>``, which ``IdentifiableType`` carries
 #: and 2.1's does not. `_ANNOTATION_SITES`' shape, for the same reason.
 _LINK_SITES: tuple[tuple[type, str], ...] = (
     (MaintainableArtefact, "links"),
@@ -577,7 +577,7 @@ _ENTRIES: tuple[_Entry, ...] = (
         targets=("2.1",),
         applies_to=DataStructure,
         field="measures[].id",
-        # Converted rather than refused (#421): IMF serves single-measure 3.0
+        # Converted rather than refused: IMF serves single-measure 3.0
         # DSDs named for what they measure, and the measure's concept and
         # representation survive. Only the id is lost — a 2.1 round trip
         # comes back as OBS_VALUE. Several measures are refused by `validate`.
@@ -591,7 +591,7 @@ _ENTRIES: tuple[_Entry, ...] = (
     #
     # A draft is not a field 2.1 drops but an artefact it drops whole, and
     # `dropped(msg, "2.1")` names which, with the cascade a message implies.
-    # Declared here too, so asking of one artefact answers as well (#424).
+    # Declared here too, so asking of one artefact answers as well.
     _Entry(
         targets=("2.1",),
         applies_to=MaintainableArtefact,
@@ -610,7 +610,7 @@ _ENTRIES: tuple[_Entry, ...] = (
         carried=_references_a_draft,
     ),
     # A value list is SDMX 3.x's alone. Left out of 2.1 as a draft is, with
-    # whatever names one — a component it enumerates has no 2.1 form (#422).
+    # whatever names one — a component it enumerates has no 2.1 form.
     _Entry(
         targets=("2.1",),
         applies_to=ValueList,
@@ -625,7 +625,7 @@ _ENTRIES: tuple[_Entry, ...] = (
         reason="2.1 cannot name a ValueList in a reference, so the artefact is left out of 2.1 output",
         carried=_references_a_value_list,
     ),
-    # Each target's half of the hierarchy shapes (#421): 2.1 binds a
+    # Each target's half of the hierarchy shapes: 2.1 binds a
     # hierarchy to nothing, and 3.x holds none in a codelist.
     _Entry(
         targets=("2.1",),
@@ -644,7 +644,7 @@ _ENTRIES: tuple[_Entry, ...] = (
         )
         for cls, members in ((HierarchicalCodelist, "hierarchies"), (StructureSet, "maps"))
     ),
-    # SDMX 3.0's additions to a DSD's components (#422). 2.1's
+    # SDMX 3.0's additions to a DSD's components. 2.1's
     # `AttributeRelationshipType` has no measure relationship and no optional
     # dimension, its `RepresentationType` no occurrence bounds, and its
     # `DataStructureType` no MSD and no metadata attribute usage.
@@ -709,7 +709,7 @@ _ENTRIES: tuple[_Entry, ...] = (
         reason="2.1 has no MetadataAttributeUsage; a DSD reports data attributes only",
         carried=_has("metadata_attributes"),
     ),
-    # A region value set's and value's 3.x qualifiers (#422). 2.1's
+    # A region value set's and value's 3.x qualifiers. 2.1's
     # `ComponentValueSetType` has `include` and nothing else, and its
     # `SimpleValueType` a boolean `cascadeValues` and nothing else — so no
     # `removePrefix`, no validity, no `xml:lang`. (`excluderoot` is refused,
@@ -771,7 +771,7 @@ _ENTRIES: tuple[_Entry, ...] = (
         # Name / Description / Code. Codelist extension is a 3.0 feature — a
         # codelist that derives from another by selecting and prefixing its
         # codes — and 2.1 has no element for it. The writer inlines the
-        # inherited codes (#421), so what is lost is the extension itself: a
+        # inherited codes, so what is lost is the extension itself: a
         # 2.1 round trip comes back holding the codes, extending nothing.
         reason=(
             "2.1 CodelistType admits only Code children; the inherited codes are written inline "
@@ -785,7 +785,7 @@ _ENTRIES: tuple[_Entry, ...] = (
         field="codes",
         # The other half of the same conversion: what an extension inherits is
         # written as the codelist's own codes, so a 2.1 round trip comes back
-        # with more codes than it was given and nothing saying which (#421).
+        # with more codes than it was given and nothing saying which.
         reason="2.1 has no codelist extension; the inherited codes are written, and read back, as the codelist's own",
         carried=_has("extensions"),
     ),
@@ -871,7 +871,7 @@ _ENTRIES: tuple[_Entry, ...] = (
         carried=_has("targets"),
     ),
     # 2.1 writes a metadata provision agreement as it provisioned metadata
-    # itself, a ProvisionAgreement over the metadataflow (#421), and that has
+    # itself, a ProvisionAgreement over the metadataflow, and that has
     # nowhere for the targets 3.x restricts the agreement to.
     _Entry(
         targets=("2.1",),
@@ -882,7 +882,7 @@ _ENTRIES: tuple[_Entry, ...] = (
     ),
     # And the other way: 3.x requires the targets, which a flow read from 2.1
     # lacks, so they are derived from its metadata structure's
-    # IdentifiableObjectTargets as wildcard URNs (#421) and read back as the
+    # IdentifiableObjectTargets as wildcard URNs and read back as the
     # flow's own. A flow they cannot be derived for is refused by `validate`.
     _Entry(
         targets=("3.0", "3.1", "json"),
@@ -943,7 +943,7 @@ _ENTRIES: tuple[_Entry, ...] = (
     ),
     # 3.1 removed `@role` from DataConstraint and gave Actual content an
     # artefact of its own, `AvailabilityConstraint`, which has no identity. An
-    # Actual constraint that fits one is written as one (#421); one that does
+    # Actual constraint that fits one is written as one; one that does
     # not is refused by `validate`, so it is not a gap.
     _Entry(
         targets=("3.1",),
@@ -988,7 +988,7 @@ _ENTRIES: tuple[_Entry, ...] = (
         carried=lambda obj: bool(getattr(obj, "attributes", ())),
     ),
     # SDMX-ML 2.1's metadata set is annotable, not maintainable: it has a
-    # `setID` and names, and none of a maintainable's other fields (GH-25).
+    # `setID` and names, and none of a maintainable's other fields.
     # The reader takes the agency from the set's structure, and the version
     # is the model's default.
     _Entry(
@@ -1030,7 +1030,7 @@ _ENTRIES: tuple[_Entry, ...] = (
         )
         for field in ("targets", "report_structures")
     ),
-    # SDMX 3.x's date and value maps (#422), which 2.1's StructureMap has no
+    # SDMX 3.x's date and value maps, which 2.1's StructureMap has no
     # element for; its component maps name no representation map either.
     *(
         _Entry(
@@ -1052,7 +1052,7 @@ _ENTRIES: tuple[_Entry, ...] = (
         ),
         carried=_unnameable_in_21,
     ),
-    # SDMX-ML 2.1's alone (#422): `RepresentationMapType`'s ToTextFormat and
+    # SDMX-ML 2.1's alone: `RepresentationMapType`'s ToTextFormat and
     # ToValueType have no counterpart in 3.x or SDMX-JSON.
     *(
         _Entry(
@@ -1064,7 +1064,7 @@ _ENTRIES: tuple[_Entry, ...] = (
         )
         for field in ("to_text_format", "to_value_type")
     ),
-    # SDMX-ML 2.1's alone (#422): neither 3.x nor SDMX-JSON has the attribute.
+    # SDMX-ML 2.1's alone: neither 3.x nor SDMX-JSON has the attribute.
     _Entry(
         targets=("3.0", "3.1", "json"),
         applies_to=StructureMap,
@@ -1079,7 +1079,7 @@ _ENTRIES: tuple[_Entry, ...] = (
         reason="a hierarchical code's informational version is SDMX-ML 2.1's; SDMX 3.0 removed it",
         carried=_any_node_has("version"),
     ),
-    # SDMX 3.x's, which 2.1's `ConceptRepresentation` does not declare (#422).
+    # SDMX 3.x's, which 2.1's `ConceptRepresentation` does not declare.
     *(
         _Entry(
             targets=("2.1",),
@@ -1090,7 +1090,7 @@ _ENTRIES: tuple[_Entry, ...] = (
         )
         for field in ("min_occurs", "max_occurs")
     ),
-    # SDMX-ML 3.1's additions (#422); 2.1 and 3.0 have no attribute for them.
+    # SDMX-ML 3.1's additions; 2.1 and 3.0 have no attribute for them.
     _Entry(
         targets=("2.1", "3.0"),
         applies_to=MaintainableArtefact,
@@ -1105,7 +1105,7 @@ _ENTRIES: tuple[_Entry, ...] = (
         reason="evolvingStructure was added in SDMX-ML 3.1",
         carried=_has("evolving_structure"),
     ),
-    # SDMX 3.x's, which 2.1's types do not declare (#422).
+    # SDMX 3.x's, which 2.1's types do not declare.
     # 2.1's AttachmentGroup: groups an attribute related to dimensions may
     # also be reported with. 3.x has no form for it; leaving it out narrows
     # where a value may be reported.
@@ -1152,7 +1152,7 @@ _ENTRIES: tuple[_Entry, ...] = (
         carried=_has("attribute_list_uri"),
     ),
     # SDMX-JSON gives a maintainable `isExternalReference` and no URL to say
-    # where the full artefact is (#422).
+    # where the full artefact is.
     *(
         _Entry(
             targets=("json",),
@@ -1163,8 +1163,7 @@ _ENTRIES: tuple[_Entry, ...] = (
         )
         for field in ("service_url", "structure_url")
     ),
-    # 2.1's `CubeRegionType` and `DataKeyType` are not annotable; 3.x's
-    # are (#422).
+    # 2.1's `CubeRegionType` and `DataKeyType` are not annotable; 3.x's are.
     *(
         _Entry(
             targets=("2.1",),
@@ -1175,7 +1174,7 @@ _ENTRIES: tuple[_Entry, ...] = (
         )
         for field, element in (("regions", "CubeRegionType"), ("data_key_sets[].keys", "DataKeyType"))
     ),
-    # A metadata constraint (GH-23). 2.1's region has only `include`; 3.1
+    # A metadata constraint. 2.1's region has only `include`; 3.1
     # removed the release calendar, as from a data constraint, and attaches
     # only to a provider or to structures, flows or agreements.
     *(
@@ -1198,7 +1197,7 @@ _ENTRIES: tuple[_Entry, ...] = (
         carried=_has("release_calendar"),
     ),
     # And the other way: 2.1 has no attribute list to annotate. Its
-    # attributes sit in report structures (#422).
+    # attributes sit in report structures.
     _Entry(
         targets=("2.1",),
         applies_to=MetadataStructure,
@@ -1254,7 +1253,7 @@ _ENTRIES: tuple[_Entry, ...] = (
         )
         for cls, prefix in _ANNOTATION_SITES
     ),
-    # `<com:Link>` is SDMX 3.x's (#422): 2.1's `IdentifiableType` has no such
+    # `<com:Link>` is SDMX 3.x's: 2.1's `IdentifiableType` has no such
     # child, so a 2.1 write drops every link.
     *(
         _Entry(
@@ -1266,7 +1265,7 @@ _ENTRIES: tuple[_Entry, ...] = (
         )
         for cls, path in _LINK_SITES
     ),
-    # A link's language is SDMX-JSON's `hreflang` (#422); SDMX-ML 3.x's
+    # A link's language is SDMX-JSON's `hreflang`; SDMX-ML 3.x's
     # `LinkType` has `rel`, `url`, `urn` and `type` and nothing more. 2.1 is
     # not listed: it drops the whole link, above.
     *(
@@ -1279,7 +1278,7 @@ _ENTRIES: tuple[_Entry, ...] = (
         )
         for cls, path in _LINK_SITES
     ),
-    # A text format's sentinel values are SDMX 3.x's (#422); 2.1's
+    # A text format's sentinel values are SDMX 3.x's; 2.1's
     # `TextFormatType` has no such child.
     *(
         _Entry(
@@ -1313,7 +1312,7 @@ _ENTRIES: tuple[_Entry, ...] = (
         for cls, prefix in _ANNOTATION_SITES
     ),
     # An annotation URL's URN and type are SDMX-JSON's, on the link that
-    # spells it (#422); SDMX-ML's `AnnotationURLType` is a URI with an
+    # spells it; SDMX-ML's `AnnotationURLType` is a URI with an
     # `xml:lang` and nothing more, in either version.
     *(
         _Entry(
@@ -1439,7 +1438,7 @@ def declared_gaps(applies_to: type | None = None) -> tuple[tuple[str, str, str, 
     )
 
 
-# ── Artefacts a target leaves out whole (#424) ───────────────────────────
+# ── Artefacts a target leaves out whole ──────────────────────────────────
 
 
 @attrs.frozen
@@ -1531,7 +1530,7 @@ def dropped(msg: StructureMessage, target: str) -> tuple[DroppedArtefact, ...]:
 
 
 def _availability_left_out(msg: StructureMessage, target: str) -> tuple[DroppedArtefact, ...]:
-    """The message's availability constraints, when `target` is not SDMX-ML 3.1 (#421).
+    """The message's availability constraints, when `target` is not SDMX-ML 3.1.
 
     Each is named by what it states availability for, having no URN of its own.
     """
@@ -1554,7 +1553,7 @@ _NO_SUCH_CLASS: dict[str, dict[type, str]] = {
     "2.1": {
         ValueList: "SDMX-ML 2.1 has no ValueList",
         # SDMX 3.0's binding of a hierarchy to what it organises; 2.1 binds a
-        # hierarchy to nothing (#421).
+        # hierarchy to nothing.
         HierarchyAssociation: "SDMX-ML 2.1 has no HierarchyAssociation",
     },
     **{
@@ -1640,7 +1639,7 @@ def without_dropped(msg: StructureMessage, target: str) -> StructureMessage:
 
 
 def with_derived_targets(msg: StructureMessage) -> StructureMessage:
-    """`msg` with each target-less metadataflow given the targets its structure implies (#421).
+    """`msg` with each target-less metadataflow given the targets its structure implies.
 
     What a 3.x writer writes: 3.x requires a metadataflow's targets, and one
     read from SDMX-ML 2.1 has none (`Metadataflow.with_derived_targets`). A

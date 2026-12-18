@@ -1,4 +1,4 @@
-"""The SDMX-ML v3 structure reader, shared by 3.0 and 3.1 (#346).
+"""The SDMX-ML v3 structure reader, shared by 3.0 and 3.1.
 
 `sdmx_ml31/reader.py` was a copy of `sdmx_ml30/reader.py`: measured at AST
 level, **30 of 30 functions byte-identical** with no divergence at all. The two
@@ -12,11 +12,11 @@ without `@version`, `DataConstraint` without `@role`, `Dataflow` with
 `<DimensionConstraint>`) still need a "what this generation omits" mechanism,
 and this needs none.
 
-A class rather than a closure factory, for the reason #209 records: the factory
+A class rather than a closure factory: the factory
 form scored 88 on C901 with 210 statements and erased every signature behind
 `Callable[...]`. `ReaderHelpers` in `_read_helpers.py` is the same decision.
 
-The cost this removes is the one #345 was: **every fix to a shared path had to
+Two copies had a cost: **every fix to a shared path had to
 be applied twice, by someone who knew to look.** When nobody knew, two branches
 went missing from one reader and the round-trip guard passed because the
 fixture had been trimmed to match.
@@ -24,6 +24,8 @@ fixture had been trimmed to match.
 `tests/unit/formats/sdmx_ml/test_ml3_fork_drift.py` still guards the writer pair, which is
 still forked.
 """
+
+# The class-versus-factory decision is #209; the cost of the two copies is #345.
 
 from collections.abc import Callable
 from datetime import datetime
@@ -169,7 +171,7 @@ class _DateMapFields(TypedDict, closed=True):
 
 
 class _StructureMapParts(TypedDict, closed=True):
-    """A `StructureMap`'s SDMX 3.x lists beyond its component maps (#422)."""
+    """A `StructureMap`'s SDMX 3.x lists beyond its component maps."""
 
     epoch_maps: tuple[EpochMap, ...]
     date_pattern_maps: tuple[DatePatternMap, ...]
@@ -226,7 +228,7 @@ class V3Reader:
         """`_SchemeFields` read off one scheme element.
 
         No `version`: 3.x prohibits the attribute on an organisation scheme,
-        and the model's default is the fixed 1.0 (#458).
+        and the model's default is the fixed 1.0.
         """
         return {
             "id": required(el, "id"),
@@ -292,7 +294,7 @@ class V3Reader:
 
         Each is a concept's URN, as text; the role is its item id. Components
         may declare several. 2.1's ``<Ref>`` form is refused by the
-        closed-world check before this runs (#435, #458).
+        closed-world check before this runs.
         """
         roles: list[str] = []
         for role_el in component_el.findall("str:ConceptRole", namespaces=self._ns):
@@ -357,7 +359,7 @@ class V3Reader:
 
         SDMX 3.0 shape (per v3.0.0 XSD):
           - <Observation/> → observation-level. A draft's <ObservationValue/>
-            is refused by the closed-world check (#435, #458).
+            is refused by the closed-world check.
           - <Dimension>id</Dimension>+ → series-level (dim id is text content,
             not a nested <Ref/> like in 2.1).
           - <Group>id</Group> → group-level (group id as text content, IDType).
@@ -369,7 +371,7 @@ class V3Reader:
         dim_els = ar_el.findall("str:Dimension", namespaces=self._ns)
         if dim_els:
             related: list[str] = []
-            # 3.0 `OptionalLocalDimensionReferenceType` (#422).
+            # 3.0 `OptionalLocalDimensionReferenceType`.
             optional = frozenset(d.text.strip() for d in dim_els if d.text and d.text.strip() and flag(d, "optional"))
             # Text content. 2.1's nested ``<Ref>`` is refused by the
             # closed-world check before this runs (#435, #458).
@@ -384,15 +386,15 @@ class V3Reader:
         return AttachmentLevel.DATASET, None, frozenset(), None
 
     def _read_occurs(self, local_rep_el: etree._Element | None) -> tuple[int, int | None]:
-        """A DSD component's `minOccurs` / `maxOccurs` (#422); None is unbounded."""
+        """A DSD component's `minOccurs` / `maxOccurs`; None is unbounded."""
         return self._helpers.read_occurs(local_rep_el)
 
     def _read_metadata_attribute_usage(self, usage_el: etree._Element) -> MetadataAttributeUsage:
-        """One `<str:MetadataAttributeUsage>` (#422): the MSD attribute it uses, and its attachment."""
+        """One `<str:MetadataAttributeUsage>`: the MSD attribute it uses, and its attachment."""
         ref_el = usage_el.find("str:MetadataAttributeReference", namespaces=self._ns)
         # Every schema requires the relationship; FMR omits it (IMF: 16
         # attributes, 3,047 usages), meaning one that varies with nothing —
-        # reported once per data set (#421).
+        # reported once per data set.
         attachment: AttachmentLevel = AttachmentLevel.DATASET
         related_dims: list[str] | None = None
         optional_dims: frozenset[str] = frozenset()
@@ -426,7 +428,7 @@ class V3Reader:
 
         # Every schema requires the relationship; FMR omits it (IMF: 16
         # attributes, 3,047 usages), meaning one that varies with nothing —
-        # reported once per data set (#421).
+        # reported once per data set.
         attachment: AttachmentLevel = AttachmentLevel.DATASET
         related_dims: list[str] | None = None
         optional_dims: frozenset[str] = frozenset()
@@ -496,7 +498,7 @@ class V3Reader:
         """Read Group elements: ``<GroupDimension><DimensionReference>DIM_ID</...></...>``.
 
         2.1's nested ``<Ref>`` and a draft's ``@dimensionRef`` are not read: the
-        closed-world check refuses both before this runs (#435).
+        closed-world check refuses both before this runs.
         """
         result: list[Group] = []
         for group_el in components_el.findall("str:Group", namespaces=self._ns):
@@ -655,7 +657,7 @@ class V3Reader:
         """Parse 3.x ``<str:RepresentationMapping>`` children (ValueMappingType).
 
         Each holds one or more ``SourceValue``s and zero or more
-        ``TargetValue``s (#422). A source value's optional ``isRegEx`` /
+        ``TargetValue``s. A source value's optional ``isRegEx`` /
         ``startIndex`` / ``endIndex`` say how it matches, so they are read per
         value. The mapping's ``validFrom`` / ``validTo`` are ``xs:date``.
         """
@@ -707,7 +709,7 @@ class V3Reader:
         return [(child.text or "").strip() for child in el.findall(f"str:{tag}", namespaces=self._ns)]
 
     def _date_map_fields(self, el: etree._Element) -> _DateMapFields:
-        """What `DateMapType` gives an epoch and a date-pattern map alike (#422)."""
+        """What `DateMapType` gives an epoch and a date-pattern map alike."""
         resolve = el.get("resolvePeriod")
         return {
             "id": required(el, "id"),
@@ -722,7 +724,7 @@ class V3Reader:
         }
 
     def _read_structure_map_parts(self, el: etree._Element) -> _StructureMapParts:
-        """A structure map's date maps, frequency formats and fixed values (#422)."""
+        """A structure map's date maps, frequency formats and fixed values."""
         return {
             "epoch_maps": tuple(
                 EpochMap(
@@ -768,7 +770,7 @@ class V3Reader:
         `side` is `"Source"` or `"Target"`; the two are read identically and
         differ only in the element name, which is what made writing one and
         forgetting the other easy. Each side is an unbounded choice of the two
-        kinds (#422), so they are read together to keep their order.
+        kinds, so they are read together to keep their order.
         """
         endpoints: list[MapEndpoint] = []
         for child in el.iterchildren(tag=etree.Element):
@@ -940,7 +942,7 @@ class V3Reader:
             return []
 
         def one(h_el: etree._Element) -> Hierarchy:
-            # The levels root-first, down the chain each `Level` holds (#422).
+            # The levels root-first, down the chain each `Level` holds.
             levels: list[Level] = []
             levels_by_id: dict[str, Level] = {}
             for lv_el in self._level_chain(h_el):
@@ -1217,9 +1219,9 @@ class V3Reader:
         ``registry.add_all()``, their Refs bound to it for cross-message resolution.
         An artefact that contradicts the schema is refused — recorded in
         `StructureMessage.refused`, never partly built — and the rest are read;
-        whether that fails the call is `sdmxlib.formats.parse`'s decision (#435).
+        whether that fails the call is `sdmxlib.formats.parse`'s decision.
 
-        Every reference is bound to the document's index (#492), so it finds what
+        Every reference is bound to the document's index, so it finds what
         the document defines wherever it defines it; refusing an artefact removes
         it from the index (`formats._refuse.refuse_invalid`). Read into a
         registry, they are bound to the registry instead (`document_binding`).
@@ -1327,7 +1329,7 @@ class V3Reader:
         metadataflows = self._read_metadataflows(structures, agencies, refused)
         metadata_provision_agreements = self._read_metadata_provision_agreements(structures, agencies, refused)
         # Indexed so a reference to one resolves within the document: a metadata
-        # provision agreement's flow, and a metadata constraint's attachment (GH-23).
+        # provision agreement's flow, and a metadata constraint's attachment.
         self._helpers.index_all(index, metadataflows, Metadataflow)
         self._helpers.index_all(index, metadata_provision_agreements, MetadataProvisionAgreement)
 
@@ -1364,5 +1366,5 @@ class V3Reader:
             metadata_provision_agreements=ArtefactList(metadata_provision_agreements),
             refused=tuple(refused),
         )
-        # Before interning: what the read could not hold (#422).
+        # Before interning: what the read could not hold.
         return account(structures, msg)

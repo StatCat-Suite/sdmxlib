@@ -62,7 +62,7 @@ from sdmxlib.model.validation import check_writable
 #:
 #: Emitting them produced a document every conformant parser rejects, in all
 #: three SDMX-ML versions and in SDMX-JSON, and no fixture had ever put a
-#: `decimals` on an enumerated component (#364). `gaps.py` declares the loss so
+#: `decimals` on an enumerated component. `gaps.py` declares the loss so
 #: a caller can ask before writing.
 _PROHIBITED_ON: dict[str, tuple[str, ...]] = {
     "EnumerationFormat": ("decimals", "isMultiLingual"),
@@ -96,8 +96,10 @@ class WriterHelpers:
     A class rather than a closure factory: each method is scored, navigated and
     tested on its own, where 22 nested ``def``s in one function were not. The
     two forms measured identically (12.4 ns vs 12.5 ns per call), so this costs
-    nothing at runtime — see #209.
+    nothing at runtime.
     """
+
+    # The measurement is in #209.
 
     def __init__(self, *, com: str, str_: str, mes: str, grammar: str) -> None:
         """Bind the three SDMX-ML namespace URIs and pre-build the hot tags.
@@ -105,8 +107,8 @@ class WriterHelpers:
         `grammar` is the SDMX-ML version whose `VersionType` this writer must
         satisfy — `"2.1"` or `"3.0"`, the latter shared by 3.1. Needed because
         the two grammars are not nested: 2.1 permits `1.03` and `1.2.3.4`
-        which 3.0 forbids, and 3.0 permits `1.0.0-draft` which 2.1 forbids
-        (#319). A writer that emits a version its own schema rejects produces
+        which 3.0 forbids, and 3.0 permits `1.0.0-draft` which 2.1 forbids.
+        A writer that emits a version its own schema rejects produces
         a document that fails XSD validation, which the round-trip tests catch
         and a user never sees.
         """
@@ -115,11 +117,11 @@ class WriterHelpers:
         self.mes = mes
         self.grammar = grammar
         #: The version written, `formats.gaps`' name for it: what the schema
-        #: defaults are (#503). `grammar` serves 3.0 and 3.1 both, so the 3.x
+        #: defaults are. `grammar` serves 3.0 and 3.1 both, so the 3.x
         #: writer sets this from its generation.
         self.target = grammar
-        #: Whether this version writes `@isPartialLanguage` — 3.1's alone
-        #: (#422). The 3.x writer sets it from its generation; one `grammar`
+        #: Whether this version writes `@isPartialLanguage` — 3.1's alone.
+        #: The 3.x writer sets it from its generation; one `grammar`
         #: serves 3.0 and 3.1 both, so it cannot say.
         self.partial_language = False
         self._c_name = f"{{{com}}}Name"
@@ -176,7 +178,7 @@ class WriterHelpers:
             el.text = text
 
     def write_links(self, parent: etree._Element, links: tuple[Link, ...]) -> None:
-        """Emit SDMX 3.x's ``<com:Link>`` elements, which follow ``<com:Annotations>`` (#422).
+        """Emit SDMX 3.x's ``<com:Link>`` elements, which follow ``<com:Annotations>``.
 
         SDMX-ML 2.1 has no such element, so a 2.1 write writes none — declared
         in `formats/gaps.py`, so the drop is answerable before writing.
@@ -236,7 +238,7 @@ class WriterHelpers:
         Declared on ``IdentifiableType``, so it applies to every maintainable,
         item and component alike — which is why this is a free-standing helper
         rather than part of `write_maintainable_attrs`. Optional in all three
-        SDMX-ML versions, so an absent uri emits no attribute at all (#238).
+        SDMX-ML versions, so an absent uri emits no attribute at all.
         """
         if obj.uri:
             el.set("uri", obj.uri)
@@ -270,8 +272,7 @@ class WriterHelpers:
         Raises:
             ValidationError: If the version cannot be expressed in this
                 writer's SDMX-ML version. `serialize` refuses it first, in
-                `check_serialisable`; this holds for a caller writing directly
-                (#319).
+                `check_serialisable`; this holds for a caller writing directly.
         """
         check_writable(obj.version, self.grammar, artefact=f"{type(obj).__name__}:{obj.id}")
         el.set("id", obj.id)
@@ -297,7 +298,7 @@ class WriterHelpers:
         self.write_reference_attrs(el, obj)
 
     def write_reference_attrs(self, el: etree._Element, obj: MaintainableArtefact) -> None:
-        """Set a maintainable's external-reference and partiality attributes (#422).
+        """Set a maintainable's external-reference and partiality attributes.
 
         Each only where it says something its default does not. Every SDMX-ML
         version allows the first three on any maintainable, and ``isPartial``
@@ -340,7 +341,7 @@ class WriterHelpers:
             hierarchy = str(attrs.evolve(urn, artefact_class="Hierarchy", item_id=None))
             hcl_id = (HCL_OF.get() or {}).get(hierarchy, urn.id)
             ref.set("maintainableParentID", hcl_id)
-            # The id the hierarchy is written with inside that HCL (#421).
+            # The id the hierarchy is written with inside that HCL.
             ref.set("containerID", inner_id(urn.id, hcl_id) or urn.id)
             if urn.version != "latest":
                 ref.set("maintainableParentVersion", urn.version)
@@ -379,7 +380,7 @@ class WriterHelpers:
         el.set("id", selection.dimension_id if isinstance(selection, KeyValue) else selection.component_id)
         if not selection.include:
             el.set("include", "false")
-        # 3.x's additions (#422): 2.1 has none of them, and `gaps.py` says so.
+        # 3.x's additions: 2.1 has none of them, and `gaps.py` says so.
         v3 = self.grammar != "2.1"
         if v3 and selection.remove_prefix:
             el.set("removePrefix", "true")
@@ -415,7 +416,7 @@ class WriterHelpers:
         parent.append(self.urn_to_ref_el(ref.urn))
 
     def write_constraint_attachment(self, parent: etree._Element, attachment: ConstraintAttachment) -> None:
-        """Append a ``<str:ConstraintAttachment>``, every alternative it holds, in schema order (#422).
+        """Append a ``<str:ConstraintAttachment>``, every alternative it holds, in schema order.
 
         ``DataProvider``, ``DataSet``, ``SimpleDataSource``, the structures,
         flows or agreements, then ``QueryableDataSource`` — the order of
@@ -425,7 +426,7 @@ class WriterHelpers:
         ConstraintAttachment is minOccurs="0" in every version, and the type
         requires one of its target elements when present — so an attachment
         with no target is *omitted*, not emitted empty. Emitting the empty
-        wrapper produced a document the schema rejects (#229).
+        wrapper produced a document the schema rejects.
         """
         if attachment.is_empty:
             return
@@ -468,7 +469,7 @@ class WriterHelpers:
             etree.SubElement(el, self.c("WADLURL")).text = source.wadl_url
 
     def write_data_key_sets(self, parent: etree._Element, key_sets: Sequence[DataKeySet]) -> None:
-        """Append one ``<str:DataKeySet>`` per set, each with its ``isIncluded`` (#241, #479).
+        """Append one ``<str:DataKeySet>`` per set, each with its ``isIncluded``.
 
         A constraint may select by explicit key as well as by cube region;
         `DataConstraintType` is ``DataKeySet | CubeRegion`` in 3.0 and 2.1's
@@ -490,7 +491,7 @@ class WriterHelpers:
             key_el = etree.SubElement(ks_el, self.s("Key"))
             if not v21:
                 # 2.1's `DataKeyType` has no annotations or validity; 3.x's
-                # does (#422).
+                # does.
                 if key.valid_from is not None:
                     key_el.set("validFrom", key.valid_from)
                 if key.valid_to is not None:
@@ -501,7 +502,7 @@ class WriterHelpers:
                 kv_el.set("id", dimension_id)
                 etree.SubElement(kv_el, qualify("Value")).text = value
             if not v21:
-                # After the key values, as `DataKeyType` sequences them (#422).
+                # After the key values, as `DataKeyType` sequences them.
                 for component in key.components:
                     self.write_selection(key_el, self.s, "Component", component)
 
@@ -542,7 +543,7 @@ class WriterHelpers:
             if value is not None:
                 el.set(name, value)
         # A text format's alone, and SDMX 3.x's: 2.1 has no such element, and
-        # `validation` refuses one on an enumeration or coding format (#422).
+        # `validation` refuses one on an enumeration or coding format.
         if self.grammar != "2.1":
             for sentinel in tf.sentinel_values:
                 sentinel_el = etree.SubElement(el, self.s("SentinelValue"))
@@ -563,9 +564,9 @@ class WriterHelpers:
         ``RepresentationType`` is ``TextFormat | (Enumeration,
         EnumerationFormat?)`` — an enumerated component may carry a *format*
         alongside its codelist, constraining the codes themselves ("a code
-        from CL_FREQ, and that code is one character"). sdmxlib modelled only
-        one or the other and dropped the format, which the ECB's own data
-        structure carries on fourteen components (#237).
+        from CL_FREQ, and that code is one character"). Both are written: the
+        ECB's own data structure carries a format beside its codelist on
+        fourteen components.
         """
         if representation is None and enumeration_format is None:
             return
@@ -635,7 +636,7 @@ class WriterHelpers:
         self.write_iso_concept_reference(el, concept.iso_concept_reference)
 
     def write_iso_concept_reference(self, el: etree._Element, iso: ISOConceptReference | None) -> None:
-        """Append a concept's ``<str:ISOConceptReference>`` — last in `ConceptType` (#422)."""
+        """Append a concept's ``<str:ISOConceptReference>`` — last in `ConceptType`."""
         if iso is None:
             return
         iso_el = etree.SubElement(el, self.s("ISOConceptReference"))

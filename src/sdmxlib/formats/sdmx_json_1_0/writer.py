@@ -244,7 +244,7 @@ def write_contentconstraint(
             qualifier — 3.x's `removePrefix` or validity, or a value's
             cascade, language or validity. 1.0's `CubeRegionKeyType` has
             none of them, and an excluding set written without its flag
-            would read as an inclusion — the opposite (#422). The
+            would read as an inclusion — the opposite. The
             availability builders this writer serves produce neither.
     """
     issues = [
