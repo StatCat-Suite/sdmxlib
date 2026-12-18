@@ -1,11 +1,12 @@
 """Tests for ItemList[T] and ArtefactList[T]."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import pytest
 
 from sdmxlib.model.collections import ArtefactList, ItemList, Maintainable
-from sdmxlib.model.expr import item
+from sdmxlib.model.expr import ItemFilter, item
 from sdmxlib.model.ref import SdmxRef
 from sdmxlib.model.urn import SdmxUrn
 
@@ -375,3 +376,31 @@ def test_item_expr_is_null():
     lst = ItemList([MaybeItem("X"), MaybeItem("Y", parent="X"), MaybeItem("Z")])
     result = lst.filter(item("parent").is_null())
     assert result.ids() == ["X", "Z"]
+
+
+def _is_a(x: object) -> bool:
+    return isinstance(x, Item) and x.id == "A"
+
+
+def _odd(x: object) -> bool:
+    return isinstance(x, Item) and x.value % 2 == 1
+
+
+# `_items()` holds A=3, B=1 and C=2: `_is_a` holds for A, `_odd` for A and B,
+# and the bare truthy `item("value")` for all three.
+@pytest.mark.parametrize(
+    ("build", "expected"),
+    [
+        pytest.param(lambda: _is_a & (item("id") == "A"), ["A"], id="lambda-and-predicate"),
+        pytest.param(lambda: (item("id") == "A") & _is_a, ["A"], id="predicate-and-lambda"),
+        pytest.param(lambda: _is_a | (item("id") == "B"), ["A", "B"], id="lambda-or-predicate"),
+        pytest.param(lambda: (item("id") == "B") | _is_a, ["A", "B"], id="predicate-or-lambda"),
+        pytest.param(lambda: _odd & item("value"), ["A", "B"], id="lambda-and-expr"),
+        pytest.param(lambda: item("value") & _odd, ["A", "B"], id="expr-and-lambda"),
+        pytest.param(lambda: _is_a | item("value"), ["A", "B", "C"], id="lambda-or-expr"),
+        pytest.param(lambda: _is_a & (item("id") == "B"), [], id="lambda-and-disjoint"),
+    ],
+)
+def test_item_filter_combines_with_a_lambda_on_either_side(build: Callable[[], ItemFilter], expected: list[str]):
+    """`&` and `|` take a lambda on the left of an expression or a predicate as on its right."""
+    assert ItemList(_items()).filter(build()).ids() == expected

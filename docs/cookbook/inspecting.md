@@ -261,8 +261,9 @@ with sl.RestRegistry(sl.Provider.SDMX_GLOBAL) as reg:
 ```
 
 Lambdas and `item()` expressions are interchangeable — use whichever reads
-more clearly for the condition at hand. `&`, `|` and `~` accept any of the
-three, so an expression can be combined with a lambda.
+more clearly for the condition at hand. `&` and `|` take any of the three on
+either side, so an expression can be combined with a lambda. `~` negates an
+expression or a predicate; negate a lambda inside it.
 
 ---
 

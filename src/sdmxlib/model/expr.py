@@ -30,9 +30,9 @@ ItemFilter = Callable[[object], bool]
 class ItemPredicate:
     """A composable predicate returned by ItemExpr operations.
 
-    Supports ``&``, ``|`` and ``~``. The operands may be any filter
-    `ItemList.filter()` would accept — another predicate, a bare `ItemExpr`, or
-    a plain lambda:
+    Supports ``&``, ``|`` and ``~``. The other operand of ``&`` and ``|`` may be
+    any filter `ItemList.filter()` would accept — another predicate, a bare
+    `ItemExpr`, or a plain lambda — on either side:
 
         ~item("is_enumerated")                          # not enumerated
         (item("id") == "FREQ") & item("is_enumerated")  # both
@@ -60,6 +60,14 @@ class ItemPredicate:
     def __or__(self, other: ItemFilter) -> ItemPredicate:
         left = self._fn
         return ItemPredicate(lambda x: left(x) or other(x))
+
+    def __rand__(self, other: ItemFilter) -> ItemPredicate:
+        right = self._fn
+        return ItemPredicate(lambda x: other(x) and right(x))
+
+    def __ror__(self, other: ItemFilter) -> ItemPredicate:
+        right = self._fn
+        return ItemPredicate(lambda x: other(x) or right(x))
 
     def __invert__(self) -> ItemPredicate:
         fn = self._fn
@@ -108,6 +116,14 @@ class ItemExpr(Operators["ItemPredicate"]):
     def __or__(self, other: ItemFilter) -> ItemPredicate:
         """Truthy check ORed with *other*."""
         return ItemPredicate(self) | other
+
+    def __rand__(self, other: ItemFilter) -> ItemPredicate:
+        """*other* ANDed with the truthy check — ``(lambda d: ...) & item("is_enumerated")``."""
+        return other & ItemPredicate(self)
+
+    def __ror__(self, other: ItemFilter) -> ItemPredicate:
+        """*other* ORed with the truthy check."""
+        return other | ItemPredicate(self)
 
     # ── Comparison operators ──────────────────────────────────────────────
 
