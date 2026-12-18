@@ -15,7 +15,9 @@ Both lambda and expression forms are accepted by ItemList.filter():
 """
 
 from collections.abc import Callable, Collection
-from typing import Any
+from typing import Any, override
+
+from sdmxlib.model._operators import CompareOp, Operators
 
 #: Anything `ItemList.filter()` accepts: a lambda, an `ItemPredicate`, or a bare
 #: `ItemExpr` used as a truthy check. `&` and `|` take this rather than
@@ -67,7 +69,7 @@ class ItemPredicate:
         return f"ItemPredicate({self._fn!r})"
 
 
-class ItemExpr:
+class ItemExpr(Operators["ItemPredicate"]):
     """Expression builder for a single item attribute.
 
     Created via ``item("attr_name")``. Calling the expression directly
@@ -109,21 +111,17 @@ class ItemExpr:
 
     # ── Comparison operators ──────────────────────────────────────────────
 
-    def __eq__(self, other: object) -> ItemPredicate:  # pyrefly: ignore[bad-override]
+    @override
+    def _compare(self, op: CompareOp, other: object) -> ItemPredicate:
         attr = self._attr
 
         def equal(x: object) -> bool:
             return bool(getattr(x, attr) == other)
 
-        return ItemPredicate(equal)
-
-    def __ne__(self, other: object) -> ItemPredicate:  # pyrefly: ignore[bad-override]
-        attr = self._attr
-
         def unequal(x: object) -> bool:
             return bool(getattr(x, attr) != other)
 
-        return ItemPredicate(unequal)
+        return ItemPredicate(equal if op == "=" else unequal)
 
     # ── Methods ───────────────────────────────────────────────────────────
 
@@ -140,6 +138,7 @@ class ItemExpr:
 
     # ── Identity ─────────────────────────────────────────────────────────
 
+    @override
     def __hash__(self) -> int:
         return hash(self._attr)
 

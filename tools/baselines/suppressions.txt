@@ -14,7 +14,7 @@
 1 noqa:SIM118
 2 noqa:TRY004
 2 noqa:UP046
-10 pyrefly:bad-override
+4 pyrefly:bad-override
 4 pyrefly:bad-return
 1 pyrefly:implicit-any-attribute
 1 pyrefly:missing-attribute
