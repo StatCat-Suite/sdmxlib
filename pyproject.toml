@@ -168,13 +168,13 @@ dev = [
   # 8.3 patches httpx2's transports, so the integration tier's cassettes replay
   # sdmxlib's requests; an older vcrpy lets them reach the network.
   "vcrpy>=8.3.0",
-  "pydoclint>=0.11.1,<0.12",
-  "pyrefly>=1.5.2,<1.6",
-  "ruff>=0.17.1,<0.18",
+  "pydoclint>=0.12.0,<0.13",
+  "pyrefly>=1.5.3,<1.6",
+  "ruff>=0.17.8,<0.18",
   # Security checks (GH-220): `just audit` and `just lint-workflows`. Upper
   # bounds for the same reason as the checkers above.
   "pip-audit>=2.10.1,<2.11",
-  "zizmor>=1.31.1,<1.32",
+  "zizmor>=1.33.1,<1.34",
   # Dead code (`just check-dead`), bounded like the checkers above.
   "vulture>=2.16,<2.17",
   # Shuffles test order on request (`-p randomly`), to show that a test leans
@@ -185,7 +185,10 @@ dev = [
   # pass reads `item.nodeid`; 3.8 read `item._nodeid`, which pytest 9.2 removed,
   # and errored on the first test that reached a mutated function.
   "mutmut>=3.10,<4",
-  "hypothesis>=6.140,<7",
+  # 6.177.1 refuses `draw(strategy, label=...)` inside `@st.composite`, which
+  # its own `DrawFn` still declares: `ConjectureData.draw` takes `observe_as`
+  # there instead. 6.177.0 accepts it. Drop the exclusion once a release does.
+  "hypothesis>=6.140,<7,!=6.177.1",
   # Test-only, and must stay that way: the SQL-AST invariants in
   # tests/support/sql_ast.py parse emitted statements to assert structural
   # properties (#257). A runtime dependency on a SQL parser would be a large
