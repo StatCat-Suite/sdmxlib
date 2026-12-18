@@ -2,6 +2,88 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.99.0] - 2026-12-18
+
+### Breaking Changes
+
+- **data-store**: State the write_observations signature both implementations share (GH-543)
+- **storage**: Warn with SdmxWarning when a spine row changes source registry (GH-545)
+- **formats**: Remove formats.sdmx_json_1_0 (GH-631)
+
+### Bug Fixes
+
+- **storage**: Bind file paths in ATTACH and SET, and read a quoted attach path back (GH-544)
+- **tools**: Catch every docstring line ending in an RST literal-block marker (GH-546)
+- List MapDataType, MapEndpoint and local.EditionEngine in __all__ (GH-556)
+- **model**: Let a lambda on the left of & and | combine with an item expression (GH-634)
+- **api**: Read FmrRegistry's API version from its endpoint path (GH-633)
+- **tools**: Make mutation runs reach their mutants again (GH-630)
+
+### Documentation
+
+- **design**: Quality pass design and the 2026-12-17 audit evidence
+- **design**: Drop issue references from docstrings in the quality pass
+- **design**: EGM review of the quality pass, revision 2 and the public-API split
+- **design**: Record the D1 approvals and the quality-pass issues
+- **design**: List every runtime cache in caching.md and correct _settled (GH-550)
+- State current behaviour in src prose and runtime messages (GH-572)
+- State where an issue reference may sit (GH-573)
+- **design**: Point query-tree-paths at storage/_edges.py
+- Correct statements the code contradicts
+- Say what just check runs and list catalog_name in the registry table
+
+### Features
+
+- **model**: Add SdmxlibError as the root of every exception (GH-569)
+
+### Miscellaneous
+
+- **deps**: Bump astral-sh/setup-uv
+- **tools**: Add the quality metrics, their ratchets and pyrefly's baseline (GH-542)
+- **tools**: Record the comment-reference drop (GH-554)
+- **config**: Remove the ruff ignores that measure 0 and date every count (GH-556)
+- **tools**: Fail on an issue reference in a docstring (GH-574)
+- **tools**: Lint and typecheck tools/ and fix its findings (GH-551)
+- **tools**: Ratchet the findings pyrefly's baseline holds, by rule and file (GH-627)
+- **deps**: Move the checkers to their latest releases
+
+### Refactoring
+
+- Delete dead code and add the vulture and reachability guards (GH-552)
+- Hoist the function-level imports that no cycle needs (GH-553)
+- **model**: One Operators mixin for the expression classes' == and != (GH-554)
+- Remove nine suppressions and give the rest a reason (GH-555)
+- Break the model/_facets and local/builders cycles and move the edge graph to storage (GH-558)
+- **model**: Split validation.py into references, advisories and serialisability (GH-559)
+- **local**: Move the resolver caches and ref resolution out of registry.py (GH-560)
+- **formats**: Split sdmx_ml/_common.py into reader, writer and shared helpers (GH-561)
+- **query**: Move Select, Grouped, Page and Resolver to query/_select.py (GH-561)
+- **model**: One descendants walk for codelists and lazy hierarchies (GH-562)
+- **storage**: One writer and reader for the organisation schemes, one writer for item scheme maps (GH-562)
+- **formats**: One streaming core for the SDMX-JSON 1.0 and 2.0 data writers (GH-562)
+- **formats**: One spine helper for the SDMX-JSON structure reader (GH-562)
+- Quote DuckDB identifiers through one helper (GH-570)
+- Type the structure ref and getattr receivers without cast (GH-571)
+- **model**: Move InternationalString._from_normalized to model/_istring_build.from_normalized (GH-629)
+- **query,local**: Break the query/_select and local/_availability import cycles with protocols (GH-628)
+
+### Testing
+
+- Read the serial marker through request.keywords (GH-542)
+- **query**: Cover every q.hcode predicate kind with a differential property (GH-547)
+- Assert static fixtures hold their artefacts in place of skipping (GH-548)
+- Replay recorded pysdmx answers in place of importorskip (GH-549)
+- Replace the 23 type: ignore comments (GH-557)
+- One whole-message round trip per SDMX-ML writer fixture (GH-563)
+- One whole-message round trip per SDMX-JSON writer fixture (GH-564)
+- Compare the store shapes the sentinels cannot build, whole (GH-565)
+- Fold literal-only duplicates, merge the sl.read tests, drop export checks (GH-566)
+- Cut the unit tier's cost without dropping a test (GH-567)
+- Find unit-test fixtures from the repo root (GH-568)
+- Mirror src/sdmxlib in tests/unit (GH-568)
+- **docs**: Compare output fences with what their block prints (GH-635)
+- Schedule the unit tier with xdist worksteal (GH-567)
+
 ## [0.98.0] - 2026-12-17
 
 ### Features
