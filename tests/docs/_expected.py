@@ -172,11 +172,15 @@ class Recorder:
 
     def __init__(self) -> None:
         self.by_line: dict[int, list[str]] = {}
+        #: Everything printed, in order, for comparing with an output fence.
+        self.transcript: list[str] = []
 
     def print(self, *args: object, sep: str = " ", end: str = "\n", **_: object) -> None:
         """Signature-compatible with `print` for the arguments pages use."""
         line = sys._getframe(1).f_lineno  # keyed by the caller's line
-        self.by_line.setdefault(line, []).append(sep.join(str(a) for a in args))
+        text = sep.join(str(a) for a in args)
+        self.by_line.setdefault(line, []).append(text)
+        self.transcript.append(text + end)
 
     def mismatches(self, claims: list[Claim]) -> list[str]:
         """Claims whose line printed something else. Empty when the page is right.
@@ -195,3 +199,26 @@ class Recorder:
             how = "does not start with" if claim.truncated else "is not"
             out.append(f"line {claim.line}: page says {claim.text!r}, which {how} what it prints: {actual[0]!r}")
         return out
+
+
+def shown(text: str) -> str:
+    """`text` as an output fence is compared: trailing spaces, blank edges and polars' dtype lines dropped.
+
+    A page shows a frame without the `shape: (3, 2)` line polars prints above
+    it, and without the `--- / str / i64` rows under its header; the rows are
+    the claim. Those rows are dropped from both sides, so a page that shows
+    them is still compared.
+    """
+    lines = [line.rstrip() for line in text.splitlines() if not line.startswith("shape: (")]
+    kept: list[str] = []
+    skip_next = False
+    for line in lines:
+        if skip_next:
+            skip_next = False
+            continue
+        cells = [cell.strip() for cell in line.strip("│").split("┆")]
+        if line.startswith("│") and cells and all(cell == "---" for cell in cells):
+            skip_next = True  # the dtype row follows the dashes
+            continue
+        kept.append(line)
+    return "\n".join(kept).strip("\n")

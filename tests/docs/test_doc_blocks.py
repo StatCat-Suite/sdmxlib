@@ -11,13 +11,14 @@ out.
 
 from __future__ import annotations
 
+import ast
 import subprocess
 import sys
 import tomllib
 
 import pytest
 
-from tests.docs._expected import Recorder, claims_in
+from tests.docs._expected import Recorder, claims_in, shown
 from tests.docs._extract import Block, blocks_of, page_key, user_facing_pages
 from tests.docs.pages import EXECUTED, setup_for
 from tests.support.repo import ROOT
@@ -61,7 +62,7 @@ def test_every_block_on_the_page_runs(page) -> None:
             recorder = Recorder()
             namespace["print"] = recorder.print
             try:
-                exec(compile(block.code, f"<{block}>", "exec"), namespace)  # noqa: S102
+                _run(block, namespace, recorder)
             except Exception as exc:  # noqa: BLE001
                 if block.directive == "raises":
                     continue
@@ -75,6 +76,42 @@ def test_every_block_on_the_page_runs(page) -> None:
             if wrong:
                 detail = "\n".join(wrong)
                 pytest.fail(f"{block} prints something other than what it says:\n{detail}\n\n{block.code}")
+            _check_output(block, recorder)
+
+
+def _check_output(block: Block, recorder: Recorder) -> None:
+    """Fail when `block`'s output fence is not what the block printed and showed."""
+    if block.output is None or block.output_directive == "illustrative":
+        return
+    actual = shown("".join(recorder.transcript))
+    if actual != shown(block.output):
+        pytest.fail(
+            f"{block}'s output block is not what it shows.\n"
+            f"page:\n{shown(block.output)}\n\nactual:\n{actual}\n\n{block.code}"
+        )
+
+
+def _run(block: Block, namespace: dict[str, object], recorder: Recorder) -> None:
+    """Execute `block`, recording a final bare expression's value as a REPL would show it.
+
+    The expression becomes an assignment to `_SHOWN` in the block's own AST,
+    so the block runs as one module and its line numbers, which map a `print`
+    to its claim, stay the page's.
+    """
+    tree = ast.parse(block.code)
+    last = tree.body[-1] if tree.body else None
+    if isinstance(last, ast.Expr):
+        target = ast.Name(id=_SHOWN, ctx=ast.Store())
+        tree.body[-1] = ast.copy_location(ast.Assign(targets=[target], value=last.value), last)
+        ast.fix_missing_locations(tree)
+    exec(compile(tree, f"<{block}>", "exec"), namespace)  # noqa: S102
+    value = namespace.pop(_SHOWN, None)
+    if value is not None:
+        recorder.transcript.append(f"{value}\n")
+
+
+#: Where `_run` puts a block's final expression; no page uses the name.
+_SHOWN = "__doc_block_shown__"
 
 
 def test_output_claims_are_checked_not_drifting() -> None:
@@ -109,6 +146,39 @@ def test_the_output_check_is_actually_reaching_the_pages() -> None:
     """
     checked = sum(claim.checkable for page in _PAGES for block in blocks_of(page) for claim in claims_in(block.code))
     assert checked >= _CHECKED_CLAIMS, f"only {checked} output claims are verified, expected at least {_CHECKED_CLAIMS}"
+
+
+def test_illustrative_outputs_are_declared_not_drifting() -> None:
+    """How many output blocks show a live answer instead of the fixture's.
+
+    Most of them come from pages about a live provider (BIS, ESTAT, ECB, OECD),
+    whose real codelists the fixtures do not reproduce. Each is marked
+    `<!-- output: illustrative -->`, and the count is held so the easy fix for
+    a failing output block, marking it, is a visible diff.
+    """
+    illustrative = [
+        f"{block}" for page in _PAGES for block in blocks_of(page) if block.output_directive == "illustrative"
+    ]
+    assert len(illustrative) <= _ILLUSTRATIVE_BUDGET, (
+        f"{len(illustrative)} illustrative output blocks, budget {_ILLUSTRATIVE_BUDGET}: {illustrative}. "
+        "Lower the budget when one becomes checked; raise it only with a reason."
+    )
+
+
+def test_output_blocks_are_checked() -> None:
+    """A floor under the output blocks compared with what their code prints.
+
+    The comparison is opt-in by shape: a plain fence directly after a python
+    block. A change to the extraction that stopped seeing them would leave
+    every page green; this fails instead.
+    """
+    checked = [
+        f"{block}"
+        for page in _PAGES
+        for block in blocks_of(page)
+        if block.output is not None and block.output_directive != "illustrative"
+    ]
+    assert len(checked) >= _CHECKED_OUTPUTS, f"only {len(checked)} output blocks are compared: {checked}"
 
 
 def test_the_backlog_only_shrinks() -> None:
@@ -160,6 +230,13 @@ _PROSE_BUDGET = 10
 #: A floor under the number of output claims actually verified, so a refactor
 #: that quietly stopped extracting them fails instead of passing green.
 _CHECKED_CLAIMS = 148
+
+#: Output blocks showing a live provider's answer, which the fixtures do not
+#: reproduce: 28 of the 35 there were when output blocks were first compared.
+_ILLUSTRATIVE_BUDGET = 28
+
+#: A floor under the output blocks compared with their code's output.
+_CHECKED_OUTPUTS = 7
 
 #: Pages whose blocks are not executed yet. Every user-facing page now has a
 #: setup; the check stays so a *new* page arrives as a failure rather than as

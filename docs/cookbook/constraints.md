@@ -85,6 +85,7 @@ with sl.RestRegistry(sl.Provider.SDMX_GLOBAL) as reg:
             print(f"  {kv.dimension_id} {listed}: {codes}{truncated}")
 ```
 
+<!-- output: illustrative -->
 ```
 Region (included):
   FREQ in: ['D', 'M']

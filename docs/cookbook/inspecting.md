@@ -27,6 +27,7 @@ with sl.RestRegistry(sl.Provider.SDMX_GLOBAL) as reg:
     print(f"Measure: {dsd.measures[0].id}")
 ```
 
+<!-- output: illustrative -->
 ```
 DSD: BIS:WS_CBPOL v1.0
 Dimensions (4):
@@ -55,6 +56,7 @@ with sl.RestRegistry(sl.Provider.SDMX_GLOBAL) as reg:
     print(meta)
 ```
 
+<!-- output: illustrative -->
 ```
 shape: (7, 6)
 ┌──────────────┬────────────────┬──────────┬──────────────────────────┬──────────────────────────┬─────────┐
@@ -98,6 +100,7 @@ with sl.RestRegistry(sl.Provider.SDMX_GLOBAL) as reg:
     print(freq_codes)
 ```
 
+<!-- output: illustrative -->
 ```
 Frequency: Quarterly
 Reference area: Germany
@@ -141,6 +144,7 @@ with sl.RestRegistry(sl.Provider.SDMX_GLOBAL) as reg:
                     print(f"    - {sorted(removed_codes)}")
 ```
 
+<!-- output: illustrative -->
 ```
 Added dimensions:   none
 Removed dimensions: none
@@ -181,6 +185,7 @@ with sl.RestRegistry(sl.Provider.SDMX_GLOBAL) as reg:
                 print(f"  {dim.id:20s}  (no representation)")
 ```
 
+<!-- output: illustrative -->
 ```
   FREQ                  enum    CL_FREQ (7 codes)
   REF_AREA              enum    CL_BIS_IF_REF_AREA (44 codes)
@@ -210,6 +215,7 @@ with sl.RestRegistry(sl.Provider.SDMX_GLOBAL) as reg:
     print(f"\nUncoded dimensions: {uncoded.ids()}")
 ```
 
+<!-- output: illustrative -->
 ```
 Dimension            Codelist                       Codes
 ──────────────────────────────────────────────────────────
@@ -299,6 +305,7 @@ with sl.RestRegistry(sl.Provider.SDMX_GLOBAL) as reg:
     # → {"A": "primary", "01": "primary", "02": "primary", ...}
 ```
 
+<!-- output: illustrative -->
 ```
 21 sections
 Section A — Agriculture, forestry and fishing: ['01', '02', '03']

@@ -32,6 +32,7 @@ with sl.RestRegistry(sl.Provider.BIS) as reg:
             print(f"{dim.id}: {dim.codelist.id} ({len(dim.code_ids())} codes)")
 ```
 
+<!-- output: illustrative -->
 ```text
 FREQ: CL_FREQ (7 codes)
 REF_AREA: CL_BIS_IF_REF_AREA (44 codes)

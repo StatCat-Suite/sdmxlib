@@ -20,6 +20,16 @@ Directives are HTML comments, invisible in the rendered page:
     <!-- test: skip -->      the next block is a fragment, or is illustrative
     <!-- test: raises -->    the next block is *expected* to raise
 
+A plain fence (no language, or `text`) right after a python block is that
+block's **output**, and the run compares it with what the block printed plus
+the value of a final bare expression, as a REPL would show it. A fence that
+shows a live provider's answer rather than the fixture's carries
+
+    <!-- output: illustrative -->
+
+on the line before it, and `test_illustrative_outputs_are_declared_not_drifting`
+counts those.
+
 `skip` is a debt marker, not an escape: `test_skips_are_declared_not_drifting`
 holds the count, so adding one is a visible diff.
 """
@@ -34,7 +44,11 @@ from tests.support.repo import ROOT
 
 DOCS = ROOT / "docs"
 
-_BLOCK = re.compile(r"(?:<!--\s*test:\s*(?P<directive>[a-z]+)\s*-->\s*\n)?```python\n(?P<code>.*?)```", re.DOTALL)
+_BLOCK = re.compile(
+    r"(?:<!--\s*test:\s*(?P<directive>[a-z]+)\s*-->\s*\n)?```python\n(?P<code>.*?)```"
+    r"(?:[ \t]*\n\s*(?:<!--\s*output:\s*(?P<output_directive>[a-z]+)\s*-->\s*\n)?```(?:text)?\n(?P<output>.*?)```)?",
+    re.DOTALL,
+)
 
 
 @dataclass(frozen=True)
@@ -45,6 +59,10 @@ class Block:
     index: int
     code: str
     directive: str | None
+    #: The plain fence right after the block: what the page says it shows.
+    output: str | None = None
+    #: `illustrative` when that fence shows a live answer the fixture does not give.
+    output_directive: str | None = None
 
     def __str__(self) -> str:
         return f"{self.page}#{self.index}"
@@ -54,7 +72,14 @@ def blocks_of(page: Path) -> list[Block]:
     """Every python block in `page`, in document order."""
     text = page.read_text(encoding="utf-8")
     return [
-        Block(page=page_key(page), index=i, code=m.group("code"), directive=m.group("directive"))
+        Block(
+            page=page_key(page),
+            index=i,
+            code=m.group("code"),
+            directive=m.group("directive"),
+            output=m.group("output"),
+            output_directive=m.group("output_directive"),
+        )
         for i, m in enumerate(_BLOCK.finditer(text))
     ]
 

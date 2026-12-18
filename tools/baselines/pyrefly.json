@@ -17662,7 +17662,7 @@
       "severity": "error"
     },
     {
-      "column": 65,
+      "column": 29,
       "path": "tests/docs/test_doc_blocks.py",
       "name": "explicit-any-use",
       "concise_description": "The type of this argument is an explicit `Any`",

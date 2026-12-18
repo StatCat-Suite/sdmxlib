@@ -57,14 +57,13 @@ with sl.RestRegistry(sl.Provider.OECD) as reg:
             print(f"{dim.id}: {cl.id} ({len(cl.codes)} codes)")
 ```
 
+<!-- output: illustrative -->
 ```
-REF_AREA:       CL_KEI_REF_AREA (54 codes)
-FREQ:           CL_FREQ (6 codes)
-MEASURE:        CL_KEI_MEASURE (50 codes)
-UNIT_MEASURE:   CL_UNIT_MEASURE (12 codes)
-ACTIVITY:       CL_KEI_ACTIVITY (3 codes)
-ADJUSTMENT:     CL_KEI_ADJUSTMENT (3 codes)
-TRANSFORMATION: CL_KEI_TRANSFORMATION (6 codes)
+REF_AREA: CL_KEI_REF_AREA (54 codes)
+FREQ: CL_FREQ (6 codes)
+MEASURE: CL_KEI_MEASURE (50 codes)
+UNIT_MEASURE: CL_UNIT_MEASURE (12 codes)
+ACTIVITY: CL_KEI_ACTIVITY (3 codes)
 ```
 
 The dimension with many codes covering economic indicator names is the one

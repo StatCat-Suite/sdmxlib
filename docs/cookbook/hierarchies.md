@@ -112,6 +112,7 @@ for root in h.roots():
     print_tree(h, root.id)
 ```
 
+<!-- output: illustrative -->
 ```
 [A] Agriculture, forestry and fishing
   [01] Crop and animal production, hunting
