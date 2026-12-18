@@ -12,7 +12,7 @@ It describes **manifest format 3.0** and **overlay format 1.2**. sdmxlib's
 code is the reference implementation (`sdmxlib.edition`,
 `LocalRegistry.edition`), and the two JSON Schemas ship with it:
 `sdmxlib.edition.manifest_schema()` and `sdmxlib.edition.overlay_schema()`.
-`tests/unit/test_edition_spec.py` keeps the field tables below equal to those
+`tests/unit/edition/test_edition_spec.py` keeps the field tables below equal to those
 schemas.
 
 MUST, MUST NOT and MAY carry their RFC 2119 meanings. A *producer* writes an

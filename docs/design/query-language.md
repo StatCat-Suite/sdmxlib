@@ -107,7 +107,7 @@ A reference edge — `component.dsd` vs `component.concept` vs
 `component.codelist` — is a real choice and is always named.
 
 *Guard:* hoisting is sound only while each identity split stays PK-to-PK and
-mandatory. `tests/unit/test_query_edges.py::test_the_identity_split_is_one_to_one`
+mandatory. `tests/unit/query/test_query_edges.py::test_the_identity_split_is_one_to_one`
 fails loudly if one becomes optional or non-unique, because hoisted columns
 would otherwise silently multiply or drop rows.
 
@@ -308,7 +308,7 @@ table and the two directions cannot drift.
 **Cardinality follows the direction, and the schema checks it.** A forward hop
 is to-one and an inverse hop to-many, except that a membership hop (an id
 matched inside a stored list, §2.7) is to-many both ways (`Hop.to_many` in
-`_joins.py`). `tests/unit/test_query_edges.py` checks that rule, and
+`_joins.py`). `tests/unit/query/test_query_edges.py` checks that rule, and
 optionality, against the live schema's key constraints: every forward hop must
 reach a unique column, and every exposed inverse leave a non-unique one —
 because a mis-declared cardinality fails *silently*, multiplying or dropping
@@ -434,7 +434,7 @@ the behaviour is documented and kept.
 to-many edges (`q.codelist.codes.every(q.code.annotations.type == "NOTE")`
 crosses two). An earlier draft predicted refusals for zero or several to-many
 hops; the compiler that shipped needs neither, and
-`tests/unit/test_query_compile.py::test_every_composes_across_nested_to_many_edges`
+`tests/unit/query/test_query_compile.py::test_every_composes_across_nested_to_many_edges`
 keeps it so.
 
 ### 3.6 Join kind on nullable to-one edges
@@ -805,7 +805,7 @@ Everything `query-composition.md` guarantees holds unchanged: `filter` ANDs,
 `filter`, `qualify`, `order_by`, `intersect`, `difference`, `after`, `group_by`
 and `agg` after a slice raise `SliceError` rather than silently running before
 the slice (`group_by` and `agg` also refuse an ordered query, §6). The generated properties in
-`tests/unit/test_properties_query_laws.py` — monotonicity, idempotence, and
+`tests/unit/query/test_properties_query_laws.py` — monotonicity, idempotence, and
 *every ordering either commutes or is refused* — run over path predicates like
 any other.
 

@@ -76,7 +76,7 @@ def test_registry_cache_hit():
     and the second was served from an index that never re-asked where the
     pointer pointed (#338) — so this asserted a cache hit that was really a
     staleness bug. A pinned version is immutable, which is what makes the hit
-    legitimate; `latest` now re-asks, and `tests/unit/test_rest_latest.py`
+    legitimate; `latest` now re-asks, and `tests/unit/api/test_rest_latest.py`
     covers that half.
     """
     with sl.RestRegistry(_ECB) as reg:
@@ -195,7 +195,7 @@ def test_partial_false_fetches_the_untrimmed_scheme_from_ecb():
     the codes a structure uses, and this one returns the whole codelist
     either way. So `partial=True` — the default — saves nothing here, and the
     difference the parameter names cannot be demonstrated against this
-    provider at all. `tests/unit/test_rest_partial.py` exercises it against a
+    provider at all. `tests/unit/api/test_rest_partial.py` exercises it against a
     provider that does trim.
 
     What is left to check live is what a live test is for: the parameter is
@@ -227,7 +227,7 @@ def test_the_rest_path_language_scans_a_real_service() -> None:
     was untested: response shapes, error statuses, and whether a real service
     honours `references=` the way the spec reads.
 
-    It does. The unit coverage in `tests/unit/test_query_rest_executor.py` is
+    It does. The unit coverage in `tests/unit/query/test_query_rest_executor.py` is
     a strong test of the *closure* against a `FakeRestService` that implements
     `references=` from the SDMX meaning — this is the same question asked of
     a service that implements it from its own reading.

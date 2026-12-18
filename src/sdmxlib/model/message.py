@@ -272,7 +272,7 @@ class StructureMessage:
         this follows: *dropping is the one that burns an author; a refusal is
         visible, a drop is not.*
 
-        `tests/unit/test_domain_model.py` compares this against the class's
+        `tests/unit/model/test_domain_model.py` compares this against the class's
         own fields, so a new slot cannot be added without a decision. One is
         left out on purpose: `availability_constraints`, SDMX 3.1's
         availability statements, which have no identity and so are not

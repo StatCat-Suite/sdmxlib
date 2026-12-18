@@ -22,7 +22,7 @@ The accessor classes are private and only the singletons are exported, so
 **The maintainable surface is hoisted, not pathed.** `sdmx.dataflow` is
 `urn PRIMARY KEY` against `sdmx.artefact`'s own `urn` — PK-to-PK and mandatory,
 so the split is physical layout rather than a choice, and there is no `spine`
-hop to write. `tests/unit/test_query_edges.py` fails loudly if that stops being
+hop to write. `tests/unit/query/test_query_edges.py` fails loudly if that stops being
 true, because hoisted columns would then silently multiply or drop rows.
 
 The consequence is that **every accessor roots at the table holding its
@@ -32,7 +32,7 @@ across the split rather than moving its root — `_Dataflow.dsd` is
 `("dataflow", "dsd")`, and `_Dsd.dataflows` is `("dataflows", "spine")` back.
 Rooting on the extension instead is the reading that looks right and is not:
 `q.dataflow.agency` would then bind `agency_id` against a two-column table.
-See `tests/unit/test_query_dataflow.py`.
+See `tests/unit/query/test_query_dataflow.py`.
 """
 
 from collections.abc import Callable
@@ -1090,7 +1090,7 @@ class _ReportedAttribute[R: RowKind](Cols[R, MetadataSection]):
 
     #: Named `attribute_path` rather than `path`, which `AnyCols` already uses
     #: for the declared edge route. A column shadowing it makes `__get__` call
-    #: itself — `tests/unit/test_query_accessors.py` guards the whole reserved
+    #: itself — `tests/unit/query/test_query_accessors.py` guards the whole reserved
     #: set, because the failure is an infinite recursion at first use.
     attribute_path: Str[R] = col("metadata_value", "attribute_path")
     #: Which sibling this is, where an attribute repeats. SDMX models
@@ -1389,7 +1389,7 @@ class _Agency[R: RowKind](Cols[R, Never]):
 
     Not to be confused with `artefact.agency`, the *maintainer id* every
     artefact carries. That is a bare string with no row to reach (see
-    `NOT_EDGES` in `tests/unit/test_query_edges.py`); this is the organisation
+    `NOT_EDGES` in `tests/unit/query/test_query_edges.py`); this is the organisation
     the scheme actually declares, with a name, a description and contacts.
 
     Not a tree: ``AgencyType`` restricts ``Parent`` away in every SDMX format,

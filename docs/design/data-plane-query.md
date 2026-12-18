@@ -103,7 +103,7 @@ counting artefacts, useless for measuring observations. `sum`, `avg`, `min`,
 On top of that, consumer B pivots two measures into `value_a` / `value_b` and
 then computes a **third column from them** — a ratio, difference or share —
 sorts on it, and limits. Arithmetic over columns exists in the expression
-language (`tests/unit/test_query_arithmetic.py`); arithmetic over *aggregates*,
+language (`tests/unit/query/test_query_arithmetic.py`); arithmetic over *aggregates*,
 projected as a named column and then used as a sort key, is what this needs.
 %15 lists exactly this shape as one it must stay sized for: `SUM(v*w)/SUM(w)`,
 percent-of-total.

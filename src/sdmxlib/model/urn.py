@@ -38,7 +38,7 @@ _URN_RE = re.compile(
 _ITEM_ID_RE = re.compile(rf"{_NESTED}\Z")
 
 # SDMX 2.1 / 3.0 formal type patterns from SDMXCommonReferences.xsd, ended by
-# \Z, as $ would also take a final newline (tests/unit/test_schema_pattern_equality.py)
+# \Z, as $ would also take a final newline (tests/unit/storage/test_schema_pattern_equality.py)
 # IDType:       [A-Za-z0-9_@$-]+
 # NestedIDType: [A-Za-z0-9_@$-]+(\.[A-Za-z0-9_@$-]+)*   (dots for agency hierarchy)
 _AGENCY_RE = re.compile(r"^[A-Za-z0-9_@$-]+(\.[A-Za-z0-9_@$-]+)*\Z")
@@ -185,7 +185,7 @@ class SdmxUrn(Generic[T_co]):  # noqa: UP046 — a phantom needs its variance st
         Falls back to `parse` for anything without that separator — a
         versionless or non-item URN — and for an item id `parse` refuses, so
         the result or the error is `parse`'s for every input, which
-        `tests/unit/test_urn_parse_item.py` checks differentially.
+        `tests/unit/model/test_urn_parse_item.py` checks differentially.
 
         The cache is keyed on the scheme prefix, so it holds one small tuple
         per codelist or concept scheme in play. Bounding it by *count* is right
@@ -254,7 +254,7 @@ def _item_fields(urn: str) -> _Fields:
     Splits an item URN at `")."` and reuses the cached scheme half; anything
     without that separator, or with an item id `parse` refuses, goes through
     `parse`, so the fields and the errors are `parse`'s for every input
-    (`tests/unit/test_urn_parse_item.py` checks it).
+    (`tests/unit/model/test_urn_parse_item.py` checks it).
     """
     head, separator, item_id = urn.partition(").")
     if not separator or not _ITEM_ID_RE.match(item_id):

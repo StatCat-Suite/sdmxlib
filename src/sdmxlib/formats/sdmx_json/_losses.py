@@ -18,7 +18,7 @@ of the two halves needs its own way to see what was skipped:
 
 SDMX-ML's third shape — content a reader decodes and the model cannot hold —
 has no JSON counterpart: every key a DTO declares is held (#422), and the JSON
-census (`tests/unit/test_json_census.py`) fails on one that is declared and
+census (`tests/unit/formats/sdmx_json/test_json_census.py`) fails on one that is declared and
 never written, so a struct cannot grow a field the model drops.
 
 What a read *supplies* is declared here too, as in SDMX-ML: `ASSUMPTIONS`,

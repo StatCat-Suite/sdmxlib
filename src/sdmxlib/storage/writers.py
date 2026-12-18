@@ -549,7 +549,7 @@ def _item_urn_prefix(artefact: SupportsUrn, artefact_urn: str, item_class: str) 
     being compared, because DuckDB insert time dominates and the machine
     drifts. What is left is a reduction in work that is objective and
     assertable, which is why the guard is
-    `tests/unit/test_storage_item_urns.py` counting the parses rather than
+    `tests/unit/storage/test_storage_item_urns.py` counting the parses rather than
     a benchmark asserting a duration.
 
     Concatenating is faithful to the grammar rather than a second copy of it:
@@ -639,7 +639,7 @@ def _split_item_urn(urn: str) -> tuple[str, str] | None:
     # One owner for every item class the model has today. More than one would
     # need a lookup to tell them apart rather than a guess, and the first is
     # what a guess would be — so this stays correct while that holds and is
-    # `tests/unit/test_item_resolution.py`'s subject if it stops.
+    # `tests/unit/model/test_item_resolution.py`'s subject if it stops.
     return str(scheme_urn_of(parsed, owners[0])), parsed.item_id
 
 

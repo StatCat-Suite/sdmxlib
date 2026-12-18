@@ -31,7 +31,7 @@ the subpackages share.
   side of the data plane, `write_observations(*, schema, table, source,
   partition_by=(), sorted_by=(), mode="overwrite" | "append" | "merge",
   keys=())`, all keyword-only. `DuckDBDataStore` and `LocalRegistry`
-  satisfy it (`tests/unit/test_data_store_protocol.py`). Reads go through
+  satisfy it (`tests/unit/local/test_data_store_protocol.py`). Reads go through
   `obs()`.
 - `ComponentFilter`, `widen_key` and `parse_components` (`rest.py`): turn a
   REST key and component parameters into SQL `WHERE` clauses.

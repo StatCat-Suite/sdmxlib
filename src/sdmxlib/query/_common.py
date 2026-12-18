@@ -28,7 +28,7 @@ written here because it was not: each new clause had been a fresh argument, and
 | `select` | not a row refinement — returns a `Select`, whose `filter` raises |
 | `group_by` | not a refinement at all, changes shape — raises after `order_by`/`limit` |
 
-Three laws follow, generated in `tests/unit/test_properties_query_laws.py`:
+Three laws follow, generated in `tests/unit/query/test_properties_query_laws.py`:
 **monotonicity** (the rows of a refined query are a subset), **idempotence**
 (stating a constraint twice is stating it once), and — in its strongest usable
 form — **every ordering either commutes or is refused**. There is no third

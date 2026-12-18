@@ -65,7 +65,7 @@ compared there. The fidelity section counts them instead.
 
 Each read's losses are printed. The count is independent of every library on
 purpose: compared with sdmxlib's read, a loss would look like a disagreement
-between two libraries. `tests/unit/test_compete_report.py` checks that the two
+between two libraries. `tests/unit/repo/test_compete_report.py` checks that the two
 counts agree on sdmxlib's own output, and that a smaller read is reported item
 by item.
 

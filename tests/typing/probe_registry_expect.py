@@ -14,7 +14,7 @@ on every `just check`.
 Compare with `probe_urn_any.py`, which pins the ambiguous form. The two files
 are the before and after of the same call.
 
-The runtime half is `tests/unit/test_registry_expect.py`.
+The runtime half is `tests/unit/local/test_registry_expect.py`.
 """
 
 from typing import assert_type

@@ -418,7 +418,7 @@ MSD=45ms), that's ~2s instead of ~15s.
 | `src/sdmxlib/local/registry.py` (`_resolve_refs`, `_collect_refs`, `_resolve_urns`, `_resolve_scheme_items`, `_frontier`, `_load_parent_scheme`, `_MemoResolver`) | Layer 2: collect / batch / transitive frontier; `Ref`s bound to the memo. |
 | `src/sdmxlib/storage/resolve.py` (`codes_by_urn`, `hcodes_by_urn`) | Layer 2: the by-URN item reads (#378). |
 | `src/sdmxlib/local/registry.py` (`FIFOCache`, `CallScopedMemo`, `EditionRegistry._resolve_cache`) | Layer 3: bounded FIFO cache + per-call overlay + invalidation. |
-| `tests/unit/test_storage_query_bounds.py` | Regression bounds. Every fix is guarded by a test asserting *count* of SQL round-trips, not wall-clock time — so future N+1 regressions fail in CI. |
+| `tests/unit/storage/test_storage_query_bounds.py` | Regression bounds. Every fix is guarded by a test asserting *count* of SQL round-trips, not wall-clock time — so future N+1 regressions fail in CI. |
 
 ## Serialization
 

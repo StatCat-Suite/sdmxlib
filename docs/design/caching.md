@@ -227,7 +227,7 @@ Two things to check for any cache of *fetched* data:
 
 **Test both directions and both key kinds.** #344 survived a regression test
 written specifically for it, because every case in
-`tests/unit/test_rest_partial.py` used a `latest` URN — which re-asks for an
+`tests/unit/api/test_rest_partial.py` used a `latest` URN — which re-asks for an
 unrelated reason (#338) and so passed while the pinned path was broken. That
 file is now parametrised over both. A guard that only exercises a case passing
 for another reason reads as coverage while checking nothing.
@@ -248,7 +248,7 @@ Before adding or extending a cache during optimization work:
 - [ ] Documented the cache's invalidation contract where it lives.
 - [ ] Added a regression test asserting the **count** of expensive calls
       (SQL round-trips / builds), not wall-clock — as the resolver-cache
-      tests do in `tests/unit/test_storage_query_bounds.py`.
+      tests do in `tests/unit/storage/test_storage_query_bounds.py`.
 
 ## See also
 

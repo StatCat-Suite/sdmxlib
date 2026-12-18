@@ -30,7 +30,7 @@ written none of it existed: `Request.path` was hardcoded `f"structure/{…}"`,
 > **§5 step 4, the refusal, is applied (#515).** The data capabilities declare
 > the bound (`bounding={DATA_ROOT: frozenset()}` — any pushed constraint
 > bounds the scan), and `is_bounded` returns `False` for a plan that pushes
-> nothing (`tests/unit/test_data_bounding.py`). `RestRegistry` does not call
+> nothing (`tests/unit/query/test_data_bounding.py`). `RestRegistry` does not call
 > `is_bounded`: it lowers a data plan with `data_request_for` directly and
 > states the same rule on the request it built. A residual with nothing
 > pushed — no key slot, period or component, the `/data/…/all` fetch — makes
@@ -127,7 +127,7 @@ attributes. `FmrRegistry` and a 2.1-only provider then differ in *data*, which
 is the design `Capability` already has.
 
 *As built,* the two capabilities state the rule and the tests check them
-(`tests/unit/test_data_capability.py`, `test_data_bounding.py`); no production
+(`tests/unit/local/test_data_capability.py`, `test_data_bounding.py`); no production
 code reads them. `data_request_for` (`query/_rest.py`) lowers a plan itself
 and branches on the API version: a non-key component goes to `c[…]` only when
 the version is 3.0 and the component is an attribute.

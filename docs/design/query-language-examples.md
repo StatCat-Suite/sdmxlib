@@ -450,7 +450,7 @@ error.
 
 **The lesson for the edge declaration.** Cardinality cannot be inferred from a
 name, and getting it wrong is silent. So it is not declared at all: `_edges.py`
-declares each foreign key once, and `tests/unit/test_query_edges.py` derives
+declares each foreign key once, and `tests/unit/query/test_query_edges.py` derives
 to-one / to-many from the live schema's key constraints — a mis-declared
 cardinality fails there rather than in someone's frame. The honest spellings:
 

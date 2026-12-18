@@ -13,7 +13,7 @@ import msgspec
 #: The RFC 5646 language-tag grammar, as the SDMX-JSON 2.1 structure schema
 #: writes it: the `localisedText` `patternProperties` key in
 #: `tests/schemas/sdmx_json/2.1/sdmx-json-structure-schema.json`, without its
-#: `^` and `$`. `tests/unit/test_language_tags.py` asserts the two are equal.
+#: `^` and `$`. `tests/unit/repo/test_language_tags.py` asserts the two are equal.
 TAG_PATTERN = (
     r"((?:(en-GB-oed|i-ami|i-bnn|i-default|i-enochian|i-hak|i-klingon|i-lux|i-mingo|i-navajo|i-pwn|"
     r"i-tao|i-tay|i-tsu|sgn-BE-FR|sgn-BE-NL|sgn-CH-DE)|(art-lojban|cel-gaulish|no-bok|no-nyn|zh-guoyu|"
@@ -70,7 +70,7 @@ def _well_formed(tag: str) -> str | None:
     # Two ASCII letters are always a well-formed tag, and are every tag the
     # surveyed registries send, so they skip the match: it halved what
     # checking costs a parse (`docs/design/language-tags.md`, "As built").
-    # `tests/unit/test_language_tags.py` checks the two agree on every pair.
+    # `tests/unit/repo/test_language_tags.py` checks the two agree on every pair.
     if len(tag) == 2 and tag.isascii() and tag.isalpha():
         return tag.lower()
     if len(tag) <= MAX_TAG_LENGTH and tag.isascii():
@@ -272,7 +272,7 @@ class InternationalString(Mapping[str, LocalisedString]):
     #: `_emit_pair()`, private to sdmxlib, which hand back the backing map and
     #: treat it as read-only; a caller that mutated either would corrupt every
     #: empty istring in the process rather than just its own.
-    #: `tests/unit/test_shared_empty_values.py` holds that contract.
+    #: `tests/unit/model/test_shared_empty_values.py` holds that contract.
     #:
     #: Worth having because the empty case is not a corner: the 2021 Census Profile
     #: edition carries 585,675 annotations and 10,064 annotation-text rows, so

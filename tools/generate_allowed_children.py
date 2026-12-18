@@ -54,7 +54,7 @@ message header (#447), and nothing else.
     uv run python tools/generate_allowed_children.py           # rewrite the module
     uv run python tools/generate_allowed_children.py --check   # exit 1 if stale
 
-``tests/unit/test_closed_world.py`` runs the same `render()` in memory and
+``tests/unit/repo/test_closed_world.py`` runs the same `render()` in memory and
 fails when the shipped module differs from it.
 """
 

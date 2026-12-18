@@ -287,7 +287,7 @@ def as_artefacts[T](built: Sequence[object]) -> list[T]:
     reason that one is allowed to return `Any`.
 
     The correspondence is real, and it is guarded rather than asserted here:
-    `tests/unit/test_query_collect_types.py` runs every root and checks the
+    `tests/unit/query/test_query_collect_types.py` runs every root and checks the
     element type against the accessor's declared `A`. Narrowing per element
     instead would need a runtime type to compare against, which is precisely
     what this function does not have — so the check lives where the map is

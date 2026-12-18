@@ -14,10 +14,10 @@ And once:
 
 - ``pysdmx.json``, the pysdmx version;
 - ``data-formats.json``, the media types of pysdmx's ``DataFormat``, for
-  `tests/unit/test_data_format.py`;
+  `tests/unit/formats/test_data_format.py`;
 - ``json2.0-codelist/``, an SDMX-JSON 2.0 structure message (``sent.json``)
   and the code ids pysdmx read from it (``read.json``), for
-  `tests/unit/test_json_meta_schema.py`.
+  `tests/unit/formats/sdmx_json/test_json_meta_schema.py`.
 
 pysdmx is the optional `bench-compete` group, imported only here, as
 `bench.compete.libs` does.

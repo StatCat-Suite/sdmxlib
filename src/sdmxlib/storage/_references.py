@@ -63,7 +63,7 @@ class StoredItems:
     where: str | None = None
 
 
-#: Every kind of item a reference can name. `tests/unit/test_references_sql.py` asserts
+#: Every kind of item a reference can name. `tests/unit/storage/test_references_sql.py` asserts
 #: the item classes here are those the loading check registers, less the two
 #: the store does not keep.
 STORED_ITEMS: tuple[StoredItems, ...] = (
@@ -122,7 +122,7 @@ NOT_REFERENCES: dict[tuple[str, str], str] = {
 
 #: Reference columns that are not declared edges, as ``(table, column)`` →
 #: the owner column. The edge table leaves out the first two for traversal
-#: (`tests/unit/test_query_edges.py`'s ``NOT_EDGES`` gives why) and covers
+#: (`tests/unit/query/test_query_edges.py`'s ``NOT_EDGES`` gives why) and covers
 #: none of the last three's tables; each is still a reference the model holds.
 UNDECLARED_REFERENCES: dict[tuple[str, str], str] = {
     ("component_map", "representation_map_urn"): "structure_map_urn",

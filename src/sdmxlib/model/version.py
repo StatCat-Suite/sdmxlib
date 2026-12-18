@@ -165,7 +165,7 @@ _GRAMMAR_21 = re.compile(r"^[0-9]+(\.[0-9]+)*\Z")
 #: Digits are ``[0-9]``: XML Schema's ``\d`` takes any Unicode decimal digit,
 #: and Python's ``\d`` does too, but SDMX-JSON's is ASCII, so ASCII is the
 #: language every format takes. ``\Z`` ends each alternative, as ``$`` would
-#: also take a final newline. `tests/unit/test_schema_pattern_equality.py`
+#: also take a final newline. `tests/unit/storage/test_schema_pattern_equality.py`
 #: decides that these and the wildcard patterns below accept exactly the
 #: strings the schema types do, within ASCII for SDMX-ML.
 _IDENTIFIER = r"(?:[0-9]*[A-Za-z-][A-Za-z0-9-]*|0|[1-9][0-9]*)"

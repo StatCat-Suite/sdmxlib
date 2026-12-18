@@ -49,7 +49,7 @@ from sdmxlib.model.urn import SdmxUrn
 #:
 #: Groups rather than a one-way map, so the folding cannot go asymmetric:
 #: `CLASS_ALIASES` is derived from these, and every member reaches every other.
-#: `tests/unit/test_item_urn_classes.py` checks each member against the
+#: `tests/unit/model/test_item_urn_classes.py` checks each member against the
 #: vendored SDMX vocabularies, so a spelling nothing writes cannot sit here.
 CLASS_ALIAS_GROUPS: Final[tuple[tuple[str, ...], ...]] = (
     ("Attribute", "DataAttribute"),

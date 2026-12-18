@@ -78,7 +78,7 @@ def _collect_known_urns(artefacts: Iterable[MaintainableArtefact]) -> set[str]:
     item, which is the same shape — and the same reasoning —
     `storage._item_urn_prefix` uses: every item URN of one scheme shares
     everything but its `item_id`, and `SdmxUrn.__str__` builds an item URN as
-    exactly ``base + "." + item_id``. `tests/unit/test_validation.py`'s
+    exactly ``base + "." + item_id``. `tests/unit/model/test_validation.py`'s
     `test_item_urns_cost_one_make_per_scheme_and_item_class` asserts that count
     rather than a duration.
 

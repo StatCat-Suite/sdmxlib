@@ -75,7 +75,7 @@ def _camel_rename(name: str) -> str:
     camelCase, except the `_WIRE_NAMES` overrides. Matches msgspec's built-in
     ``"camel"`` for every other field. msgspec calls this once per field at
     class definition, so an override that stops matching a field name is
-    silent — `tests/unit/test_sdmx_json_wire_names.py` is what makes it loud.
+    silent — `tests/unit/formats/sdmx_json/test_sdmx_json_wire_names.py` is what makes it loud.
     """
     override = _WIRE_NAMES.get(name)
     if override is not None:

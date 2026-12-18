@@ -21,7 +21,7 @@ written against known-broken code and watched to fail there first; a guard
 that has only ever passed is not known to be a guard.
 
 They carry `xfail(strict=True)` rather than being left red, following
-`tests/unit/test_roundtrip_property_guard.py`. Strict is the whole mechanism:
+`tests/unit/formats/test_roundtrip_property_guard.py`. Strict is the whole mechanism:
 when #377 or #378 lands, its assertion starts passing, pytest turns that XPASS
 into a **failure**, and the marker has to come off in the same commit. A
 red-until-fixed recipe would say the same thing once and then be ignored —

@@ -6,7 +6,7 @@ naming a class the target does not define — a registry's proprietary
 `validation._check_ref_classes` refuses it instead.
 
 Read out of the vendored schemas and kept equal to them by
-`tests/unit/test_ref_classes.py`; edit by regenerating, not by hand:
+`tests/unit/model/test_ref_classes.py`; edit by regenerating, not by hand:
 
 - SDMX-ML 2.1: ``ObjectTypeCodelistType`` (``Ref@class``) and
   ``PackageTypeCodelistType`` (``Ref@package``), checked separately as the

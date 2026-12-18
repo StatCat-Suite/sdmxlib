@@ -263,7 +263,7 @@ class Query[R: RowKind, A = object]:
     The root is stored as `Cols[R]`, without `A`. The compiler never needs it:
     `A` exists for the caller's benefit, and the runtime correspondence
     between a root and what it builds lives in `_RESOLVERS`, guarded by
-    `tests/unit/test_query_collect_types.py`.
+    `tests/unit/query/test_query_collect_types.py`.
 
     Construct through `sdmxlib.query.registry.query`, not directly: the
     connection and resolver are wiring rather than part of the question.

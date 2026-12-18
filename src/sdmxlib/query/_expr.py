@@ -45,7 +45,7 @@ def _refuse_comparison(subject: str, got: object, fix: str) -> NoReturn:
     not define one yields `False` — a filter that compiles, runs and matches
     nothing. Three of those shipped in this milestone (`|` over a column,
     `Agg` without `__eq__`, and this family), which is why the surface now has
-    a derived guard in `tests/unit/test_query_expression_surface.py` rather
+    a derived guard in `tests/unit/query/test_query_expression_surface.py` rather
     than three separate fixes.
 
     polars sets the precedent for the truthiness half — `bool(Expr)` raises
@@ -2572,7 +2572,7 @@ class AnyCols:
     #: Without one, two rows equal on the caller's keys come back in whatever
     #: order the scan produced, and a page boundary moves between calls —
     #: `limit`/`offset` are only meaningful over a total order. Declared rather
-    #: than derived so the guard in `tests/unit/test_query_order.py` can check
+    #: than derived so the guard in `tests/unit/query/test_query_order.py` can check
     #: it against the live primary keys; a tiebreak that is not actually unique
     #: fails silently, which is the failure mode of the whole clause.
     __key__: tuple[str, ...] = ("urn",)

@@ -4,7 +4,7 @@
 whose every field is set, and adds the three classes that message does not
 carry, populated the same way. The golden files under
 ``tests/fixtures/canonical/`` hold each one's canonical text, indented for
-review; `tests/unit/test_canonical_json.py` compares them byte for byte.
+review; `tests/unit/edition/test_canonical_json.py` compares them byte for byte.
 
 Regenerate after a deliberate change to the canonical form or to the corpus,
 and bump `CANONICAL_FORM` when the form itself changed::

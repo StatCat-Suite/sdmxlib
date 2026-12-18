@@ -33,8 +33,8 @@ And once:
 | file | what |
 |---|---|
 | `pysdmx.json` | the version |
-| `data-formats.json` | the media types of pysdmx's `DataFormat`, replayed by `tests/unit/test_data_format.py` |
-| `json2.0-codelist/` | an SDMX-JSON 2.0 structure message (`sent.json`) and the code ids pysdmx read from it (`read.json`), replayed by `tests/unit/test_json_meta_schema.py` |
+| `data-formats.json` | the media types of pysdmx's `DataFormat`, replayed by `tests/unit/formats/test_data_format.py` |
+| `json2.0-codelist/` | an SDMX-JSON 2.0 structure message (`sent.json`) and the code ids pysdmx read from it (`read.json`), replayed by `tests/unit/formats/sdmx_json/test_json_meta_schema.py` |
 
 ## The two ledgers
 

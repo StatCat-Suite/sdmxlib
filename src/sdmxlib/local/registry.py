@@ -1036,7 +1036,7 @@ class EditionRegistry(SessionFactory):
         See `InMemoryRegistry.applicable_hierarchies` for semantics. Read off
         `sdmx.hierarchy_applicability`, which is where the rule lives; the
         in-memory registry walks the objects for the same answer, and
-        `tests/unit/test_query_applicability.py` compares them.
+        `tests/unit/query/test_query_applicability.py` compares them.
         """
         rows = self._applicability(dataflow, dim_id)
         return [Ref[Hierarchy].unresolved(Hierarchy.parse_urn(urn)) for urn, _ha, _scoped in rows]

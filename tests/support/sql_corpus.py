@@ -31,7 +31,7 @@ nothing. This version covers the path language instead.
 
 The original hand-listed its cases, and a hand-listed corpus goes stale exactly
 when it matters: a predicate kind added later is absent, the diff stays empty,
-and the empty diff reads as proof. `tests/unit/test_sql_corpus.py` derives the
+and the empty diff reads as proof. `tests/unit/query/test_sql_corpus.py` derives the
 concrete `Pred` subclasses off `_expr` and fails when one never appears here —
 the same shape as the oracles' `test_every_predicate_kind_is_covered`.
 

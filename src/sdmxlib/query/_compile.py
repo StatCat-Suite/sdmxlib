@@ -20,7 +20,7 @@ instead would defeat shared-prefix deduplication, which the benchmark in
 `docs/design/evidence/query-language.md` made a requirement rather than an optimisation.
 
 Values are always bound, never interpolated. Identifiers come from the edge
-graph, which `tests/unit/test_query_edges.py` validates against the live
+graph, which `tests/unit/query/test_query_edges.py` validates against the live
 schema, so the only strings reaching the SQL text are ones the schema vouches
 for.
 """
@@ -83,7 +83,7 @@ class Sql:
 
 #: Alias the outer scope always gets. `_Namespace` hands out `s0`, `s1`, … in
 #: order and the root is allocated first, so this is a fact about the compiler
-#: rather than a guess — asserted in `tests/unit/test_query_compile.py`.
+#: rather than a guess — asserted in `tests/unit/query/test_query_compile.py`.
 #:
 #: A constant rather than a field on `CompiledQuery`, because that had to
 #: become a plain `(sql, params)` pair to satisfy `sdmxlib.sql.SqlRelation`.

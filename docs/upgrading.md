@@ -1672,7 +1672,7 @@ its structs and reports every key they skipped, at any depth, as
 `x-extension` — without a row having to name it. The SDMX-TWG's own 2.1
 sample, which reported one lost construct, reports thirty-eight — fifty-one
 before `isPartial` and `isExternalReference` were held. A census over the 2.0 and 2.1
-schemas (`tests/unit/test_json_census.py`) keeps that complete: a property a
+schemas (`tests/unit/formats/sdmx_json/test_json_census.py`) keeps that complete: a property a
 struct declares and nothing writes must be held, registered, or explained.
 
 ---

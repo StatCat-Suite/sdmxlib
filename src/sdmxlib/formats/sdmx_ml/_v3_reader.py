@@ -21,7 +21,7 @@ be applied twice, by someone who knew to look.** When nobody knew, two branches
 went missing from one reader and the round-trip guard passed because the
 fixture had been trimmed to match.
 
-`tests/unit/test_ml3_fork_drift.py` still guards the writer pair, which is
+`tests/unit/formats/sdmx_ml/test_ml3_fork_drift.py` still guards the writer pair, which is
 still forked.
 """
 

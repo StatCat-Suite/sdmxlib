@@ -20,7 +20,7 @@ file did it by patching mutmut's runner. 3.8 does the same itself:
   per mutant.
 
 Collection imports the test modules without running them, and that was
-measured not to poison the fork. `tests/unit/test_mutmut_forksafe.py` keeps
+measured not to poison the fork. `tests/unit/repo/test_mutmut_forksafe.py` keeps
 the polars facts this rests on.
 
 ## What is left here
@@ -149,7 +149,7 @@ def credit_import_time(tests_by_function: dict[str, set[str]], at_import: set[st
 
 
 def mutant_runner(max_workers: int = 1) -> MutantRunner:
-    """mutmut's fork-server runner, with `CreditingRunner` as its test runner.
+    """Mutmut's fork-server runner, with `CreditingRunner` as its test runner.
 
     Fork mode is refused rather than served: it runs the suite in the
     forking parent, which is #314 again. So is any fork-server warm-up: one

@@ -80,7 +80,7 @@ Schema its description.
 
 #: The newest DuckLake catalog format this build reads: the one its DuckLake
 #: writes. An older catalog attaches read-only unmigrated and reads; a newer
-#: one is refused before the attach. `tests/unit/test_edition_engine_versions.py`
+#: one is refused before the attach. `tests/unit/edition/test_edition_engine_versions.py`
 #: asserts a fresh catalog records it, so a DuckLake upgrade that changes it
 #: fails there first.
 DUCKLAKE_SPEC_VERSION = "1.1"

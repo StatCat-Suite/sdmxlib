@@ -217,7 +217,7 @@ interface, an invariant or a side effect moves.
 Where to start:
 
 - `src/sdmxlib/__init__.py` — the public API (`sl.*`); a new public name is
-  exported here (`tests/unit/test_public_surface.py`).
+  exported here (`tests/unit/repo/test_public_surface.py`).
 - `model/` — the frozen SDMX information model, `SdmxUrn`, `Ref[T]`.
 - `formats/` — every SDMX wire format; `formats/gaps.py` is what each cannot
   carry.
@@ -278,7 +278,7 @@ other hosted job blocks a merge:
   readers behind `scan_json` and `scan_csv` (GH-247). The
   targets are in `tests/fuzz/targets.py`; a crash input it finds is saved
   under `tests/fuzz/crashes/<target>/` with its fix, and
-  `tests/unit/test_fuzz_crashes.py` replays it. Atheris installs on Linux
+  `tests/unit/repo/test_fuzz_crashes.py` replays it. Atheris installs on Linux
   x86_64 only, so fuzzing itself never runs locally.
 - The security checks report to the Security tab (GH-220): `zizmor.yml` lints
   the workflows, `scorecard.yml` scores the repository, and GitHub runs
@@ -302,6 +302,11 @@ documented against `mutate_only_covered_lines` in `pyproject.toml`
 
 ### Test style
 
+- **`tests/unit` mirrors `src/sdmxlib`.** A test file goes in the directory of
+  the subpackage it tests (`model/`, `formats/sdmx_ml/`, `query/`, ...),
+  `toplevel/` for a module directly under `src/sdmxlib`, or `repo/` for the
+  repository's own tooling. `tests/unit/repo/test_unit_layout.py` fails on a
+  test file placed directly in `tests/unit`.
 - **Plain functions, not classes.** Use `def test_foo()` directly. Only use a
   class when tests genuinely share state (fixtures, setup/teardown, inherited
   behaviour).
@@ -347,7 +352,7 @@ shared class really carries the implementation.
 **3. A guard that starts at zero needs a sabotage test.** A guard that finds
 nothing prints the same output whether the tree is clean or the guard is
 broken. Feed it a violation and assert it reports one, as
-`tests/unit/test_check_docstrings.py` does for each arm of
+`tests/unit/repo/test_check_docstrings.py` does for each arm of
 `tools/check_docstrings.py`.
 
 **4. Name the subject, not a proxy for it.** Assert the thing itself ("the
@@ -371,8 +376,8 @@ expectation is derived independently rather than read off the implementation.
 | ---- | ------ |
 | `tests/support/oracle.py` | code predicates, over `Code` objects |
 | `tests/support/hierarchy_oracle.py` | placement predicates, over `Hierarchy` nodes |
-| `tests/unit/test_properties_query_code.py` | the properties, over `q.code` |
-| `tests/unit/test_properties_query_hcode.py` | the properties, over `q.hcode` |
+| `tests/unit/query/test_properties_query_code.py` | the properties, over `q.code` |
+| `tests/unit/query/test_properties_query_hcode.py` | the properties, over `q.hcode` |
 
 The oracles are *specifications*: they share no code with any compiler. The
 path language has no recursive predicates by design, and
@@ -427,7 +432,7 @@ these DSLs that means polars, SQLAlchemy, or the database itself — polars
 rejects `is_in("CA")`. **When a DSL decision has a counterpart in polars or
 SQLAlchemy, check it.**
 
-The standing guard is `tests/unit/test_query_misuse.py`: wrong calls must fail
+The standing guard is `tests/unit/query/test_query_misuse.py`: wrong calls must fail
 with a message naming the fix, and a static inventory fails when a *new*
 collection-typed parameter appears un-reviewed. Argument-shape errors belong
 there, not in Hypothesis — the type is fixed at the call site, so a generator
@@ -598,7 +603,7 @@ The second arm keys on the section name, never a bare rule, because some
 module docstrings head **prose** with an RST rule (`formats/sdmx_json/_dto.py`,
 `builders/metadata_annotation.py`) and are good Google docstrings.
 `tools/check_docstrings.py` carries the reasoning;
-`tests/unit/test_check_docstrings.py` asserts each arm catches its own
+`tests/unit/repo/test_check_docstrings.py` asserts each arm catches its own
 violation and that the prose headings stay legal.
 
 ## Protected files & suppressions
@@ -653,7 +658,7 @@ fails `just typecheck`, and so does a fixed one until
 
 **Scripts under `bench/` and `tools/` take their arguments through typer**
 (GH-326): each option is a typed parameter of the function that uses it, so
-pyrefly checks every use. `tests/unit/test_script_arguments.py` runs every
+pyrefly checks every use. `tests/unit/repo/test_script_arguments.py` runs every
 script's `--help` and counts the scripts.
 
 **Both linters run "everything on, then subtract, with a written reason."** ruff
@@ -678,7 +683,7 @@ __future__ import annotations` is not the way out — it makes each annotation
 a string `typing.get_type_hints` cannot resolve against a PEP 695 parameter.
 So neither appears, but for a genuine import cycle, which says why beside it
 (`model/base.py`'s `Agency`, and `local/data_store.py`'s `from __future__`
-for `LocalRegistry`). `tests/unit/test_runtime_annotations.py`
+for `LocalRegistry`). `tests/unit/repo/test_runtime_annotations.py`
 evaluates every public signature.
 
 **`object` by default, `Any` almost never.** `object` is inert — the checker

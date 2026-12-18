@@ -5,7 +5,7 @@ a `LocalRegistry` handed back a `LazyCodelist`, so `len(dim.codes)` and
 `[c.id for c in dim.codes]` type-checked and raised. `CodelistLike` is what the
 two classes share; this asserts the declaration and that both satisfy it.
 
-The runtime half is `tests/unit/test_codelist_like.py`.
+The runtime half is `tests/unit/model/test_codelist_like.py`.
 """
 
 from typing import assert_type
@@ -52,6 +52,6 @@ def _materialize_reaches_the_full_surface(cl: CodelistLike) -> None:
 # Both members exist on *both* classes. They are absent from the protocol
 # because basedpyright reads `Codelist.name` as `InternationalString` for
 # attribute access and as `__converterDescriptor_name` for protocol matching,
-# so a protocol naming either does not check. `tests/unit/test_codelist_like.py
+# so a protocol naming either does not check. `tests/unit/model/test_codelist_like.py
 # ::test_name_and_description_are_absent_for_a_reason` fails the day that is
 # fixed, so the workaround cannot outlive its cause.

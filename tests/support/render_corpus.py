@@ -2,7 +2,7 @@
 
 `sdmxlib.formats.RENDER_VERSION` holds, per media type, the first 16 hex
 characters of the sha256 of that format's golden file here. The writers'
-output is compared with the golden files (`tests/unit/test_render_version.py`),
+output is compared with the golden files (`tests/unit/formats/test_render_version.py`),
 so a writer change fails until the golden file is rewritten, and the new
 golden file fails until its render version is: run
 

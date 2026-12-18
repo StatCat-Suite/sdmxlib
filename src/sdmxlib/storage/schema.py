@@ -237,7 +237,7 @@ SCHEMA_VERSION = "2.54"
 #: `(dsd_urn, component_id)` — so a shared table would need a polymorphic
 #: key, which the edge graph cannot derive a cardinality from.
 #:
-#: `tests/unit/test_storage_schema.py` asserts the three tables carry an
+#: `tests/unit/storage/test_storage_schema.py` asserts the three tables carry an
 #: identical facet column group, so this stays derived rather than becoming
 #: three copies again.
 _FACET_COLUMNS = """\

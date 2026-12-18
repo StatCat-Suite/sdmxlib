@@ -43,7 +43,7 @@ Atheris ships Linux x86_64 wheels only, so the runner runs in
   the checker runs; ruff lints and formats it (`just lint`, `just fmt`).
 - A crash input that the hosted job finds is saved under
   `tests/fuzz/crashes/<target>/` with its fix, and
-  `tests/unit/test_fuzz_crashes.py` replays it on every platform without Atheris.
+  `tests/unit/repo/test_fuzz_crashes.py` replays it on every platform without Atheris.
 
 ## Side Effects
 
@@ -54,7 +54,7 @@ Atheris ships Linux x86_64 wheels only, so the runner runs in
 
 ## Verification
 
-- Replay saved crashes (any platform): `uv run pytest tests/unit/test_fuzz_crashes.py`
+- Replay saved crashes (any platform): `uv run pytest tests/unit/repo/test_fuzz_crashes.py`
 - Full local gate: `just ci`
 - Fuzzing itself (Linux x86_64 only): `uv sync --group fuzz`, then
   `PYTHONPATH=. uv run python fuzz/run.py ml30 corpus/ml30 -max_total_time=60`

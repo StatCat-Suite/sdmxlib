@@ -96,7 +96,7 @@ of the store that edition ships (`_trim.py`).
 - `Edge`, `Facet`, `EDGES`, `FACETS`, `edges_from`, `edges_into` and
   `facets_of` (`_edges.py`): the declared edge graph, one `Edge` per storage
   foreign key, which the path language (`query/`) joins along and
-  `_references.py` reads. `tests/unit/test_query_edges.py` checks the
+  `_references.py` reads. `tests/unit/query/test_query_edges.py` checks the
   declarations against the schema's key constraints.
 - `unresolved_references` and `Unresolved` (`_references.py`): find dangling
   references between artefacts. `held_targets(conn, targets)` returns which

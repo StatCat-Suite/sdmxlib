@@ -123,7 +123,7 @@ target format cannot carry.
 - `gaps.py` is the single list of what each format cannot carry. The
   round-trip property tests read it (as strict xfails).
 - `RENDER_VERSION` must match the golden files
-  (`tests/unit/test_render_version.py`).
+  (`tests/unit/formats/test_render_version.py`).
 - `parse` catches lxml, msgspec and Unicode decode failures
   (`_SHELL_FAILURES`) at its entry point.
 

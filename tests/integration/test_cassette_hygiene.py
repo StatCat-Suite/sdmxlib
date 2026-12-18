@@ -39,7 +39,7 @@ _TEST_NAME = re.compile(r"^def (test_\w+)", re.MULTILINE)
 #: else connects the file to its reader.
 _EVIDENCE = {
     "test_query_resolve_follows_refs.yaml": (
-        "tests/unit/test_query_closure.py::test_the_depth_rule_matches_what_the_wire_returns "
+        "tests/unit/query/test_query_closure.py::test_the_depth_rule_matches_what_the_wire_returns "
         "— reads it by URL pattern to pin `references=` against a real ECB response"
     ),
 }

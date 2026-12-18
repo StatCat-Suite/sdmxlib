@@ -37,8 +37,8 @@ covers, which is the normal case when a module is split across many files.
 ## Usage
 
     uv run python tools/mutate_union.py src/sdmxlib/query/_compile.py \\
-        tests/unit/test_query_compile.py,tests/unit/test_query_trimming.py \\
-        tests/unit/test_query_select.py,tests/unit/test_query_group_by.py
+        tests/unit/query/test_query_compile.py,tests/unit/query/test_query_trimming.py \\
+        tests/unit/query/test_query_select.py,tests/unit/query/test_query_group_by.py
 
 Each argument after the module is one comma-separated group. Budget a few
 minutes per group. Keep groups to two or three files: that keeps the
@@ -135,7 +135,7 @@ def main(
 
             # The tallies come from `export-cicd-stats`, which writes every
             # verdict including the kills `results` hides.
-            subprocess.run(  # noqa: S603
+            subprocess.run(
                 ["uv", "run", "mutmut", "export-cicd-stats"],  # noqa: S607
                 cwd=ma.ROOT,
                 check=False,
