@@ -49,6 +49,9 @@ hierarchical roll-ups.
   `SdmxItem`, `Maintainable` and `SupportsUri` protocols.
 - `item()`, `ItemExpr` and `ItemPredicate` (`expr.py`): filter expressions
   for `ItemList.filter`.
+- `Operators[P]` (`_operators.py`): the mixin whose `==` and `!=` return the
+  `P` a class's `_compare` builds, for `ItemExpr` and the query language's
+  `Col`, `Agg` and caseless string columns. It goes first among the bases.
 - `SupportsGet`, `SupportsGetAll`, `SupportsAddAll` and `RegistryReader`
   (`registry.py`): the protocols every registry implements.
 - `InMemoryRegistry` (`in_memory_registry.py`): URN-keyed store with `add`,

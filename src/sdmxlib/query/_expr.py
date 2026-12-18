@@ -30,6 +30,7 @@ import attrs
 
 from sdmxlib._time import to_storage
 from sdmxlib.model._label_match import Fold
+from sdmxlib.model._operators import CompareOp, Operators
 from sdmxlib.model.istring import normalize_tag, tag_alias
 from sdmxlib.model.version import version_key
 from sdmxlib.query._common import Descending, canonical_key
@@ -479,7 +480,7 @@ class AggCompare[R: RowKind](AggPred, Pred[R]):
 
 
 @attrs.frozen(eq=False)
-class Agg[R: RowKind](AnyAgg):
+class Agg[R: RowKind](Operators["AggCompare[R]"], AnyAgg):
     """A projected aggregate over the fan-out a column's path crosses.
 
     `kind` is `list`, `count` or `n_unique`. `columns` is what is aggregated —
@@ -514,27 +515,11 @@ class Agg[R: RowKind](AnyAgg):
         """
         return Descending(self)
 
-    # Comparisons build an `AggCompare`, so value-equality is off here for the
-    # same reason it is off on `Win`: the override is genuinely incompatible
-    # with `object.__eq__`, and that incompatibility *is* the feature — it is
-    # what makes `count() == 0` a predicate rather than a bool.
-    #
-    # Approved suppression, on the grounds that it mirrors `Win.__eq__`
-    # exactly — same override, same reason, same pair of checkers.
-    #
-    # Declared `AggCompare[R]`, which is what all six return (#414). They said
-    # `Pred[R]`, so `having(col.count() > 1)` — whose parameter is `AggPred` —
-    # was a type error for every typed caller; the existing `having` tests
-    # passed only because their fixture is untyped. `AggCompare` is both an
-    # `AggPred` and a `Pred[R]`, so `filter` still takes it unchanged.
-    def __hash__(self) -> int:
-        return id(self)
-
-    def __eq__(self, other: object) -> AggCompare[R]:  # pyrefly: ignore[bad-override]
-        return _agg_compared(self, "=", other)
-
-    def __ne__(self, other: object) -> AggCompare[R]:  # pyrefly: ignore[bad-override]
-        return _agg_compared(self, "!=", other)
+    # `AggCompare[R]`, which is what all six comparisons return: it is both an
+    # `AggPred`, which `having` takes, and a `Pred[R]`, which `filter` takes.
+    @override
+    def _compare(self, op: CompareOp, other: object) -> AggCompare[R]:
+        return _agg_compared(self, op, other)
 
     def __bool__(self) -> bool:
         msg = _ambiguous_truth("an aggregate")
@@ -816,7 +801,7 @@ class AnyCol:
         return f"<{type(self).__name__} {route} ({self._table}.{self._column})>"
 
 
-class Col[R: RowKind](AnyCol):
+class Col[R: RowKind](Operators["Pred[R]"], AnyCol):
     """A column reference, carrying the path walked to reach it.
 
     Not an attrs class: `__eq__` is overridden to build a predicate rather than
@@ -826,15 +811,9 @@ class Col[R: RowKind](AnyCol):
 
     __slots__ = ()
 
-    # `__eq__` builds a predicate, so the usual identity contract is off.
-    # Hashing by identity keeps these usable as dict keys during compilation.
     @override
-    def __hash__(self) -> int:
-        return id(self)
-
-    @override
-    def __eq__(self, other: object) -> Pred[R]:  # pyrefly: ignore[bad-override]
-        if other is None:
+    def _compare(self, op: CompareOp, other: object) -> Pred[R]:
+        if op == "=" and other is None:
             # `= NULL` is never true in SQL, so this compiled, ran and matched
             # nothing. The older DSLs refused it; this one did not until §3
             # ported the test that said so.
@@ -843,11 +822,7 @@ class Col[R: RowKind](AnyCol):
                 "Use is_null(), or is_not_null() for the complement."
             )
             raise TypeError(msg)
-        return Compare(self, "=", other)
-
-    @override
-    def __ne__(self, other: object) -> Pred[R]:  # pyrefly: ignore[bad-override]
-        return Compare(self, "!=", other)
+        return Compare(self, op, other)
 
     def list(self, *, where: AnyPred | None = None) -> Agg[R]:
         """Collect this column across the fan-out its path crosses.
@@ -2480,7 +2455,7 @@ class _StrOps[R: RowKind]:
         return Match(self._column, "ends_with", self._fold, value)
 
 
-class _CaselessOps[R: RowKind](_StrOps[R]):
+class _CaselessOps[R: RowKind](Operators["Pred[R]"], _StrOps[R]):
     """`Fold.CASE`, which uniquely also carries equality.
 
     An accent-insensitive *equality* is a question nobody has asked, whereas a
@@ -2490,15 +2465,9 @@ class _CaselessOps[R: RowKind](_StrOps[R]):
 
     __slots__ = ()
 
-    def __eq__(self, other: object) -> Pred[R]:  # pyrefly: ignore[bad-override]
-        return Compare(self._column, "=", other, fold=Fold.CASE)
-
-    def __ne__(self, other: object) -> Pred[R]:  # pyrefly: ignore[bad-override]
-        return Compare(self._column, "!=", other, fold=Fold.CASE)
-
     @override
-    def __hash__(self) -> int:
-        return id(self)
+    def _compare(self, op: CompareOp, other: object) -> Pred[R]:
+        return Compare(self._column, op, other, fold=Fold.CASE)
 
 
 class StrNS[R: RowKind](_StrOps[R]):
