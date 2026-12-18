@@ -250,25 +250,17 @@ class ItemList[T: SupportsId](Sequence[T]):
     #: Not hashable, and the declaration says so rather than a method failing
     #: at the point of use (#290).
     #:
-    #: `__hash__` used to be `hash(self._items)`, which worked for the **empty**
-    #: list and raised `TypeError: unhashable type: 'Code'` for every populated
-    #: one — every domain item was an attrs `@define` class, so mutable, so
-    #: unhashable. The class advertised a capability it could not deliver for
-    #: any type it is actually parameterised with.
-    #:
-    #: Hashing the ids instead would have satisfied the `__eq__`/`__hash__`
-    #: contract on paper — equal lists have equal ids — but not in practice:
-    #: the items were mutable, so a list used as a dict key would keep its hash
-    #: while `__eq__` changed underneath it, and the dict would silently stop
-    #: finding its own entry. Since #492 the items are frozen, and still
-    #: deliberately unhashable — `@frozen(unsafe_hash=False)`, equal by value,
-    #: keyed by `urn` — so the collection is only as hashable as its contents.
+    #: The items are frozen and deliberately unhashable —
+    #: `@frozen(unsafe_hash=False)`, equal by value, keyed by `urn` — so the
+    #: collection is only as hashable as its contents. `hash(self._items)`
+    #: would work for the **empty** list and raise `TypeError: unhashable type`
+    #: for every populated one.
     # `__hash__ = None` is the documented Python idiom for "not hashable" —
     # CPython, `dataclasses` and `attrs` all use it — and it is the *only*
     # spelling that makes `isinstance(x, Hashable)` answer False. basedpyright
     # rejected every form of it, even a fully annotated
-    # `ClassVar[Callable[..., int] | None]`, and needed a suppression here until
-    # it was retired (#425); pyrefly accepts it. The alternative — a `__hash__`
+    # `ClassVar[Callable[..., int] | None]`; pyrefly, the one checker here
+    # (#425), accepts it. The alternative — a `__hash__`
     # that raises — passes the checker and lies at runtime:
     # `isinstance(x, Hashable)` becomes True, so code that feature-detects
     # hashability gets the wrong answer and fails later instead of earlier.
@@ -492,25 +484,17 @@ class ArtefactList[T: Maintainable](Sequence[T]):
     #: Not hashable, and the declaration says so rather than a method failing
     #: at the point of use (#290).
     #:
-    #: `__hash__` used to be `hash(self._items)`, which worked for the **empty**
-    #: list and raised `TypeError: unhashable type: 'Code'` for every populated
-    #: one — every domain item was an attrs `@define` class, so mutable, so
-    #: unhashable. The class advertised a capability it could not deliver for
-    #: any type it is actually parameterised with.
-    #:
-    #: Hashing the ids instead would have satisfied the `__eq__`/`__hash__`
-    #: contract on paper — equal lists have equal ids — but not in practice:
-    #: the items were mutable, so a list used as a dict key would keep its hash
-    #: while `__eq__` changed underneath it, and the dict would silently stop
-    #: finding its own entry. Since #492 the items are frozen, and still
-    #: deliberately unhashable — `@frozen(unsafe_hash=False)`, equal by value,
-    #: keyed by `urn` — so the collection is only as hashable as its contents.
+    #: The items are frozen and deliberately unhashable —
+    #: `@frozen(unsafe_hash=False)`, equal by value, keyed by `urn` — so the
+    #: collection is only as hashable as its contents. `hash(self._items)`
+    #: would work for the **empty** list and raise `TypeError: unhashable type`
+    #: for every populated one.
     # `__hash__ = None` is the documented Python idiom for "not hashable" —
     # CPython, `dataclasses` and `attrs` all use it — and it is the *only*
     # spelling that makes `isinstance(x, Hashable)` answer False. basedpyright
     # rejected every form of it, even a fully annotated
-    # `ClassVar[Callable[..., int] | None]`, and needed a suppression here until
-    # it was retired (#425); pyrefly accepts it. The alternative — a `__hash__`
+    # `ClassVar[Callable[..., int] | None]`; pyrefly, the one checker here
+    # (#425), accepts it. The alternative — a `__hash__`
     # that raises — passes the checker and lies at runtime:
     # `isinstance(x, Hashable)` becomes True, so code that feature-detects
     # hashability gets the wrong answer and fails later instead of earlier.

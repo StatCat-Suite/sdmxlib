@@ -252,19 +252,13 @@ class WriterHelpers:
     def carries_is_final(self, obj: MaintainableArtefact) -> bool:
         """Whether this grammar can express a final artefact as `isFinal="true"`.
 
-        Two separate reasons it cannot, both found by #354's field census and
-        both previously emitted anyway (#357):
+        Two separate reasons it cannot:
 
         * **3.0 and 3.1 have no `isFinal`.** It was removed from every
-          maintainable and is not in the XSD, so emitting it is a document no
-          conformant parser accepts. `gaps.py` had declared this a limit since
-          #159 while the writer kept setting the attribute.
+          maintainable and is not in the XSD, so emitting it makes a document no
+          conformant parser accepts. `gaps.py` declares this a limit.
         * **2.1 fixes it to `false` on the organisation schemes.** Emitting
           `true` there fails validation just as surely.
-
-        Neither was caught because no test combined a final artefact with XSD
-        validation — the flag was set in fixtures that were not validated, and
-        validated fixtures did not set the flag.
         """
         if self.grammar != "2.1":
             return False
@@ -354,9 +348,8 @@ class WriterHelpers:
             ref.set("id", urn.item_id)
             ref.set("maintainableParentID", urn.id)
             # Omitted for "latest", as `version` is below — never a literal
-            # the caller did not give (it wrote "1.0" until #429). The schema
-            # reads the omission as 1.0, as the reader does (#476), so
-            # `serialize` refuses such a reference before it gets here.
+            # the caller did not give. The schema reads the omission as 1.0,
+            # as the reader does (#476), so `serialize` refuses such a reference before it gets here.
             if urn.version != "latest":
                 ref.set("maintainableParentVersion", urn.version)
         else:
@@ -790,9 +783,7 @@ class WriterHelpers:
         el.set("id", sm.id)
         self.write_uri(el, sm)
         # Before Name: every one of these derives from `AnnotableType`, which
-        # sequences `Annotations` first. Omitted entirely until #355 — a 2.1
-        # map's annotations were dropped on write with nothing to notice, since
-        # the reader did not look for them either.
+        # sequences `Annotations` first.
         self.write_annotations(el, sm.annotations)
         self.write_istring(el, sm.name)
         if sm.description:

@@ -72,7 +72,7 @@ from sdmxlib.model.ref import Ref
 
 #: The SDMX-JSON 2.0.0 data schema, where SDMX publishes it and FMR points, as
 #: the structure writer's is (`writer.STRUCTURE_SCHEMA_URL`). The GitHub URL
-#: that is the schema's `$id` no longer resolves.
+#: that is the schema's `$id` does not resolve.
 _SCHEMA_URL = "https://json.sdmx.org/2.0.0/sdmx-json-data-schema.json"
 
 ActionLiteral = Literal["Information", "Append", "Replace", "Delete"]

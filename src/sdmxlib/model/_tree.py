@@ -8,9 +8,9 @@ branch, and real registries do repeat it — Eurostat files ``hsw_ac`` under fou
 parents of one category scheme, OECD puts ``MR`` both at a hierarchy's root and
 under ``TYPO_METRO``.
 
-The three schemes used to index by leaf id, so a repeat overwrote its namesake
-and every lookup answered for whichever came last. This index is the one
-shared replacement, and its lookup rules are pysdmx's:
+An index by leaf id would let a repeat overwrite its namesake, so every lookup
+would answer for whichever came last. The three schemes share this index
+instead, and its lookup rules are pysdmx's:
 
 - ``index["ECON.TRADE.GDP"]`` walks the path; a bare id is a root.
 - ``index.by_id("GDP")`` is every node carrying that leaf id, at any depth —
@@ -437,9 +437,9 @@ def tree_rows[T: SupportsId](scheme: PathNavigation[T]) -> Iterator[TreeRow[T]]:
 def refuse_bare_id(key: str, paths: Sequence[str], owner: str) -> None:
     """Raise if *key* — not a path in *owner* — is the id of the nodes at *paths*.
 
-    Trees are keyed by path since #439, so a node below the roots is
-    ``"CA.ON"``, not ``"ON"``. Code written before then still passes the id,
-    and a walk answering "absent" for it — ``None``, empty — reads as a root or
+    Trees are keyed by path (#439), so a node below the roots is
+    ``"CA.ON"``, not ``"ON"``. Code written against an older sdmxlib may still
+    pass the id, and a walk answering "absent" for it — ``None``, empty — reads as a root or
     a leaf rather than as the stale call it is (#514). An unknown key that is
     *nobody's* id stays absent; only the id of a node somewhere is refused,
     naming where it is.
@@ -450,7 +450,7 @@ def refuse_bare_id(key: str, paths: Sequence[str], owner: str) -> None:
     if not paths:
         return
     msg = (
-        f"{key!r} is a node id, not a path in {owner}: trees are keyed by path, dotted from a root "
-        f"(#439). It is at {', '.join(repr(p) for p in paths)}; by_id({key!r}) gives every node with that id."
+        f"{key!r} is a node id, not a path in {owner}: trees are keyed by path, dotted from a root. "
+        f"It is at {', '.join(repr(p) for p in paths)}; by_id({key!r}) gives every node with that id."
     )
     raise KeyError(msg)

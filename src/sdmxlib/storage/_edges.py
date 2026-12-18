@@ -254,9 +254,7 @@ EDGES: tuple[Edge, ...] = (
     ),
     # Concepts nest within a scheme too — SDMX-ML's `<str:Parent>`, which the
     # XSD calls "the semantic relationships between concepts which occur within
-    # a single concept scheme". The column existed from the start and the
-    # writer put a constant NULL in it, so this edge could not be declared
-    # until #307 populated it.
+    # a single concept scheme". The writer populates the column from it.
     Edge(
         "parent",
         "concept",
@@ -382,11 +380,9 @@ EDGES: tuple[Edge, ...] = (
     Edge(
         # Points at `sdmx.data_provider`, not at the spine. A DataProvider is
         # an *item* of a DataProviderScheme, so its urn never appears in
-        # `sdmx.artefact` — the scheme is the artefact. Declared against the
-        # spine until #306's coverage pass, where exposing the hop for the
-        # first time is what ran it: the join matched zero rows where the
-        # correct one matches every row. Nothing had caught it because no
-        # accessor reached the edge, and an empty result is not an error.
+        # `sdmx.artefact` — the scheme is the artefact. A join against the
+        # spine matches zero rows, and an empty result is not an error, so
+        # the wrong target fails silently.
         "data_provider",
         "provision_agreement",
         "data_provider_urn",
@@ -601,9 +597,9 @@ EDGES: tuple[Edge, ...] = (
         optional=True,
     ),
     # ── metadata_provision_agreement ───────────────────────────────────────
-    # The metadata mirror of ProvisionAgreement, and now wired on both sides.
-    # `metadata_provider_urn` used to point at a relation that did not exist —
-    # `TEXT NOT NULL`, populated, and unresolvable by anything (#315).
+    # The metadata mirror of ProvisionAgreement, wired on both sides.
+    # `metadata_provider_urn` resolves to the provider's row in
+    # `sdmx.metadata_provider` (#315).
     Edge(
         "metadataflow",
         "metadata_provision_agreement",
@@ -614,9 +610,8 @@ EDGES: tuple[Edge, ...] = (
         optional=True,
     ),
     Edge(
-        # Points at `sdmx.metadata_provider`, **not** at the spine — the same
-        # trap the data twin fell into and that #306's coverage pass caught:
-        # a MetadataProvider is an *item* of a MetadataProviderScheme, so its
+        # Points at `sdmx.metadata_provider`, **not** at the spine, as the
+        # data twin does: a MetadataProvider is an *item* of a MetadataProviderScheme, so its
         # urn never appears in `sdmx.artefact`. Declared against the spine, the
         # join matches zero rows, and an empty result is not an error.
         "metadata_provider",

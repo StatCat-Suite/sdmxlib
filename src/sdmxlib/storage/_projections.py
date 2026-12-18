@@ -52,11 +52,10 @@ def code_map(
 
     **Every code appears**: labelled in `lang`, else in the first language it
     holds, else by its id — `InternationalString._text_or_any`'s rule (GH-499).
-    This used to drop those rows, which the eager `Codelist.code_map` never
-    did — so the same call meant two things depending on which class a caller
-    held, and the SQL one silently shrank the map. `sdmxlib.polars.label` builds a
-    `replace_strict` from it, so a dropped code became a null column value
-    rather than a visible failure (#398).
+    The eager `Codelist.code_map` keeps every code too, so the call means the
+    same thing on either class. `sdmxlib.polars.label` builds a
+    `replace_strict` from it, where a dropped code would become a null column
+    value rather than a visible failure.
 
     Raises:
         ValueError: If `lang` is not a well-formed language tag.

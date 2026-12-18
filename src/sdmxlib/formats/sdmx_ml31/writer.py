@@ -4,8 +4,7 @@ The implementation is `sdmxlib.formats.sdmx_ml._v3_writer.V3Writer`, shared
 with 3.0 (#346). This module binds it to the 3.1 namespace URIs and to
 `V3_1`, the flag set saying what 3.1's XSD allows.
 
-It used to be a copy of the 3.0 writer — 47 of 50 functions byte-identical.
-The three that genuinely differed are now flags rather than a second file:
+The three places 3.1 differs from 3.0 are flags:
 `Categorisation` without `@version`, `DataConstraint` without `@role` or
 `<ReleaseCalendar>`, and `Dataflow` with `<DimensionConstraint>`. Each has a
 matching row in `formats/gaps.py`.

@@ -4,12 +4,10 @@ The implementation is `sdmxlib.formats.sdmx_ml._v3_reader.V3Reader`, shared
 with 3.0 (#346). This module binds it to the 3.1 namespace URIs and exposes
 `read`.
 
-It used to be a copy of the 3.0 reader — *"forked at parity"*, and measured at
-AST level **30 of 30 functions byte-identical**. On the read path 3.1 differs
-from 3.0 only by omitting attributes 3.0 emitted
+On the read path 3.1 differs from 3.0 only by omitting attributes 3.0 emits
 (``Categorisation/@version``, ``DataConstraint/@role``), which the same parsing
-code reads happily either way. So there was nothing to parameterise but the
-namespace URIs, and those already lived in `namespaces.py`.
+code reads either way. So the namespace URIs, from `namespaces.py`, are all it
+parameterises.
 """
 
 from sdmxlib.formats.sdmx_ml._v3_reader import V3Reader

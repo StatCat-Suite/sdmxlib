@@ -687,19 +687,17 @@ class AnyCol:
         called `id`, not `code_id`; `q.dsd.type` yields `type`, not
         `artefact_type`.
 
-        This used to be the physical column, on the reasoning that someone
-        porting a hand-written `SELECT code_id …` would get a frame needing no
-        renaming. That serves one audience — a raw-SQL migration — at the cost
-        of every caller writing new code, who gets back a column they did not
-        name and cannot guess: `df["id"]` raises `KeyError` because the frame
-        says `resource_id`. Across the 34 accessors there were 29 such
-        mismatches, concentrated on `id` (17 relations) and `type` (17).
+        The physical column name would serve one audience — someone porting a
+        hand-written `SELECT code_id …` — at the cost of every caller writing
+        new code, who would get back a column they did not name and cannot
+        guess: `df["id"]` would raise `KeyError` because the frame says
+        `resource_id`. Across the 34 accessors, 29 physical names differ from
+        the spelling, concentrated on `id` (17 relations) and `type` (17).
 
-        The deciding argument is that `ObsCol` already overrode this rule and
-        recorded why — "the physical name is an implementation detail of the
-        binding … getting back a column called `GEO` leaks the layout". The
-        same is true of `resource_id`, and the library applied opposite
-        conventions on either side of one `select()`. Now it applies one (#363).
+        `ObsCol` names its columns the same way, for the same reason — "the
+        physical name is an implementation detail of the binding … getting
+        back a column called `GEO` leaks the layout" — so one `select()`
+        applies one convention on both sides.
 
         Raw SQL is unaffected: `reg.sql()` and `sl.schema` name physical
         columns, which is correct there and is what that seam is for.
@@ -1080,7 +1078,7 @@ def _check_literal(column: AnyCol, holds: str, value: object) -> None:
         field = ".".join((*column.path, column.column)) if column.path else column.column
         msg = (
             f"{field} is compared with {_expression_kind(value)}, which is not supported yet — a "
-            "comparison takes a value (#511; query-language.md §13). Select both and compare "
+            "comparison takes a value (query-language.md §13). Select both and compare "
             "them in polars."
         )
         raise TypeError(msg)
@@ -2876,8 +2874,7 @@ def edge[T: AnyCols](name: str | tuple[str, ...], target: str) -> T:
     `target` is the accessor class's **name**, not the class. The declared
     annotation is what the checker reads — it already was — and the string is
     what runtime resolves, on first access, from the declaring module. See
-    `_LazyEdge` for why the class object could not be passed and what taking it
-    used to cost.
+    `_LazyEdge` for why the class object could not be passed.
 
     The declared return type is what a descriptor's factory always declares:
     the value stored on the class is a `_LazyEdge`, and reading it back through
@@ -3053,8 +3050,7 @@ class FanOut[P: RowKind, C: RowKind]:
 def _where(predicate: AnyPred | None) -> tuple[AnyPred, ...]:
     """Normalise a `where=` argument to the tuple `AnyAgg` stores.
 
-    One predicate, or `None` for the unrestricted aggregate — which is what
-    every aggregate was before #373.
+    One predicate, or `None` for the unrestricted aggregate.
 
     A tuple is deliberately *not* accepted. `.any(p, q)` is variadic because
     "one child satisfies both" and "some child each" are different questions

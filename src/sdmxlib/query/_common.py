@@ -308,7 +308,7 @@ def advance_window(start: int, length: int | None, n: int) -> tuple[int, int | N
     `narrow_limit` exists to prevent, so the length shrinks by however far the
     floor moved.
 
-    The cost, paid deliberately: `limit` and `offset` no longer commute.
+    The cost, paid deliberately: `limit` and `offset` do not commute.
     ``offset(5).limit(10)`` is "ten rows starting at five"; ``limit(10)
     .offset(5)`` is "of the first ten, skip five". Both read left to right and
     both are useful; the pair is the only order-sensitive composition in the

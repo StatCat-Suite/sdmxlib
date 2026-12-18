@@ -133,7 +133,6 @@ def test_the_refusal_names_the_repair() -> None:
 
     message = str(excinfo.value)
     assert "filter_pushdown" in message, "the message must name the setting that reads it correctly"
-    assert "#400" in message
     # Both counts, so the size of the loss is visible rather than just its fact.
     assert "holds 2 artefacts" in message
     assert "only 1 of them" in message

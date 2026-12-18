@@ -188,7 +188,7 @@ def test_the_store_declares_the_msd_2_1_layer() -> None:
     """
     (gap,) = unrepresentable(_msd_with_a_report_structure(), "storage")
     assert gap.field == "report_structures"
-    assert "#421" in gap.reason
+    assert "converted on ingest" in gap.reason
 
 
 def test_an_item_uri_is_no_longer_a_store_gap() -> None:

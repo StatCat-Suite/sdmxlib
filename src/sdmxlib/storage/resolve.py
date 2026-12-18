@@ -117,10 +117,9 @@ def annotation_rows(cur: duckdb.DuckDBPyConnection, where: str, params: Sequence
         WHERE {where}
         -- ``atxt.lang`` is part of the ordering because the LEFT JOIN otherwise
         -- returns an annotation's languages in whatever order the plan happens
-        -- to produce. That was latent until #368 added a column and the plan
-        -- shifted, flipping ``en, fr`` to ``fr, en`` and failing the #316
-        -- store/load guard, which compares `repr`. Nothing records insertion
-        -- order, so a canonical order is the only reproducible answer.
+        -- to produce, and a plan change flips ``en, fr`` to ``fr, en``, which
+        -- the store/load guard (comparing `repr`) catches. Nothing records
+        -- insertion order, so a canonical order is the only reproducible answer.
         ORDER BY a.owner_urn, a.ordinal, a.id, atxt.lang
         """,
         ),
@@ -264,10 +263,9 @@ def links_of_artefact(cur: duckdb.DuckDBPyConnection, artefact_urn: str) -> dict
 def codes_by_urn(conn: duckdb.DuckDBPyConnection, urns: Sequence[str], *, annotations: bool = True) -> dict[str, Code]:
     """`code_urn` → `Code`, for exactly the URNs asked for.
 
-    The targeted counterpart to loading a whole `Codelist`. Resolving an item
-    `Ref` used to load the item's entire parent scheme — correct, and the #72
-    fix that made it load *once* rather than per-ref, but still every code in
-    it. On the 2021 Census Profile edition that made a 28-node hierarchy cost 2.09 s because its
+    The targeted counterpart to loading a whole `Codelist`. Loading an item
+    `Ref`'s entire parent scheme reads every code in it: on the 2021 Census
+    Profile edition that makes a 28-node hierarchy cost 2.09 s because its
     nodes reference `CL_GEOGRAPHY`, which has 579,951 codes (#378).
 
     Reading only what was asked for is **never slower** and up to 178x faster.
@@ -521,19 +519,16 @@ def hcodes_by_urn(
 def _level_for(levels: dict[str, dict[str, Level]], hierarchy_urn: str, level_id: object) -> Level | None:
     """The hierarchy's declared `Level`, or a bare one for an undeclared id.
 
-    This site used to write `Level(id=str(level_id))` unconditionally, which
-    was two defects at once. The cost — 499,138 constructions on the 2021 Census Profile's
-    largest hierarchy, 28% of a `collect()` — is the same one `ee10df9` removed
-    from `LazyHierarchy.materialize()`. The other is worse and invisible in a
-    timing: the `Level` it built carried **only an id**, so the same node
-    reached through `collect()` had no level name, description or coding
-    format, while through `materialize()` it had all three. On the 2021 Census Profile edition
-    that disagreed on every node of every hierarchy.
+    Writing `Level(id=str(level_id))` unconditionally would cost 499,138
+    constructions on the 2021 Census Profile's largest hierarchy, 28% of a
+    `collect()`, and the `Level` it built would carry **only an id**, so the
+    same node reached through `collect()` would lack the level name,
+    description and coding format that `materialize()` gives it.
 
     The fallback is kept because a node may sit at a level the hierarchy never
     declared, and `materialize()` synthesises one for that case too. It is
     written as an `if` rather than as `dict.get`'s default argument, which
-    Python evaluates eagerly — the mistake this function exists to undo.
+    Python evaluates eagerly and would build a `Level` for every node.
     """
     if level_id is None:
         return None

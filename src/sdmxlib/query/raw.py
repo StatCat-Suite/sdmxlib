@@ -16,14 +16,13 @@ So it is a **different method on a different object**: `reg.sql` is visibly not
 
     reg.sql("SELECT agency_id, count(*) FROM sdmx.artefact GROUP BY 1").collect()
 
-And it is a **terminal**. It briefly did double duty as a `SqlRelation` that
-`is_in` would splice into a structural query, which put the two contracts back
-in one expression — the thing the ban on SQL text was there to stop, arriving
-through an object rather than a string. `RawSql` no longer satisfies that
-protocol; see its docstring for the four reasons and for the two supported ways
-back across.
+And it is a **terminal**. `RawSql` does not satisfy `SqlRelation`: spliced
+into a structural query by `is_in`, it would put the two contracts back in one
+expression — the thing the ban on SQL text is there to stop, arriving through
+an object rather than a string. See its docstring for the four reasons and for
+the two supported ways back across.
 
-The protocol itself is untouched, because it is not the raw-SQL seam: `Query`
+The protocol itself is not the raw-SQL seam: `Query`
 satisfies it, which is how one structural query filters another, and external
 producers satisfy it, which is how statcatlib composes. Both are compiled
 relations the planner can still reason about. Raw text is not.

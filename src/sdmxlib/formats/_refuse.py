@@ -1,13 +1,12 @@
 """Read a document artefact by artefact, refusing the ones that are wrong (#435).
 
 Every structure reader — SDMX-ML 2.1, the shared 3.0/3.1 reader, SDMX-JSON —
-used to let one `SdmxConformanceError` escape from wherever it was raised, so
-the unit of failure was the whole document. registry.sdmx.org's 3.0
+refuses a wrong artefact and keeps reading. registry.sdmx.org's 3.0
 ``datastructure`` document is 23 DSDs; three of them enumerate a dimension
-with a ConceptScheme, which the schema forbids, and the reader returned none
-of the 23.
+with a ConceptScheme, which the schema forbids, and the reader returns the
+other 20.
 
-The unit of failure is now the maintainable artefact. `build_each` is the one
+The unit of failure is the maintainable artefact. `build_each` is the one
 place that decides it: every top-level loop in every reader goes through it,
 so the catch is written once rather than pasted into twenty loops, and it is
 narrow — `SdmxConformanceError`, the "this document is wrong" signal, and
@@ -20,10 +19,8 @@ returns one whole or raises), or refuse what references the refused artefact
 (its ref is simply left unresolved, as for any artefact a message omits).
 
 What no store would take is refused the same way (#419): one invalid DSD
-in a registry's bulk document used to fail the whole `add_all`. Its rules ran
-after the build, over everything a reader built, and withdrew any reference
-already resolved to a refused artefact. Every rule now runs as the artefact is
-built (#492), so a refused artefact is never built, never in the document's
+in a registry's bulk document is refused, and `add_all` takes the rest. Every
+rule runs as the artefact is built (#492), so a refused artefact is never built, never in the document's
 index, and a reference to it is left unresolved like any other.
 """
 

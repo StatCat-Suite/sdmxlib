@@ -16,7 +16,7 @@ type CompareOp = Literal["=", "!="]
 class Operators[P]:
     """Mixin: `==` and `!=` return a `P` built by `_compare`.
 
-    Hashed by identity, since equality no longer answers a bool. A subclass
+    Hashed by identity, since `==` answers a `P` rather than a bool. A subclass
     that overrides `__eq__` itself loses the hash and defines its own. List
     `Operators` first among the bases: an attrs base with `eq=True` defines
     its own `__eq__`, which would otherwise come first.

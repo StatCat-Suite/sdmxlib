@@ -92,8 +92,7 @@ class HttpxOptions(_HttpxTransportFields, _HttpxAuthField, total=False, closed=T
 
     This is the *supported surface*, not a mirror of httpx2: `headers`,
     `timeout` and `base_url` are deliberately absent because `SdmxClient` owns
-    them — passing one used to be a runtime ``TypeError`` from a duplicate
-    keyword, and is now a type error at the call site.
+    them, so passing one is a type error at the call site.
 
     Every option that *is* here carries httpx2's own type in full. Narrowing one
     below httpx2 would reject a call httpx2 would have accepted, and there is no
@@ -551,10 +550,8 @@ class SdmxClient:
             KeyError: On a 404. SDMX-REST assigns that status the meaning
                 *"no results found"*, so it is the commonest way a provider
                 says "not here" — and §5.8 reserves `None` for exactly that.
-                It used to surface as `HTTPStatusError`, which meant
-                `RestRegistry.get` could return `None` only when a provider
-                answered 200 with an empty message, and every provider that
-                follows the spec instead raised.
+                Raising `KeyError` lets `RestRegistry.get` return `None` for
+                a provider that follows the spec.
             RegistryUnavailable: If the endpoint could not be reached.
         """
         url = self._resource_url(resource, agency, id, version)

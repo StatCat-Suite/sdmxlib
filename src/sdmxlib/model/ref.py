@@ -98,14 +98,10 @@ def target_urn[T](target: SdmxUrn[T] | Ref[T]) -> SdmxUrn[T]:
     That recovery is the whole reason this is generic: ``get`` returns
     ``T | None``, so the phantom has to survive the normalisation.
 
-    **`str` is refused rather than accepted (#370).** It used to work on the
-    two local registries and nowhere else, because their lookup ends in
-    ``self._store.get(str(urn))`` and ``str`` of a ``str`` is itself. Nothing
-    declared it, and the same accident made a `Ref` — which stringifies to
-    ``Ref(CL [unresolved])`` — miss and return ``None`` with no error, so
-    traversal code that worked against a `RestRegistry` silently found
-    nothing locally. A bare string is not an artefact identity (#338); the
-    fix is to build one, and the message says so.
+    **`str` is refused rather than accepted (#370).** A local registry's
+    lookup ends in ``self._store.get(str(urn))``, so a string would work there
+    by accident and nowhere else. A bare string is not an artefact identity
+    (#338); the fix is to build one, and the message says so.
 
     Raises:
         TypeError: For anything that is not an `SdmxUrn` or a `Ref`.
@@ -429,11 +425,10 @@ def _ref_target(declared: object) -> str:
 def refuse_urn_text(instance: object, attribute: Attribute[object], value: object) -> None:
     """Attrs validator for every `Ref`-typed field: a URN *string* is refused (#418).
 
-    No reference field converts text, and until #418 none refused it either: 33
-    of the 34 such fields the maximal fixture reaches stored a `str` as given,
-    and the first thing to notice was a writer's `AttributeError` on `.urn`,
-    naming neither the artefact nor the field. Converting text instead was
-    considered and declined — `get()` dropped `str` for the same reason (#370):
+    No reference field converts text. Stored as given, a `str` would surface
+    later as a writer's `AttributeError` on `.urn`, naming neither the artefact
+    nor the field. Converting text instead was considered and declined —
+    `get()` refuses `str` for the same reason (#370):
     the typed URN is the API, and the class that parses it is what says what a
     URN may name.
 

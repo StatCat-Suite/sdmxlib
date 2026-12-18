@@ -239,10 +239,10 @@ class RefResolution:
     ) -> None:
         """Pure-Python walk that records unresolved Refs into *pending*.
 
-        `can_reach_ref` subsumes the `attrs.has` guard this used to open with,
-        and answers from a per-class cache rather than re-deriving the class's
-        shape per object. For a `Code` it is False, so the walk returns without
-        reading a single field — 579,951 times on the 2021 Census Profile's
+        `can_reach_ref` subsumes an `attrs.has` guard, and answers from a
+        per-class cache rather than re-deriving the class's shape per object.
+        For a `Code` it is False, so the walk returns without reading a single
+        field — 579,951 times on the 2021 Census Profile's
         `CL_GEOGRAPHY`, where this function was 52% of the eager read (#376).
 
         A class that returns False is deliberately *not* added to `walked`.
@@ -305,10 +305,9 @@ class RefResolution:
         ref — O(distinct parent schemes) in SQL round-trips, not O(refs), which
         is what makes large Hierarchies and wide DSDs tractable.
 
-        Since #378 that read fetches *the items asked for* rather than the
-        whole scheme. The grouping still matters — it is what makes a single
-        batched read possible — but the read is now proportional to the answer
-        instead of to the scheme.
+        That read fetches *the items asked for* rather than the whole scheme.
+        The grouping makes a single batched read possible, and the read is
+        proportional to the answer instead of to the scheme.
         """
         item_urns_by_parent, top_urns = self._partition_urns(urns)
         for parent_urn_str, item_urns in item_urns_by_parent.items():

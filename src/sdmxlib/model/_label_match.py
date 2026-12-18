@@ -22,11 +22,9 @@ property `tests/unit/test_properties_code_query.py` asserts directly. ``CASE``
 is available on every string ref; ``ACCENTS`` and ``FULL`` only on label refs,
 because an id is not prose (#255).
 
-``NONE`` folded case until #222 — it was `ILIKE`, so the floor of the ladder
-was not actually a floor and its name was a lie. That made ``id == "cl_freq"``
-find nothing while ``id.contains("cl_freq")`` found ``CL_FREQ``, with no way to
-ask for either behaviour explicitly. Every comparable library defaults to
-case-sensitive and offers the fold by name — polars (``(?i)``), SQLAlchemy
+``NONE`` folds nothing: it compiles to ``LIKE``, so ``id == "cl_freq"`` and
+``id.contains("cl_freq")`` agree, and a fold is asked for by name (#222).
+Every comparable library defaults to case-sensitive and offers the fold by name — polars (``(?i)``), SQLAlchemy
 (``icontains`` / ``.collate("NOCASE")``), Django (``__icontains``), pandas
 (``case=``) — and none of them folds silently. The fold was also the expensive
 choice: on 500k labels ``ILIKE`` measured 8.66 ms against ``LIKE``'s 0.97 ms.

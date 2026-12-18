@@ -37,10 +37,10 @@ from sdmxlib.model.urn import SdmxUrn
 # load-bearing, not style: protocol conformance matches positional-or-keyword
 # parameters by *name*, and `RestRegistry.get` names its first parameter
 # ``urn_or_type`` because it is overloaded (URN lookup and query-builder forms).
-# Under a named parameter it therefore failed to satisfy this Protocol — which
-# is why two helpers used to take `registry: object` plus a blanket
-# attr-defined suppression instead. Positional-only makes the name irrelevant
-# and every real registry conforms.
+# Under a named parameter it would fail to satisfy this Protocol, and a helper
+# taking a registry would need `registry: object` plus a blanket attr-defined
+# suppression. Positional-only makes the name irrelevant and every real
+# registry conforms.
 #
 # (Spelling that suppression out here in prose is not possible: checkers scan
 # every comment for the directive, so writing it literally would silence this

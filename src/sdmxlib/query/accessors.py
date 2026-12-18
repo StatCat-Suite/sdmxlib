@@ -648,8 +648,7 @@ class _Maintainable[R: RowKind, A = Maintainable](Cols[R, A]):
     #:
     #: Every artefact may be filed under categories and may have reference
     #: metadata reported about it, so both belong here rather than on one
-    #: subclass — `in_category` and `has_metadata` on the retired
-    #: `ArtefactQuery` were exactly these two reads.
+    #: subclass.
     categorisations = _Late(lambda: _ManyCategorisation[R](("categorisations",)))
     described_by = _Late(lambda: _ManyMetadataTarget[R](("described_by",)))
 
@@ -682,15 +681,6 @@ class _Concept[R: RowKind](Cols[R, Never]):
     #: calls "the semantic relationships between concepts which occur within a
     #: single concept scheme". Built lazily (`_Late`) once `_ManyConcept`
     #: exists, exactly as for codes and categories.
-    #:
-    #: This was a *hole* until #307, and an instructive one: the storage column
-    #: existed from the start, the writer put a constant `NULL` in it, and the
-    #: model had no parent field at all — so the wire element was parsed by
-    #: nobody and a nested scheme came back flat, on read and on round-trip
-    #: write. The class briefly carried these three annotations copied from
-    #: `_Code`; annotations bind nothing, so they type-checked and raised
-    #: `AttributeError`. An un-populated column is an absence, and absences do
-    #: not fail tests.
     ancestors = _Late(lambda: _ManyConcept[R](("ancestors",)))
     descendants = _Late(lambda: _ManyConcept[R](("descendants",)))
     children = _Late(lambda: _ManyConcept[R](("children",)))
@@ -1200,11 +1190,10 @@ class _Codelist[R: RowKind](_Maintainable[R, "CollectedCodelist"]):
 
 
 class _CategoryScheme[R: RowKind](_Maintainable[R, CategoryScheme]):
-    """A category scheme — the sibling `q.concept_scheme` was renamed for.
+    """A category scheme — the sibling of `q.concept_scheme`.
 
-    `q.scheme` used to mean ConceptScheme specifically while this had no root
-    at all, which is why the general word was occupied by one claimant. Both
-    are now named.
+    Each scheme root is named for its own type, so neither claims the general
+    word `scheme`.
     """
 
     __slots__ = ()
@@ -1348,10 +1337,6 @@ class _Contact[R: RowKind](Cols[R, Never]):
     so one relation serves both and `owner_urn` says which. Reach them through
     the owner — `agency.contacts` or `data_provider.contacts` — since the row
     itself does not say whose it is.
-
-    A provider's contacts were silently dropped on write until #309: there was
-    no table to put them in, so the field existed in the model, in every format
-    reader and writer, and nowhere else.
     """
 
     __slots__ = ()

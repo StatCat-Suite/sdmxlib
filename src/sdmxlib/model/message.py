@@ -100,8 +100,8 @@ class StructureMessage:
     # CPython, `dataclasses` and `attrs` all use it — and it is the *only*
     # spelling that makes `isinstance(x, Hashable)` answer False. basedpyright
     # rejected every form of it, even a fully annotated
-    # `ClassVar[Callable[..., int] | None]`, and needed a suppression here until
-    # it was retired (#425); pyrefly accepts it. The alternative — a `__hash__`
+    # `ClassVar[Callable[..., int] | None]`; pyrefly, the one checker here
+    # (#425), accepts it. The alternative — a `__hash__`
     # that raises — passes the checker and lies at runtime:
     # `isinstance(x, Hashable)` becomes True, so code that feature-detects
     # hashability gets the wrong answer and fails later instead of earlier.
@@ -163,9 +163,7 @@ class StructureMessage:
     )
     metadata_structures: ArtefactList[MetadataStructure] = field(factory=ArtefactList, converter=_to_artefact_list)
     metadataflows: ArtefactList[Metadataflow] = field(factory=ArtefactList, converter=_to_artefact_list)
-    #: SDMX 3.0's reference-metadata analogue of `ProvisionAgreement`. Modelled
-    #: and storable since it was added, but with no slot here until #362 — so
-    #: `containing()` raised for it and no structure reader could produce one.
+    #: SDMX 3.0's reference-metadata analogue of `ProvisionAgreement`.
     metadata_provision_agreements: ArtefactList[MetadataProvisionAgreement] = field(
         factory=ArtefactList, converter=_to_artefact_list
     )
@@ -250,26 +248,21 @@ class StructureMessage:
     def all_artefacts(self) -> list[MaintainableArtefact]:
         """Flat list of every artefact in the message — all 24 slots.
 
-        **Every** slot, which it did not used to be: `structure_sets` and
-        `hierarchical_codelists` were absent, and the two callers of this
-        method want opposite things from it.
+        **Every** slot, and the two callers of this method want opposite
+        things from it.
 
-        *Validation* wants everything, and silently got 21 of 23 — so
-        `validate_references` never checked a `StructureSet` or a
-        `HierarchicalCodelist`, which between them carry four of the five
-        container-of-`Ref` fields in the model.
+        *Validation* wants everything: `validate_references` checks a
+        `StructureSet` and a `HierarchicalCodelist` too, which between them
+        carry four of the five container-of-`Ref` fields in the model.
 
         *Storage* wants only what it can persist, and this is not that list:
-        four of the 21 it already yielded have no `ArtefactKind`, so
-        `add_all(msg.all_artefacts())` refuses them. Completing the list makes
-        that six.
+        six of the slots hold classes with no `ArtefactKind`, so
+        `add_all(msg.all_artefacts())` refuses them.
 
-        Completing it is still right, because the alternative was worse than a
-        refusal. Ingesting a message through `parse(xml, registry=…)` dropped
-        the two absent artefacts **silently** — a `HierarchicalCodelist` named
-        "Geographic hierarchy" simply ceased to exist, the very hierarchy the
-        container exists to keep. `formats/gaps.py` states the rule
-        this follows: *dropping is the one that burns an author; a refusal is
+        Returning every slot is still right: a refusal is visible, while
+        leaving a slot out would make `parse(xml, registry=…)` drop its
+        artefacts **silently**. `formats/gaps.py` states the rule this
+        follows: *dropping is the one that burns an author; a refusal is
         visible, a drop is not.*
 
         `tests/unit/model/test_domain_model.py` compares this against the class's
@@ -397,8 +390,8 @@ class MetadataMessage:
     # CPython, `dataclasses` and `attrs` all use it — and it is the *only*
     # spelling that makes `isinstance(x, Hashable)` answer False. basedpyright
     # rejected every form of it, even a fully annotated
-    # `ClassVar[Callable[..., int] | None]`, and needed a suppression here until
-    # it was retired (#425); pyrefly accepts it. The alternative — a `__hash__`
+    # `ClassVar[Callable[..., int] | None]`; pyrefly, the one checker here
+    # (#425), accepts it. The alternative — a `__hash__`
     # that raises — passes the checker and lies at runtime:
     # `isinstance(x, Hashable)` becomes True, so code that feature-detects
     # hashability gets the wrong answer and fails later instead of earlier.

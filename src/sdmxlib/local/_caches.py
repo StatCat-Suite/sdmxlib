@@ -24,12 +24,12 @@ class Closable(Protocol):
 
 #: Items the resolver cache may hold across calls, and the reason for it.
 #:
-#: **Items, not entries.** The bound used to be 256 *entries*, which said
-#: nothing about memory because entries differ in size by four orders of
-#: magnitude: on the 2021 Census Profile edition the five largest artefacts total ~4.4 GB and
+#: **Items, not entries.** A bound in *entries* says nothing about memory
+#: because entries differ in size by four orders of magnitude: on the 2021
+#: Census Profile edition the five largest artefacts total ~4.4 GB and would
 #: occupy 5 of 256 slots, so a service could sit on 4.4 GB while its counter
 #: read 2% full. `docs/design/caching.md` requires a runtime cache to be
-#: bounded, and that satisfied it on paper only (#386).
+#: bounded in what it holds (#386).
 #:
 #: **What an item weighs**, measured on the 2021 Census Profile edition with `tracemalloc`, in
 #: one process so a one-time 4.4 MB warm-up is not charged to each artefact:

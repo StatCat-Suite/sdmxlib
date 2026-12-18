@@ -148,8 +148,7 @@ class MaintFields(TypedDict, closed=True):
 
     A TypedDict rather than ``dict[str, object]`` so the ``**`` splat into each
     concrete ``…Json`` Struct type-checks: with the loose form every splat
-    failed all eleven field assignments at once, which is what the eighteen
-    ``arg-type`` suppressions removed here used to hide.
+    fails all eleven field assignments at once.
 
     Keys mirror `MaintainableJson`'s fields — snake_case; the shared
     ``rename=_camel_rename`` maps them to wire names. ``links`` carries the
@@ -830,10 +829,8 @@ def to_category(cat: Category) -> CategoryJson:
     return CategoryJson(
         id=cat.id, name=name, names=names, description=desc, descriptions=descs,
         categories=sub or None, annotations=emit_annotations(cat.annotations),
-        # A category's `uri`, at every nesting depth. `CategoryJson` carries a
-        # `links` field and this builder never filled it — the same omission as
-        # `LevelJson`, and the recursion meant it was missing on sub-categories
-        # too (#355).
+        # A category's `uri`, at every nesting depth, in the `links` field
+        # `CategoryJson` carries, as `LevelJson` does for a level.
         links=uri_links(cat),
     )  # fmt: skip
 
@@ -1113,8 +1110,7 @@ def to_metadata_attribute_usage(usage: MetadataAttributeUsage) -> MetadataAttrib
 
 
 def to_group(grp: Group) -> GroupJson:
-    # `links` for the group's `uri`, the third builder with a links field its
-    # constructor never filled — after `LevelJson` and `CategoryJson` (#355).
+    # `links` for the group's `uri`, as for `LevelJson` and `CategoryJson`.
     return GroupJson(
         id=grp.id,
         group_dimensions=list(grp.dimension_ids),
@@ -1812,16 +1808,12 @@ def _levels_head(levels: list[Level]) -> LevelJson | None:
             # `coded=True`: a Level's coding format constrains *codes*, the
             # same as an `enumerationFormat`, and every target types it
             # without `decimals` or `isMultiLingual` — SDMX-ML calls it
-            # `CodingTextFormatType` and `gaps.py` has declared the loss since
-            # #159. Only the XML writers honoured it; this one emitted both,
-            # which SDMX-JSON 2.0 tolerates and 2.1 rejects (#364).
+            # `CodingTextFormatType` and `gaps.py` declares the loss. SDMX-JSON
+            # 2.0 tolerates the two keys on a level and 2.1 rejects them (#364).
             coding_format=_to_format(lv.coding_format, coding=True) if lv.coding_format is not None else None,
             level=node, annotations=emit_annotations(lv.annotations),
-            # `LevelJson` has carried a `links` field all along and nothing
-            # filled it, so a Level's `uri` was dropped — the one artefact in
-            # the JSON writer whose builder forgot the call every other one
-            # makes. `IdentifiableType` permits links in both 2.0 and 2.1
-            # (#355).
+            # A Level's `uri`, in its `links` field, as every other builder
+            # writes one. `IdentifiableType` permits links in both 2.0 and 2.1.
             links=uri_links(lv),
         )  # fmt: skip
     return node
@@ -1936,8 +1928,7 @@ def to_metadata_structure(msd: MetadataStructure) -> MetadataStructureJson:
 
 class MetadataflowJson(MaintainableJson):
     structure: str | None = None
-    #: Wildcard URNs, as for `MetadataProvisionAgreementJson.targets`. Neither
-    #: written nor read before #421, so a flow's targets were lost silently.
+    #: Wildcard URNs, as for `MetadataProvisionAgreementJson.targets`.
     targets: list[str] | None = None
 
 

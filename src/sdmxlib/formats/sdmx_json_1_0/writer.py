@@ -129,9 +129,7 @@ class ContentConstraintJson(WireStruct, rename=_camel_rename):
 def _to_attachment(attach: ConstraintAttachment) -> ConstraintAttachmentJson | None:
     """ConstraintAttachment → 1.0 ``constraintAttachment``, every alternative it holds.
 
-    Until #422 this wrote a provider under ``dataProviders``, a key 1.0 does
-    not define; the schema allows unknown keys, so nothing failed. Several
-    data sets or simple data sources are refused before this runs.
+    Several data sets or simple data sources are refused before this runs.
     """
     if attach.is_empty:
         return None

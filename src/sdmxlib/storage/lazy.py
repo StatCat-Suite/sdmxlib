@@ -82,8 +82,9 @@ class LazyCodelist:
 
     So ``for c in cl.codes`` is ``for c in cl.codes.collect()`` here, and
     ``len(cl.codes)`` is ``cl.codes.count()`` — the second being the point
-    rather than the cost, since a length used to build every `Code` in order to
-    throw them all away. On CL_GEOGRAPHY that is 78k objects for one integer.
+    rather than the cost, since a length through iteration builds every `Code`
+    in order to throw them all away. On CL_GEOGRAPHY that is 78k objects for
+    one integer.
     """
 
     __slots__ = (
@@ -345,7 +346,7 @@ class LazyCodelist:
         """Direct parent of ``code_id`` — at most one. ``None`` for roots.
 
         Read as "the code whose children include this one", which is the
-        `children` edge rather than the raw self-join this used to spell.
+        `children` edge rather than a raw self-join.
         """
         found = _artefacts(self.codes.filter(q_accessors.q.code.children.id == code_id).collect(), Code)
         return found[0] if found else None
@@ -640,7 +641,7 @@ class LazyCodelist:
             The same reasoning as `LazyHierarchy.__getattr__`, for a smaller gap:
             `codes` exists here and differs only in *type*, so the loud refusal a
             caller meets for it comes from `Query` itself. These two do not exist
-            at all, and used to say so without saying what to do about it.
+            at all, so the refusal names what to use instead.
 
             Raises:
                 AttributeError: Always — naming the counterpart, or the ordinary
@@ -1047,8 +1048,7 @@ class LazyHierarchy:
         The join input for hierarchical aggregation — totalling observations
         by province needs each geography mapped to its province. Compiled, not
         materialised: the mapping stays in the database and composes into a
-        join, where applications previously traversed the tree in Python and
-        registered the result as a view.
+        join, with no traversal of the tree in Python.
 
         A node at the level maps to itself; a node with no ancestor there is
         absent rather than ``NULL``. Same semantics as
@@ -1183,12 +1183,12 @@ class LazyHierarchy:
             """Refuse a materialised-only member by name, not with a bare miss.
 
             `LazyHierarchy` duck-types as `Hierarchy` and is what
-            `LocalRegistry.get` returns, so `h.codes` used to raise a plain
-            ``AttributeError: 'LazyHierarchy' object has no attribute 'codes'`` —
+            `LocalRegistry.get` returns, so without this `h.codes` would raise a
+            plain ``AttributeError: 'LazyHierarchy' object has no attribute 'codes'``,
             naming nothing and reading like a bug in this library rather than a
-            deliberate difference. #397 declared the return type so a checker now
-            catches it; this is the same answer for a caller who has no checker
-            running, and it mirrors what a `Query` already does for ``len()``.
+            deliberate difference. The declared return type lets a checker catch
+            it; this is the same answer for a caller who has no checker running,
+            and it mirrors what a `Query` does for ``len()``.
 
             Only reached when normal lookup fails, so it costs nothing on the
             attributes that do exist.

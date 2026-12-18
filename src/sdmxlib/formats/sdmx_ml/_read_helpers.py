@@ -518,8 +518,8 @@ class ReaderHelpers:
 
         # Every bound here comes from a document attribute, so a non-numeric
         # one is a malformed document rather than a programming error — and
-        # `int()` / `float()` raise a bare `ValueError` that escaped `parse`
-        # as itself before #247.
+        # `int()` / `float()` raise a bare `ValueError` that would escape
+        # `parse` as itself (#247).
         def _int(v: str | None) -> int | None:
             return to_int(v, what="a TextFormat bound") if v is not None else None
 
@@ -1200,11 +1200,9 @@ class ReaderHelpers:
     def _read_cube_region(self, region_el: etree._Element) -> CubeRegion:
         """One `CubeRegion`, with its time ranges and component value sets.
 
-        Both were dropped until #433: a key's `TimeRange`, and 2.1's
-        `com:Attribute` / 3.0's `str:Component`.
-
-        A value set's own ``include`` is read too: ``"false"`` excludes its
-        values, and was read as an inclusion until #422.
+        The value sets are 2.1's `com:Attribute` / 3.0's `str:Component`. A
+        value set's own ``include`` is read too: ``"false"`` excludes its
+        values.
         """
         keys = tuple(
             KeyValue(
@@ -1250,8 +1248,6 @@ class ReaderHelpers:
     def read_constraint_attachment(self, att_el: etree._Element | None) -> ConstraintAttachment:
         """A ``<str:ConstraintAttachment>``, every alternative and every artefact in it (#422).
 
-        Until #422 the first structure, flow, agreement or provider was kept and
-        the rest — further artefacts, data sources, 2.1's data sets — dropped.
         What is read is not checked for the schema's choice; `validate` does that.
         """
         if att_el is None:
@@ -1574,10 +1570,9 @@ def _read_constraint_type(cc_el: etree._Element) -> ConstraintType:
     because an empty string is falsy and then fails the enum lookup.
 
     Absent, the value is each version's own: 2.1's ``@type`` is optional with
-    ``default="Actual"`` (`SDMXStructureConstraint.xsd`), and was read as
-    Allowed until #475. 3.1 has no ``@role`` at all, its Actual content moving
-    to `AvailabilityConstraint`, so a `DataConstraint` there is Allowed. 3.0
-    requires ``@role``, so a missing one is an assumption, #474's to record.
+    ``default="Actual"`` (`SDMXStructureConstraint.xsd`). 3.1 has no ``@role``
+    at all, its Actual content moving to `AvailabilityConstraint`, so a
+    `DataConstraint` there is Allowed. 3.0 requires ``@role``, so a missing one is an assumption, #474's to record.
     """
     absent = "Actual" if BY_STRUCTURE_NS.get(etree.QName(cc_el).namespace or "") == "2.1" else "Allowed"
     role = cc_el.get("role") or cc_el.get("type", absent)

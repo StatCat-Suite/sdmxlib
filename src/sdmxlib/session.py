@@ -135,11 +135,8 @@ def value_match(cur: duckdb.DuckDBPyConnection, values: Sequence[object]) -> Gen
 def cursor_for(conn: duckdb.DuckDBPyConnection) -> duckdb.DuckDBPyConnection:
     """Return this thread's handle for ``conn``, creating it on first call.
 
-    **The** handle. Until #300 there were two of these — one here and one in
-    `sdmxlib.storage.lazy` — each with its own thread-local cache, so a single
-    thread held two handles that shared no session state. Nothing depended on
-    them agreeing, which is why it went unnoticed until #271 needed to register
-    a relation and found it invisible to half the query paths.
+    **The** handle. Every query path in a thread runs on this one handle, so a
+    relation one path registers is visible to every other (#300).
 
     Long-lived per thread rather than per call: DuckDB reuses one default-cursor
     row buffer per connection, so concurrent ``execute()`` on the same handle

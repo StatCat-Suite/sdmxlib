@@ -165,10 +165,9 @@ class RepresentationMixin:
     def codes(self) -> ItemList[Code] | None:
         """Codes from the resolved codelist, or None if unresolved.
 
-        **Materialised, which it was not before.** When the DSD came from a
-        `LocalRegistry` this returned the `Query` a `LazyCodelist` hands back,
-        so the declaration was false and `len(dim.codes)` type-checked and then
-        raised (#398). Asking for `Code` objects is asking for them to be
+        **Materialised**, also when the DSD came from a `LocalRegistry`: the
+        declared `ItemList[Code]` holds, so `len(dim.codes)` works (#398).
+        Asking for `Code` objects is asking for them to be
         built, so building them is what makes the promise true — and on a
         579,951-code codelist that is 2.9 s, which is the honest price of the
         objects rather than a hidden cost.
@@ -186,12 +185,9 @@ class RepresentationMixin:
         Ids rather than `Code` objects, because that is the one thing every
         kind of resolved enumeration answers cheaply — see `EnumerationLike`.
 
-        Replaces a `codes` property that declared `ItemList[Code]` and returned
-        a `Query` whenever the DSD came from a `LocalRegistry`, so
-        `len(dim.codes)` type-checked and raised (#398). **A method, unlike
-        what it replaces**, and for the reason that bug existed: on a lazy
-        codelist this runs SQL, and attribute access that can reach the
-        database is exactly what made `dim.codes` read as free when it was not.
+        **A method, unlike `codes`** (#398): on a lazy codelist this runs SQL,
+        and attribute access that can reach the database reads as free when it
+        is not.
 
         Reach for `resolved_codelist` when you need the codes themselves; what
         it hands back tells you which class you are holding.
@@ -339,7 +335,7 @@ class Dimension(IdentifiableArtefact, ConceptIdentityMixin, RepresentationMixin)
     #: Kept as a separate field rather than folded into `representation` so
     #: the documented ``match representation: case Ref() | case Facet()``
     #: idiom keeps working. Every SDMX-ML version and SDMX-JSON allow the
-    #: pair; sdmxlib dropped the format silently until #237.
+    #: pair, and every reader and writer carries the format.
     enumeration_format: Facet | None = None
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
     concept_role: tuple[str, ...] = field(factory=tuple, converter=_to_concept_role)
@@ -463,7 +459,7 @@ class Attribute(IdentifiableArtefact, ConceptIdentityMixin, RepresentationMixin)
     #: Kept as a separate field rather than folded into `representation` so
     #: the documented ``match representation: case Ref() | case Facet()``
     #: idiom keeps working. Every SDMX-ML version and SDMX-JSON allow the
-    #: pair; sdmxlib dropped the format silently until #237.
+    #: pair, and every reader and writer carries the format.
     enumeration_format: Facet | None = None
     #: How many values one observation may carry — 3.0's multi-valued
     #: components, `LocalRepresentation/@minOccurs` and `@maxOccurs` (#422).

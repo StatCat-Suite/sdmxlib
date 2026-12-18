@@ -280,8 +280,9 @@ def component_id(el: etree._Element, concept: Ref[Concept] | None) -> str:
 
     ``ComponentBaseType`` makes the id optional in 2.1, 3.0 and 3.1: "if this
     identifier is not supplied, then it is assumed to be the same as the
-    identifier of the concept referenced from the concept identity". Read as
-    ``""``, a conformant component was refused for an empty id, or kept with one.
+    identifier of the concept referenced from the concept identity". Reading it
+    as ``""`` would refuse a conformant component for an empty id, or keep it
+    with one.
 
     Raises:
         SdmxConformanceError: If the component states neither an id nor a concept to take one from.
@@ -336,10 +337,10 @@ def node_level(levels_by_id: Mapping[str, Level], level_id: str) -> Level | None
     """The level a hierarchical code names, or None when its hierarchy defines no such level (#501).
 
     A reference to nothing cannot be held, so the node is read with no level.
-    It is not dropped silently, which is what both readers did before #458:
-    `_losses.LOSSES` counts each such reference, so the read records it on
-    `StructureMessage.lost` and `lossless=True` refuses it. Refusing the
-    hierarchy instead (#458) cost the whole tree for one reference per node.
+    It is not dropped silently: `_losses.LOSSES` counts each such reference, so
+    the read records it on `StructureMessage.lost` and `lossless=True` refuses
+    it. Refusing the hierarchy instead would cost the whole tree for one
+    reference per node.
     IMF's 99 hierarchies name levels `0` to `5` and define none.
     """
     return levels_by_id.get(level_id)
