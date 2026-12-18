@@ -139,6 +139,14 @@ from sdmxlib.storage._checked import checked
 from sdmxlib.storage._kinds import (
     CLASS_TO_NAME as _CLASS_TO_NAME,
 )
+from sdmxlib.storage._organisations import (
+    AGENCIES,
+    DATA_CONSUMERS,
+    DATA_PROVIDERS,
+    METADATA_PROVIDERS,
+    ORGANISATION_UNITS,
+    OrganisationTable,
+)
 from sdmxlib.storage._parsed import parsed
 from sdmxlib.storage._projections import _thread_cursor
 from sdmxlib.storage._projections import code_map as code_map  # noqa: PLC0414  # re-export
@@ -1807,8 +1815,8 @@ def _contacts_by_owner(conn: duckdb.DuckDBPyConnection, owner_query: str, urn: s
     dropped on write had obscured (#309).
 
     `owner_query` selects the owner urns in scope. It is the only part that
-    differs between callers and is a module-level constant at each one, never
-    anything a caller supplies.
+    differs between callers and is built from an `OrganisationTable` constant,
+    never from anything a caller supplies.
     """
     grouped: dict[str, list[Contact]] = {}
     rows = conn.execute(
@@ -1838,207 +1846,112 @@ def _contacts_by_owner(conn: duckdb.DuckDBPyConnection, owner_query: str, urn: s
     return grouped
 
 
-def _read_agency_scheme(conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineRow) -> AgencyScheme | None:
-    """Read an AgencyScheme from spine + agency + organisation_contact."""
-    name, desc = _read_name_and_description(conn, urn)
-    annotations_by_owner = _read_annotations_subtree(conn, urn)
-    anns = annotations_by_owner.get(urn, Annotations.EMPTY)
-    links = _links_of(conn, urn, meta)
+class _OrganisationFields(TypedDict, closed=True):
+    """The fields every organisation in a scheme has, ready to unpack into one."""
 
-    rows = conn.execute(
-        "SELECT agency_urn, agency_id, name, description, uri FROM agency WHERE scheme_urn = ?",
+    id: str
+    name: InternationalString
+    description: InternationalString
+    contacts: tuple[Contact, ...]
+    annotations: Annotations
+    links: tuple[Link, ...]
+    uri: str | None
+
+
+class _OrganisationSchemeFields(TypedDict, closed=True):
+    """An organisation scheme's own fields beyond the spine, ready to unpack into one."""
+
+    is_partial: bool
+    name: InternationalString
+    description: InternationalString
+    annotations: Annotations
+    links: tuple[Link, ...]
+
+
+def _read_organisations(
+    conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineRow, table: OrganisationTable
+) -> tuple[_OrganisationSchemeFields, list[tuple[_OrganisationFields, str | None]]]:
+    """An organisation scheme's own fields, and each item's with its parent id.
+
+    The parent id is `None` for every table but `organisation_unit`'s.
+    """
+    name, desc = _read_name_and_description(conn, urn)
+    by_owner = _read_annotations_subtree(conn, urn)
+    links = _links_of(conn, urn, meta)
+    parent = "parent_id" if table.has_parent else "NULL"
+    # Annotated so the untyped DuckDB rows stop here: urn, id, parent, name, description, uri.
+    rows: list[tuple[str, str, str | None, dict[str, str] | None, dict[str, str] | None, str | None]] = conn.execute(
+        f"SELECT {table.urn_column}, {table.id_column}, {parent}, name, description, uri "
+        f"FROM {table.table} WHERE scheme_urn = ?",
         [urn],
     ).fetchall()
-
-    contacts_by_agency = _contacts_by_owner(conn, "SELECT agency_urn FROM agency WHERE scheme_urn = ?", urn)
-
-    agencies: list[Agency] = []
-    for row in rows:
-        ag_urn, ag_id, ag_name, ag_desc, ag_uri = row
-        contacts = contacts_by_agency.get(ag_urn, [])
-        ag_anns = annotations_by_owner.get(ag_urn, Annotations.EMPTY)
-        agencies.append(
-            Agency(
-                id=ag_id,
-                name=_map_to_istring(ag_name),
-                description=_map_to_istring(ag_desc),
-                contacts=tuple(contacts),
-                annotations=ag_anns,
-                links=links.get(ag_urn, ()),
-                uri=ag_uri,
-            )
+    contacts = _contacts_by_owner(conn, f"SELECT {table.urn_column} FROM {table.table} WHERE scheme_urn = ?", urn)
+    items: list[tuple[_OrganisationFields, str | None]] = [
+        (
+            {
+                "id": item_id,
+                "name": _map_to_istring(item_name),
+                "description": _map_to_istring(item_desc),
+                "contacts": tuple(contacts.get(item_urn, ())),
+                "annotations": by_owner.get(item_urn, Annotations.EMPTY),
+                "links": links.get(item_urn, ()),
+                "uri": item_uri,
+            },
+            item_parent,
         )
+        for item_urn, item_id, item_parent, item_name, item_desc, item_uri in rows
+    ]
+    scheme: _OrganisationSchemeFields = {
+        "is_partial": meta["is_partial"],
+        "name": name,
+        "description": desc,
+        "annotations": by_owner.get(urn, Annotations.EMPTY),
+        "links": links.get(urn, ()),
+    }
+    return scheme, items
 
-    return AgencyScheme(
-        **_spine_kwargs(meta),
-        is_partial=meta["is_partial"],
-        name=name,
-        description=desc,
-        agencies=agencies,
-        annotations=anns,
-        links=links.get(urn, ()),
-    )
+
+def _read_agency_scheme(conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineRow) -> AgencyScheme | None:
+    """Read an AgencyScheme from spine + agency + organisation_contact."""
+    scheme, items = _read_organisations(conn, urn, meta, AGENCIES)
+    return AgencyScheme(**_spine_kwargs(meta), **scheme, agencies=[Agency(**fields) for fields, _parent in items])
 
 
 def _read_data_provider_scheme(conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineRow) -> DataProviderScheme | None:
     """Read a DataProviderScheme from spine + data_provider + organisation_contact."""
-    name, desc = _read_name_and_description(conn, urn)
-    annotations_by_owner = _read_annotations_subtree(conn, urn)
-    anns = annotations_by_owner.get(urn, Annotations.EMPTY)
-    links = _links_of(conn, urn, meta)
-
-    rows = conn.execute(
-        "SELECT provider_urn, provider_id, name, description, uri FROM data_provider WHERE scheme_urn = ?",
-        [urn],
-    ).fetchall()
-    contacts_by_provider = _contacts_by_owner(conn, "SELECT provider_urn FROM data_provider WHERE scheme_urn = ?", urn)
-
-    providers: list[DataProvider] = []
-    for row in rows:
-        p_urn, p_id, p_name, p_desc, p_uri = row
-        p_anns = annotations_by_owner.get(p_urn, Annotations.EMPTY)
-        providers.append(
-            DataProvider(
-                id=p_id,
-                name=_map_to_istring(p_name),
-                description=_map_to_istring(p_desc),
-                contacts=tuple(contacts_by_provider.get(p_urn, ())),
-                annotations=p_anns,
-                links=links.get(p_urn, ()),
-                uri=p_uri,
-            )
-        )
-
+    scheme, items = _read_organisations(conn, urn, meta, DATA_PROVIDERS)
     return DataProviderScheme(
-        **_spine_kwargs(meta),
-        is_partial=meta["is_partial"],
-        name=name,
-        description=desc,
-        providers=providers,
-        annotations=anns,
-        links=links.get(urn, ()),
+        **_spine_kwargs(meta), **scheme, providers=[DataProvider(**fields) for fields, _parent in items]
     )
 
 
 def _read_metadata_provider_scheme(
     conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineRow
 ) -> MetadataProviderScheme | None:
-    """Read a MetadataProviderScheme from spine + metadata_provider + contacts.
-
-    The metadata twin of `_read_data_provider_scheme` (#315).
-    """
-    name, desc = _read_name_and_description(conn, urn)
-    annotations_by_owner = _read_annotations_subtree(conn, urn)
-    anns = annotations_by_owner.get(urn, Annotations.EMPTY)
-    links = _links_of(conn, urn, meta)
-
-    rows = conn.execute(
-        "SELECT provider_urn, provider_id, name, description, uri FROM metadata_provider WHERE scheme_urn = ?",
-        [urn],
-    ).fetchall()
-    contacts_by_provider = _contacts_by_owner(
-        conn, "SELECT provider_urn FROM metadata_provider WHERE scheme_urn = ?", urn
-    )
-
-    providers: list[MetadataProvider] = []
-    for row in rows:
-        p_urn, p_id, p_name, p_desc, p_uri = row
-        p_anns = annotations_by_owner.get(p_urn, Annotations.EMPTY)
-        providers.append(
-            MetadataProvider(
-                id=p_id,
-                name=_map_to_istring(p_name),
-                description=_map_to_istring(p_desc),
-                contacts=tuple(contacts_by_provider.get(p_urn, ())),
-                annotations=p_anns,
-                links=links.get(p_urn, ()),
-                uri=p_uri,
-            )
-        )
-
+    """Read a MetadataProviderScheme from spine + metadata_provider + organisation_contact."""
+    scheme, items = _read_organisations(conn, urn, meta, METADATA_PROVIDERS)
     return MetadataProviderScheme(
-        **_spine_kwargs(meta),
-        is_partial=meta["is_partial"],
-        name=name,
-        description=desc,
-        providers=providers,
-        annotations=anns,
-        links=links.get(urn, ()),
+        **_spine_kwargs(meta), **scheme, providers=[MetadataProvider(**fields) for fields, _parent in items]
     )
 
 
 def _read_data_consumer_scheme(conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineRow) -> DataConsumerScheme | None:
-    """Read a DataConsumerScheme from spine + data_consumer + organisation_contact (#469)."""
-    name, desc = _read_name_and_description(conn, urn)
-    annotations_by_owner = _read_annotations_subtree(conn, urn)
-    anns = annotations_by_owner.get(urn, Annotations.EMPTY)
-    links = _links_of(conn, urn, meta)
-
-    rows = conn.execute(
-        "SELECT consumer_urn, consumer_id, name, description, uri FROM data_consumer WHERE scheme_urn = ?",
-        [urn],
-    ).fetchall()
-    contacts = _contacts_by_owner(conn, "SELECT consumer_urn FROM data_consumer WHERE scheme_urn = ?", urn)
-    consumers = [
-        DataConsumer(
-            id=c_id,
-            name=_map_to_istring(c_name),
-            description=_map_to_istring(c_desc),
-            contacts=tuple(contacts.get(c_urn, ())),
-            annotations=annotations_by_owner.get(c_urn, Annotations.EMPTY),
-            links=links.get(c_urn, ()),
-            uri=c_uri,
-        )
-        for c_urn, c_id, c_name, c_desc, c_uri in rows
-    ]
-
+    """Read a DataConsumerScheme from spine + data_consumer + organisation_contact."""
+    scheme, items = _read_organisations(conn, urn, meta, DATA_CONSUMERS)
     return DataConsumerScheme(
-        **_spine_kwargs(meta),
-        is_partial=meta["is_partial"],
-        name=name,
-        description=desc,
-        consumers=consumers,
-        annotations=anns,
-        links=links.get(urn, ()),
+        **_spine_kwargs(meta), **scheme, consumers=[DataConsumer(**fields) for fields, _parent in items]
     )
 
 
 def _read_organisation_unit_scheme(
     conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineRow
 ) -> OrganisationUnitScheme | None:
-    """Read an OrganisationUnitScheme from spine + organisation_unit + organisation_contact (#469)."""
-    name, desc = _read_name_and_description(conn, urn)
-    annotations_by_owner = _read_annotations_subtree(conn, urn)
-    anns = annotations_by_owner.get(urn, Annotations.EMPTY)
-    links = _links_of(conn, urn, meta)
-
-    rows = conn.execute(
-        "SELECT unit_urn, unit_id, parent_id, name, description, uri FROM organisation_unit WHERE scheme_urn = ?",
-        [urn],
-    ).fetchall()
-    contacts = _contacts_by_owner(conn, "SELECT unit_urn FROM organisation_unit WHERE scheme_urn = ?", urn)
-    units = [
-        OrganisationUnit(
-            id=u_id,
-            name=_map_to_istring(u_name),
-            description=_map_to_istring(u_desc),
-            contacts=tuple(contacts.get(u_urn, ())),
-            annotations=annotations_by_owner.get(u_urn, Annotations.EMPTY),
-            parent_id=u_parent,
-            links=links.get(u_urn, ()),
-            uri=u_uri,
-        )
-        for u_urn, u_id, u_parent, u_name, u_desc, u_uri in rows
-    ]
-
+    """Read an OrganisationUnitScheme from spine + organisation_unit + organisation_contact."""
+    scheme, items = _read_organisations(conn, urn, meta, ORGANISATION_UNITS)
     return OrganisationUnitScheme(
         **_spine_kwargs(meta),
-        is_partial=meta["is_partial"],
-        name=name,
-        description=desc,
-        organisation_units=units,
-        annotations=anns,
-        links=links.get(urn, ()),
+        **scheme,
+        organisation_units=[OrganisationUnit(**fields, parent_id=parent) for fields, parent in items],
     )
 
 

@@ -62,11 +62,16 @@ from sdmxlib.model.metadataflow import Metadataflow
 from sdmxlib.model.metadataset import MetadataSet, ReportedAttribute, ReportedAttributeValue
 from sdmxlib.model.metadatastructure import MetadataStructure
 from sdmxlib.model.organisation import (
+    Agency,
     AgencyScheme,
     Contact,
+    DataConsumer,
     DataConsumerScheme,
+    DataProvider,
     DataProviderScheme,
+    MetadataProvider,
     MetadataProviderScheme,
+    OrganisationUnit,
     OrganisationUnitScheme,
 )
 from sdmxlib.model.provision import ProvisionAgreement
@@ -78,6 +83,14 @@ from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.model.valuelist import ValueList
 from sdmxlib.model.version import is_final, version_key
 from sdmxlib.storage._kinds import CLASS_TO_NAME as _CLASS_TO_NAME
+from sdmxlib.storage._organisations import (
+    AGENCIES,
+    DATA_CONSUMERS,
+    DATA_PROVIDERS,
+    METADATA_PROVIDERS,
+    ORGANISATION_UNITS,
+    OrganisationTable,
+)
 from sdmxlib.storage.resolve import level_urn, part_owner
 from sdmxlib.storage.schema import ENUMERATION_FORMAT_COLUMN_NAMES, FACET_COLUMN_NAMES, TO_TEXT_FORMAT_COLUMN_NAMES
 
@@ -2143,9 +2156,8 @@ def put_provision_agreement(
 def _put_contacts(conn: duckdb.DuckDBPyConnection, owner_urn: str, contacts: Sequence[Contact]) -> None:
     """Write an organisation's contacts.
 
-    Shared by `put_agency_scheme` and `put_data_provider_scheme` because
-    `Agency` and `DataProvider` are both `Organisation` in the IM and carry the
-    identical `contacts` field. It was inline in the agency writer and the
+    Every organisation scheme's items carry it, because each is an
+    `Organisation` in the IM with the identical `contacts` field. It was inline in the agency writer and the
     provider writer simply had none, so `DataProvider.contacts` was dropped on
     every write (#309) — the same shape of defect as `Concept.parent` (#307):
     a model field with no storage behind it, silent on read and round-trip.
@@ -2174,206 +2186,86 @@ def _put_contacts(conn: duckdb.DuckDBPyConnection, owner_urn: str, contacts: Seq
         )
 
 
+type _Organisation = Agency | DataProvider | MetadataProvider | DataConsumer | OrganisationUnit
+type _OrganisationScheme = (
+    AgencyScheme | DataProviderScheme | MetadataProviderScheme | DataConsumerScheme | OrganisationUnitScheme
+)
+
+
+def _put_organisation_scheme(
+    conn: duckdb.DuckDBPyConnection,
+    scheme: _OrganisationScheme,
+    items: Sequence[_Organisation],
+    table: OrganisationTable,
+    *,
+    source_registry: str | None,
+) -> None:
+    """Write an organisation scheme to `artefact`, its item table and `organisation_contact`."""
+    urn = str(artefact_urn(scheme))
+
+    _delete_artefact_cascade(conn, urn, table.scheme)
+    _put_spine(conn, urn, table.scheme, scheme, source_registry=source_registry)
+    ann_batch = _AnnotationBatch(urn)
+    _put_artefact_text_and_annotations(conn, urn, scheme, ann_batch)
+
+    if items:
+        prefix = _item_urn_prefix(scheme, urn, table.item)
+        all_rows: list[list[object]] = []
+        for item in items:
+            item_urn = prefix + item.id
+            parent = [item.parent_id if isinstance(item, OrganisationUnit) else None] if table.has_parent else []
+            all_rows.append(
+                [
+                    item_urn,
+                    item.id,
+                    *parent,
+                    _istring_to_map(item.name),
+                    _istring_to_map(item.description),
+                    item.uri,
+                    urn,
+                ]
+            )
+            _put_contacts(conn, item_urn, item.contacts)
+            ann_batch.add(item_urn, item.annotations, item.links)
+
+        _execute_bulk_insert(conn, table.table, [*table.item_columns, "scheme_urn"], all_rows)
+
+    ann_batch.flush(conn)
+
+
 def put_agency_scheme(
     conn: duckdb.DuckDBPyConnection, ascheme: AgencyScheme, *, source_registry: str | None = None
 ) -> None:
     """Write an AgencyScheme to artefact + agency + organisation_contact tables."""
-    urn = str(artefact_urn(ascheme))
-
-    _delete_artefact_cascade(conn, urn, "AgencyScheme")
-    _put_spine(conn, urn, "AgencyScheme", ascheme, source_registry=source_registry)
-    ann_batch = _AnnotationBatch(urn)
-    _put_artefact_text_and_annotations(conn, urn, ascheme, ann_batch)
-
-    if ascheme.agencies:
-        agency_prefix = _item_urn_prefix(ascheme, urn, "Agency")
-        all_rows: list[list[object]] = []
-        for ag in ascheme.agencies:
-            ag_urn = agency_prefix + ag.id
-            all_rows.append(
-                [
-                    ag_urn,
-                    urn,
-                    ag.id,
-                    _istring_to_map(ag.name),
-                    _istring_to_map(ag.description),
-                    ag.uri,
-                ]
-            )
-
-            _put_contacts(conn, ag_urn, ag.contacts)
-
-            ann_batch.add(ag_urn, ag.annotations, ag.links)
-
-        _execute_bulk_insert(
-            conn,
-            "agency",
-            ["agency_urn", "scheme_urn", "agency_id", "name", "description", "uri"],
-            all_rows,
-        )
-
-    ann_batch.flush(conn)
+    _put_organisation_scheme(conn, ascheme, ascheme.agencies, AGENCIES, source_registry=source_registry)
 
 
 def put_data_provider_scheme(
     conn: duckdb.DuckDBPyConnection, dps: DataProviderScheme, *, source_registry: str | None = None
 ) -> None:
     """Write a DataProviderScheme to artefact + data_provider + contacts."""
-    urn = str(artefact_urn(dps))
-
-    _delete_artefact_cascade(conn, urn, "DataProviderScheme")
-    _put_spine(conn, urn, "DataProviderScheme", dps, source_registry=source_registry)
-    ann_batch = _AnnotationBatch(urn)
-    _put_artefact_text_and_annotations(conn, urn, dps, ann_batch)
-
-    if dps.providers:
-        provider_prefix = _item_urn_prefix(dps, urn, "DataProvider")
-        all_rows: list[list[object]] = []
-        for provider in dps.providers:
-            p_urn = provider_prefix + provider.id
-            all_rows.append(
-                [
-                    p_urn,
-                    urn,
-                    provider.id,
-                    _istring_to_map(provider.name),
-                    _istring_to_map(provider.description),
-                    provider.uri,
-                ]
-            )
-            _put_contacts(conn, p_urn, provider.contacts)
-            ann_batch.add(p_urn, provider.annotations, provider.links)
-
-        _execute_bulk_insert(
-            conn,
-            "data_provider",
-            ["provider_urn", "scheme_urn", "provider_id", "name", "description", "uri"],
-            all_rows,
-        )
-
-    ann_batch.flush(conn)
+    _put_organisation_scheme(conn, dps, dps.providers, DATA_PROVIDERS, source_registry=source_registry)
 
 
 def put_metadata_provider_scheme(
     conn: duckdb.DuckDBPyConnection, mps: MetadataProviderScheme, *, source_registry: str | None = None
 ) -> None:
-    """Write a MetadataProviderScheme to artefact + metadata_provider + contacts.
-
-    The metadata twin of `put_data_provider_scheme`, item table and all — see
-    the `metadata_provider` DDL for why it is a separate table (#315).
-    """
-    urn = str(artefact_urn(mps))
-
-    _delete_artefact_cascade(conn, urn, "MetadataProviderScheme")
-    _put_spine(conn, urn, "MetadataProviderScheme", mps, source_registry=source_registry)
-    ann_batch = _AnnotationBatch(urn)
-    _put_artefact_text_and_annotations(conn, urn, mps, ann_batch)
-
-    if mps.providers:
-        provider_prefix = _item_urn_prefix(mps, urn, "MetadataProvider")
-        all_rows: list[list[object]] = []
-        for provider in mps.providers:
-            p_urn = provider_prefix + provider.id
-            all_rows.append(
-                [
-                    p_urn,
-                    urn,
-                    provider.id,
-                    _istring_to_map(provider.name),
-                    _istring_to_map(provider.description),
-                    provider.uri,
-                ]
-            )
-            _put_contacts(conn, p_urn, provider.contacts)
-            ann_batch.add(p_urn, provider.annotations, provider.links)
-
-        _execute_bulk_insert(
-            conn,
-            "metadata_provider",
-            ["provider_urn", "scheme_urn", "provider_id", "name", "description", "uri"],
-            all_rows,
-        )
-
-    ann_batch.flush(conn)
+    """Write a MetadataProviderScheme to artefact + metadata_provider + contacts."""
+    _put_organisation_scheme(conn, mps, mps.providers, METADATA_PROVIDERS, source_registry=source_registry)
 
 
 def put_data_consumer_scheme(
     conn: duckdb.DuckDBPyConnection, dcs: DataConsumerScheme, *, source_registry: str | None = None
 ) -> None:
-    """Write a DataConsumerScheme to artefact + data_consumer + contacts (#469)."""
-    urn = str(artefact_urn(dcs))
-
-    _delete_artefact_cascade(conn, urn, "DataConsumerScheme")
-    _put_spine(conn, urn, "DataConsumerScheme", dcs, source_registry=source_registry)
-    ann_batch = _AnnotationBatch(urn)
-    _put_artefact_text_and_annotations(conn, urn, dcs, ann_batch)
-
-    if dcs.consumers:
-        prefix = _item_urn_prefix(dcs, urn, "DataConsumer")
-        all_rows: list[list[object]] = []
-        for consumer in dcs.consumers:
-            c_urn = prefix + consumer.id
-            all_rows.append(
-                [
-                    c_urn,
-                    urn,
-                    consumer.id,
-                    _istring_to_map(consumer.name),
-                    _istring_to_map(consumer.description),
-                    consumer.uri,
-                ]
-            )
-            _put_contacts(conn, c_urn, consumer.contacts)
-            ann_batch.add(c_urn, consumer.annotations, consumer.links)
-
-        _execute_bulk_insert(
-            conn,
-            "data_consumer",
-            ["consumer_urn", "scheme_urn", "consumer_id", "name", "description", "uri"],
-            all_rows,
-        )
-
-    ann_batch.flush(conn)
+    """Write a DataConsumerScheme to artefact + data_consumer + contacts."""
+    _put_organisation_scheme(conn, dcs, dcs.consumers, DATA_CONSUMERS, source_registry=source_registry)
 
 
 def put_organisation_unit_scheme(
     conn: duckdb.DuckDBPyConnection, ous: OrganisationUnitScheme, *, source_registry: str | None = None
 ) -> None:
-    """Write an OrganisationUnitScheme to artefact + organisation_unit + contacts (#469)."""
-    urn = str(artefact_urn(ous))
-
-    _delete_artefact_cascade(conn, urn, "OrganisationUnitScheme")
-    _put_spine(conn, urn, "OrganisationUnitScheme", ous, source_registry=source_registry)
-    ann_batch = _AnnotationBatch(urn)
-    _put_artefact_text_and_annotations(conn, urn, ous, ann_batch)
-
-    if ous.organisation_units:
-        prefix = _item_urn_prefix(ous, urn, "OrganisationUnit")
-        all_rows: list[list[object]] = []
-        for unit in ous.organisation_units:
-            u_urn = prefix + unit.id
-            all_rows.append(
-                [
-                    u_urn,
-                    urn,
-                    unit.id,
-                    unit.parent_id,
-                    _istring_to_map(unit.name),
-                    _istring_to_map(unit.description),
-                    unit.uri,
-                ]
-            )
-            _put_contacts(conn, u_urn, unit.contacts)
-            ann_batch.add(u_urn, unit.annotations, unit.links)
-
-        _execute_bulk_insert(
-            conn,
-            "organisation_unit",
-            ["unit_urn", "scheme_urn", "unit_id", "parent_id", "name", "description", "uri"],
-            all_rows,
-        )
-
-    ann_batch.flush(conn)
+    """Write an OrganisationUnitScheme to artefact + organisation_unit + contacts."""
+    _put_organisation_scheme(conn, ous, ous.organisation_units, ORGANISATION_UNITS, source_registry=source_registry)
 
 
 def put_representation_map(
@@ -2519,76 +2411,53 @@ def _put_map_body(
     _put_refs(conn, refs)
 
 
+type _ItemSchemeMap = ConceptSchemeMap | CategorySchemeMap | ReportingTaxonomyMap | OrganisationSchemeMap
+
+
+def _put_item_scheme_map(
+    conn: duckdb.DuckDBPyConnection, artefact: _ItemSchemeMap, kind: str, table: str, *, source_registry: str | None
+) -> None:
+    """Write an item scheme map to its own table and its item maps to `item_map`."""
+    urn = str(artefact_urn(artefact))
+    _delete_artefact_cascade(conn, urn, kind)
+    _put_spine(conn, urn, kind, artefact, source_registry=source_registry)
+    _put_artefact_text_and_annotations(conn, urn, artefact)
+    _put_map_body(
+        conn,
+        artefact,
+        kind=kind,
+        parent_table=table,
+        child_table="item_map",
+        child_owner_column="map_urn",
+    )
+
+
 def put_concept_scheme_map(
     conn: duckdb.DuckDBPyConnection, csm: ConceptSchemeMap, *, source_registry: str | None = None
 ) -> None:
     """Write a ConceptSchemeMap to `concept_scheme_map` + `item_map`."""
-    urn = str(artefact_urn(csm))
-    _delete_artefact_cascade(conn, urn, "ConceptSchemeMap")
-    _put_spine(conn, urn, "ConceptSchemeMap", csm, source_registry=source_registry)
-    _put_artefact_text_and_annotations(conn, urn, csm)
-    _put_map_body(
-        conn,
-        csm,
-        kind="ConceptSchemeMap",
-        parent_table="concept_scheme_map",
-        child_table="item_map",
-        child_owner_column="map_urn",
-    )
+    _put_item_scheme_map(conn, csm, "ConceptSchemeMap", "concept_scheme_map", source_registry=source_registry)
 
 
 def put_category_scheme_map(
     conn: duckdb.DuckDBPyConnection, csm: CategorySchemeMap, *, source_registry: str | None = None
 ) -> None:
     """Write a CategorySchemeMap to `category_scheme_map` + `item_map`."""
-    urn = str(artefact_urn(csm))
-    _delete_artefact_cascade(conn, urn, "CategorySchemeMap")
-    _put_spine(conn, urn, "CategorySchemeMap", csm, source_registry=source_registry)
-    _put_artefact_text_and_annotations(conn, urn, csm)
-    _put_map_body(
-        conn,
-        csm,
-        kind="CategorySchemeMap",
-        parent_table="category_scheme_map",
-        child_table="item_map",
-        child_owner_column="map_urn",
-    )
+    _put_item_scheme_map(conn, csm, "CategorySchemeMap", "category_scheme_map", source_registry=source_registry)
 
 
 def put_reporting_taxonomy_map(
     conn: duckdb.DuckDBPyConnection, rtm: ReportingTaxonomyMap, *, source_registry: str | None = None
 ) -> None:
     """Write a ReportingTaxonomyMap to `reporting_taxonomy_map` + `item_map` (GH-24)."""
-    urn = str(artefact_urn(rtm))
-    _delete_artefact_cascade(conn, urn, "ReportingTaxonomyMap")
-    _put_spine(conn, urn, "ReportingTaxonomyMap", rtm, source_registry=source_registry)
-    _put_artefact_text_and_annotations(conn, urn, rtm)
-    _put_map_body(
-        conn,
-        rtm,
-        kind="ReportingTaxonomyMap",
-        parent_table="reporting_taxonomy_map",
-        child_table="item_map",
-        child_owner_column="map_urn",
-    )
+    _put_item_scheme_map(conn, rtm, "ReportingTaxonomyMap", "reporting_taxonomy_map", source_registry=source_registry)
 
 
 def put_organisation_scheme_map(
     conn: duckdb.DuckDBPyConnection, csm: OrganisationSchemeMap, *, source_registry: str | None = None
 ) -> None:
     """Write an OrganisationSchemeMap to `organisation_scheme_map` + `item_map`."""
-    urn = str(artefact_urn(csm))
-    _delete_artefact_cascade(conn, urn, "OrganisationSchemeMap")
-    _put_spine(conn, urn, "OrganisationSchemeMap", csm, source_registry=source_registry)
-    _put_artefact_text_and_annotations(conn, urn, csm)
-    _put_map_body(
-        conn,
-        csm,
-        kind="OrganisationSchemeMap",
-        parent_table="organisation_scheme_map",
-        child_table="item_map",
-        child_owner_column="map_urn",
-    )
+    _put_item_scheme_map(conn, csm, "OrganisationSchemeMap", "organisation_scheme_map", source_registry=source_registry)
 
 
 def put_structure_map(conn: duckdb.DuckDBPyConnection, sm: StructureMap, *, source_registry: str | None = None) -> None:

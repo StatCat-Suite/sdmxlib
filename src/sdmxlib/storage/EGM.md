@@ -36,7 +36,10 @@ of the store that edition ships (`_trim.py`).
   `put_category_scheme`, `put_categorisation`, `put_provision_agreement`,
   `put_agency_scheme` and the other `put_*` functions (`writers.py`): write one
   artefact. Each takes an optional `source_registry=`. `put_version_rewrite`
-  records an artefact's original version in `version_rewrite`.
+  records an artefact's original version in `version_rewrite`. The five
+  organisation-scheme writers and readers share one body each, keyed by the
+  `OrganisationTable` that names the scheme's item table and columns
+  (`_organisations.py`); the four item-scheme-map writers share one too.
 - `put_artefact` (`writers.py`): the dispatching writer `LocalRegistry` calls.
   It picks the writer up the class's MRO, stores a registered class without a
   dedicated writer as spine and text only, and raises `TypeError` for a class
