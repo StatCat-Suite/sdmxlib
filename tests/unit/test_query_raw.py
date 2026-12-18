@@ -175,18 +175,19 @@ def test_a_bare_string_is_still_refused(reg: sl.LocalRegistry) -> None:
 # ── the rewrite, checked against DuckDB's parser ──────────────────────────
 
 
-def test_a_dollar_inside_a_string_is_not_a_placeholder(reg: sl.LocalRegistry) -> None:
+@pytest.mark.parametrize(
+    ("sql", "label"),
+    [
+        pytest.param("SELECT 'cost: $amount' AS label", "cost: $amount", id="plain"),
+        pytest.param("SELECT 'it''s $x' AS label", "it's $x", id="after_a_doubled_quote"),
+    ],
+)
+def test_a_dollar_inside_a_string_is_not_a_placeholder(reg: sl.LocalRegistry, sql: str, label: str) -> None:
     """The rewriter's whole risk. DuckDB reads no parameter here, so a scanner
     that found one would disagree with it and be caught."""
-    found = reg.sql("SELECT 'cost: $amount' AS label")
+    found = reg.sql(sql)
     assert found.params == ()
-    assert found.collect()["label"].to_list() == ["cost: $amount"]
-
-
-def test_a_doubled_quote_does_not_end_the_string(reg: sl.LocalRegistry) -> None:
-    found = reg.sql("SELECT 'it''s $x' AS label")
-    assert found.params == ()
-    assert found.collect()["label"].to_list() == ["it's $x"]
+    assert found.collect()["label"].to_list() == [label]
 
 
 def test_a_dollar_in_a_comment_is_not_a_placeholder(reg: sl.LocalRegistry) -> None:
@@ -239,11 +240,20 @@ def test_the_scanner_and_duckdb_agree_on_every_shape(reg: sl.LocalRegistry) -> N
         assert prepared.params == (1,)
 
 
-def test_dollar_quoting_is_refused(reg: sl.LocalRegistry) -> None:
-    """It makes `$name` ambiguous, and is rare enough to refuse rather than
-    guess at."""
-    with pytest.raises(RawSqlError, match="dollar-quoted"):
-        reg.sql("SELECT $tag$ hello $tag$ AS x")
+@pytest.mark.parametrize(
+    ("sql", "match"),
+    [
+        # It makes `$name` ambiguous, and is rare enough to refuse rather than
+        # guess at.
+        pytest.param("SELECT $tag$ hello $tag$ AS x", "dollar-quoted", id="dollar_quoting"),
+        pytest.param("SELECT $a", "\\$a placeholder but no a=", id="a_placeholder_without_a_value"),
+        pytest.param("SELECT 1; SELECT 2", "one statement, got 2", id="several_statements"),
+        pytest.param("SELEKT 1", "could not parse", id="unparseable_before_running"),
+    ],
+)
+def test_raw_sql_it_cannot_run_safely_is_refused(reg: sl.LocalRegistry, sql: str, match: str) -> None:
+    with pytest.raises(RawSqlError, match=match):
+        reg.sql(sql)
 
 
 # ── refusals ──────────────────────────────────────────────────────────────
@@ -258,25 +268,10 @@ def test_positional_placeholders_are_refused(reg: sl.LocalRegistry) -> None:
         reg.sql("SELECT * FROM sdmx.artefact WHERE agency_id = $1")
 
 
-def test_a_placeholder_without_a_value_is_refused(reg: sl.LocalRegistry) -> None:
-    with pytest.raises(RawSqlError, match=r"\$a placeholder but no a="):
-        reg.sql("SELECT $a")
-
-
 def test_a_value_without_a_placeholder_is_refused(reg: sl.LocalRegistry) -> None:
     """A typo'd keyword would otherwise be silently ignored."""
     with pytest.raises(RawSqlError, match="no matching"):
         reg.sql("SELECT 1", agency="ESTAT")
-
-
-def test_several_statements_are_refused(reg: sl.LocalRegistry) -> None:
-    with pytest.raises(RawSqlError, match="one statement, got 2"):
-        reg.sql("SELECT 1; SELECT 2")
-
-
-def test_unparseable_sql_is_refused_before_running(reg: sl.LocalRegistry) -> None:
-    with pytest.raises(RawSqlError, match="could not parse"):
-        reg.sql("SELEKT 1")
 
 
 def test_an_unknown_table_fails_at_collect_not_at_prepare(reg: sl.LocalRegistry) -> None:

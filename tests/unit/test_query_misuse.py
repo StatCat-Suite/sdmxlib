@@ -88,15 +88,17 @@ def nodes():
 # ── The original defect, and its siblings ────────────────────────────────────
 
 
-def test_is_in_rejects_a_bare_string(codes) -> None:
-    """The #261 defect. `is_in("CA")` must not mean `is_in(["C", "A"])`."""
-    with pytest.raises(TypeError, match=r"not \'str\'"):
-        codes.filter(q.code.id.is_in("AB"))
-
-
-def test_is_in_rejects_bytes(codes) -> None:
-    with pytest.raises(TypeError, match=r"not \'bytes\'"):
-        codes.filter(q.code.id.is_in(b"AB"))
+@pytest.mark.parametrize(
+    ("match", "value"),
+    [
+        pytest.param("not \\'str\\'", "AB", id="str"),
+        pytest.param("not \\'bytes\\'", b"AB", id="bytes"),
+    ],
+)
+def test_is_in_rejects_a_bare_string_or_bytes(codes, match: str, value: bytes | str) -> None:
+    """The #261 defect. `is_in("CA")` must not mean `is_in(["C", "A"])`, and bytes iterate the same way."""
+    with pytest.raises(TypeError, match=match):
+        codes.filter(q.code.id.is_in(value))
 
 
 def test_is_in_rejects_a_mapping(codes) -> None:

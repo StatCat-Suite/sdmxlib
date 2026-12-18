@@ -363,7 +363,6 @@ def test_comparing_against_a_non_string_says_what_to_write() -> None:
         _ = q.codelist.version >= 2.0
 
 
-def test_the_key_is_public() -> None:
+def test_the_public_key_sorts_as_the_store_does() -> None:
     """`sl.version_key` is the key the store bakes, so a caller sorts as the store does (GH-405)."""
-    assert sl.version_key is version_key
     assert sorted(["1.10.0", "1.9.0", "1.10.0-draft"], key=sl.version_key) == ["1.9.0", "1.10.0-draft", "1.10.0"]

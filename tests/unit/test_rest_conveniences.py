@@ -40,14 +40,16 @@ def test_parse_rest_ref_codelist():
     assert urn.artefact_class == "Codelist"
 
 
-def test_parse_rest_ref_too_few_parts_raises():
-    with pytest.raises(ValueError, match="2 parts"):
-        Dataflow.parse_rest_ref("ESTAT,STS_INPR_M")
-
-
-def test_parse_rest_ref_too_many_parts_raises():
-    with pytest.raises(ValueError, match="4 parts"):
-        Dataflow.parse_rest_ref("ESTAT,STS_INPR_M,1.0,extra")
+@pytest.mark.parametrize(
+    ("ref", "match"),
+    [
+        pytest.param("ESTAT,STS_INPR_M", "2 parts", id="too_few_parts"),
+        pytest.param("ESTAT,STS_INPR_M,1.0,extra", "4 parts", id="too_many_parts"),
+    ],
+)
+def test_parse_rest_ref_refuses_the_wrong_part_count(ref: str, match: str):
+    with pytest.raises(ValueError, match=match):
+        Dataflow.parse_rest_ref(ref)
 
 
 def test_parse_rest_ref_round_trips_urn():

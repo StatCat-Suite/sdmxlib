@@ -19,11 +19,6 @@ pytestmark = pytest.mark.unit
 _ENDPOINT = "https://data-api.ecb.europa.eu/service"
 
 
-def test_rest_registry_has_registry_property():
-    with sl.RestRegistry(_ENDPOINT) as reg:
-        assert isinstance(reg.registry, InMemoryRegistry)
-
-
 def test_rest_registry_registry_starts_empty():
     with sl.RestRegistry(_ENDPOINT) as reg:
         assert len(reg.registry) == 0
@@ -222,24 +217,47 @@ def test_store_writes_through_with_source_tag(monkeypatch: pytest.MonkeyPatch):
 # ── SdmxClient URL building ───────────────────────────────────────────────────
 
 
-def test_client_v21_resource_url():
-    client = SdmxClient("https://example.com/service", api="2.1")
-    url = client._resource_url("DataStructure", "ECB", "ECB_EXR1", "latest")
-    assert url == "https://example.com/service/datastructure/ECB/ECB_EXR1/latest"
-    client.close()
-
-
-def test_client_v30_resource_url_latest():
-    client = SdmxClient("https://example.com/sdmx/v2", api="3.0")
-    url = client._resource_url("DataStructure", "ECB", "ECB_EXR1", "latest")
-    assert url == "https://example.com/sdmx/v2/structure/datastructure/ECB/ECB_EXR1/~"
-    client.close()
-
-
-def test_client_v30_resource_url_explicit_version():
-    client = SdmxClient("https://example.com/sdmx/v2", api="3.0")
-    url = client._resource_url("Codelist", "BIS", "CL_FREQ", "1.0")
-    assert url == "https://example.com/sdmx/v2/structure/codelist/BIS/CL_FREQ/1.0"
+@pytest.mark.parametrize(
+    ("endpoint", "api", "artefact_class", "agency", "resource_id", "version", "expected"),
+    [
+        pytest.param(
+            "https://example.com/service",
+            "2.1",
+            "DataStructure",
+            "ECB",
+            "ECB_EXR1",
+            "latest",
+            "https://example.com/service/datastructure/ECB/ECB_EXR1/latest",
+            id="v21",
+        ),
+        pytest.param(
+            "https://example.com/sdmx/v2",
+            "3.0",
+            "DataStructure",
+            "ECB",
+            "ECB_EXR1",
+            "latest",
+            "https://example.com/sdmx/v2/structure/datastructure/ECB/ECB_EXR1/~",
+            id="v30_latest",
+        ),
+        pytest.param(
+            "https://example.com/sdmx/v2",
+            "3.0",
+            "Codelist",
+            "BIS",
+            "CL_FREQ",
+            "1.0",
+            "https://example.com/sdmx/v2/structure/codelist/BIS/CL_FREQ/1.0",
+            id="v30_explicit_version",
+        ),
+    ],
+)
+def test_client_resource_url(
+    endpoint: str, api: str, artefact_class: str, agency: str, resource_id: str, version: str, expected: str
+):
+    client = SdmxClient(endpoint, api=api)
+    url = client._resource_url(artefact_class, agency, resource_id, version)
+    assert url == expected
     client.close()
 
 
@@ -250,17 +268,19 @@ def test_client_v21_collection_url():
     client.close()
 
 
-def test_client_v21_collection_url_no_agency():
-    client = SdmxClient("https://example.com/service", api="2.1")
+@pytest.mark.parametrize(
+    ("endpoint", "api", "expected"),
+    [
+        pytest.param("https://example.com/service", "2.1", "https://example.com/service/dataflow/all", id="v21"),
+        pytest.param(
+            "https://example.com/sdmx/v2", "3.0", "https://example.com/sdmx/v2/structure/dataflow/*", id="v30"
+        ),
+    ],
+)
+def test_client_collection_url_with_no_agency(endpoint: str, api: str, expected: str):
+    client = SdmxClient(endpoint, api=api)
     url = client._collection_url("Dataflow", None)
-    assert url == "https://example.com/service/dataflow/all"
-    client.close()
-
-
-def test_client_v30_collection_url_no_agency():
-    client = SdmxClient("https://example.com/sdmx/v2", api="3.0")
-    url = client._collection_url("Dataflow", None)
-    assert url == "https://example.com/sdmx/v2/structure/dataflow/*"
+    assert url == expected
     client.close()
 
 

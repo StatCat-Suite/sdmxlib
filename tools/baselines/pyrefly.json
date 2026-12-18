@@ -29471,13 +29471,6 @@
       "severity": "error"
     },
     {
-      "column": 10,
-      "path": "tests/unit/test_local_registry.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `write_bytes` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
       "column": 12,
       "path": "tests/unit/test_local_registry_duckdb.py",
       "name": "unknown-attribute-access",

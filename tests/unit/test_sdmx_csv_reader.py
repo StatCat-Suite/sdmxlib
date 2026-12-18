@@ -13,24 +13,25 @@ pytestmark = pytest.mark.unit
 # ── parse_dataflow_id ────────────────────────────────────────────────────────
 
 
-def test_parse_dataflow_id_basic():
-    assert parse_dataflow_id("ESTAT:STS_INPR_M(1.0)") == ("ESTAT", "STS_INPR_M", "1.0")
+@pytest.mark.parametrize(
+    ("text", "agency", "flow_id", "version"),
+    [
+        pytest.param("ESTAT:STS_INPR_M(1.0)", "ESTAT", "STS_INPR_M", "1.0", id="basic"),
+        pytest.param("AG_SUB:CENSUS_PROFILE(2021)", "AG_SUB", "CENSUS_PROFILE", "2021", id="underscored_agency"),
+    ],
+)
+def test_parse_dataflow_id(text: str, agency: str, flow_id: str, version: str):
+    assert parse_dataflow_id(text) == (agency, flow_id, version)
 
 
-def test_parse_dataflow_id_underscored_agency():
-    assert parse_dataflow_id("AG_SUB:CENSUS_PROFILE(2021)") == ("AG_SUB", "CENSUS_PROFILE", "2021")
-
-
-def test_parse_dataflow_id_rejects_missing_version():
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param("ESTAT:STS_INPR_M", id="missing_version"),
+        pytest.param("STS_INPR_M(1.0)", id="missing_agency"),
+        pytest.param("", id="empty"),
+    ],
+)
+def test_parse_dataflow_id_rejects(text: str):
     with pytest.raises(ValueError, match="expected 'AGENCY:ID"):
-        parse_dataflow_id("ESTAT:STS_INPR_M")
-
-
-def test_parse_dataflow_id_rejects_missing_agency():
-    with pytest.raises(ValueError, match="expected 'AGENCY:ID"):
-        parse_dataflow_id("STS_INPR_M(1.0)")
-
-
-def test_parse_dataflow_id_rejects_empty():
-    with pytest.raises(ValueError, match="expected 'AGENCY:ID"):
-        parse_dataflow_id("")
+        parse_dataflow_id(text)

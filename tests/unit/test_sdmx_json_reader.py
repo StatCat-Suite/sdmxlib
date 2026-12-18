@@ -303,20 +303,18 @@ def test_empty_json():
 # ── envelope typing (#200) ───────────────────────────────────────────────────
 
 
-def test_absent_data_key_yields_empty_message():
-    """No ``data`` key at all is tolerated, matching a bare ``meta`` response."""
-    msg = read(b'{"meta": {"id": "X"}}')
-    assert msg.codelists.ids() == []
-
-
-def test_explicit_null_data_yields_empty_message():
-    msg = read(b'{"data": null}')
-    assert msg.codelists.ids() == []
-
-
-def test_unknown_section_is_ignored():
-    """A producer emitting a section sdmxlib does not model must not be fatal."""
-    msg = read(b'{"data": {"somethingNew": [1, 2, 3], "codelists": []}}')
+@pytest.mark.parametrize(
+    "blob",
+    [
+        # No ``data`` key at all is tolerated, matching a bare ``meta`` response.
+        pytest.param(b'{"meta": {"id": "X"}}', id="absent_data_key"),
+        pytest.param(b'{"data": null}', id="explicit_null_data"),
+        # A producer emitting a section sdmxlib does not model must not be fatal.
+        pytest.param(b'{"data": {"somethingNew": [1, 2, 3], "codelists": []}}', id="unknown_section"),
+    ],
+)
+def test_a_document_without_structures_reads_as_an_empty_message(blob: bytes):
+    msg = read(blob)
     assert msg.codelists.ids() == []
 
 

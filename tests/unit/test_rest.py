@@ -51,19 +51,17 @@ def test_parse_empty_string_wildcard():
     assert cf.dimension_ids == KEY_DIMS
 
 
-def test_parse_too_few_segments_raises():
-    with pytest.raises(ValueError, match="2 segments but DSD has 3"):
-        parse_components("CA.M", {}, KEY_DIMS)
-
-
-def test_parse_too_many_segments_raises():
-    with pytest.raises(ValueError, match="4 segments but DSD has 3"):
-        parse_components("CA.M.2021.extra", {}, KEY_DIMS)
-
-
-def test_parse_error_message_lists_dim_ids():
-    with pytest.raises(ValueError, match="GEO, FREQ, TIME_PERIOD"):
-        parse_components("CA.M", {}, KEY_DIMS)
+@pytest.mark.parametrize(
+    ("key", "match"),
+    [
+        pytest.param("CA.M", "2 segments but DSD has 3", id="too_few_segments"),
+        pytest.param("CA.M.2021.extra", "4 segments but DSD has 3", id="too_many_segments"),
+        pytest.param("CA.M", "GEO, FREQ, TIME_PERIOD", id="message_lists_dim_ids"),
+    ],
+)
+def test_parse_refuses_a_key_of_the_wrong_length(key: str, match: str):
+    with pytest.raises(ValueError, match=match):
+        parse_components(key, {}, KEY_DIMS)
 
 
 def test_is_wildcard_false_when_constrained():

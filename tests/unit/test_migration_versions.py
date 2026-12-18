@@ -144,9 +144,26 @@ def test_an_option_the_question_lacks_is_refused():
         plan.apply({plan.questions[0].key: "maybe"}, partial=True)
 
 
-def test_a_policy_for_a_rule_no_rule_asks_is_refused():
-    with pytest.raises(ValueError, match=r"policy for 'version.nonfinal', which no rule asks; the rules that ask are"):
-        sl.migration.plan(_read("complete.xml"), target=_TARGET, policy={"version.nonfinal": "draft"})
+@pytest.mark.parametrize(
+    ("match", "rule", "option"),
+    [
+        pytest.param(
+            "policy for 'version.nonfinal', which no rule asks; the rules that ask are",
+            "version.nonfinal",
+            "draft",
+            id="rule_no_rule_asks",
+        ),
+        pytest.param(
+            "policy for 'version.non-final': no option 'leave'",
+            "version.non-final",
+            "leave",
+            id="option_the_rule_lacks",
+        ),
+    ],
+)
+def test_a_policy_no_rule_can_use_is_refused(match: str, rule: str, option: str):
+    with pytest.raises(ValueError, match=match):
+        sl.migration.plan(_read("complete.xml"), target=_TARGET, policy={rule: option})
 
 
 def test_one_policy_serves_a_message_that_asks_only_some_of_its_rules():
@@ -177,11 +194,6 @@ def test_every_question_a_rule_asks_is_declared_with_its_options():
         *_fmr_refusals.QUESTIONS,
     }
     assert set(QUESTIONS) - set(asked) == unasked
-
-
-def test_a_policy_option_the_rule_lacks_is_refused():
-    with pytest.raises(ValueError, match=r"policy for 'version.non-final': no option 'leave'"):
-        sl.migration.plan(_read("complete.xml"), target=_TARGET, policy={"version.non-final": "leave"})
 
 
 def test_a_2_1_target_is_refused():

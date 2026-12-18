@@ -69,12 +69,15 @@ def test_narrower_returns_direct_children(cl: Codelist) -> None:
     assert sorted(cl.narrower("A").ids()) == ["A1", "A2"]
 
 
-def test_narrower_of_leaf_is_empty(cl: Codelist) -> None:
-    assert list(cl.narrower("A11")) == []
-
-
-def test_narrower_of_missing_id_is_empty(cl: Codelist) -> None:
-    assert list(cl.narrower("NOT_REAL")) == []
+@pytest.mark.parametrize(
+    "code_id",
+    [
+        pytest.param("A11", id="leaf"),
+        pytest.param("NOT_REAL", id="missing_id"),
+    ],
+)
+def test_narrower_of_a_leaf_or_a_missing_id_is_empty(cl: Codelist, code_id: str) -> None:
+    assert list(cl.narrower(code_id)) == []
 
 
 # ── broader (direct parent) ──────────────────────────────────────────────────
@@ -86,12 +89,15 @@ def test_broader_returns_direct_parent(cl: Codelist) -> None:
     assert parent.id == "A1"
 
 
-def test_broader_of_root_is_none(cl: Codelist) -> None:
-    assert cl.broader("A") is None
-
-
-def test_broader_of_missing_id_is_none(cl: Codelist) -> None:
-    assert cl.broader("NOT_REAL") is None
+@pytest.mark.parametrize(
+    "code_id",
+    [
+        pytest.param("A", id="root"),
+        pytest.param("NOT_REAL", id="missing_id"),
+    ],
+)
+def test_broader_of_a_root_or_a_missing_id_is_none(cl: Codelist, code_id: str) -> None:
+    assert cl.broader(code_id) is None
 
 
 # ── narrower_transitive (all descendants) ────────────────────────────────────
@@ -109,12 +115,15 @@ def test_narrower_transitive_depth_2(cl: Codelist) -> None:
     assert sorted(cl.narrower_transitive("A", depth=2).ids()) == ["A1", "A11", "A12", "A2"]
 
 
-def test_narrower_transitive_of_leaf_is_empty(cl: Codelist) -> None:
-    assert list(cl.narrower_transitive("A11")) == []
-
-
-def test_narrower_transitive_of_missing_id_is_empty(cl: Codelist) -> None:
-    assert list(cl.narrower_transitive("NOT_REAL")) == []
+@pytest.mark.parametrize(
+    "code_id",
+    [
+        pytest.param("A11", id="leaf"),
+        pytest.param("NOT_REAL", id="missing_id"),
+    ],
+)
+def test_narrower_transitive_of_a_leaf_or_a_missing_id_is_empty(cl: Codelist, code_id: str) -> None:
+    assert list(cl.narrower_transitive(code_id)) == []
 
 
 def test_narrower_transitive_cycle_is_safe() -> None:
@@ -144,12 +153,15 @@ def test_broader_transitive_depth_1_is_direct_parent(cl: Codelist) -> None:
     assert cl.broader_transitive("A11", depth=1).ids() == ["A1"]
 
 
-def test_broader_transitive_of_root_is_empty(cl: Codelist) -> None:
-    assert list(cl.broader_transitive("A")) == []
-
-
-def test_broader_transitive_of_missing_id_is_empty(cl: Codelist) -> None:
-    assert list(cl.broader_transitive("NOT_REAL")) == []
+@pytest.mark.parametrize(
+    "code_id",
+    [
+        pytest.param("A", id="root"),
+        pytest.param("NOT_REAL", id="missing_id"),
+    ],
+)
+def test_broader_transitive_of_a_root_or_a_missing_id_is_empty(cl: Codelist, code_id: str) -> None:
+    assert list(cl.broader_transitive(code_id)) == []
 
 
 def test_broader_transitive_dangling_parent_id_stops_walking() -> None:
@@ -166,19 +178,17 @@ def test_broader_transitive_dangling_parent_id_stops_walking() -> None:
 # ── depth_of ─────────────────────────────────────────────────────────────────
 
 
-def test_depth_of_root_is_zero(cl: Codelist) -> None:
-    assert cl.depth_of("A") == 0
-    assert cl.depth_of("B") == 0
-
-
-def test_depth_of_first_level(cl: Codelist) -> None:
-    assert cl.depth_of("A1") == 1
-    assert cl.depth_of("A2") == 1
-
-
-def test_depth_of_second_level(cl: Codelist) -> None:
-    assert cl.depth_of("A11") == 2
-    assert cl.depth_of("A12") == 2
+@pytest.mark.parametrize(
+    ("depth", "first", "second"),
+    [
+        pytest.param(0, "A", "B", id="root"),
+        pytest.param(1, "A1", "A2", id="first_level"),
+        pytest.param(2, "A11", "A12", id="second_level"),
+    ],
+)
+def test_depth_of(cl: Codelist, depth: int, first: str, second: str) -> None:
+    assert cl.depth_of(first) == depth
+    assert cl.depth_of(second) == depth
 
 
 def test_depth_of_missing_id_raises(cl: Codelist) -> None:

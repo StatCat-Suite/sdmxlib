@@ -112,12 +112,6 @@ def test_dimension_ids():
     assert dsd.dimensions.ids() == ["FREQ"]
 
 
-def test_dimension_order():
-    msg = load_xml("3.0", "minimal")
-    dsd = msg.data_structures["DSD_TEST"]
-    assert dsd.dimensions.ids() == ["FREQ"]
-
-
 def test_time_dimension():
     msg = load_xml("3.0", "minimal")
     dsd = msg.data_structures["DSD_TEST"]

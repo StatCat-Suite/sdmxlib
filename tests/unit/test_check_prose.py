@@ -58,14 +58,26 @@ def test_every_phrase_has_a_sample_that_it_matches() -> None:
         assert re.search(pattern, sample, re.IGNORECASE), (pattern, sample)
 
 
-def test_a_question_heading_is_found(tmp_path: Path) -> None:
-    root = _tree(tmp_path, {"docs/page.md": "# Title\n\n## Why a registry?\n\nText.\n"})
-    assert check_prose.find(root) == ["docs/page.md:3: heading is a question: 'Why a registry?'"]
-
-
-def test_a_heading_with_an_attribute_list_is_read_without_it(tmp_path: Path) -> None:
-    root = _tree(tmp_path, {"README.md": "## Is it fast? {#fast}\n"})
-    assert check_prose.find(root) == ["README.md:1: heading is a question: 'Is it fast?'"]
+@pytest.mark.parametrize(
+    ("path", "text", "finding"),
+    [
+        pytest.param(
+            "docs/page.md",
+            "# Title\n\n## Why a registry?\n\nText.\n",
+            "docs/page.md:3: heading is a question: 'Why a registry?'",
+            id="plain",
+        ),
+        pytest.param(
+            "README.md",
+            "## Is it fast? {#fast}\n",
+            "README.md:1: heading is a question: 'Is it fast?'",
+            id="with_an_attribute_list",
+        ),
+    ],
+)
+def test_a_question_heading_is_found(tmp_path: Path, path: str, text: str, finding: str) -> None:
+    root = _tree(tmp_path, {path: text})
+    assert check_prose.find(root) == [finding]
 
 
 def test_a_question_in_a_code_fence_or_body_is_not_a_heading(tmp_path: Path) -> None:

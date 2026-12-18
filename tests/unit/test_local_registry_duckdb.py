@@ -401,24 +401,21 @@ def test_lazy_codelist_materialize():
 # ── code_map ─────────────────────────────────────────────────────────────────
 
 
-def test_code_map_on_lazy_codelist():
+@pytest.mark.parametrize(
+    ("lang", "annual", "quarterly", "monthly"),
+    [
+        pytest.param("en", "Annual", "Quarterly", "Monthly", id="en"),
+        pytest.param("fr", "Annuel", "Trimestriel", "Mensuel", id="fr"),
+    ],
+)
+def test_code_map_on_lazy_codelist(lang: str, annual: str, quarterly: str, monthly: str):
     with LocalRegistry(":memory:") as local:
         cl = _make_cl()
         local.add(cl)
         urn = Codelist.urn_for(agency="SDMX", id="CL_FREQ", version="1.0")
         lazy = local.get(urn)
-        cm = present(lazy).code_map(lang="en")
-        assert cm == {"A": "Annual", "Q": "Quarterly", "M": "Monthly"}
-
-
-def test_code_map_french():
-    with LocalRegistry(":memory:") as local:
-        cl = _make_cl()
-        local.add(cl)
-        urn = Codelist.urn_for(agency="SDMX", id="CL_FREQ", version="1.0")
-        lazy = local.get(urn)
-        cm = present(lazy).code_map(lang="fr")
-        assert cm == {"A": "Annuel", "Q": "Trimestriel", "M": "Mensuel"}
+        cm = present(lazy).code_map(lang=lang)
+        assert cm == {"A": annual, "Q": quarterly, "M": monthly}
 
 
 def test_registry_code_map():

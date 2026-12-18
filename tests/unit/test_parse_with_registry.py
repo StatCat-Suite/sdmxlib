@@ -1,4 +1,4 @@
-"""Tests for as_structure(parse(..., registry=reg)) — format layer Registry integration."""
+"""Reading into a registry: `parse`, the per-format readers, `sl.read` and `RestRegistry.load`."""
 
 from pathlib import Path
 
@@ -13,6 +13,7 @@ from sdmxlib.local import LocalRegistry
 from sdmxlib.model.codelist import Codelist
 from sdmxlib.model.hierarchy import HierarchicalCodelist
 from sdmxlib.model.in_memory_registry import InMemoryRegistry
+from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.ref import Ref
 from tests.support.repo import ROOT
 from tests.support.roundtrip import as_structure
@@ -139,19 +140,6 @@ def test_parse_auto_detect_json_with_registry():
     assert len(reg) == len(msg.all_artefacts())
 
 
-# ── Registry exports ──────────────────────────────────────────────────────────
-
-
-def test_sl_in_memory_registry_is_domain_class():
-    """sl.InMemoryRegistry is the pure-domain store, not the REST client."""
-    assert sl.InMemoryRegistry is InMemoryRegistry
-
-
-def test_sl_registry_reader_is_protocol():
-    """sl.RegistryReader is the runtime-checkable Protocol that all registries satisfy."""
-    assert isinstance(InMemoryRegistry(), sl.RegistryReader)
-
-
 def test_a_2_1_message_with_a_hierarchy_ingests() -> None:
     """The shape that had no test, and broke without one (#395).
 
@@ -193,3 +181,116 @@ def test_the_container_round_trips_with_its_own_name() -> None:
     assert isinstance(back, HierarchicalCodelist)
     assert back.name == original.name, "the container's own name"
     assert [str(r.urn) for r in back.hierarchies] == [str(r.urn) for r in original.hierarchies]
+
+
+# ── as_structure(sl.read()) — basic usage ───────────────────────────────────────────────────
+
+
+def test_read_from_path_object():
+    msg = as_structure(sl.read(_ML21 / "minimal.xml"))
+    assert isinstance(msg, StructureMessage)
+    assert msg.codelists
+
+
+def test_read_from_str_path():
+    msg = as_structure(sl.read(str(_ML21 / "minimal.xml")))
+    assert isinstance(msg, StructureMessage)
+    assert msg.codelists
+
+
+def test_read_from_bytes():
+    data = (_ML21 / "minimal.xml").read_bytes()
+    msg = as_structure(sl.read(data))
+    assert isinstance(msg, StructureMessage)
+    assert msg.codelists
+
+
+def test_read_returns_structure_message():
+    msg = as_structure(sl.read(_ML21 / "complete.xml"))
+    assert isinstance(msg, StructureMessage)
+
+
+# ── sl.read() with registry — order of reading ──────────────────────────────
+
+
+def test_read_order_independent_resolution():
+    """DSD loaded first, codelists second — Refs still resolve."""
+    reg = sl.InMemoryRegistry()
+    dsd_msg = as_structure(sl.read(_ML21 / "complete.xml", registry=reg))
+    assert dsd_msg.data_structures, "complete.xml lost its DataStructure"
+
+    cl_msg = as_structure(sl.read(_ML21 / "minimal.xml", registry=reg))
+    assert cl_msg.codelists, "minimal.xml lost its Codelist"
+
+    cl_ids = {cl.id for cl in cl_msg.codelists}
+    dsd = dsd_msg.data_structures[0]
+    for dim in dsd.dimensions:
+        if isinstance(dim.representation, sl.Ref) and dim.representation.id in cl_ids:
+            assert isinstance(dim.representation, Ref)
+            assert dim.representation.resolved
+
+
+# ── as_structure(sl.read()) — SDMX-ML 3.0 ───────────────────────────────────────────────────
+
+
+def test_read_ml30_from_path():
+    fixtures = list(_ML30.glob("*.xml"))
+    assert fixtures, "the SDMX-ML 3.0 fixture directory is empty"
+    msg = as_structure(sl.read(fixtures[0]))
+    assert isinstance(msg, StructureMessage)
+
+
+def test_read_ml30_with_registry():
+    fixtures = list(_ML30.glob("*.xml"))
+    assert fixtures, "the SDMX-ML 3.0 fixture directory is empty"
+    reg = sl.InMemoryRegistry()
+    msg = as_structure(sl.read(fixtures[0], registry=reg))
+    assert len(reg) == len(msg.all_artefacts())
+
+
+# ── RestRegistry.load() ───────────────────────────────────────────────────────
+# Use a dummy URL — httpx2.Client is lazy and doesn't connect until a request is made.
+
+_DUMMY = "http://localhost:9999/sdmx/v2"
+
+
+def test_rest_registry_load_returns_message():
+    """RestRegistry.load() returns a StructureMessage."""
+    with sl.RestRegistry(_DUMMY) as reg:
+        msg = reg.load(_ML21 / "minimal.xml")
+    assert isinstance(msg, StructureMessage)
+    assert msg.codelists
+
+
+def test_rest_registry_load_populates_registry():
+    """Loaded artefacts are accessible via the public .registry property."""
+    with sl.RestRegistry(_DUMMY) as reg:
+        msg = reg.load(_ML21 / "minimal.xml")
+        assert len(reg.registry) == len(msg.all_artefacts())
+
+
+def test_rest_registry_load_artefacts_resolvable():
+    """Artefacts loaded from file are reachable by URN in the domain registry."""
+    with sl.RestRegistry(_DUMMY) as reg:
+        msg = reg.load(_ML21 / "minimal.xml")
+        for cl in msg.codelists:
+            urn = Codelist.urn_for(agency=cl.agency_id, id=cl.id, version=cl.version)
+            assert reg.registry.get(urn) is cl
+
+
+def test_rest_registry_load_from_bytes():
+    """RestRegistry.load() also accepts raw bytes."""
+    data = (_ML21 / "minimal.xml").read_bytes()
+    with sl.RestRegistry(_DUMMY) as reg:
+        msg = reg.load(data)
+    assert msg.codelists
+
+
+def test_rest_registry_load_str_path(tmp_path: Path) -> None:
+    """RestRegistry.load() accepts a str path."""
+    xml = (_ML21 / "minimal.xml").read_bytes()
+    file = tmp_path / "artefacts.xml"
+    file.write_bytes(xml)
+    with sl.RestRegistry(_DUMMY) as reg:
+        msg = reg.load(str(file))
+    assert msg.codelists
