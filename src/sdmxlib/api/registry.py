@@ -7,6 +7,7 @@ from contextlib import AbstractContextManager
 from datetime import date
 from pathlib import Path
 from typing import Literal, Never, Self, Unpack, cast, overload
+from urllib.parse import urlsplit
 
 import attrs
 import httpx2
@@ -65,6 +66,11 @@ from sdmxlib.query.observations import Observations, ObsQuery
 from sdmxlib.query.query import Query
 
 SDMX_GLOBAL_REGISTRY = "https://registry.sdmx.org/sdmx/v2"
+
+
+def _fmr_api(endpoint: str) -> str:
+    """The SDMX REST version FMR serves at *endpoint*: 3.0 under ``/sdmx/v2``, 2.1 elsewhere."""
+    return "3.0" if urlsplit(endpoint).path.rstrip("/").endswith("/sdmx/v2") else "2.1"
 
 
 #: Schema the fetched observation tables live in, inside the query store.
@@ -1527,12 +1533,14 @@ class FmrRegistry(RestRegistry):
     ``.../sdmx/v2``. Reading back what a migration sent compares like with
     like through 3.0: a 2.1 read gives every final artefact
     `legacy_is_final`, which the 3.0 artefact sent did not carry. So
-    ``FmrRegistry(".../sdmx/v2", api="3.0")`` reads back as 3.0, and
-    `submit` still posts to ``submit_url``.
+    ``FmrRegistry(".../sdmx/v2")`` reads back as 3.0, and `submit` still
+    posts to ``submit_url``.
 
     Args:
         endpoint: The REST endpoint, the SDMX Global Registry by default.
-        api: Its SDMX REST version, ``"2.1"`` (default) or ``"3.0"``.
+        api: Its SDMX REST version, ``"2.1"`` or ``"3.0"``. By default it
+            follows FMR's paths: ``"3.0"`` for an endpoint ending in
+            ``/sdmx/v2``, ``"2.1"`` for any other.
         auth: A `BearerToken`, sent as an ``Authorization`` header, or a
             ``(user, password)`` pair.
         submit_url: Where `submit` posts, when it cannot be derived from a
@@ -1547,7 +1555,7 @@ class FmrRegistry(RestRegistry):
         self,
         endpoint: str = SDMX_GLOBAL_REGISTRY,
         *,
-        api: str = "2.1",
+        api: str | None = None,
         auth: tuple[str, str] | BearerToken | None = None,
         submit_url: str | None = None,
         timeout: float = 30.0,
@@ -1573,7 +1581,7 @@ class FmrRegistry(RestRegistry):
         self._submit_url = submit_url
         super().__init__(
             endpoint,
-            api=api,
+            api=_fmr_api(endpoint) if api is None else api,
             timeout=timeout,
             headers=headers,
             id=id,
