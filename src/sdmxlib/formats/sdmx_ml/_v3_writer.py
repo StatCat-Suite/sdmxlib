@@ -274,10 +274,10 @@ class V3Writer:
         self._helpers.write_uri(el, obj)
         # valid_from/valid_to are subclass-specific (not on the maintainable base),
         # so read them defensively off the getattr result.
-        valid_from = getattr(obj, "valid_from", None)
+        valid_from: datetime | None = getattr(obj, "valid_from", None)
         if valid_from is not None:
             el.set("validFrom", valid_from.isoformat())
-        valid_to = getattr(obj, "valid_to", None)
+        valid_to: datetime | None = getattr(obj, "valid_to", None)
         if valid_to is not None:
             el.set("validTo", valid_to.isoformat())
         self._helpers.write_reference_attrs(el, obj)

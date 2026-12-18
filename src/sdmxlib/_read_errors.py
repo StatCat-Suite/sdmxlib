@@ -107,8 +107,8 @@ def reading_csv(*, structure: str) -> Generator[None]:
 
 def _structure_of(query: object) -> str:
     """The data structure id a query reads with, for the message."""
-    root = getattr(getattr(query, "_query", query), "root", None)
-    dsd = getattr(root, "dsd", None)
+    root: object = getattr(getattr(query, "_query", query), "root", None)
+    dsd: object = getattr(root, "dsd", None)
     found: object = getattr(dsd, "id", None)
     return found if isinstance(found, str) else "its data structure"
 
@@ -139,8 +139,8 @@ def csv_errors[**P, T](method: Callable[P, T]) -> Callable[P, T]:
 
 def reads_scan(query: object) -> bool:
     """Whether `query` reads a scanned file, whose rows DuckDB parses as the query runs."""
-    root = getattr(getattr(query, "_query", query), "root", None)
-    binding = getattr(root, "binding", None)
+    root: object = getattr(getattr(query, "_query", query), "root", None)
+    binding: object = getattr(root, "binding", None)
     return getattr(binding, "database_role", None) == SCANS
 
 

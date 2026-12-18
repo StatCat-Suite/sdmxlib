@@ -30,7 +30,7 @@ its dispatch has no static type.
 from collections.abc import Callable, Mapping
 from datetime import date, datetime
 from functools import partial
-from typing import Any, Literal, cast
+from typing import Any, Literal
 
 import duckdb
 from typing_extensions import TypedDict
@@ -113,6 +113,7 @@ from sdmxlib.model.metadataset import (
     MetadataSet,
     ReportedAttribute,
     ReportedAttributeValue,
+    structure_ref_from_urn,
 )
 from sdmxlib.model.metadatastructure import MetadataAttribute, MetadataStructure, codelist_representation
 from sdmxlib.model.organisation import (
@@ -2530,16 +2531,11 @@ def _read_metadata_set(conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineRow
     anns = _read_annotations(conn, urn)
     links = _links_of(conn, urn, meta)
 
-    set_row = first(conn.execute("SELECT structure_urn, structure_kind FROM metadata_set WHERE urn = ?", [urn]))
+    set_row = first(conn.execute("SELECT structure_urn FROM metadata_set WHERE urn = ?", [urn]))
     if set_row is None:
         return None
-    structure_urn, structure_kind = set_row
-    parsed_structure_urn = SdmxUrn.parse(structure_urn)
-    structure_ref: Ref[Metadataflow] | Ref[MetadataProvisionAgreement] = (
-        Ref[MetadataProvisionAgreement].unresolved(cast("SdmxUrn[MetadataProvisionAgreement]", parsed_structure_urn))
-        if structure_kind == "MetadataProvisionAgreement"
-        else Ref[Metadataflow].unresolved(cast("SdmxUrn[Metadataflow]", parsed_structure_urn))
-    )
+    structure_urn: str = set_row[0]
+    structure_ref = structure_ref_from_urn(SdmxUrn.parse(structure_urn))
 
     target_rows = conn.execute(
         """

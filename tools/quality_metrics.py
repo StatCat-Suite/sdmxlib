@@ -18,6 +18,8 @@ The ratchets:
 - `suppressions`: suppression comments in `src/` and `cli/src/`, keyed by
   tool and rule code (`noqa:PLC0415`, `pyrefly:bad-override`).
 - `cast`: calls to `typing.cast` in `src/` and `cli/src/`.
+- `getattr`: three-argument `getattr` calls bound to a name without an
+  annotation in `src/` and `cli/src/`; each binds an `Any`.
 - `type-ignore`: `# type: ignore` comments in `tests/`, which suppress the
   whole line whatever their bracket says.
 - `issue-refs-docstrings`: issue references (`#N`, `!N`, `%N`, `GH-N`) in
@@ -252,6 +254,11 @@ class Reported:
 RATCHETS = (
     Ratchet("suppressions", "Suppression comments in the library, by rule", _suppressions),
     Ratchet("cast", "`typing.cast` calls in the library", lambda r: Counter({"total": _per_file(LIBRARY, casts, r)})),
+    Ratchet(
+        "getattr",
+        "Three-argument `getattr` bound without an annotation",
+        lambda r: Counter({"total": _per_file(LIBRARY, unannotated_getattr, r)}),
+    ),
     Ratchet("type-ignore", "`# type: ignore` comments in tests/", lambda r: _per_tree(("tests",), type_ignores, r)),
     Ratchet(
         "issue-refs-docstrings",
@@ -286,9 +293,6 @@ def _any_total(root: Path) -> int:
 REPORTED = (
     Reported("Unit test functions", lambda r: _per_file(("tests/unit",), count_test_functions, r)),
     Reported("`test_*.py` directly in tests/unit", lambda r: len(list((r / "tests" / "unit").glob("test_*.py")))),
-    Reported(
-        "Three-argument `getattr` bound without an annotation", lambda r: _per_file(LIBRARY, unannotated_getattr, r)
-    ),
     Reported("`Any` as a type in src/ (ratcheted by `just check-any`)", _any_total),
     Reported("Findings held by pyrefly's baseline (TEMPORARY rules)", _pyrefly_baseline_entries),
 )

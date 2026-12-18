@@ -23,8 +23,11 @@ from sdmxlib.storage.schema import sdmx_cursor
 _thread_local = threading.local()
 
 
+type _Cursors = weakref.WeakKeyDictionary[duckdb.DuckDBPyConnection, duckdb.DuckDBPyConnection]
+
+
 def _thread_cursor(conn_or_cur: duckdb.DuckDBPyConnection) -> duckdb.DuckDBPyConnection:
-    table = getattr(_thread_local, "table", None)
+    table: _Cursors | None = getattr(_thread_local, "table", None)
     if table is None:
         table = weakref.WeakKeyDictionary()
         _thread_local.table = table

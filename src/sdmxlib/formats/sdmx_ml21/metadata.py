@@ -59,7 +59,7 @@ from sdmxlib.model.istring import InternationalString
 from sdmxlib.model.message import MetadataMessage
 from sdmxlib.model.metadata_provision import MetadataProvisionAgreement
 from sdmxlib.model.metadataflow import Metadataflow
-from sdmxlib.model.metadataset import MetadataSet, ReportedAttribute, ReportedAttributeValue
+from sdmxlib.model.metadataset import MetadataSet, ReportedAttribute, ReportedAttributeValue, structure_ref_from_urn
 from sdmxlib.model.metadatastructure import MetadataStructure
 from sdmxlib.model.organisation import Agency, MetadataProvider
 from sdmxlib.model.ref import Ref
@@ -252,7 +252,7 @@ def _read_set(
         yield MetadataSet(
             id=set_id_here,
             maintainer=Agency(id=agency),
-            structure=_structure_ref(structure),
+            structure=structure_ref_from_urn(structure),
             name=_name(el, set_id_here, urn, account),
             annotations=[*_reader.read_annotations(el), *group[0].annotations],
             valid_from=_datetime(el, "validFromDate"),
@@ -295,12 +295,6 @@ def _name(el: etree._Element, set_id: str, urn: str, account: _Account) -> Inter
         )
     )
     return texts([("und", set_id)], "Name")
-
-
-def _structure_ref(urn: SdmxUrn[object]) -> Ref[Metadataflow] | Ref[MetadataProvisionAgreement]:
-    if urn.artefact_class == "MetadataProvisionAgreement":
-        return Ref[MetadataProvisionAgreement].unresolved(cast("SdmxUrn[MetadataProvisionAgreement]", urn))
-    return Ref[Metadataflow].unresolved(cast("SdmxUrn[Metadataflow]", urn))
 
 
 def _datetime(el: etree._Element, attribute: str) -> datetime | None:

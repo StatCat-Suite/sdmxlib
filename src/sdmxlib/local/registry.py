@@ -1638,13 +1638,13 @@ class EditionRegistry(SessionFactory):
         """
         if structure_kind == "MetadataProvisionAgreement":
             mpa = readers.get_artefact(cur, structure_urn, lazy_conn=self._conn, refused=self._refused)
-            flow_ref = getattr(mpa, "metadataflow", None)
+            flow_ref: Ref[object] | None = getattr(mpa, "metadataflow", None)
             if flow_ref is None:
                 return None
             structure_urn, structure_kind = str(flow_ref.urn), "Metadataflow"
         if structure_kind == "Metadataflow":
             flow = readers.get_artefact(cur, structure_urn, lazy_conn=self._conn, refused=self._refused)
-            structure_ref = getattr(flow, "structure", None)
+            structure_ref: Ref[object] | None = getattr(flow, "structure", None)
             return str(structure_ref.urn) if structure_ref is not None else None
         return structure_urn
 

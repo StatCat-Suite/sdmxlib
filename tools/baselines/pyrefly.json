@@ -904,27 +904,6 @@
       "severity": "error"
     },
     {
-      "column": 1,
-      "path": "src/sdmxlib/api/federated.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 22,
-      "path": "src/sdmxlib/api/federated.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 40,
-      "path": "src/sdmxlib/api/federated.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of this argument is an explicit `Any`",
-      "severity": "error"
-    },
-    {
       "column": 23,
       "path": "src/sdmxlib/api/federated.py",
       "name": "partially-unknown-type",
@@ -1083,20 +1062,6 @@
       "path": "src/sdmxlib/api/registry.py",
       "name": "partially-unknown-type",
       "concise_description": "The type of attribute `_read` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 17,
-      "path": "src/sdmxlib/api/session.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of this argument is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 53,
-      "path": "src/sdmxlib/api/session.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of this argument is an explicit `Any`",
       "severity": "error"
     },
     {
@@ -3088,28 +3053,7 @@
       "severity": "error"
     },
     {
-      "column": 33,
-      "path": "src/sdmxlib/formats/sdmx_ml/_v3_writer.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of this argument is an explicit `Any`",
-      "severity": "error"
-    },
-    {
       "column": 44,
-      "path": "src/sdmxlib/formats/sdmx_ml/_v3_writer.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `isoformat` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 31,
-      "path": "src/sdmxlib/formats/sdmx_ml/_v3_writer.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of this argument is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 40,
       "path": "src/sdmxlib/formats/sdmx_ml/_v3_writer.py",
       "name": "explicit-any-use",
       "concise_description": "The type of attribute `isoformat` is an explicit `Any`",
@@ -3529,13 +3473,6 @@
       "severity": "error"
     },
     {
-      "column": 42,
-      "path": "src/sdmxlib/local/_resolution.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of this argument is an explicit `Any`",
-      "severity": "error"
-    },
-    {
       "column": 20,
       "path": "src/sdmxlib/local/_resolution.py",
       "name": "partially-unknown-type",
@@ -3893,24 +3830,10 @@
       "severity": "error"
     },
     {
-      "column": 58,
-      "path": "src/sdmxlib/local/registry.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `urn` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
       "column": 24,
       "path": "src/sdmxlib/local/registry.py",
       "name": "explicit-any-use",
       "concise_description": "The type of this argument is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 38,
-      "path": "src/sdmxlib/local/registry.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `urn` is an explicit `Any`",
       "severity": "error"
     },
     {
@@ -4789,20 +4712,6 @@
       "severity": "error"
     },
     {
-      "column": 24,
-      "path": "src/sdmxlib/model/_references.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 29,
-      "path": "src/sdmxlib/model/_references.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of this argument is an explicit `Any`",
-      "severity": "error"
-    },
-    {
       "column": 28,
       "path": "src/sdmxlib/model/_references.py",
       "name": "partially-unknown-type",
@@ -5591,20 +5500,6 @@
       "path": "src/sdmxlib/model/_serialisable.py",
       "name": "partially-unknown-type",
       "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 33,
-      "path": "src/sdmxlib/model/_serialisable.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `resolved` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 20,
-      "path": "src/sdmxlib/model/_serialisable.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of this argument is an explicit `Any`",
       "severity": "error"
     },
     {
@@ -7001,48 +6896,6 @@
       "severity": "error"
     },
     {
-      "column": 9,
-      "path": "src/sdmxlib/query/_execute.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of `field` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 18,
-      "path": "src/sdmxlib/query/_execute.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `name` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 23,
-      "path": "src/sdmxlib/query/_execute.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `startswith` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 39,
-      "path": "src/sdmxlib/query/_execute.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of this argument is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 45,
-      "path": "src/sdmxlib/query/_execute.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `name` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 31,
-      "path": "src/sdmxlib/query/_execute.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of this argument is an explicit `Any`",
-      "severity": "error"
-    },
-    {
       "column": 25,
       "path": "src/sdmxlib/query/_expr.py",
       "name": "partially-unknown-type",
@@ -7936,41 +7789,6 @@
       "path": "src/sdmxlib/storage/_manifest.py",
       "name": "partially-unknown-type",
       "concise_description": "The type of attribute `decode` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 31,
-      "path": "src/sdmxlib/storage/_projections.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 11,
-      "path": "src/sdmxlib/storage/_projections.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of `cur` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 17,
-      "path": "src/sdmxlib/storage/_projections.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of attribute `get` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 20,
-      "path": "src/sdmxlib/storage/_projections.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 9,
-      "path": "src/sdmxlib/storage/_projections.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
       "severity": "error"
     },
     {
@@ -14187,27 +14005,6 @@
       "path": "src/sdmxlib/storage/writers.py",
       "name": "partially-unknown-type",
       "concise_description": "The type of attribute `urn` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 18,
-      "path": "src/sdmxlib/storage/writers.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of this argument is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 26,
-      "path": "src/sdmxlib/storage/writers.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `value` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 33,
-      "path": "src/sdmxlib/storage/writers.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `value` is an explicit `Any`",
       "severity": "error"
     },
     {

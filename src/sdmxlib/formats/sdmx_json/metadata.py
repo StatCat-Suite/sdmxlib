@@ -22,7 +22,6 @@ is a code id, a date, etc. — the wire format does not.
 """
 
 from datetime import datetime
-from typing import cast
 
 import attrs
 import msgspec
@@ -39,6 +38,7 @@ from sdmxlib.model.metadataset import (
     MetadataSet,
     ReportedAttribute,
     ReportedAttributeValue,
+    structure_ref_from_urn,
 )
 from sdmxlib.model.organisation import Agency
 from sdmxlib.model.ref import Ref
@@ -213,10 +213,7 @@ def _structure_ref(ms: MetadataSetJson) -> Ref[Metadataflow] | Ref[MetadataProvi
     if not urn_str:
         msg = "MetadataSet JSON has neither metadataflow nor metadataProvisionAgreement ref"
         raise SdmxParseError(msg)
-    parsed = SdmxUrn.parse(urn_str)
-    if parsed.artefact_class == "MetadataProvisionAgreement":
-        return Ref[MetadataProvisionAgreement].unresolved(cast("SdmxUrn[MetadataProvisionAgreement]", parsed))
-    return Ref[Metadataflow].unresolved(cast("SdmxUrn[Metadataflow]", parsed))
+    return structure_ref_from_urn(SdmxUrn.parse(urn_str))
 
 
 def _parse_dt(s: str | None) -> datetime | None:

@@ -40,7 +40,7 @@ from sdmxlib.model.constraint import (
     TimeRange,
 )
 from sdmxlib.model.dataflow import Dataflow
-from sdmxlib.model.datastructure import Component, DataStructure, Group
+from sdmxlib.model.datastructure import AttachmentLevel, AttributeUsage, Component, DataStructure, Group
 from sdmxlib.model.errors import SdmxParseError, SdmxWarning
 from sdmxlib.model.hierarchy import HierarchicalCodelist, Hierarchy, HierarchyAssociation
 from sdmxlib.model.istring import InternationalString
@@ -443,7 +443,7 @@ def _put_artefact_text_and_annotations(
     otherwise they are flushed immediately.
     """
     _put_artefact_localized_text(conn, urn, artefact)
-    anns = getattr(artefact, "annotations", None)
+    anns: Annotations | None = getattr(artefact, "annotations", None)
     links: tuple[Link, ...] = getattr(artefact, "links", ())
     if batch is not None:
         batch.add(urn, anns, links)
@@ -1128,10 +1128,10 @@ def _serialize_component(
     refs: list[tuple[str, str, str, int | None]],
 ) -> list[object]:
     """Serialize one DSD component to a row + collect refs."""
-    concept_ref = getattr(comp, "concept", None)
+    concept_ref: object = getattr(comp, "concept", None)
     concept_urn_str = _ref_urn(concept_ref, owner=comp_type, field="concept")
 
-    rep = getattr(comp, "representation", None)
+    rep: object = getattr(comp, "representation", None)
     # `MeasureDimension` has no `enumeration_format` (see `_check_enumeration_format`).
     enumeration_format: Facet | None = getattr(comp, "enumeration_format", None)
     facet_columns = _representation_columns(rep)
@@ -1151,9 +1151,9 @@ def _serialize_component(
     if concept_urn_str:
         refs.append((dsd_urn, concept_urn_str, "concept_identity", position))
 
-    usage = getattr(comp, "usage", None)
+    usage: AttributeUsage | None = getattr(comp, "usage", None)
     usage_status = usage.value if usage is not None else None
-    attachment = getattr(comp, "attachment", None)
+    attachment: AttachmentLevel | None = getattr(comp, "attachment", None)
     attachment_str = attachment.value if attachment is not None else None
 
     # A measure's usage has its own column, and an attribute's `usage_status`
@@ -1163,8 +1163,8 @@ def _serialize_component(
         measure_usage, usage_status = usage_status, None
 
     concept_roles = getattr(comp, "concept_role", ()) or ()
-    related_dimensions = getattr(comp, "related_dimensions", None)
-    related_group = getattr(comp, "related_group", None)
+    related_dimensions: list[str] | None = getattr(comp, "related_dimensions", None)
+    related_group: str | None = getattr(comp, "related_group", None)
 
     return [
         dsd_urn,

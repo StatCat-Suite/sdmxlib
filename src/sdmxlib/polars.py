@@ -225,7 +225,7 @@ def _component_label_map(component: object, lang: str) -> dict[str, str] | None:
     Returns ``None`` when the component is not enumerated or its
     representation Ref is unresolved.
     """
-    rep = getattr(component, "representation", None)
+    rep: object = getattr(component, "representation", None)
     if not (isinstance(rep, Ref) and rep.resolved):
         return None
     cl: object = rep()

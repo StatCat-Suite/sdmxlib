@@ -17,7 +17,7 @@ neither does the model.
 
 from collections.abc import Sequence
 from datetime import datetime
-from typing import ClassVar, cast
+from typing import ClassVar
 
 from attrs import evolve, field, frozen
 
@@ -109,6 +109,29 @@ class MetadataSection:
 # rejected (wrap it in a Metadataflow instead).
 
 
+def structure_ref_from_urn(urn: SdmxUrn[object]) -> Ref[Metadataflow] | Ref[MetadataProvisionAgreement]:
+    """A MetadataSet's `structure` reference, typed by the class `urn` names.
+
+    Any class but `MetadataProvisionAgreement` reads as a `Metadataflow`.
+    """
+    if urn.artefact_class == "MetadataProvisionAgreement":
+        return Ref[MetadataProvisionAgreement].unresolved(_retyped(MetadataProvisionAgreement, urn))
+    return Ref[Metadataflow].unresolved(_retyped(Metadataflow, urn))
+
+
+def _retyped[T](artefact_type: type[T], urn: SdmxUrn[object]) -> SdmxUrn[T]:
+    """`urn` as naming `artefact_type`: `SdmxUrn.make`'s witness binds the phantom without a `cast`."""
+    return SdmxUrn.make(
+        artefact_type,
+        package=urn.package,
+        artefact_class=urn.artefact_class,
+        agency=urn.agency,
+        id=urn.id,
+        version=urn.version,
+        item_id=urn.item_id,
+    )
+
+
 def _to_structure_ref(
     v: Ref[Metadataflow]
     | Ref[MetadataProvisionAgreement]
@@ -126,9 +149,7 @@ def _to_structure_ref(
         )
         raise TypeError(msg)
     if isinstance(v, SdmxUrn):
-        if v.artefact_class == "MetadataProvisionAgreement":
-            return Ref[MetadataProvisionAgreement].unresolved(cast("SdmxUrn[MetadataProvisionAgreement]", v))
-        return Ref[Metadataflow].unresolved(cast("SdmxUrn[Metadataflow]", v))
+        return structure_ref_from_urn(v)
     # Split the two arms rather than `Ref.to(v)` on the union: `Ref` is
     # invariant in T, so a `Ref[Metadataflow | MetadataProvisionAgreement]`
     # is not a `Ref[Metadataflow] | Ref[MetadataProvisionAgreement]`.

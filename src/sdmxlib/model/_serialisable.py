@@ -1244,7 +1244,7 @@ def _check_links_in_json(artefacts: Iterable[object], issues: list[ValidationIss
     schema types a link's ``urn`` as an SDMX URN, where SDMX-ML takes any URI.
     """
     for artefact in artefacts:
-        label = getattr(artefact, "id", "")
+        label: object = getattr(artefact, "id", "")
         for path, holder, field_name in _link_fields(artefact, f"{type(artefact).__name__}:{label}", set()):
             links: tuple[Link, ...] = getattr(holder, field_name)
             uri: object = getattr(holder, field_name.removesuffix("links") + "uri", None)
@@ -1602,7 +1602,7 @@ def _unresolvable_mpa(ms: MetadataSet) -> bool:
     if not ms.structure.resolved:
         return True
     mpa = ms.structure()
-    flow = getattr(mpa, "metadataflow", None)
+    flow: Ref[object] | None = getattr(mpa, "metadataflow", None)
     if flow is None or not flow.resolved:
         return True
     return getattr(flow(), "structure", None) is None

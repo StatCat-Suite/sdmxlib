@@ -31,7 +31,6 @@ strings*, not ``<Ref>`` containers — a key difference from 2.1):
 
 from collections.abc import Iterator
 from datetime import datetime
-from typing import cast
 
 from lxml import etree
 
@@ -50,6 +49,7 @@ from sdmxlib.model.metadataset import (
     MetadataSet,
     ReportedAttribute,
     ReportedAttributeValue,
+    structure_ref_from_urn,
 )
 from sdmxlib.model.organisation import Agency
 from sdmxlib.model.ref import Ref
@@ -189,17 +189,18 @@ def _resolve_msd_urn(structure: Ref[Metadataflow] | Ref[MetadataProvisionAgreeme
     the MSD slot.
     """
     urn = structure.urn
-    cls = urn.artefact_class
-    if cls == "Metadataflow" and structure.resolved:
-        mdf = cast("Metadataflow", structure())
+    target = structure() if structure.resolved else None
+    if isinstance(target, Metadataflow):
+        if target.structure is not None:
+            return target.structure.urn
+    elif (
+        isinstance(target, MetadataProvisionAgreement)
+        and target.metadataflow is not None
+        and target.metadataflow.resolved
+    ):
+        mdf = target.metadataflow()
         if mdf.structure is not None:
             return mdf.structure.urn
-    elif cls == "MetadataProvisionAgreement" and structure.resolved:
-        mpa = cast("MetadataProvisionAgreement", structure())
-        if mpa.metadataflow is not None and mpa.metadataflow.resolved:
-            mdf = mpa.metadataflow()
-            if mdf.structure is not None:
-                return mdf.structure.urn
     return urn
 
 
@@ -309,11 +310,7 @@ def _read_metadata_set(el: etree._Element) -> MetadataSet:
         msg = "MetadataSet missing Metadataflow or MetadataProvisionAgreement ref"
         raise SdmxParseError(msg)
 
-    structure_ref: Ref[Metadataflow] | Ref[MetadataProvisionAgreement] = (
-        Ref[MetadataProvisionAgreement].unresolved(cast("SdmxUrn[MetadataProvisionAgreement]", structure_urn))
-        if structure_urn.artefact_class == "MetadataProvisionAgreement"
-        else Ref[Metadataflow].unresolved(cast("SdmxUrn[Metadataflow]", structure_urn))
-    )
+    structure_ref = structure_ref_from_urn(structure_urn)
 
     targets: list[Ref[object]] = [
         Ref[object].unresolved(SdmxUrn.parse(target_el.text.strip()))
