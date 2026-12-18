@@ -600,6 +600,7 @@ def _calls(store: sl.LocalRegistry, tmp_path: Path) -> dict[str, Callable[[], No
     }
 
 
+@pytest.mark.inspects_code
 def test_every_public_lang_parameter_refuses_a_malformed_tag(store: sl.LocalRegistry, tmp_path: Path) -> None:
     calls = _calls(store, tmp_path)
     assert set(calls) == _public_lang_callables(), "a lang parameter was added or removed: list it here"

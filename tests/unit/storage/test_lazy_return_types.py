@@ -142,6 +142,7 @@ def test_a_genuine_typo_still_gets_the_ordinary_message(
 # ── nothing new goes missing quietly ──────────────────────────────────────
 
 
+@pytest.mark.inspects_code
 @pytest.mark.parametrize(
     ("real", "lazy", "label"),
     [(Codelist, LazyCodelist, "codelist"), (Hierarchy, LazyHierarchy, "hierarchy")],

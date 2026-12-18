@@ -108,6 +108,12 @@ markers = [
   # check recomputes every fingerprint, about 6.5 minutes. `just ci` leaves it
   # out; `just bench-bundle` runs it.
   "recompute: bundle-tier assertions that recompute what publishing computed; in `just bench-bundle`, not `just ci`",
+  # mutmut runs the unit tier over a copy of `src/` in which every function of
+  # `only_mutate` is a trampoline beside `x<sep>name__mutmut_<n>` copies. A test
+  # that reads `src/`'s functions themselves (their names, members, signatures,
+  # call stacks or code objects) sees mutmut's machinery there and fails the
+  # stats pass, so `pytest_add_cli_args` leaves these out of a mutation run.
+  "inspects_code: reads src's functions as objects, so it cannot run on mutmut's trampolined copy; `just mutate` deselects it",
 ]
 
 [tool.coverage.run]
@@ -175,8 +181,10 @@ dev = [
   # on state another test left behind; `addopts` keeps it off otherwise.
   "pytest-randomly>=3.16,<4",
   # 3.8: `process_isolation = "forkserver"`, which `tools/mutmut_forksafe.py`
-  # builds on, and the `state()` its import-time credit reads.
-  "mutmut>=3.8,<4",
+  # builds on, and the `state()` its import-time credit reads. 3.10: the stats
+  # pass reads `item.nodeid`; 3.8 read `item._nodeid`, which pytest 9.2 removed,
+  # and errored on the first test that reached a mutated function.
+  "mutmut>=3.10,<4",
   "hypothesis>=6.140,<7",
   # Test-only, and must stay that way: the SQL-AST invariants in
   # tests/support/sql_ast.py parse emitted statements to assert structural
@@ -247,7 +255,7 @@ only_mutate = [
 # `slow` excludes the two concurrency tests that were 33s of a 50s suite (#212);
 # they exercise threading, not these modules. mutmut supplies its own -q and
 # plugin-disabling flags, so passing them again here makes pytest fail to start.
-pytest_add_cli_args = ["-m", "unit and not slow"]
+pytest_add_cli_args = ["-m", "unit and not slow and not inspects_code"]
 pytest_add_cli_args_test_selection = ["tests/unit"]
 # Only mutate lines the test suite actually reaches: an unreached line produces
 # a mutant that survives for an uninteresting reason and drowns the signal.

@@ -258,6 +258,7 @@ _CITATIONS = [
 ]
 
 
+@pytest.mark.inspects_code
 @pytest.mark.parametrize(("check", "test"), _CITATIONS)
 def test_a_cited_test_passes_and_fails_without_its_check(check: str, test: str) -> None:
     _test_function(test)()
@@ -271,6 +272,7 @@ def test_a_test_that_does_not_need_the_check_survives_its_removal() -> None:
     )
 
 
+@pytest.mark.inspects_code
 def test_a_disabled_check_is_restored() -> None:
     before = validation._check_time_text_type.__code__
     assert _fails_without(
