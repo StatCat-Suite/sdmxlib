@@ -34889,27 +34889,6 @@
       "severity": "error"
     },
     {
-      "column": 17,
-      "path": "tests/unit/test_properties_roundtrip.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of `recovered` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 16,
-      "path": "tests/unit/test_properties_roundtrip.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of this argument is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 16,
-      "path": "tests/unit/test_properties_roundtrip.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of this argument is an explicit `Any`",
-      "severity": "error"
-    },
-    {
       "column": 16,
       "path": "tests/unit/test_properties_roundtrip.py",
       "name": "explicit-any-use",
@@ -49631,14 +49610,7 @@
       "severity": "error"
     },
     {
-      "column": 32,
-      "path": "tests/unit/test_registry_data_plane.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `flow` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 38,
+      "column": 35,
       "path": "tests/unit/test_registry_data_plane.py",
       "name": "unknown-attribute-access",
       "concise_description": "The type of attribute `table_location` is unknown; it is inferred as an implicit `Any`",
@@ -49649,13 +49621,6 @@
       "path": "tests/unit/test_registry_data_plane.py",
       "name": "unknown-attribute-access",
       "concise_description": "The type of attribute `dsd` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 23,
-      "path": "tests/unit/test_registry_data_plane.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `flow` is unknown; it is inferred as an implicit `Any`",
       "severity": "error"
     },
     {
@@ -49705,13 +49670,6 @@
       "path": "tests/unit/test_registry_data_plane.py",
       "name": "unknown-attribute-access",
       "concise_description": "The type of attribute `obs` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 23,
-      "path": "tests/unit/test_registry_data_plane.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `flow` is unknown; it is inferred as an implicit `Any`",
       "severity": "error"
     },
     {
@@ -49785,41 +49743,6 @@
       "severity": "error"
     },
     {
-      "column": 12,
-      "path": "tests/unit/test_registry_data_plane.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of `flow` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 29,
-      "path": "tests/unit/test_registry_data_plane.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `flow` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 53,
-      "path": "tests/unit/test_registry_data_plane.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `flow` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 71,
-      "path": "tests/unit/test_registry_data_plane.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `flow` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 76,
-      "path": "tests/unit/test_registry_data_plane.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `urn` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
       "column": 16,
       "path": "tests/unit/test_registry_data_plane.py",
       "name": "unknown-attribute-access",
@@ -49845,13 +49768,6 @@
       "path": "tests/unit/test_registry_data_plane.py",
       "name": "unknown-attribute-access",
       "concise_description": "The type of attribute `obs` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 23,
-      "path": "tests/unit/test_registry_data_plane.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `flow` is unknown; it is inferred as an implicit `Any`",
       "severity": "error"
     },
     {
@@ -49918,14 +49834,7 @@
       "severity": "error"
     },
     {
-      "column": 25,
-      "path": "tests/unit/test_registry_data_plane.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `flow` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 31,
+      "column": 28,
       "path": "tests/unit/test_registry_data_plane.py",
       "name": "unknown-attribute-access",
       "concise_description": "The type of attribute `frame` is unknown; it is inferred as an implicit `Any`",
@@ -49974,14 +49883,7 @@
       "severity": "error"
     },
     {
-      "column": 32,
-      "path": "tests/unit/test_registry_data_plane.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `flow` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 38,
+      "column": 35,
       "path": "tests/unit/test_registry_data_plane.py",
       "name": "unknown-attribute-access",
       "concise_description": "The type of attribute `stream` is unknown; it is inferred as an implicit `Any`",
@@ -50006,13 +49908,6 @@
       "path": "tests/unit/test_registry_data_plane.py",
       "name": "unknown-attribute-access",
       "concise_description": "The type of attribute `dsd` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 23,
-      "path": "tests/unit/test_registry_data_plane.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `flow` is unknown; it is inferred as an implicit `Any`",
       "severity": "error"
     },
     {
@@ -50562,13 +50457,6 @@
       "severity": "error"
     },
     {
-      "column": 16,
-      "path": "tests/unit/test_rest_detail.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `details` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
       "column": 14,
       "path": "tests/unit/test_rest_detail.py",
       "name": "unknown-attribute-access",
@@ -50590,13 +50478,6 @@
       "severity": "error"
     },
     {
-      "column": 16,
-      "path": "tests/unit/test_rest_detail.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `details` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
       "column": 21,
       "path": "tests/unit/test_rest_detail.py",
       "name": "unknown-attribute-access",
@@ -50608,13 +50489,6 @@
       "path": "tests/unit/test_rest_detail.py",
       "name": "unknown-attribute-access",
       "concise_description": "The type of attribute `collect` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 16,
-      "path": "tests/unit/test_rest_detail.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `details` is unknown; it is inferred as an implicit `Any`",
       "severity": "error"
     },
     {
@@ -50646,13 +50520,6 @@
       "severity": "error"
     },
     {
-      "column": 16,
-      "path": "tests/unit/test_rest_detail.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `details` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
       "column": 9,
       "path": "tests/unit/test_rest_detail.py",
       "name": "unknown-attribute-access",
@@ -50671,13 +50538,6 @@
       "path": "tests/unit/test_rest_detail.py",
       "name": "unknown-attribute-access",
       "concise_description": "The type of attribute `collect` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 16,
-      "path": "tests/unit/test_rest_detail.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `details` is unknown; it is inferred as an implicit `Any`",
       "severity": "error"
     },
     {
@@ -50713,13 +50573,6 @@
       "path": "tests/unit/test_rest_detail.py",
       "name": "unknown-attribute-access",
       "concise_description": "The type of attribute `collect` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 16,
-      "path": "tests/unit/test_rest_detail.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `details` is unknown; it is inferred as an implicit `Any`",
       "severity": "error"
     },
     {
@@ -50769,13 +50622,6 @@
       "path": "tests/unit/test_rest_detail.py",
       "name": "unknown-attribute-access",
       "concise_description": "The type of attribute `collect` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 16,
-      "path": "tests/unit/test_rest_detail.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `details` is unknown; it is inferred as an implicit `Any`",
       "severity": "error"
     },
     {
@@ -50818,13 +50664,6 @@
       "path": "tests/unit/test_rest_detail.py",
       "name": "unknown-attribute-access",
       "concise_description": "The type of attribute `collect` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 16,
-      "path": "tests/unit/test_rest_detail.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `details` is unknown; it is inferred as an implicit `Any`",
       "severity": "error"
     },
     {
@@ -51017,13 +50856,6 @@
       "severity": "error"
     },
     {
-      "column": 24,
-      "path": "tests/unit/test_rest_observations.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `requests` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
       "column": 15,
       "path": "tests/unit/test_rest_observations.py",
       "name": "unknown-attribute-access",
@@ -51052,24 +50884,10 @@
       "severity": "error"
     },
     {
-      "column": 24,
-      "path": "tests/unit/test_rest_observations.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `requests` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
       "column": 15,
       "path": "tests/unit/test_rest_observations.py",
       "name": "unknown-attribute-access",
       "concise_description": "The type of attribute `obs` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 22,
-      "path": "tests/unit/test_rest_observations.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `requests` is unknown; it is inferred as an implicit `Any`",
       "severity": "error"
     },
     {
@@ -51091,13 +50909,6 @@
       "path": "tests/unit/test_rest_observations.py",
       "name": "unknown-attribute-access",
       "concise_description": "The type of attribute `frame` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 20,
-      "path": "tests/unit/test_rest_observations.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `requests` is unknown; it is inferred as an implicit `Any`",
       "severity": "error"
     },
     {
@@ -51150,13 +50961,6 @@
       "severity": "error"
     },
     {
-      "column": 16,
-      "path": "tests/unit/test_rest_observations.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `requests` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
       "column": 25,
       "path": "tests/unit/test_rest_observations.py",
       "name": "unknown-attribute-access",
@@ -51195,13 +50999,6 @@
       "column": 16,
       "path": "tests/unit/test_rest_observations.py",
       "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `requests` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 16,
-      "path": "tests/unit/test_rest_observations.py",
-      "name": "unknown-attribute-access",
       "concise_description": "The type of attribute `obs` is unknown; it is inferred as an implicit `Any`",
       "severity": "error"
     },
@@ -51217,13 +51014,6 @@
       "path": "tests/unit/test_rest_observations.py",
       "name": "unknown-attribute-access",
       "concise_description": "The type of attribute `height` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 16,
-      "path": "tests/unit/test_rest_observations.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `requests` is unknown; it is inferred as an implicit `Any`",
       "severity": "error"
     },
     {
@@ -51367,13 +51157,6 @@
       "severity": "error"
     },
     {
-      "column": 20,
-      "path": "tests/unit/test_rest_observations.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `requests` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
       "column": 15,
       "path": "tests/unit/test_rest_observations.py",
       "name": "unknown-attribute-access",
@@ -51427,13 +51210,6 @@
       "path": "tests/unit/test_rest_observations.py",
       "name": "unknown-attribute-access",
       "concise_description": "The type of attribute `frame` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 20,
-      "path": "tests/unit/test_rest_observations.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `requests` is unknown; it is inferred as an implicit `Any`",
       "severity": "error"
     },
     {
@@ -51574,34 +51350,6 @@
       "path": "tests/unit/test_rest_observations.py",
       "name": "unknown-attribute-access",
       "concise_description": "The type of attribute `explain` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 16,
-      "path": "tests/unit/test_rest_observations.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `requests` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 13,
-      "path": "tests/unit/test_rest_observations.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `requests` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 22,
-      "path": "tests/unit/test_rest_observations.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `append` is unknown; it is inferred as an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 12,
-      "path": "tests/unit/test_rest_observations.py",
-      "name": "unknown-attribute-access",
-      "concise_description": "The type of attribute `write_bytes` is unknown; it is inferred as an implicit `Any`",
       "severity": "error"
     },
     {
@@ -55028,223 +54776,6 @@
       "severity": "error"
     },
     {
-      "column": 14,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of `values` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 12,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 12,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 12,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 12,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 12,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 12,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 14,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of `values` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 12,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 12,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 14,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of `values` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 12,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 12,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 14,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of `values` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 12,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 12,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 14,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of `values` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 12,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 12,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 12,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 12,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 14,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of `values` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 12,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 12,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 14,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of `values` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 12,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 12,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 14,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of `values` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 12,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 27,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 12,
-      "path": "tests/unit/test_sdmx_json_freq_duration.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
       "column": 43,
       "path": "tests/unit/test_sdmx_json_schema.py",
       "name": "explicit-any-use",
@@ -55452,62 +54983,6 @@
       "path": "tests/unit/test_sdmx_json_time_bounds.py",
       "name": "explicit-any-use",
       "concise_description": "The type of `d` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 30,
-      "path": "tests/unit/test_sdmx_json_time_bounds.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of attribute `get` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 33,
-      "path": "tests/unit/test_sdmx_json_time_bounds.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 13,
-      "path": "tests/unit/test_sdmx_json_time_bounds.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of `start` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 26,
-      "path": "tests/unit/test_sdmx_json_time_bounds.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of attribute `get` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 29,
-      "path": "tests/unit/test_sdmx_json_time_bounds.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 11,
-      "path": "tests/unit/test_sdmx_json_time_bounds.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of `end` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 24,
-      "path": "tests/unit/test_sdmx_json_time_bounds.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of attribute `get` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 27,
-      "path": "tests/unit/test_sdmx_json_time_bounds.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
       "severity": "error"
     },
     {

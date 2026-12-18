@@ -110,7 +110,7 @@ def test_equality_and_hashing():
 def test_frozen():
     urn = SdmxUrn.parse(_FULL_URN)
     with pytest.raises(FrozenInstanceError):
-        urn.id = "other"  # type: ignore[misc]
+        urn.id = "other"  # pyrefly: ignore[read-only]  # the frozen write under test
 
 
 def test_is_latest_false_for_versioned():

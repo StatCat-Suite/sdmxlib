@@ -46,56 +46,60 @@ _BODY = (
 
 
 @pytest.fixture
-def reg():
+def details() -> list[str | None]:
+    """The `detail=` of every request `reg` makes, in order."""
+    return []
+
+
+@pytest.fixture
+def reg(details: list[str | None]):
     """A registry recording the `detail=` of every request it makes."""
-    details: list[str | None] = []
 
     def _handler(request: httpx2.Request) -> httpx2.Response:
         details.append(request.url.params.get("detail"))
         return httpx2.Response(200, content=_BODY, headers={"content-type": "application/xml"})
 
     with sl.RestRegistry("https://x.test/s", id="AG", transport=httpx2.MockTransport(_handler)) as registry:
-        registry.details = details  # type: ignore[attr-defined]
         yield registry
 
 
 # ── the derivation now fires ──────────────────────────────────────────────
 
 
-def test_a_projection_asks_for_stubs(reg) -> None:
+def test_a_projection_asks_for_stubs(reg, details) -> None:
     """Unreachable before this: the argument existed and nothing passed it."""
     reg.query(sl.q.codelist).select(sl.q.codelist.id).collect()
-    assert reg.details == ["allstubs"]
+    assert details == ["allstubs"]
 
 
-def test_a_projected_stream_asks_for_stubs(reg) -> None:
+def test_a_projected_stream_asks_for_stubs(reg, details) -> None:
     """`Select`'s other executing path. Two call sites, one rule — a fix on
     only `collect` would leave `stream` fetching more than it reads."""
     list(reg.query(sl.q.codelist).select(sl.q.codelist.id).stream())
-    assert reg.details == ["allstubs"]
+    assert details == ["allstubs"]
 
 
 # ── and only where a stub is enough ───────────────────────────────────────
 
 
-def test_an_unprojected_collect_asks_for_full(reg) -> None:
+def test_an_unprojected_collect_asks_for_full(reg, details) -> None:
     """`collect()` resolves rows to artefacts. A stub has no items, so this is
     the case that must never narrow — the failure is a hollow artefact and no
     error, not an exception."""
     codelists = reg.query(sl.q.codelist).collect()
-    assert reg.details == ["full"]
+    assert details == ["full"]
     assert codelists[0].codes.count() == 2
 
 
-def test_an_unprojected_terminal_asks_for_full(reg) -> None:
+def test_an_unprojected_terminal_asks_for_full(reg, details) -> None:
     """`ids()` reads one column and could in principle narrow, but it is not a
     projection and does not carry one. Left conservative deliberately: the
     saving is small and the failure mode is silence."""
     reg.query(sl.q.codelist).ids()
-    assert reg.details == ["full"]
+    assert details == ["full"]
 
 
-def test_a_projection_reaching_items_asks_for_full(reg) -> None:
+def test_a_projection_reaching_items_asks_for_full(reg, details) -> None:
     """A stub carries no items, so a projection that crosses into one cannot
     be served by it — `detail_for` forces `full` on any non-empty path.
 
@@ -104,13 +108,13 @@ def test_a_projection_reaching_items_asks_for_full(reg) -> None:
     and the planner refuses the scan outright.
     """
     reg.query(sl.q.codelist).select(codes=sl.q.codelist.codes.id.list()).collect()
-    assert reg.details == ["full"]
+    assert details == ["full"]
 
 
 # ── the cache key ─────────────────────────────────────────────────────────
 
 
-def test_a_narrow_fetch_does_not_satisfy_a_wide_query(reg) -> None:
+def test_a_narrow_fetch_does_not_satisfy_a_wide_query(reg, details) -> None:
     """The trap the projection opens, and the reason it is in the fetch key.
 
     Both calls have the *same plan* — the projection lives on the `Select`, not
@@ -121,21 +125,21 @@ def test_a_narrow_fetch_does_not_satisfy_a_wide_query(reg) -> None:
     reg.query(sl.q.codelist).select(sl.q.codelist.id).collect()
     codelists = reg.query(sl.q.codelist).collect()
 
-    assert reg.details == ["allstubs", "full"], "the wide query fetched for itself"
+    assert details == ["allstubs", "full"], "the wide query fetched for itself"
     assert codelists[0].codes.count() == 2, "and its artefacts are whole"
 
 
-def test_the_wide_fetch_is_not_repeated(reg) -> None:
+def test_the_wide_fetch_is_not_repeated(reg, details) -> None:
     """The other direction: once `full` has been fetched, a narrower ask is
     already covered and must not fetch again."""
     reg.query(sl.q.codelist).collect()
     reg.query(sl.q.codelist).select(sl.q.codelist.id).collect()
-    assert reg.details == ["full"], "a stub request after a full one is waste"
+    assert details == ["full"], "a stub request after a full one is waste"
 
 
-def test_two_projections_with_the_same_detail_share_one_fetch(reg) -> None:
+def test_two_projections_with_the_same_detail_share_one_fetch(reg, details) -> None:
     """Keyed on the *derived* detail, not the projection: two projections that
     both reduce to `allstubs` are one question on the wire."""
     reg.query(sl.q.codelist).select(sl.q.codelist.id).collect()
     reg.query(sl.q.codelist).select(sl.q.codelist.agency).collect()
-    assert reg.details == ["allstubs"]
+    assert details == ["allstubs"]

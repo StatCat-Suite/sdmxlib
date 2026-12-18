@@ -771,9 +771,8 @@ receiving local).
 in any form** — always `# pyrefly: ignore[kind]`, so a _different_ error at
 that line still surfaces. `# type: ignore[code]` suppresses the whole line: no
 mypy runs here, so the bracket is decorative, and one such comment has hidden
-17 distinct errors (#196). `src/` contains none; `tests/` still carries 23,
-each live — a dead one fails `unused-type-ignore`. Converting them is a
-suppression change and goes through approval like any other.
+17 distinct errors (#196). Neither `src/` nor `tests/` contains one, and the
+`type-ignore` ratchet in `just check-quality` fails on a new one.
 
 ## The public / private barrier (`_name`)
 

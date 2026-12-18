@@ -146,12 +146,12 @@ def test_ref_construct_with_non_urn_raises_type_error():
     """A child item is not a URN and never was constructible this way."""
     dim = Dimension(id="GEO", concept=concept_ref("GEO"))
     with pytest.raises(TypeError, match="expects a SdmxUrn"):
-        Ref(urn=dim)  # type: ignore[arg-type]
+        Ref(urn=dim)  # pyrefly: ignore[bad-argument-type]  # the refusal under test
 
 
 def test_ref_construct_with_arbitrary_object_raises_type_error():
     with pytest.raises(TypeError, match="expects a SdmxUrn"):
-        Ref(urn="not-a-urn")  # type: ignore[arg-type]
+        Ref(urn="not-a-urn")  # pyrefly: ignore[bad-argument-type]  # the refusal under test
 
 
 def test_ref_construct_with_artefact_is_refused():
@@ -165,7 +165,7 @@ def test_ref_construct_with_artefact_is_refused():
     """
     cl = Codelist(id="CL_FREQ", maintainer="SDMX", version="1.0", name=InternationalString(en="Frequency"))
     with pytest.raises(TypeError, match=r"expects a SdmxUrn.*Use Ref\.to\("):
-        Ref(urn=cl)  # type: ignore[arg-type]
+        Ref(urn=cl)  # pyrefly: ignore[bad-argument-type]  # the refusal under test
 
 
 def test_ref_to_interns_the_object():
@@ -197,7 +197,7 @@ def test_sdmx_ref_partial():
 def test_sdmx_ref_is_frozen():
     ref = SdmxRef(id="X")
     with pytest.raises(FrozenInstanceError):
-        ref.id = "Y"  # type: ignore[misc]
+        ref.id = "Y"  # pyrefly: ignore[read-only]  # the frozen write under test
 
 
 def test_sdmx_ref_equality():

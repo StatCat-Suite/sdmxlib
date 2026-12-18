@@ -11,6 +11,7 @@ from sdmxlib.model.dataflow import Dataflow
 from sdmxlib.model.datastructure import AttachmentLevel, AttributeUsage
 from sdmxlib.model.ref import Ref
 from sdmxlib.model.representation import Facet
+from tests.support.narrow import present
 from tests.support.roundtrip import as_structure, load_json
 
 pytestmark = pytest.mark.unit
@@ -201,7 +202,7 @@ def test_groups_present():
 
 
 def test_group_dimension_ids():
-    grp = load_json("with_groups").data_structures[0].groups["AreaGroup"]  # type: ignore[index]
+    grp = present(load_json("with_groups").data_structures[0].groups)["AreaGroup"]
     assert grp.dimension_ids == ["FREQ", "REF_AREA"]
 
 

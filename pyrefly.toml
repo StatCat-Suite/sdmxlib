@@ -112,7 +112,8 @@ implicit-reexport = false
 # neither could tell a dead comment from one carrying the *other* tool's error.
 # With one checker that ambiguity is gone, and this replaces basedpyright's
 # `reportUnnecessaryTypeIgnoreComment` as the dead-suppression guard for that
-# form (23 sites remain on 2026-12-17, all in `tests/`, each live).
+# form. The tree carries none; `tools/quality_metrics.py` also fails on a new
+# one.
 unused-type-ignore = true
 
 # ── pyrefly 1.5 ───────────────────────────────────────────────────────────

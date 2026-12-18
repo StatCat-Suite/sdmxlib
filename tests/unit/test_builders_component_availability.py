@@ -182,7 +182,7 @@ def test_unknown_mode_raises():
                 _FLOW_URN,
                 key="all",
                 component_id="REF_AREA",
-                mode="fuzzy",  # type: ignore[arg-type]
+                mode="fuzzy",  # pyrefly: ignore[bad-argument-type]  # the refusal under test
                 api="2.1",
                 name={"en": "Availability"},
             )

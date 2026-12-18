@@ -44,7 +44,7 @@ def test_facet_with_fields():
 def test_facet_frozen():
     f = Facet(type=DataType.String)
     with pytest.raises(FrozenInstanceError):
-        f.type = "Integer"  # type: ignore[misc]
+        f.type = "Integer"  # pyrefly: ignore[read-only]  # the frozen write under test
 
 
 def test_facet_equality():

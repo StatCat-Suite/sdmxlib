@@ -10,6 +10,7 @@ all three structure writers (XSD-validated for the SDMX-ML formats).
 import json
 from pathlib import Path
 
+import duckdb
 import pytest
 from lxml import etree
 
@@ -146,13 +147,13 @@ def test_dsd_absent_from_map_is_untouched_and_original_not_mutated() -> None:
 class _CountingConn:
     """Delegating DuckDB connection proxy that counts ``execute`` calls."""
 
-    def __init__(self, conn: object) -> None:
+    def __init__(self, conn: duckdb.DuckDBPyConnection) -> None:
         self._conn = conn
         self.execute_calls = 0
 
-    def execute(self, *args: object, **kwargs: object) -> object:
+    def execute(self, query: str, parameters: object = None) -> duckdb.DuckDBPyConnection:
         self.execute_calls += 1
-        return self._conn.execute(*args, **kwargs)  # type: ignore[attr-defined]
+        return self._conn.execute(query, parameters)
 
 
 def _seed_flow(local: LocalRegistry, *, dsd_id: str, flow_id: str) -> tuple[DataStructure, Dataflow]:
@@ -255,7 +256,8 @@ def test_ordering_and_bounded_round_trips_from_lake() -> None:
         )
 
         counting = _CountingConn(local.connection)
-        md_map = build_dsd_metadata_map(_catalog(local), conn=counting)  # type: ignore[arg-type]
+        # A spy cannot subclass DuckDB's C-extension connection, so its type differs.
+        md_map = build_dsd_metadata_map(_catalog(local), conn=counting)  # pyrefly: ignore[bad-argument-type]
 
         # Fixed round-trips regardless of DSD / target count — no per-item SQL.
         assert counting.execute_calls == NUM_QUERIES

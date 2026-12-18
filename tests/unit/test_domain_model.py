@@ -32,6 +32,7 @@ from sdmxlib.model.ref import Ref
 from sdmxlib.model.representation import Facet
 from sdmxlib.model.urn import SdmxUrn
 from tests.support.factories import concept_ref
+from tests.support.narrow import present
 
 pytestmark = pytest.mark.unit
 
@@ -736,7 +737,7 @@ def test_provision_agreement_construction():
     )
     assert pa.dataflow is not None
     assert pa.dataflow().id == "DF_CPI"
-    assert pa.dataflow().structure().id == "CPI"  # type: ignore[union-attr]
+    assert present(present(pa.dataflow)().structure)().id == "CPI"
 
 
 # ── Navigation chain ──────────────────────────────────────────────────────
@@ -753,7 +754,7 @@ def test_navigation_chain_pa_to_codes():
         name={"en": "PA_CPI"}, id="PA_CPI", maintainer="ESTAT", dataflow=Ref[Dataflow].of(df_urn, df)
     )
 
-    codes = pa.dataflow().structure().dimensions["FREQ"].codes  # type: ignore[union-attr]
+    codes = present(present(pa.dataflow)().structure)().dimensions["FREQ"].codes
     assert codes is not None
     assert "A" in codes
 

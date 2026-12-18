@@ -37,6 +37,25 @@ def _concept(id_: str) -> Ref[Concept]:
     return Ref[Concept].unresolved(Concept.urn_for(agency="AG", scheme="CS", id=id_, version="1.0"))
 
 
+_CODELIST = sl.Codelist(
+    id="CL_GEO",
+    maintainer="AG",
+    version="1.0",
+    name={"en": "geo"},
+    codes=[sl.Code(id="ON", name={"en": "Ontario"}), sl.Code(id="QC", name={"en": "Quebec"})],
+)
+_DSD = sl.DataStructure(
+    id="D",
+    maintainer="AG",
+    version="1.0",
+    name={"en": "d"},
+    dimensions=[sl.Dimension(id="REF_AREA", concept=_concept("REF_AREA"), representation=Ref.to(_CODELIST))],
+    measures=[sl.Measure(id="OBS_VALUE", concept=_concept("OBS_VALUE"))],
+)
+#: The one dataflow `reg` holds.
+_FLOW = sl.Dataflow(id="DF", maintainer="AG", version="1.0", name={"en": "flow"}, structure=Ref.to(_DSD))
+
+
 @pytest.fixture
 def reg():
     """A registry holding one dataflow's structure, binding and rows.
@@ -45,31 +64,15 @@ def reg():
     named `geo` would be leaking the producer's layout rather than answering in
     the language every filter is written in.
     """
-    codelist = sl.Codelist(
-        id="CL_GEO",
-        maintainer="AG",
-        version="1.0",
-        name={"en": "geo"},
-        codes=[sl.Code(id="ON", name={"en": "Ontario"}), sl.Code(id="QC", name={"en": "Quebec"})],
-    )
-    dsd = sl.DataStructure(
-        id="D",
-        maintainer="AG",
-        version="1.0",
-        name={"en": "d"},
-        dimensions=[sl.Dimension(id="REF_AREA", concept=_concept("REF_AREA"), representation=Ref.to(codelist))],
-        measures=[sl.Measure(id="OBS_VALUE", concept=_concept("OBS_VALUE"))],
-    )
-    flow = sl.Dataflow(id="DF", maintainer="AG", version="1.0", name={"en": "flow"}, structure=Ref.to(dsd))
     with LocalRegistry(":memory:") as registry:
-        registry.add_all([codelist, dsd, flow])
+        registry.add_all([_CODELIST, _DSD, _FLOW])
         cursor = registry.connection.cursor()
         cursor.execute("CREATE SCHEMA IF NOT EXISTS data")
         cursor.execute("CREATE TABLE data.obs (geo TEXT, v DOUBLE)")
         cursor.execute("INSERT INTO data.obs VALUES ('ON', 1.0), ('QC', 2.0)")
         registry.add(
             DataflowBinding(
-                dataflow=Ref.to(flow),
+                dataflow=Ref.to(_FLOW),
                 database_role="memory",
                 table_location="data.obs",
                 dimension_column_map={"REF_AREA": "geo"},
@@ -81,7 +84,6 @@ def reg():
                 bound_at=datetime(2026, 1, 1, tzinfo=UTC),
             )
         )
-        registry.flow = flow  # type: ignore[attr-defined]
         yield registry
 
 
@@ -91,7 +93,7 @@ def reg():
 def test_binding_for_finds_the_registration(reg) -> None:
     """A binding *is* a registration — the record of where a provider's data
     sits — so it is read from the registry like any other artefact."""
-    assert reg.binding_for(reg.flow).table_location == "data.obs"
+    assert reg.binding_for(_FLOW).table_location == "data.obs"
 
 
 def test_dsd_comes_back_with_its_representations_resolved(reg) -> None:
@@ -105,14 +107,14 @@ def test_dsd_comes_back_with_its_representations_resolved(reg) -> None:
     arrives *unresolved*, which is a remote condition this fixture cannot
     reach.
     """
-    dsd = reg.dsd(reg.flow)
+    dsd = reg.dsd(_FLOW)
     assert dsd.id == "D"
     assert isinstance(dsd.dimensions["REF_AREA"].representation, Ref)
     assert dsd.dimensions["REF_AREA"].representation.resolved, "or labelling silently does nothing"
 
 
 def test_observations_runs_the_query_language(reg) -> None:
-    obs = reg.obs(reg.flow)
+    obs = reg.obs(_FLOW)
     assert obs.filter(obs.col("REF_AREA") == "ON").frame().to_dicts() == [{"REF_AREA": "ON", "OBS_VALUE": 1.0}]
 
 
@@ -132,7 +134,7 @@ def test_a_dataflow_may_be_named_three_ways(reg, form: str) -> None:
     """All three are *identity*; none is read for its structure, so an artefact
     resolved elsewhere cannot make this registry read rows with foreign
     structure."""
-    flow = {"artefact": reg.flow, "ref": Ref.to(reg.flow), "urn": reg.flow.urn}[form]
+    flow = {"artefact": _FLOW, "ref": Ref.to(_FLOW), "urn": _FLOW.urn}[form]
     assert reg.obs(flow).count() == 2
 
 
@@ -156,7 +158,7 @@ def test_a_relation_valued_filter_crosses_the_planes(reg) -> None:
     A registry that composed a separate store would make this fail — and §5.9
     requires that be a stated refusal, never a silent wrong answer.
     """
-    obs = reg.obs(reg.flow)
+    obs = reg.obs(_FLOW)
     ontario = reg.query(sl.q.code).filter(sl.q.code.name["en"].str.contains("Ontario")).select(sl.q.code.id)
     assert obs.filter(obs.col("REF_AREA").is_in(ontario)).frame()["REF_AREA"].to_list() == ["ON"]
 
@@ -164,7 +166,7 @@ def test_a_relation_valued_filter_crosses_the_planes(reg) -> None:
 def test_labels_come_from_the_registry_s_own_codelists(reg) -> None:
     """The catalog needed a structural reader passed in to do this. The
     registry already holds the codelist."""
-    frame = reg.obs(reg.flow).frame(labels="en")
+    frame = reg.obs(_FLOW).frame(labels="en")
     assert frame["REF_AREA_label_en"].to_list() == ["Ontario", "Quebec"]
 
 
@@ -276,10 +278,10 @@ def test_streaming_a_renamed_binding_reaches_the_writer_intact(reg) -> None:
     writer expects component ids. Neither half alone would have caught the
     break — the query's own tests assert its column names, and the writer's
     fixtures never renamed anything."""
-    batches = list(reg.obs(reg.flow).stream())
+    batches = list(reg.obs(_FLOW).stream())
     assert [b.schema.names for b in batches] == [["REF_AREA", "OBS_VALUE"]], "not the binding's ['geo', 'v']"
 
-    dsd = reg.dsd(reg.flow)
+    dsd = reg.dsd(_FLOW)
     rows = b"".join(write_sdmx_csv(batches, dsd, structure_id="AG:DF(1.0)")).decode().splitlines()
     assert rows[0].split(",")[3:] == ["REF_AREA", "OBS_VALUE"]
     assert [r.split(",")[3:] for r in rows[1:]] == [["ON", "1.0"], ["QC", "2.0"]]

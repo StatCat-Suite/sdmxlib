@@ -204,7 +204,7 @@ def test_writer_time_bounds_no_dsd_time_dimension_falls_back_to_id() -> None:
 # ── .Stat-shape semantic regression ──────────────────────────────────────────
 
 
-def _refine_time_period_python(period_value: dict) -> None:  # type: ignore[type-arg]
+def _refine_time_period_python(period_value: dict[str, str]) -> None:
     """Python clone of ``rules2.refineTimePeriod`` from dotstatsuite-components.
 
     Asserts the same control-flow invariants the .Stat code relies on:

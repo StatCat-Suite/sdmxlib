@@ -1,9 +1,11 @@
 """Tests for DataflowBinding — model + storage round-trip."""
 
 from datetime import UTC, datetime
+from typing import Unpack
 
 import attrs
 import pytest
+from typing_extensions import TypedDict
 
 import sdmxlib as sl
 from sdmxlib.local import LocalRegistry
@@ -14,20 +16,29 @@ from sdmxlib.model.ref import Ref
 pytestmark = pytest.mark.unit
 
 
-def _binding(**overrides: object) -> DataflowBinding:
-    defaults: dict[str, object] = {
-        "dataflow": Ref[Dataflow].unresolved(Dataflow.urn_for(agency="STATCAN", id="CENSUS_PROFILE", version="2021")),
-        "table_location": "lake.census_2021.observations",
-        "dimension_column_map": {"REF_AREA": "REF_AREA", "TIME_PERIOD": "TIME_PERIOD"},
-        "measure_column_map": {"OBS_COUNT": "OBS_COUNT"},
-        "attribute_column_map": {"GEO_NAME": "GEO_NAME"},
-        "structural_version": "STATCAN:CENSUS_DSD(2021)",
-        "source_registry": "local",
-        "materialized_at": datetime(2026, 4, 30, 12, 0, tzinfo=UTC),
-        "bound_at": datetime(2026, 4, 30, 12, 0, tzinfo=UTC),
-    }
-    defaults.update(overrides)
-    return DataflowBinding(**defaults)  # type: ignore[arg-type]
+class _Overrides(TypedDict, total=False, closed=True):
+    """The fields a test varies from `_binding`'s defaults."""
+
+    dataflow: Ref[Dataflow]
+    table_location: str
+    series_attributes_location: str
+    materialized_at: datetime
+    bound_at: datetime
+
+
+def _binding(**overrides: Unpack[_Overrides]) -> DataflowBinding:
+    binding = DataflowBinding(
+        dataflow=Ref[Dataflow].unresolved(Dataflow.urn_for(agency="STATCAN", id="CENSUS_PROFILE", version="2021")),
+        table_location="lake.census_2021.observations",
+        dimension_column_map={"REF_AREA": "REF_AREA", "TIME_PERIOD": "TIME_PERIOD"},
+        measure_column_map={"OBS_COUNT": "OBS_COUNT"},
+        attribute_column_map={"GEO_NAME": "GEO_NAME"},
+        structural_version="STATCAN:CENSUS_DSD(2021)",
+        source_registry="local",
+        materialized_at=datetime(2026, 4, 30, 12, 0, tzinfo=UTC),
+        bound_at=datetime(2026, 4, 30, 12, 0, tzinfo=UTC),
+    )
+    return attrs.evolve(binding, **overrides)
 
 
 # ── Model shape ─────────────────────────────────────────────────────────

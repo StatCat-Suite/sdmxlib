@@ -131,7 +131,7 @@ def _dsd(freq_codes: list[Code]) -> tuple[DataStructure, Dataflow]:
     return dsd, flow
 
 
-def _time_values(dsd: DataStructure, flow: Dataflow, batch: pa.RecordBatch) -> dict[str, dict]:  # type: ignore[type-arg]
+def _time_values(dsd: DataStructure, flow: Dataflow, batch: pa.RecordBatch) -> dict[str, dict[str, object]]:
     binding = DataflowBinding.from_dsd(dsd, dataflow=Ref[Dataflow].to(flow), schema="data", table="obs")
     doc = msgspec.json.decode(
         b"".join(
