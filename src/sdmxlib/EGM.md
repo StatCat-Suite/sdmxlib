@@ -43,7 +43,7 @@ the subpackages share.
 - `SingleFlight` (`_singleflight.py`): `run(key, work)` runs `work` once per
   key, and a bounded FIFO remembers completed keys. `clear()` empties it.
   `RestRegistry`'s query fetches (`api/registry.py`) and `storage/_parsed.py`
-  use it. These runtime caches do not: `_FIFOCache` (`local/registry.py`),
+  use it. These runtime caches do not: `FIFOCache` (`local/_caches.py`),
   `SdmxClient._freshness` and `RestRegistry._settled` (bounded FIFO dicts),
   the unbounded `functools.cache` in `api/federated.py`, and the
   `functools.lru_cache` in `model/urn.py`. A new cache goes through

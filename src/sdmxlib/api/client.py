@@ -374,7 +374,7 @@ class SdmxClient:
 
         Under the lock because eviction reads and mutates one dict; the read
         path above is a plain `dict.get`, which is GIL-atomic — the same split
-        `_FIFOCache` documents and for the same reason.
+        `FIFOCache` documents and for the same reason.
         """
         with self._freshness_lock:
             self._freshness[key] = read_freshness(headers, now=_now())

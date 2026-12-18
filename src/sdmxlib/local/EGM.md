@@ -96,6 +96,15 @@ plane: it attaches the catalogs, serves observation reads and takes writes.
   rows naming more than one structure with `SdmxParseError`, dropping the
   relation they made (`data_store.refuse_actions` and
   `refuse_mixed_structures`, at scan time; GH-284).
+- `RefResolution` (`_resolution.py`): resolves every unresolved `Ref` in an
+  artefact a store read built. It runs in rounds: collect the references,
+  load their targets in one batched read per parent scheme, then follow the
+  new targets. It needs the lazy connection and the refusals dictionary, and
+  `EditionRegistry.get` and `get_all` build one per read.
+- `FIFOCache`, `CallScopedMemo`, `MemoResolver` and `weigh` (`_caches.py`):
+  the registry's resolver cache, bounded in items; one read's memo over it,
+  promoted into it when the read succeeds; and what a `Ref` that read builds
+  looks its target up in.
 - Package exports (`__init__.py`): `EditionRegistry`, `LocalRegistry`,
   `QueryPlan`, `SchemaInspector`, `LazyCodelist` and `LazyHierarchy`.
 
@@ -134,7 +143,7 @@ plane: it attaches the catalogs, serves observation reads and takes writes.
 - Read-only stores and the engine set `temp_directory` to `spill_directory`, so
   DuckDB never spills inside an edition.
 - Reads are thread-safe. `LocalRegistry` writes are single-threaded.
-- Resolved `Ref` targets go into a bounded FIFO cache (`_FIFOCache`, sized by
+- Resolved `Ref` targets go into a bounded FIFO cache (`FIFOCache`, sized by
   `resolve_cache_items=`, `0` disables it) with lock-free reads. Every write
   clears it, and inside `transaction()` it is cleared once at exit.
 - A scan refuses a file without a column its binding reads

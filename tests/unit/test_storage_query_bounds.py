@@ -8,7 +8,7 @@ and #74:
   scheme issued 300+ queries. The fix bulk-loads annotations once per
   artefact subtree.
 
-- ``LocalRegistry._resolve_refs`` used to issue one SQL probe per Ref. A
+- ``RefResolution.resolve_refs`` used to issue one SQL probe per Ref. A
   60k-node Hierarchy with every node referencing the same Codelist
   thus loaded that Codelist 60k times. The fix collects Refs across the
   graph, deduplicates by URN, and groups item URNs by parent scheme so
@@ -31,7 +31,9 @@ import duckdb
 import pytest
 
 from sdmxlib.local import LocalRegistry
-from sdmxlib.local.registry import ITEM_FLOOR
+from sdmxlib.local._caches import ITEM_FLOOR, CallScopedMemo, FIFOCache, MemoResolver
+from sdmxlib.local._resolution import RefResolution
+from sdmxlib.model._binding import binding
 from sdmxlib.model.annotations import Annotation, Annotations
 from sdmxlib.model.codelist import Code, Codelist
 from sdmxlib.model.concept import Concept, ConceptScheme
@@ -44,6 +46,7 @@ from sdmxlib.model.metadatastructure import MetadataAttribute, MetadataStructure
 from sdmxlib.model.ref import Ref
 from sdmxlib.model.representation import Facet
 from sdmxlib.model.urn import SdmxUrn
+from sdmxlib.storage import readers
 from sdmxlib.storage.lazy import LazyCodelist
 from tests.support.factories import code_urn, concept_ref
 from tests.support.narrow import present
@@ -333,14 +336,10 @@ def test_resolve_refs_reads_the_codes_asked_for_not_the_whole_codelist():
         local.add(h)
         local.add(cl)
 
-        # Force the eager read path so _resolve_refs traverses the tree, built
+        # Force the eager read path so `resolve_refs` traverses the tree, built
         # and resolved inside one memo's binding as `get` does (#492).
-        from sdmxlib.local.registry import _CallScopedMemo, _FIFOCache, _MemoResolver
-        from sdmxlib.model._binding import binding
-        from sdmxlib.storage import readers
-
-        memo = _CallScopedMemo(_FIFOCache(0))
-        with binding(_MemoResolver(local, memo)):
+        memo = CallScopedMemo(FIFOCache(0))
+        with binding(MemoResolver(local, memo)):
             eager_h = readers.get_artefact(
                 local._c,
                 str(Hierarchy.urn_for(agency="SDMX", id="H_REFS", version="1.0")),
@@ -350,7 +349,7 @@ def test_resolve_refs_reads_the_codes_asked_for_not_the_whole_codelist():
 
             counter = _instrument(local)
             assert local._conn is not None
-            local._resolve_refs(local._conn, eager_h, memo=memo)
+            RefResolution(local._conn, local._refused).resolve_refs(local._conn, eager_h, memo=memo)
 
         scheme_loads = sum("FROM code WHERE codelist_urn = ?" in sql for sql in counter.executes)
         assert scheme_loads == 0, f"the whole codelist was loaded {scheme_loads}x to resolve {n_nodes} item refs — #378"

@@ -323,7 +323,7 @@ reads are safe and do not duplicate work** — which took four fixes:
    tests written for (1)–(3), not by review.
 
 `SingleFlight` caches the fact that work already happened, which is what a
-fetch produces; the resolver's `_FIFOCache` caches a *value* and is not
+fetch produces; the resolver's `FIFOCache` caches a *value* and is not
 single-flight. A new runtime cache goes through `SingleFlight`
 ([caching](caching.md#the-thread-safety-contract-for-category-c)), and
 [the inventory there](caching.md#the-runtime-caches-today) lists which

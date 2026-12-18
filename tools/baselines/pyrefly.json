@@ -3501,6 +3501,139 @@
       "severity": "error"
     },
     {
+      "column": 28,
+      "path": "src/sdmxlib/local/_caches.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 44,
+      "path": "src/sdmxlib/local/_resolution.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 27,
+      "path": "src/sdmxlib/local/_resolution.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of attribute `get` is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 30,
+      "path": "src/sdmxlib/local/_resolution.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 42,
+      "path": "src/sdmxlib/local/_resolution.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of this argument is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 20,
+      "path": "src/sdmxlib/local/_resolution.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 91,
+      "path": "src/sdmxlib/local/_resolution.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 24,
+      "path": "src/sdmxlib/local/_resolution.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 36,
+      "path": "src/sdmxlib/local/_resolution.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 36,
+      "path": "src/sdmxlib/local/_resolution.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of this argument is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 17,
+      "path": "src/sdmxlib/local/_resolution.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of attribute `_items_from_cached_scheme` is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 14,
+      "path": "src/sdmxlib/local/_resolution.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of attribute `_items_from_loaded_scheme` is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 29,
+      "path": "src/sdmxlib/local/_resolution.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 23,
+      "path": "src/sdmxlib/local/_resolution.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of attribute `_load_parent_scheme` is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 64,
+      "path": "src/sdmxlib/local/_resolution.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 29,
+      "path": "src/sdmxlib/local/_resolution.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 33,
+      "path": "src/sdmxlib/local/_resolution.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of this argument is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 52,
+      "path": "src/sdmxlib/local/_resolution.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of this argument is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 36,
+      "path": "src/sdmxlib/local/_resolution.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of this argument is an explicit `Any`",
+      "severity": "error"
+    },
+    {
       "column": 25,
       "path": "src/sdmxlib/local/data_store.py",
       "name": "explicit-any-use",
@@ -3610,34 +3743,6 @@
       "path": "src/sdmxlib/local/object_store.py",
       "name": "explicit-any-use",
       "concise_description": "The type of this argument is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 44,
-      "path": "src/sdmxlib/local/registry.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 27,
-      "path": "src/sdmxlib/local/registry.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of attribute `get` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 30,
-      "path": "src/sdmxlib/local/registry.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 28,
-      "path": "src/sdmxlib/local/registry.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
       "severity": "error"
     },
     {
@@ -3837,90 +3942,6 @@
       "severity": "error"
     },
     {
-      "column": 24,
-      "path": "src/sdmxlib/local/registry.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 36,
-      "path": "src/sdmxlib/local/registry.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 36,
-      "path": "src/sdmxlib/local/registry.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of this argument is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 17,
-      "path": "src/sdmxlib/local/registry.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of attribute `_items_from_cached_scheme` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 14,
-      "path": "src/sdmxlib/local/registry.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of attribute `_items_from_loaded_scheme` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 29,
-      "path": "src/sdmxlib/local/registry.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 23,
-      "path": "src/sdmxlib/local/registry.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of attribute `_load_parent_scheme` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 64,
-      "path": "src/sdmxlib/local/registry.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 29,
-      "path": "src/sdmxlib/local/registry.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 33,
-      "path": "src/sdmxlib/local/registry.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of this argument is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 52,
-      "path": "src/sdmxlib/local/registry.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of this argument is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 36,
-      "path": "src/sdmxlib/local/registry.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of this argument is an explicit `Any`",
-      "severity": "error"
-    },
-    {
       "column": 26,
       "path": "src/sdmxlib/local/registry.py",
       "name": "partially-unknown-type",
@@ -4037,27 +4058,6 @@
       "path": "src/sdmxlib/local/registry.py",
       "name": "explicit-any-use",
       "concise_description": "The type of `name` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 42,
-      "path": "src/sdmxlib/local/registry.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of this argument is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 20,
-      "path": "src/sdmxlib/local/registry.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 91,
-      "path": "src/sdmxlib/local/registry.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
       "severity": "error"
     },
     {
@@ -56820,7 +56820,7 @@
       "severity": "error"
     },
     {
-      "column": 46,
+      "column": 82,
       "path": "tests/unit/test_storage_query_bounds.py",
       "name": "explicit-any-use",
       "concise_description": "The type of this argument is an explicit `Any`",

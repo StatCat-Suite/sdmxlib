@@ -5,7 +5,7 @@ the same structure at runtime, per object:
 
 | walker | what it does with the refs |
 | --- | --- |
-| `local.registry._collect_refs` | collects unresolved ones to batch-resolve |
+| `local._resolution.RefResolution._collect_refs` | collects unresolved ones to batch-resolve |
 | `model._rebind.bind` | binds them to a registry (#492) |
 | `model._references.collect_refs` | records their paths for error messages |
 

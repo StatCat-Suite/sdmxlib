@@ -9,7 +9,7 @@ and requires single-flight rather than a plain mutex, because a mutex only
 the cache is re-checked under the lock. It also requires the cache be bounded
 and routed through one shared primitive rather than a fresh module global.
 
-`_FIFOCache` in `local/registry.py` is the reference implementation for caching
+`FIFOCache` in `local/_caches.py` is the reference implementation for caching
 a *value*. This is its sibling for caching the fact that **work already
 happened**: a fetch writes into a store, and what a second caller needs is not
 a return value but the knowledge that waiting is enough. So `work`'s result is
@@ -34,7 +34,7 @@ class SingleFlight:
     the other two wait on an `Event` and return when it completes. A fourth
     arrival after completion returns immediately without touching the lock —
     `key in self._done` is a plain dict read, GIL-atomic in CPython, which is
-    the same reasoning `_FIFOCache` documents for its reads.
+    the same reasoning `FIFOCache` documents for its reads.
 
     **Eviction repeats work; it does not corrupt it.** `_done` is bounded and
     evicts FIFO, so a key pushed out is simply run again next time. That is
