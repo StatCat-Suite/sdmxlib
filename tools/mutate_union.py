@@ -1,4 +1,4 @@
-"""Union mutation kills across several LIGHT test selections.
+r"""Union mutation kills across several LIGHT test selections.
 
 `mutate_area` answers "does *this* test file pin *this* code". For a module
 exercised by a dozen files — the query compiler is — that under-reports badly,
@@ -36,8 +36,8 @@ covers, which is the normal case when a module is split across many files.
 
 ## Usage
 
-    uv run python tools/mutate_union.py src/sdmxlib/query/_compile.py \\
-        tests/unit/query/test_query_compile.py,tests/unit/query/test_query_trimming.py \\
+    uv run python tools/mutate_union.py src/sdmxlib/query/_compile.py \
+        tests/unit/query/test_query_compile.py,tests/unit/query/test_query_trimming.py \
         tests/unit/query/test_query_select.py,tests/unit/query/test_query_group_by.py
 
 Each argument after the module is one comma-separated group. Budget a few
@@ -93,6 +93,7 @@ def main(
     #: Mutants no group has killed yet — intersected down per group.
     surviving: set[str] | None = None
     totals: list[int] = []
+    timed_out = False
     try:
         for index, tests in enumerate(test_groups, 1):
             pyproject.write_text(ma.rewrite(original, module, tests), encoding="utf-8")
@@ -107,7 +108,7 @@ def main(
                 # Not bare `mutmut run`: the wrapper preloads the native extensions a
                 # forked child would otherwise abort loading, and credits import-time
                 # hits to the tests that can see them (#314, #458).
-                ["uv", "run", "python", "tools/mutmut_forksafe.py", "run", "--max-children", str(max_children)],  # noqa: S607
+                [sys.executable, "tools/mutmut_forksafe.py", "run", "--max-children", str(max_children)],
                 cwd=ma.ROOT,
                 check=False,
                 capture_output=True,
@@ -118,7 +119,7 @@ def main(
             # Parsing it for `killed` yields nothing, which is the bug this
             # replaced: every mutant looked like a survivor.
             results = subprocess.run(
-                ["uv", "run", "mutmut", "results"],  # noqa: S607
+                [sys.executable, "-m", "mutmut", "results"],
                 cwd=ma.ROOT,
                 check=False,
                 capture_output=True,
@@ -138,7 +139,7 @@ def main(
             # The tallies come from `export-cicd-stats`, which writes every
             # verdict including the kills `results` hides.
             subprocess.run(
-                ["uv", "run", "mutmut", "export-cicd-stats"],  # noqa: S607
+                [sys.executable, "-m", "mutmut", "export-cicd-stats"],
                 cwd=ma.ROOT,
                 check=False,
                 capture_output=True,
@@ -146,26 +147,26 @@ def main(
             stats_file = ma.ROOT / "mutants" / "mutmut-cicd-stats.json"
             stats = json.loads(stats_file.read_text(encoding="utf-8")) if stats_file.is_file() else {}
             names = " ".join(pathlib.Path(t).name for t in tests)
-            print(
+            typer.echo(
                 f"group {index}: {names:56} killed={stats.get('killed', 0):4} "
                 f"survived={stats.get('survived', 0):4} timeout={stats.get('timeout', 0):3} "
                 f"no_tests={stats.get('no_tests', 0):4}",
-                flush=True,
             )
             totals.append(stats.get("killed", 0))
+            timed_out = timed_out or bool(stats.get("timeout"))
     finally:
         _restore(pyproject, original)
 
     survivors = sorted(surviving or ())
-    print(f"\n  mutants killed by some group : {sum(totals)} (per-group kills, may overlap)")
-    print(f"  survived every group         : {len(survivors)}")
-    if stats.get("timeout"):
-        print("\n  timeouts above are suspect — see #303. If a group reports many,")
-        print("  it is too heavy; split it further.")
+    typer.echo(f"\n  mutants killed by some group : {sum(totals)} (per-group kills, may overlap)")
+    typer.echo(f"  survived every group         : {len(survivors)}")
+    if timed_out:
+        typer.echo("\n  timeouts above are suspect — see #303. If a group reports many,")
+        typer.echo("  it is too heavy; split it further.")
     if survivors:
-        print("\n  real survivors (no group killed these):")
+        typer.echo("\n  real survivors (no group killed these):")
         for name in survivors:
-            print(f"    {name}")
+            typer.echo(f"    {name}")
 
 
 if __name__ == "__main__":

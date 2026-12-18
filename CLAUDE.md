@@ -667,7 +667,7 @@ same change.
 Target Python 3.14+. **pyrefly is the only type checker** (#425) — `just
 typecheck`, folded into `just check`, configured in `pyrefly.toml`.
 
-**pyrefly covers `src`, all of `tests/`, and `bench`.** In `tests/`, narrow an
+**pyrefly covers `src`, all of `tests/`, `bench` and `tools`.** In `tests/`, narrow an
 Optional with `tests/support/narrow.py:present()`. Two rules are subtracted for
 `tests/**` (a `[[sub-config]]` in `pyrefly.toml`, measured and annotated);
 everything else is on. The rules marked TEMPORARY there are on with their

@@ -54,8 +54,8 @@ python-platform = "linux"
 #
 # `cli/` is the `sdmxlib-cli` workspace member (GH-67), under the same rules as
 # everything else; its package lives in `cli/src`.
-search-path = ["src", "cli/src", "bench/concurrency", "."]
-project-includes = ["src", "cli", "bench", "tests"]
+search-path = ["src", "cli/src", "bench/concurrency", "tools", "."]
+project-includes = ["src", "cli", "bench", "tests", "tools"]
 project-excludes = ["**/__pycache__", "**/.venv", "**/node_modules"]
 
 # Governance model, deliberately the same one ruff runs under: turn EVERYTHING
