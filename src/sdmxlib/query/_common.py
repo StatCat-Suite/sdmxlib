@@ -1,23 +1,19 @@
-"""Laws and identity shared by every `Query[R]` clause (#267, #306).
+"""Laws and identity shared by every `Query[R]` clause.
 
 Package-internal: plain names in a private module, following the precedent
-`sdmxlib.model._label_match` set in #255. Deliberately not `sdmxlib.sql`, which
+`sdmxlib.model._label_match` sets. Deliberately not `sdmxlib.sql`, which
 was the public cross-library seam — this is compiler detail.
 
-What was here is most of what #306 deleted. `_query_common` began as the shared
-half of four hand-written DSLs — a generic `Predicate[R]` hierarchy, a frame
-compiler, a ref hierarchy, ~2400 lines — and the path language replaced all of
-it with declared edges and one compiler. What survives is the part that was
-never about *emitting SQL*: the composition laws, and query identity.
+The path language compiles declared edges with one compiler. This module holds
+the part of the query layer that is not about *emitting SQL*: the composition
+laws, and query identity.
 
-## The refinement principle (#293)
+## The refinement principle
 
 **Every row-set composition refines the query. Nothing a later caller adds can
 undo what an earlier call established.**
 
-This is the rule the individual clause decisions are instances of, and it is
-written here because it was not: each new clause had been a fresh argument, and
-#264 shipped a first implementation that broke it.
+This is the rule the individual clause decisions are instances of.
 
 | clause | law | why |
 | --- | --- | --- |
@@ -37,13 +33,16 @@ category where order silently changes the answer.
 Two things the principle does *not* cover, both deliberate:
 
 - **Ordering is not a row-set property.** `order_by` permutes rather than
-  narrows, and it *replaces* rather than appends (#294), which is the one
+  narrows, and it *replaces* rather than appends, which is the one
   place a clause deliberately does not refine — appending cannot be undone, so
   a helper that sorted would silently outrank its caller.
 - **`default_order` is not an ordering.** It is what the rows mean when nobody
   has said — `codelist.codes` in declaration order — so it does not block
   `group_by` and the first `order_by` replaces it.
 """
+
+# The refinement principle is argued in #293; #264 broke it in a first
+# implementation. `order_by` replacing rather than appending is decided in #294.
 
 from collections.abc import Sequence
 from enum import Enum
@@ -104,11 +103,9 @@ class SupportsCanonicalKey(Protocol):
 #: Keyed on names rather than on the classes themselves so `_common` stays
 #: ignorant of `sdmxlib.query`, which imports it. The cost is that a rename or
 #: a deletion leaves an entry pointing at nothing, with no error and no symptom
-#: beyond a cache miss where #270 promised a hit — so
+#: beyond a cache miss where `canonical_key` promises a hit — so
 #: `test_the_commutative_fields_name_a_class_that_exists` checks the names
-#: resolve. It found seven entries #306 had already orphaned when it deleted
-#: the four older DSLs (`CodeQuery`, `HierarchyNodeQuery`, `ArtefactQuery`,
-#: `FrameQuery`) and their `And` / `Or` / `_Nary` expression nodes.
+#: resolve.
 _COMMUTATIVE_FIELDS = frozenset(
     {
         # `Plan` rather than `Query` since pushdown §3 split the question from
@@ -150,15 +147,16 @@ def _field_key(cls_name: str, field_name: str, value: object) -> tuple[object, .
         chain of predicates     11.5 us  ->  59.7 us   (5x)
         single predicate         2.7 us  ->  6.7 us    (2.4x)
 
-    because every construction paid for a full recursive key build, on the path
-    #271 already flags as hot. Doing it in the key moves the whole cost to the
+    because every construction paid for a full recursive key build, on a hot
+    path. Doing it in the key moves the whole cost to the
     caller who wants one, and only when they ask for it.
 
     The consequence, stated rather than buried: ``filter(a).filter(b)`` and
     ``filter(b).filter(a)`` still differ as *values* and still emit their
     clauses in different orders. They agree on `canonical_key`, which is what
-    #270 asked for and what a cache uses.
+    a cache uses.
     """
+    # #271 flags the construction path as hot.
     if (cls_name, field_name) not in _COMMUTATIVE_FIELDS:
         return canonical_key(value)
     members = _as_members(value)
@@ -168,7 +166,7 @@ def _field_key(cls_name: str, field_name: str, value: object) -> tuple[object, .
 
 
 def canonical_key(value: object) -> tuple[object, ...]:
-    """A deterministic, hashable, *comparable* key for any part of a query (#270).
+    """A deterministic, hashable, *comparable* key for any part of a query.
 
     Three properties, each load-bearing:
 
@@ -275,8 +273,7 @@ def unwrap_order_key[K](key: K | Descending[K]) -> tuple[K, bool]:
     """Split a sort key into the ref and its direction.
 
     One place, because all five ``order_by`` implementations need it and a
-    direction read differently in one of them is the kind of drift #267 was
-    about.
+    direction read differently in one of them would drift from the others.
 
     Args:
         key: A field ref, an aggregate ref, or either wrapped in `Descending`.
@@ -290,12 +287,12 @@ def unwrap_order_key[K](key: K | Descending[K]) -> tuple[K, bool]:
 
 
 def advance_window(start: int, length: int | None, n: int) -> tuple[int, int | None]:
-    """Raise the window's floor to *n*, holding its ceiling fixed (#264).
+    """Raise the window's floor to *n*, holding its ceiling fixed.
 
     A query owns the half-open window ``[start, end)``. `offset` raises
     ``start``, `limit` lowers ``end``, and neither moves back — so every call
     narrows, which is the invariant `narrow_limit` was chosen to protect and
-    the one #293 states in general.
+    the refinement principle in the module docstring states in general.
 
     Holding the ceiling fixed is the whole content of this function, and it is
     the part that is easy to get wrong. Storing the window as
@@ -331,6 +328,7 @@ def advance_window(start: int, length: int | None, n: int) -> tuple[int, int | N
         offset past the end yields an empty query rather than a negative
         ``LIMIT``.
     """
+    # Regression: #264, where raising `start` alone slid the window.
     new_start = max(start, n)
     if length is None:
         return new_start, None
@@ -338,7 +336,7 @@ def advance_window(start: int, length: int | None, n: int) -> tuple[int, int | N
 
 
 def check_offset(n: object) -> None:
-    """Reject an offset that is not a non-negative int (#264).
+    """Reject an offset that is not a non-negative int.
 
     Same guard as `check_limit`, for the same reason: ``limit("5")`` reached
     DuckDB and *worked*, which is worse than failing.
@@ -357,7 +355,7 @@ def check_offset(n: object) -> None:
 
 
 def narrow_limit(current: int | None, n: int) -> int:
-    """Compose two limits: a cap never widens (#260).
+    """Compose two limits: a cap never widens.
 
     ``q.limit(5).limit(10)`` is five rows, not ten. Every composition method on
     these queries narrows — ``filter`` removes rows, ``order_by`` adds keys,
@@ -374,11 +372,12 @@ def narrow_limit(current: int | None, n: int) -> int:
     two references genuinely disagree, so this is a decision rather than a
     lookup; it is recorded here and pinned by a test.
     """
+    # The decision is argued in #260.
     return n if current is None else min(current, n)
 
 
 def check_limit(n: object) -> None:
-    """Reject a limit that is not a non-negative int (#266).
+    """Reject a limit that is not a non-negative int.
 
     ``limit("5")`` reached DuckDB and *worked*, which is worse than failing.
 

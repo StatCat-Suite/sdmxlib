@@ -233,11 +233,12 @@ class Match[R: RowKind](Pred[R]):
 
     `fold` is `_label_match.Fold`, whose ladder is total: each rung ignores
     everything the one above it does. The SQL for every rung is built by
-    `_label_match`, shared with the existing DSLs rather than reimplemented —
-    #222 and #255 are what that module cost, and a second implementation would
-    be a second chance to get three-valued matching and `LIKE` escaping wrong.
+    `_label_match`, shared with the existing DSLs rather than reimplemented: a
+    second implementation would be a second chance to get three-valued
+    matching and `LIKE` escaping wrong.
     """
 
+    # #222 and #255 are the matching bugs `_label_match` fixed.
     column: AnyCol
     op: str
     fold: Fold
@@ -389,7 +390,7 @@ class AnyAgg:
     columns: tuple[AnyCol, ...]
     #: Child-rooted predicates restricting *which* children are collected —
     #: SQL's `FILTER (WHERE ...)`, and the `where=` keyword every aggregate
-    #: takes (#373). Empty means the whole fan-out, which is what an
+    #: takes. Empty means the whole fan-out, which is what an
     #: unrestricted aggregate has always meant.
     #:
     #: Evaluated **per candidate child**: each is inspected on its own and
@@ -549,7 +550,7 @@ class Agg[R: RowKind](Operators["AggCompare[R]"], AnyAgg):
 
 
 def _agg_compared[R: RowKind](agg: Agg[R], op: str, other: object) -> AggCompare[R]:
-    """An aggregate compared with a value — and only a value (#511).
+    """An aggregate compared with a value — and only a value.
 
     Two aggregates, or an aggregate and a column, reached DuckDB as
     `Unable to transform python value of type Agg`: the right-hand side was
@@ -588,12 +589,13 @@ class AnyCol:
         self._path = path
         self._table = table
         self._column = column
+        # Regression: #510, where a query over one root answered for another.
         #: The root accessor this column was read from — `_Dataflow` for
         #: `q.dataflow.dsd.id` — or `None` for a declaration and a column built
         #: at a call site. Set by `_carry` as the column is bound. `path` and
         #: `table` cannot say it: every maintainable roots at `sdmx.artefact`,
         #: so `q.codelist.agency` and `q.dataflow.agency` are otherwise the same
-        #: column, and a query over one silently answered for the other (#510).
+        #: column, and a query over one would answer for the other.
         self._origin: type[AnyCols] | None = None
         #: `(column, descending)` an aggregate over this column orders by, or
         #: `None` for the scan's own order. Set by `sort_by` / `sort`.
@@ -629,7 +631,7 @@ class AnyCol:
             codes.list(codes.id, codes.parent.id.alias("parent"))
 
         Without it those are two struct fields called `id` and the database
-        refuses the query, with no way for the caller to intervene (#363).
+        refuses the query, with no way for the caller to intervene.
 
         Named for SQL's `AS` and for polars' method of the same name. A prefix
         or suffix rule is deliberately absent: polars has `name.prefix` because
@@ -652,7 +654,7 @@ class AnyCol:
         rebuild, in one place, and every `__get__` routes through here.
 
         `reader` is the accessor the column is read from; its `origin` is what
-        `Query.filter` holds a predicate's column to (#510).
+        `Query.filter` holds a predicate's column to.
         """
         bound._projected = self._projected
         bound._order = self._order
@@ -716,7 +718,7 @@ class AnyCol:
         """Physical column to *order* by, usually the column itself.
 
         The exception is `version`, whose text ordering puts `1.9` after
-        `1.10` (#311). Separate from `column` rather than replacing it,
+        `1.10`. Separate from `column` rather than replacing it,
         because the two questions differ: a comparison must read what the
         registry published, and only the sort wants the baked key.
 
@@ -775,7 +777,7 @@ class AnyCol:
         return self._carry(type(self)(path, table, column), obj)
 
     def __canonical__(self) -> tuple[object, ...]:
-        """Structural identity, for `canonical_key` (#270).
+        """Structural identity, for `canonical_key`.
 
         The class name is part of it: a `Str` and a `Num` over the same column
         compare differently and would key the same without it. Subclasses
@@ -1569,7 +1571,7 @@ class Version[R: RowKind](Str[R]):
     all read `version`, which is what a registry published and what a caller
     types. Only ordering diverges, and it has to: `1.9` sorts after `1.10` as
     text, so `order_by(version.desc())` and `rank()` pick the wrong artefact
-    for "the latest version" (#311).
+    for "the latest version".
 
     A column class rather than a flag on `AnyCol`, so the divergence is
     visible where the accessor declares it and nothing else acquires it by
@@ -1625,7 +1627,7 @@ class Version[R: RowKind](Str[R]):
 
 
 class ColumnKind(NamedTuple):
-    """What an observation column holds, and how that is known (#511).
+    """What an observation column holds, and how that is known.
 
     Attributes:
         holds: ``"str"`` for text — a code, a time period, a declared string
@@ -1945,7 +1947,7 @@ class Num[R: RowKind](Col[R]):
 
 
 class ComponentStr[R: RowKind](Str[R]):
-    """A text column named by an SDMX component — `ObsQuery.text`'s (#511).
+    """A text column named by an SDMX component — `ObsQuery.text`'s.
 
     `Str` exactly, but projected under the component id rather than the
     physical column, as `Untyped` is: a frame's columns are component ids.
@@ -1966,7 +1968,7 @@ class ComponentStr[R: RowKind](Str[R]):
 
 
 class ComponentNum[R: RowKind](Num[R]):
-    """A numeric column named by an SDMX component — `ObsQuery.num`'s (#511). See `ComponentStr`."""
+    """A numeric column named by an SDMX component — `ObsQuery.num`'s. See `ComponentStr`."""
 
     __slots__ = ("_component_id",)
 
@@ -2034,8 +2036,8 @@ class Temporal[R: RowKind](Num[R]):
 
     The store's convention is **UTC-naive** — DuckDB's `TIMESTAMP` carries no
     zone, and handing it a tz-aware value converts to the *session's* local
-    time, so the same instant read on two machines is two instants (#321,
-    `sdmxlib/_time.py`). The round-trip that module documents is therefore
+    time, so the same instant read on two machines is two instants
+    (`sdmxlib/_time.py`). The round-trip that module documents is therefore
     `naive in -> aware out`: the wall time is unchanged, it is simply labelled.
 
     `readers` already honour that, so `reg.get(urn).valid_from` is tz-aware.
@@ -2049,7 +2051,7 @@ class Temporal[R: RowKind](Num[R]):
     first: `Num` compares and orders correctly but carries no way to tell the
     frame builder that a value is an instant, and that is the whole difference.
 
-    **Literals go in the way the writers put values in** (#415). Every one is
+    **Literals go in the way the writers put values in.** Every one is
     normalised with `sdmxlib._time.to_storage` — an aware `datetime` converted
     to UTC and its zone dropped, a naive one taken as UTC already, a `date` as
     midnight UTC — before it reaches DuckDB. Without that, DuckDB converted an
@@ -2063,6 +2065,7 @@ class Temporal[R: RowKind](Num[R]):
     took an `int` just as readily.
     """
 
+    # Regression: #415, where an aware literal shifted by the session's offset.
     __slots__ = ()
 
     def _literal(self, value: object) -> datetime:
@@ -2457,10 +2460,11 @@ class _CaselessOps[R: RowKind](Operators["Pred[R]"], _StrOps[R]):
     """`Fold.CASE`, which uniquely also carries equality.
 
     An accent-insensitive *equality* is a question nobody has asked, whereas a
-    case-insensitive id lookup is the complaint #222 opens with — so `==` stops
-    here and `unaccented` / `folded` carry the string ops alone.
+    case-insensitive id lookup is a common request — so `==` stops here and
+    `unaccented` / `folded` carry the string ops alone.
     """
 
+    # #222 opens with the case-insensitive id lookup.
     __slots__ = ()
 
     @override
@@ -2473,9 +2477,10 @@ class StrNS[R: RowKind](_StrOps[R]):
 
     `unaccented` and `folded` are **not** here. They live on `LabelNS`, because
     an id is not prose: folding diacritics and punctuation out of `CL_FREQ` is
-    not a question anyone means to ask (#255).
+    not a question anyone means to ask.
     """
 
+    # Keeping the folds label-only is decided in #255.
     __slots__ = ()
 
     def __init__(self, column: AnyCol) -> None:
@@ -2534,7 +2539,7 @@ class AnyCols:
     #: Empty for every structural relation: their joins come from declared
     #: edges, resolved per path. A dataflow may keep series-level attributes
     #: in a sidecar table, which is a join no edge describes and every query
-    #: needs (#332).
+    #: needs.
     __joins__: tuple[RootJoin, ...] = ()
 
     #: Physical columns the relation is partitioned on, outermost first.
@@ -2542,15 +2547,14 @@ class AnyCols:
     #: Empty for every structural relation — they are one table each. A
     #: dataflow's observations may be partitioned, and a stream ordered by a
     #: prefix of these can be served partition by partition: bounded memory
-    #: *and* a guaranteed order, where a global sort gives only the second
-    #: (#331).
+    #: *and* a guaranteed order, where a global sort gives only the second.
     __partitions__: tuple[str, ...] = ()
 
     #: Key columns the natural order sorts by an item scheme's positions.
     #:
     #: Empty for every structural relation, whose key is a URN. A dataflow's
     #: dimensions hold codes, and its observations come in codelist order
-    #: rather than code-id text order (GH-213): the root-key tiebreak sorts
+    #: rather than code-id text order: the root-key tiebreak sorts
     #: each listed column by its code's position first.
     __key_ranks__: tuple[KeyRank, ...] = ()
 
@@ -2558,7 +2562,7 @@ class AnyCols:
     #:
     #: Every structural relation lives in `sdmx`. A dataflow's observations do
     #: not — a binding names them `<database_role>.<table_location>` — so this
-    #: is what lets one compiler serve both (#297).
+    #: is what lets one compiler serve both.
     __schema__: str | None = STRUCTURAL_SCHEMA
 
     #: Column carrying this relation's human-facing identifier, for `ids()`.
@@ -2641,7 +2645,7 @@ class AnyCols:
         """The root accessor class this one was reached from — itself, at a root.
 
         `root` is a *table*, and every maintainable shares one, so it cannot
-        tell `q.codelist` from `q.dataflow`; the class can (#510).
+        tell `q.codelist` from `q.dataflow`; the class can.
         """
         return self._origin or type(self)
 
@@ -2666,7 +2670,7 @@ class AnyCols:
         return id(self)
 
     def __canonical__(self) -> tuple[object, ...]:
-        """Structural identity of an accessor, for `canonical_key` (#270).
+        """Structural identity of an accessor, for `canonical_key`.
 
         The class name carries the root's discriminator: `q.dsd` and
         `q.codelist` are the same table and differ only by `__constraint__`, so
@@ -2739,7 +2743,7 @@ def tcol[R: RowKind](table: str, column: str) -> Temporal[R]:
 
 
 def vcol[R: RowKind](table: str, column: str) -> Version[R]:
-    """Declare the version column, which orders by its baked sort key (#311)."""
+    """Declare the version column, which orders by its baked sort key."""
     return Version((), table, column)
 
 
@@ -2794,17 +2798,17 @@ def text[R: RowKind](
 class _LazyEdge:
     """An edge whose target class is named now and resolved on first read.
 
-    Taking the class *object* meant a target defined later in the file could
-    not be named, so the edge silently fell back to `_Maintainable` and the
-    path stopped there. Seventeen edges did, and which ones was decided by
-    where 63 classes happened to sit in one file — `q.dsd.components.concept`
-    continued because `_Concept` is defined above `_Component`, while its
-    sibling `q.dsd.components.codelist` did not because `_Codelist` is defined
-    below it (#352).
+    Taking the class *object* would mean a target defined later in the file
+    could not be named, so the edge would fall back to `_Maintainable` and the
+    path would stop there. Which edges did would be decided by where classes
+    sit in the file: `q.dsd.components.concept` would continue because
+    `_Concept` is defined above `_Component`, while its sibling
+    `q.dsd.components.codelist` would not because `_Codelist` is defined below
+    it.
 
-    That made **file order part of the public API**: reordering for
+    That would make **file order part of the public API**: reordering for
     readability would add or remove what users can express, and no test could
-    have told you. Resolving by name removes the ordering constraint
+    tell you. Resolving by name removes the ordering constraint
     entirely; `test_query_edges` then pins the resulting shape so it is
     declared rather than inherited.
 
@@ -2813,6 +2817,7 @@ class _LazyEdge:
     not only `accessors`.
     """
 
+    # Regression: #352, where seventeen edges stopped at `_Maintainable`.
     __slots__ = ("_hop", "_module", "_resolved", "_target")
 
     def __init__(self, hop: tuple[str, ...], target: str) -> None:
@@ -2917,11 +2922,11 @@ def _columns_of_pred(predicate: AnyPred) -> list[AnyCol]:
 def refuse_other_relation(
     predicates: Iterable[AnyPred], table: str, constraint: tuple[str, tuple[str, ...]] | None, *, clause: str
 ) -> None:
-    """Refuse a predicate built from a relation other than the one it is about (#511).
+    """Refuse a predicate built from a relation other than the one it is about.
 
     `q.codelist.codes.any(q.codelist.id == "X")` — the parent's column inside
     the child's quantifier — reached DuckDB as `Referenced table "s1" not
-    found`. A column knows the root accessor it was read from (#510), so the
+    found`. A column knows the root accessor it was read from, so the
     mistake is visible as the predicate is built, and named in `sl.q` terms.
     The same origin rule `Query.filter` applies: table and, where both have
     one, discriminator.
@@ -3001,8 +3006,8 @@ class FanOut[P: RowKind, C: RowKind]:
 
         Args:
             columns: What to collect, dotted through this fan-out.
-            where: Which children to collect, as a child-rooted predicate
-                (#373). Typed `Pred[C]`, so a predicate about another relation
+            where: Which children to collect, as a child-rooted predicate.
+                Typed `Pred[C]`, so a predicate about another relation
                 is a checker error rather than a compile one — the reason to
                 prefer this spelling over the column's own `list(where=…)`.
         """

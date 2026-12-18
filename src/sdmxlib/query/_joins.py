@@ -185,7 +185,7 @@ def _resolve_one(table: str, name: str) -> Hop | None:
 #: written. It was a literal in three renderings, which read as a formatting
 #: detail and was actually an assumption: that everything this compiler can
 #: reach lives in one schema of ours. A dataflow's observations do not — they
-#: are `memory.data.obs`, or a DuckLake catalog — and #297's data-plane
+#: are `memory.data.obs`, or a DuckLake catalog — and the data-plane
 #: vocabulary needs the same compiler over them.
 STRUCTURAL_SCHEMA = "sdmx"
 
@@ -203,8 +203,8 @@ class Join:
     joins `ON` an expression the edge supplies; the data plane's
     series-attributes sidecar joins `USING` the columns common to both tables,
     which `SchemaInspector.plan` already derives. Modelling it here rather than
-    pre-rendering a string is #297 step 2 — see `docs/design/data-plane-query.md`
-    — and it is staged before the root that will use it because everything it
+    pre-rendering a string is a step of `docs/design/data-plane-query.md`, and it
+    is staged before the root that will use it because everything it
     touches is structural code with structural tests over it.
 
     Attributes:
@@ -246,7 +246,7 @@ class RootJoin:
     A *hop* is resolved from the edge graph, which describes tables this
     library owns the schema of. This is the other kind: a dataflow's
     series-attributes sidecar, which comes from a binding, is discovered at
-    runtime, and joins on the columns the two tables share (#332).
+    runtime, and joins on the columns the two tables share.
 
     No alias, because the scope hands those out — a correlated subquery must
     not collide with the enclosing query's. `_Scope` turns this into a `Join`
@@ -267,7 +267,7 @@ class KeyRank:
 
     A dataflow's dimension enumerated by a codelist holds code ids, and the
     codelist orders them by `position`. The root's natural order sorts each such
-    column by that position, with the id as the tiebreak (GH-213). The scheme's
+    column by that position, with the id as the tiebreak. The scheme's
     items live in a structural table keyed by scheme and item id, so the order
     joins it once per column, `LEFT` so a value the scheme does not list keeps
     its row and sorts after every listed one.

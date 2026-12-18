@@ -114,7 +114,7 @@ def _same_relation(origin: type[AnyCols], root: AnyCols) -> bool:
     """Whether a column reached from `origin` is about the rows `root` scans.
 
     Table *and* discriminator: every maintainable roots at `sdmx.artefact`, so
-    the table alone cannot tell `q.codelist` from `q.dataflow` (#510). An
+    the table alone cannot tell `q.codelist` from `q.dataflow`. An
     origin with no discriminator — `q.artefact`, whose columns every artefact
     has — fits any root on its table, and so does a root with none
     (`reg.artefacts(T)`), which narrows by other means.
@@ -285,15 +285,17 @@ class Query[R: RowKind, A = object]:
     #: `Sequence` rather than `list` because `list` is invariant, so a resolver
     #: returning `list[Dataflow]` would not satisfy a `list[object]` parameter.
     _resolve: Resolver | None = attrs.field(eq=False, repr=False, alias="resolve")
+    # The REST fetch is designed in #312 §13; #306 names laziness the
+    # precondition for pushdown.
     #: Called with the plan immediately before the first statement runs, for a
     #: backend that must *fetch* what the query is about before it can be
-    #: asked — the REST case (#312 §13). `None` for a store that already
+    #: asked — the REST case. `None` for a store that already
     #: holds its rows.
     #:
     #: At the terminal rather than at construction, because a plan is not
     #: finished until then: `reg.query(q.dataflow)` names no agency, and
     #: fetching there would fetch a registry. Strict laziness is what makes
-    #: this possible, and is why #306 named it the precondition for pushdown.
+    #: this possible, and is the precondition for pushdown.
     #:
     #: `eq=False`, so it is wiring rather than part of the question: two
     #: queries that mean the same thing must key the same whether or not one
@@ -402,7 +404,7 @@ class Query[R: RowKind, A = object]:
 
         `projected_paths` are the paths that projection reads, from
         `projection_paths`: the fetch must reach them, and the plan's closure
-        does not carry them (GH-271).
+        does not carry them.
         """
         if self._prepare is not None:
             self._prepare(self.plan, projection, projected_paths)
@@ -413,7 +415,7 @@ class Query[R: RowKind, A = object]:
         """The fetch whose rows this query may see, or `None` for all of them.
 
         `None` for a `LocalRegistry`: it has no fetch, so its rows *are* its
-        answer (§5.13, #340). A REST-backed query is scoped to what its own
+        answer (§5.13). A REST-backed query is scoped to what its own
         fetch brought, or a withdrawn artefact still in the store answers
         alongside the provider's reply.
 
@@ -987,7 +989,7 @@ class Query[R: RowKind, A = object]:
         The other half of `order_by(None)`. A `limit` or a cursor decides
         *which* rows come back, so it needs the order to be total and stable
         across calls — without that two pages overlap and a third is never
-        seen, which is #264 and exactly what the tiebreak exists to prevent.
+        seen, which is exactly what the tiebreak exists to prevent.
         Declining the tiebreak and then paging would reintroduce it silently,
         so the two are made mutually exclusive rather than documented apart.
 
@@ -995,6 +997,7 @@ class Query[R: RowKind, A = object]:
         whose meaning depends on the window, refused because the window cannot
         mean anything here.
         """
+        # Regression: #264, where pages overlapped.
         if not self.unordered:
             return
         msg = (
@@ -1477,7 +1480,7 @@ class Query[R: RowKind, A = object]:
         return self._converting(cursor.sql(compiled.sql, params=list(compiled.params)).to_arrow_reader(chunk_rows))
 
     def _converting(self, reader: pa.RecordBatchReader) -> pa.RecordBatchReader:
-        """`reader`, converting a scanned file's read errors as it is drained (GH-247).
+        """`reader`, converting a scanned file's read errors as it is drained.
 
         Only a scan's rows are parsed while a stream runs, so any other query's
         reader is returned as it is.
@@ -1548,12 +1551,11 @@ class Query[R: RowKind, A = object]:
     def _refuse_to_many(self, items: Sequence[tuple[str, AnyCol | AnyAgg]]) -> None:
         """Refuse a projected path that fans out, here rather than at `collect`.
 
-        Both halves of the page's "what gets refused" now refuse in the same
-        place. `select(...).filter(...)` always did — `Select` has no `filter`,
-        so it is a composition error Python catches — while a to-many
-        projection returned a `Select` and raised only when the query ran. A
-        caller building one interactively got one refusal immediately and the
-        other minutes later, with no rule to predict which (#342).
+        Both halves of the page's "what gets refused" refuse in the same
+        place. `select(...).filter(...)` is a composition error Python catches,
+        because `Select` has no `filter`; a to-many projection is refused here,
+        when the `Select` is built, rather than when the query runs, so a caller
+        building one interactively meets both refusals at once.
 
         Nothing about it needs the database: the cardinality is a property of
         the declared edge graph, which `resolve_path` reads directly.
@@ -1563,6 +1565,7 @@ class Query[R: RowKind, A = object]:
         `_edges`, so there is no declared path to resolve and the compiler
         stays the only checker for that plane.
         """
+        # Refusing at `select` rather than at `collect` is decided in #342.
         root = self.root.__table__
         if root not in _accessor_roots():
             return

@@ -74,8 +74,8 @@ class PredicateShape:
 
     **The fold is part of the shape**, not a detail beside it. `_label_match`'s
     ladder is what pins matching in this library — `==` is case-sensitive,
-    `.str.caseless` is not, `unaccented` and `folded` are label-only (#222,
-    #255) — and all of that is pinned by SQL we emit. A predicate handed to a
+    `.str.caseless` is not, `unaccented` and `folded` are label-only — and all
+    of that is pinned by SQL we emit. A predicate handed to a
     server is evaluated by rules we do not control, so a backend accepting
     `Match` at `Fold.NONE` has said nothing about `Fold.CASELESS`. Conflating
     them would let a case-sensitive server answer a caseless question and
@@ -102,6 +102,7 @@ class PredicateShape:
             the parent's frame, so flattening those is correct.
     """
 
+    # The matching ladder's case and accent rules are argued in #222 and #255.
     kind: str
     path: tuple[str, ...] = ()
     column: str = ""
@@ -430,10 +431,11 @@ SDMX_REST_DATA_KEY = frozenset(
     }
 )
 
+# The version difference in time membership is #337.
 #: SDMX-REST 1.5 / 2.1: the key and the period parameters, and nothing else.
 #:
-#: **No membership on time**, which is the version difference nobody expects
-#: (#337). Here the time dimension sits *outside* the dotted key — sdmx1 skips
+#: **No membership on time**, which is the version difference nobody expects.
+#: Here the time dimension sits *outside* the dotted key — sdmx1 skips
 #: it when building a query string for the same reason, commenting
 #: "TimeDimensions handled by query parameters" — so there is no `+`-joined
 #: segment to put values in, and `startPeriod`/`endPeriod` is one *contiguous*
@@ -463,7 +465,7 @@ SDMX_REST_DATA_21 = Capability(
 #:
 #: It also regains **membership on time**, because 2.2.2 made the time
 #: dimension a key dimension — so it has a segment, and a segment takes
-#: `+`-joined values (#337).
+#: `+`-joined values.
 SDMX_REST_DATA_30 = Capability(
     name="sdmx-rest-data-3.0",
     pushes={

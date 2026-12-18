@@ -7,7 +7,7 @@ no domain counterpart, and different names where the two do correspond. Deriving
 query edges from `Ref` fields would therefore be *wrong* rather than merely
 redundant.
 
-See `docs/design/query-language.md` for the design, and #306 for the milestone.
+See `docs/design/query-language.md` for the design.
 """
 
 from sdmxlib.storage._edges import EDGES, FACETS, Edge, Facet, edges_from, edges_into, facets_of

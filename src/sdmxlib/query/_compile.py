@@ -4,7 +4,7 @@ Two rules decide everything here.
 
 **A path that crosses a to-many hop compiles to a correlated subquery, never a
 join.** That is what makes `q.dsd.dimensions.concept.id == "X"` mean *some*
-dimension while leaving the row count alone — the property #254 chose `EXISTS`
+dimension while leaving the row count alone — the property `EXISTS` is chosen
 for, and the reason two fan-outs in one filter cannot produce a cartesian
 product the way two joins would.
 
@@ -25,6 +25,7 @@ schema, so the only strings reaching the SQL text are ones the schema vouches
 for.
 """
 
+# `EXISTS` for a to-many hop is decided in #254.
 import itertools
 from collections.abc import Iterable, Sequence
 from typing import NamedTuple
@@ -143,7 +144,7 @@ _UNSPOKEN_HOPS = frozenset({"spine"})
 
 
 def spelled(path: tuple[str, ...]) -> str:
-    """A path as a refusal should show it — without the hops the caller never wrote (#511).
+    """A path as a refusal should show it — without the hops the caller never wrote.
 
     `'dsd.dataflows.spine'` named an internal hop in an error about
     `q.component.dsd.dataflows.id`.
@@ -162,7 +163,7 @@ def refuse_to_many_projection(root_table: str, path: tuple[str, ...], route: str
 
     Cheap enough to do eagerly: `resolve_path` reads the declared edge graph
     and touches no database, so the to-many-ness of `annotations` is knowable
-    the moment the column is written (#342).
+    the moment the column is written.
     """
     if _split_at_fan_out(resolve_path(root_table, path)) is None:
         return
@@ -183,7 +184,7 @@ def _order_clause(agg: AnyAgg, order: Sql | None, collected: str) -> tuple[str, 
     answer to "which duplicate's key" — SQL says so too, and DuckDB refuses it
     outright: *"In a DISTINCT aggregate, ORDER BY expressions must appear in
     the argument list"*. Caught here so the message names the fix rather than
-    the binder's rule (#327).
+    the binder's rule.
     """
     if order is None:
         return "", ()
@@ -203,19 +204,20 @@ def _empty_list_as_empty(expression: str) -> str:
 
     SQL's `list()` over zero rows is `NULL`, and this language usually takes
     SQL's answer. Not here: it takes polars' *names* for the aggregates —
-    `list`, `unique`, `n_unique`, `mean` — and #326 established that adopting a
-    name without its semantics is the thing to avoid. polars answers `[]`.
+    `list`, `unique`, `n_unique`, `mean` — and adopting a name without its
+    semantics is the thing to avoid. polars answers `[]`.
 
     The concrete cost of `NULL` was that `len(unique()) == n_unique()` — the
-    invariant #326 restored — needed `or []` at the call site to hold for a
+    invariant this restores — needed `or []` at the call site to hold for a
     group with no rows, so every caller wrote the normalisation this does once.
 
     **The distinction a `NULL` carried is not lost.** "No rows at all" and
     "rows, all null" stay apart as `[]` versus `[None]`, which is exactly how
-    polars keeps them apart too — #341 was filed believing polars could not
-    express the difference, and it can (`[]` for an aggregate over zero rows,
-    `[None]` for one null row).
+    polars keeps them apart too: `[]` for an aggregate over zero rows,
+    `[None]` for one null row.
     """
+    # Following polars' semantics is decided in #326; #341 asked whether polars
+    # can tell `[]` from `[None]`.
     return f"COALESCE({expression}, [])"
 
 
@@ -294,7 +296,7 @@ def _window(column: Win[RowKind], refs: Sequence[Sql], order_ref: Sql | None = N
     first, because qualifying needs a join plan and this does not have one.
 
     `order_ref` is the source rendered as a *sort* key, which differs from the
-    source itself only for `version` (#311). Two references rather than one
+    source itself only for `version`. Two references rather than one
     because the source plays two roles: `lag(version)` returns the value a
     caller sees and orders by the key that sorts correctly, and collapsing
     them would either return the padded key or rank `1.9` above `1.10`.
@@ -324,7 +326,7 @@ def _window(column: Win[RowKind], refs: Sequence[Sql], order_ref: Sql | None = N
     # Each spells a DuckDB function that is not what the language calls it:
     # `unique` is `list(DISTINCT …)` and `mean` is `avg`. `n_unique` is not
     # here: it returns below as two windowed aggregates, before `name` or
-    # `arguments` is read, and its entries in both were dead (#324).
+    # `arguments` is read, and its entries in both were dead.
     name = {"unique": "list", "mean": "avg"}.get(column.function, column.function)
 
     frame = []
@@ -435,7 +437,7 @@ def _member_collapse(
     strip: int,
     outer_alias: str,
 ) -> Sql | None:
-    """`ancestors.id == X` as `? = ANY(outer.ancestor_ids)`, or `None` (#349).
+    """`ancestors.id == X` as `? = ANY(outer.ancestor_ids)`, or `None`.
 
     A to-many hop is a correlated `EXISTS`, correctly and in general. But a
     *membership* hop's far side is reached by looking the outer row's own list
@@ -464,7 +466,7 @@ def _member_collapse(
     row, where no rewrite reaches it), no facet, no tail, and exactly one leaf
     whose column is the joined key itself — or, on a nested tree, the id column
     `Edge.member_ids` pairs with a second baked list. There the edge joins on
-    paths (#439) and the rewrite reads the ancestors' ids, which the writer
+    paths and the rewrite reads the ancestors' ids, which the writer
     bakes from the same walk and so holds to the same invariant. `ancestors.level.id == "PR"` keeps
     its join, as does `ancestors.id.is_in([...])` — a list-overlap form exists
     but is a different rewrite, not this one.
@@ -473,6 +475,7 @@ def _member_collapse(
     *failing* a test, and "no row satisfies" over a NULL list is not
     `NOT (? = ANY(NULL))`, which is NULL rather than true.
     """
+    # The measurement is in #349.
     index = hop.edge.member_of
     if index is None or not hop.forward or hop.facet is not None or tail or negate or violations:
         return None
@@ -480,7 +483,7 @@ def _member_collapse(
         return None
     source_column, target_column = hop.edge.columns[index]
     # The edge's own list, or — on a nested tree, whose edge joins on paths —
-    # the parallel list of the members' ids (`Edge.member_ids`, #439).
+    # the parallel list of the members' ids (`Edge.member_ids`).
     lists = {target_column: source_column}
     if hop.edge.member_ids is not None:
         id_list, id_column = hop.edge.member_ids
@@ -1026,7 +1029,7 @@ class _Scope:
         # scope's own predicates — the same shape `_exists` uses for
         # `.any(...)`, which is what keeps a restriction inside an aggregate
         # compiling like a restriction anywhere else, hops and nested
-        # fan-outs included (#373).
+        # fan-outs included.
         inner = _Scope(hop.table, agg.where, self._names, strip=0, extra_paths=remainders)
         correlation = Sql(hop.condition(outer=outer_alias, inner=inner.alias))
         facet = _facet_clause(hop, inner.alias)
@@ -1311,7 +1314,7 @@ class _Scope:
 
 
 def _scope_clause(fetch_scope: str | None, alias: str, schema: str | None) -> Sql:
-    """Restrict a root to the artefacts one fetch brought (§5.13, #340).
+    """Restrict a root to the artefacts one fetch brought (§5.13).
 
     Empty for every local query: a `LocalRegistry` has no fetch, so its rows
     *are* its answer and there is nothing to scope. Only a REST-backed query
@@ -1336,7 +1339,7 @@ def _scope_clause(fetch_scope: str | None, alias: str, schema: str | None) -> Sq
 
 
 def _n_unique_sql(reference: str, row_filter: str = "") -> str:
-    """`n_unique` counting a null as a value, the way polars does (#326).
+    """`n_unique` counting a null as a value, the way polars does.
 
     `count(DISTINCT x)` skips nulls and `list(DISTINCT x)` keeps them, so
     DuckDB's two functions disagree with each other — and taking one for
@@ -1358,6 +1361,7 @@ def _n_unique_sql(reference: str, row_filter: str = "") -> str:
     `row_filter` is a `FILTER (WHERE …)` clause, applied to both halves: they
     are two aggregate calls, and restricting one would count the other's rows.
     """
+    # Following polars' semantics is decided in #326.
     return (
         f"COALESCE(count(DISTINCT {reference}){row_filter}, 0)"
         f" + COALESCE(CAST(bool_or({reference} IS NULL){row_filter} AS INT), 0)"
@@ -1416,7 +1420,7 @@ def _columns_of(item: AnyCol | AnyAgg) -> tuple[AnyCol, ...]:
 def projection_paths(items: Sequence[tuple[str, AnyCol | AnyAgg]]) -> frozenset[tuple[str, ...]]:
     """Every path a projection reads, absolute from the scan root.
 
-    What a fetch must reach for a `Select` to answer (GH-271): the plan's
+    What a fetch must reach for a `Select` to answer: the plan's
     closure covers its predicates and order, and a projected column across an
     edge is in neither, so without these the fetch leaves out the relation the
     column sits on and the projection reads null.
@@ -1504,7 +1508,7 @@ def _key_order(root: AnyCols, scope: _Scope, order: Sequence[OrderKey]) -> list[
     """The root-key tiebreak's `ORDER BY` terms: each key column, after its rank when it has one.
 
     A dataflow's dimension enumerated by a codelist sorts by the code's
-    position, then by its id (GH-213). Every other key column sorts as stored,
+    position, then by its id. Every other key column sorts as stored,
     as does one a caller's key already sorts by (`_ranked_key`).
     """
     terms: list[str] = []
@@ -1547,7 +1551,7 @@ def _order_terms(root: AnyCols, scope: _Scope, order: Sequence[OrderKey]) -> lis
     order sorts by, and a cursor built from a different list would skip rows.
     `_Scope.order` builds the `ORDER BY` itself, and the two must use the same
     reference for each key — both go through `_sort_reference`, which is where
-    `version` diverges (#311).
+    `version` diverges.
     """
     # `sort_reference`, not `reference`: `version` orders by its baked key
     # (#311). Applied *here* rather than at each call site because this is
@@ -1768,8 +1772,9 @@ def _qualify_sql(scope: _Scope, qualify: Sequence[AnyWinPred]) -> Sql:
     SQL's own name for a post-window filter, and DuckDB supports it natively.
     A backend without it needs the subquery wrapper —
     `SELECT * FROM (SELECT *, rank() OVER (...) rn ...) WHERE rn = 1` — which
-    is the one compiler obligation §4 of the design leaves open; see #306.
+    is the one compiler obligation §4 of the design leaves open.
     """
+    # The open obligation is tracked in #306.
     if not qualify:
         return Sql("")
     parts = [scope.qualify(pred) for pred in qualify]

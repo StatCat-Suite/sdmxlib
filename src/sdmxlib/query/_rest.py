@@ -65,7 +65,7 @@ class Request:
         references: What to return alongside, from `_closure`.
         detail: `allstubs` when a **projection** is served by one, else
             `full`. Derived from the columns read, the way `references` is
-            derived from the relations reached (#318). A stub is the artefact
+            derived from the relations reached. A stub is the artefact
             without its items and without its description, both measured
             against recorded responses rather than read off the spec.
 
@@ -228,7 +228,7 @@ def requests_for[R: RowKind](
 
     `projected_paths` are the paths a `Select` reads (`projection_paths`), and
     they join the last push: `plan_program` emits any sub-scans first and the
-    root scan last, and the projection is over the root scan's rows (GH-271).
+    root scan last, and the projection is over the root scan's rows.
 
     The length of the result is the round-trip cost, and it is a property of
     the plan rather than of the data (§5). A program whose length grew with
@@ -296,7 +296,7 @@ class DataRequest:
         api: Which generation this was built for. Carried rather than inferred
             because the `key` below was built to *this* version's slot count,
             so a request handed to the other endpoint is wrong in a way nothing
-            downstream could detect (#337).
+            downstream could detect.
         key: The dotted positional key, `+`-joined per slot, empty for a
             wildcard slot.
         start_period: `startPeriod`, an **inclusive** lower bound on time.
@@ -309,6 +309,7 @@ class DataRequest:
     agency: str
     resource_id: str
     version: str
+    # The slot count differs between generations: #337.
     api: ApiVersion
     key: str = ANY
     start_period: str | None = None
@@ -460,7 +461,7 @@ def _component_for(predicate: AnyPred, binding: DataflowBinding) -> str | None:
 
 
 #: An availability query's partial key: each dimension id, with the value or
-#: values it is narrowed to (GH-10). A `str` is one value, never iterated.
+#: values it is narrowed to. A `str` is one value, never iterated.
 type PartialKey = Mapping[str, str | Collection[str]]
 
 
@@ -472,12 +473,13 @@ def availability_key(dsd: DataStructure, key: PartialKey | None, api: ApiVersion
         key: Each dimension id with its value or values; a dimension left out,
             or given no values, is a wildcard.
         api: The generation addressed, which decides whether the time
-            dimension has a slot (#337).
+            dimension has a slot.
 
     Raises:
         ValueError: If `key` names a component that is no key slot of `dsd`
             in `api`.
     """
+    # Whether the time dimension has a slot differs between generations: #337.
     if not key:
         return ANY
     slots = dsd.key_slot_ids(api)
