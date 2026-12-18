@@ -47,7 +47,7 @@ from sdmxlib.storage._projections import code_map
 
 
 def _json_to_istring(value: str | None) -> InternationalString:
-    """Re-exported from `resolve` — see `resolve.istring_sql` for why (#380)."""
+    """Re-exported from `resolve` — see `resolve.istring_sql` for why."""
     return resolve.json_to_istring(value)
 
 
@@ -283,15 +283,15 @@ class LazyCodelist:
     def __contains__(self, key: object) -> bool:
         """Whether this codelist holds a code with that id.
 
-        Its own SQL rather than `self.codes.__contains__`, which #306 removed:
-        on a *query* `in` ignored the query's own filters. On the artefact
-        there are no filters to ignore, so the question is well posed — this is
-        the one place the old behaviour was correct.
+        Its own SQL: `self.codes` is a query, which has no `__contains__`
+        because on a query `in` would ignore the query's own filters. On the
+        artefact there are no filters to ignore, so the question is well posed.
 
         Note plain `Codelist` has no `__contains__` at all, so this is an
         addition of the lazy facade rather than part of the duck-typing.
         Left as it was; narrowing that asymmetry is its own change.
         """
+        # Why a query has no `__contains__` is argued in #306.
         if isinstance(key, Code):
             key = key.id
         if not isinstance(key, str):
@@ -316,11 +316,12 @@ class LazyCodelist:
     def __getitem__(self, key: str | int) -> Code:
         """One code, by id or by position in declaration order.
 
-        Its own lookup rather than `self.codes[key]`, which #306 changed under
-        it: on a `Query` the subscript is a *slice*, because a query is not a
-        sequence. `CodeQuery` accepted an id here and a `Query` cannot, without
-        `q[0:10]` and `q["FREQ"]` meaning two different things.
+        Its own lookup rather than `self.codes[key]`: on a `Query` the
+        subscript is a *slice*, because a query is not a sequence. A `Query`
+        cannot take an id there without `q[0:10]` and `q["FREQ"]` meaning two
+        different things.
         """
+        # The decision on a query's subscript is in #306.
         if isinstance(key, str):
             found = _artefacts(self.codes.filter(q_accessors.q.code.id == key).collect(), Code)
             if not found:
@@ -617,8 +618,8 @@ class LazyCodelist:
         """
         return resolve.codelist_extensions(_cur(self._conn), self._urn)
 
-    #: `Codelist` members this class does not have, and what to use instead
-    #: (#397). Each rebuilds the codelist from its codes, which is the one thing
+    #: `Codelist` members this class does not have, and what to use instead.
+    #: Each rebuilds the codelist from its codes, which is the one thing
     #: a lazy view has not loaded.
     _MATERIALISED_ONLY: ClassVar[dict[str, str]] = {
         "add": "`.materialize().add(...)`",
@@ -940,7 +941,7 @@ class LazyHierarchy:
         """Whether this hierarchy has a node at path *key* — a bare id is a root.
 
         By path, as `Hierarchy.__contains__` is: a node id may repeat in another
-        branch (#439). A node object answers False, as on the eager class — it
+        branch. A node object answers False, as on the eager class — it
         does not carry the path it sits at.
         """
         if not isinstance(key, str):
@@ -1155,7 +1156,7 @@ class LazyHierarchy:
         return resolve.links_for_urns(_cur(self._conn), [self._urn]).get(self._urn, ())
 
     #: `Hierarchy` members this class deliberately does not have, and the lazy
-    #: spelling to reach for instead (#397). Each is a *materialised tree*
+    #: spelling to reach for instead. Each is a *materialised tree*
     #: where this class offers a plan, which is the whole difference between
     #: the two — so they are refused by name rather than quietly absent.
     _MATERIALISED_ONLY: ClassVar[dict[str, str]] = {

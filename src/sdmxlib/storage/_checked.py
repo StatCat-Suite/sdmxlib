@@ -1,4 +1,4 @@
-"""A stored artefact is checked as it is built, and refused alone (#492).
+"""A stored artefact is checked as it is built, and refused alone.
 
 An edition is written straight into DuckDB, bypassing `Registry.add`, so its
 rows never meet `validate()` on the way in. Every rule runs as an artefact is
@@ -18,7 +18,7 @@ from sdmxlib.model.validation import SdmxConformanceError
 
 
 def checked[T](artefact_class: str, urn: str, build: Callable[[], T]) -> T:
-    """`build()`, which refuses an artefact a rule refuses as it builds it (#492).
+    """`build()`, which refuses an artefact a rule refuses as it builds it.
 
     Args:
         artefact_class: The class the stored row names, e.g. ``"Codelist"``.

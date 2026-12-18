@@ -16,7 +16,7 @@ import duckdb
 from sdmxlib.model.istring import normalize_tag
 from sdmxlib.storage.schema import sdmx_cursor
 
-# Per-thread cursor store for the projections below (#80). Held weakly so a
+# Per-thread cursor store for the projections below. Held weakly so a
 # closed Registry's connection doesn't pin a stale cursor entry (avoids the
 # id-reuse hazard a plain id-keyed dict would have when Python recycles the
 # connection's id after GC).
@@ -47,11 +47,11 @@ def code_map(
     """Return ``{code_id: label}`` for a codelist via direct SQL.
 
     Uses MAP column subscript — works for any language without
-    upfront configuration. Opens its own per-call cursor (issue #75):
+    upfront configuration. Opens its own per-call cursor:
     safe to call concurrently from threads sharing the same connection.
 
     **Every code appears**: labelled in `lang`, else in the first language it
-    holds, else by its id — `InternationalString._text_or_any`'s rule (GH-499).
+    holds, else by its id — `InternationalString._text_or_any`'s rule.
     The eager `Codelist.code_map` keeps every code too, so the call means the
     same thing on either class. `sdmxlib.polars.label` builds a
     `replace_strict` from it, where a dropped code would become a null column

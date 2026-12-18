@@ -42,7 +42,7 @@ class Edge:
         member_ids: For a membership edge over a nested tree, the source's list
             of the members' *own ids* and the target column it holds —
             ``("ancestor_ids", "node_id")``. The edge joins on paths, because a
-            node id may repeat in another branch (#439); this second list keeps
+            node id may repeat in another branch; this second list keeps
             ``ancestors.id == X`` a membership test on the outer row rather
             than a join, since "an ancestor whose id is X" is exactly "X among
             the ancestors' ids".
@@ -167,7 +167,7 @@ EDGES: tuple[Edge, ...] = (
     Edge("metadata_constraint", "artefact", "urn", "metadata_constraint", "urn", optional=True),
     Edge("hierarchy_association", "artefact", "urn", "hierarchy_association", "urn", optional=True),
     # Reached only for what hangs off them: a reporting taxonomy's categories,
-    # and the reporting categories naming a structure (GH-24).
+    # and the reporting categories naming a structure.
     Edge("reporting_taxonomy", "artefact", "urn", "reporting_taxonomy", "urn", optional=True),
     Edge("data_structure", "artefact", "urn", "data_structure", "urn", optional=True),
     Edge("metadata_structure", "artefact", "urn", "metadata_structure", "urn", optional=True),
@@ -207,7 +207,7 @@ EDGES: tuple[Edge, ...] = (
     Edge("codelist", "code", "codelist_urn", "artefact", "urn", inverse="codes"),
     Edge("scheme", "concept", "scheme_urn", "artefact", "urn", inverse="concepts"),
     Edge("scheme", "category", "scheme_urn", "artefact", "urn", inverse="categories"),
-    # A reporting taxonomy's categories (GH-24), off its extension row: on the
+    # A reporting taxonomy's categories, off its extension row: on the
     # spine, `categories` is a category scheme's.
     Edge("taxonomy", "reporting_category", "taxonomy_urn", "reporting_taxonomy", "urn", inverse="categories"),
     # A concept's *default* representation. Distinct from a component's own
@@ -452,8 +452,8 @@ EDGES: tuple[Edge, ...] = (
     # The provider is a column on the extension table rather than a
     # role-filtered `artefact_ref` row — see the schema comment on
     # `data_constraint` — which keeps it an ordinary to-one edge with derived
-    # cardinality (#308). The structures, flows and agreements are several
-    # (#422), a table each: each table's rows reach their constraint and the
+    # cardinality (#308). The structures, flows and agreements are several,
+    # a table each: each table's rows reach their constraint and the
     # artefact attached, so `dataflow.constraints` crosses one of them. The
     # inverses hang off the extension, since `dataflows` and
     # `provision_agreements` already name hops on `artefact`.
@@ -484,10 +484,10 @@ EDGES: tuple[Edge, ...] = (
         "cube_region",
         ("constraint_urn", "region_idx"),
         inverse="key_values",
-        # A value row may be a metadata target region's (GH-23).
+        # A value row may be a metadata target region's.
         optional=True,
     ),
-    # ── metadata_constraint: the metadata mirror of the above (GH-23) ──────
+    # ── metadata_constraint: the metadata mirror of the above ──────────────
     # Laid out as `data_constraint` is: the provider a column, each attachment
     # kind a table. A metadata target region's values are `region_key_value`
     # rows under its constraint's URN, as a cube region's are, so the same
@@ -532,7 +532,7 @@ EDGES: tuple[Edge, ...] = (
         inverse="values",
         optional=True,
     ),
-    # ── reporting_category: what a category names (GH-24) ─────────────────
+    # ── reporting_category: what a category names ─────────────────────────
     # A table per kind, each pointing at its kind's extension table: a hop
     # onto the spine joins by URN and filters on no type, and the extension
     # holds one kind. It also gives each kind's way back a table of its own,
@@ -570,7 +570,7 @@ EDGES: tuple[Edge, ...] = (
     # above matches nothing for the ordinary case — the association exists to
     # bind a hierarchy to a dimension. `dsd_component` keys on
     # (dsd_urn, component_id), which is what schema 2.16 bakes out of
-    # `linked_object_urn` (#372).
+    # `linked_object_urn`.
     Edge(
         "component",
         "hierarchy_association",
@@ -581,7 +581,7 @@ EDGES: tuple[Edge, ...] = (
         optional=True,
     ),
     Edge("context_object", "hierarchy_association", "context_object_urn", "artefact", "urn", optional=True),
-    # ── hierarchy_applicability (#372) ─────────────────────────────────────
+    # ── hierarchy_applicability ────────────────────────────────────────────
     # The view's three references. It is derived, so these are the *only*
     # hops out of it — nothing points back in, and there is no inverse to
     # declare: a relation nobody stores cannot be somebody's fan-out.
@@ -629,7 +629,7 @@ EDGES: tuple[Edge, ...] = (
         "urn",
         inverse="metadata_providers",
     ),
-    # ── data consumers and organisation units (#469) ───────────────────────
+    # ── data consumers and organisation units ──────────────────────────────
     Edge("scheme", "data_consumer", "scheme_urn", "artefact", "urn", inverse="data_consumers"),
     Edge("scheme", "organisation_unit", "scheme_urn", "artefact", "urn", inverse="organisation_units"),
     # A unit's parent is a unit of the same scheme, scoped as a code's is.
@@ -661,7 +661,7 @@ EDGES: tuple[Edge, ...] = (
         inverse="contacts",
         optional=True,
     ),
-    # ── representation_map: value translation, N:M (#422) ──────────────────
+    # ── representation_map: value translation, N:M ─────────────────────────
     # Endpoints and mappings are children of the *extension* row, not the
     # spine: `targets` is already `metadata_set`'s inverse into `artefact`,
     # and a hop name resolves to the first edge that carries it. Reached as
@@ -679,7 +679,7 @@ EDGES: tuple[Edge, ...] = (
     # both now, so the hop is plainly `codelist` and null for a data type.
     Edge("codelist", "representation_map_source", "codelist_urn", "artefact", "urn", optional=True),
     Edge("codelist", "representation_map_target", "codelist_urn", "artefact", "urn", optional=True),
-    # ── the other three maps: endpoints and ordered pairs (#395) ───────────
+    # ── the other three maps: endpoints and ordered pairs ──────────────────
     # Endpoints are `source` / `target` here, not role-plus-class the way
     # `representation_map`'s are: those two are both Codelist and needed
     # telling apart, while these name one class each and can say so plainly.
@@ -783,7 +783,7 @@ EDGES: tuple[Edge, ...] = (
     Edge(None, "annotation", "owner_urn", "code", "code_urn", inverse="annotations"),
     Edge(None, "annotation", "owner_urn", "concept", "concept_urn", inverse="annotations"),
     Edge(None, "annotation", "owner_urn", "hierarchy_node", "node_urn", inverse="annotations"),
-    # An annotation's URLs (#422): several, each with a language.
+    # An annotation's URLs: several, each with a language.
     Edge("annotation", "annotation_url", "annotation_id", "annotation", "id", inverse="urls"),
 )
 

@@ -20,11 +20,11 @@ import duckdb
 
 from sdmxlib._duckdb import first
 
-#: 2.18 adds the `hierarchy_applicability` view (#372) — the scoped-beats-
+#: 2.18 adds the `hierarchy_applicability` view — the scoped-beats-
 #: unscoped resolution rule, stated once in the DDL so the Python resolver,
 #: the path language and a downstream consumer all read the same answer.
 #:
-#: 2.19 adds ``annotation.owner_artefact_urn`` (#145) — the maintainable an
+#: 2.19 adds ``annotation.owner_artefact_urn`` — the maintainable an
 #: annotation's owner belongs to, so the delete cascade can find one
 #: artefact's annotations by an indexed equality instead of the
 #: ``LIKE '%=SUFFIX.%'`` an item URN's shape forced. A store on 2.18 has the
@@ -41,176 +41,176 @@ from sdmxlib._duckdb import first
 #: unscoped HierarchyAssociation, compared a NULL that was never written.
 #:
 #: 2.16 splits ``hierarchy_association.linked_object_urn`` into the two halves
-#: a join needs (#372). An HA usually links a *Dimension*, whose item URN is
+#: a join needs. An HA usually links a *Dimension*, whose item URN is
 #: not in ``sdmx.artefact`` — only maintainables are — so the declared edge to
 #: the spine matched nothing and there was no path from an association to the
 #: component it links. Downstream that forced string surgery on the URN
 #: grammar; the parsed columns are baked here instead, where the grammar
 #: already lives.
 #:
-#: 2.13 drops ``dsd_component.related_measure`` (#360) — the column only ever
+#: 2.13 drops ``dsd_component.related_measure`` — the column only ever
 #: held a constant or a fabrication, so nothing is lost by rebuilding without
 #: it. A store on 2.12 is otherwise readable, which is exactly why the bump
 #: matters: neither the SELECT nor the INSERT names the column any more, so
 #: without a version move the dead column would sit there unrebuilt.
 #:
-#: 2.20 adds ``region_selection`` (#433): a cube region's keys and component
+#: 2.20 adds ``region_selection``: a cube region's keys and component
 #: value sets, one row each, with their time ranges. A key with a time range
 #: has no values, so ``region_key_value`` alone lost it — and every key with
 #: no values, and the keys' order.
 #:
-#: 2.21 adds ``data_key`` and ``data_key_value`` (#437): a constraint's
+#: 2.21 adds ``data_key`` and ``data_key_value``: a constraint's
 #: explicit observation keys, which the store had no table for and dropped.
 #:
 #: 2.22 adds the ``enum_*`` column group to ``dsd_component`` and
-#: ``metadata_attribute`` (#438): a component's `enumeration_format`, which
+#: ``metadata_attribute``: a component's `enumeration_format`, which
 #: had no column and was dropped.
 #:
 #: 2.23 adds a ``uri`` column to every item and component table, and
-#: ``valid_from`` / ``valid_to`` to ``value_map`` (#442). The model carries
+#: ``valid_from`` / ``valid_to`` to ``value_map``. The model carries
 #: `uri` on every identifiable, and the store kept it on the artefact spine
 #: alone — so a code, a dimension or a hierarchy node lost its link on a
 #: store/load round-trip, as did a value map's validity.
-#: 2.24 keys nested items by path (#439): ``category``, ``hierarchy_node`` and
+#: 2.24 keys nested items by path: ``category``, ``hierarchy_node`` and
 #: ``metadata_attribute`` gain ``path`` and ``ancestor_paths``, their parent
 #: column becomes ``parent_path``, uniqueness moves from the leaf id to the
 #: path, and the item URN carries the path. ``hierarchy_node`` gains the
 #: ``position`` the other two already had.
 #:
-#: 2.25 derives finality from the version (#420): ``artefact.is_final`` is
+#: 2.25 derives finality from the version: ``artefact.is_final`` is
 #: baked from it, and the new ``legacy_is_final`` keeps a 2.1 ``isFinal``
 #: that disagrees with it, NULL otherwise.
 #:
-#: 2.26 adds ``version_rewrite`` (#420): the version an artefact was published
+#: 2.26 adds ``version_rewrite``: the version an artefact was published
 #: at, for each one `add_all(rewrite_version=...)` ingested at another.
 #:
-#: 2.27 adds SDMX 3.0's DSD component additions (#422): ``dsd_component``
+#: 2.27 adds SDMX 3.0's DSD component additions: ``dsd_component``
 #: gains ``optional_dimensions``, ``related_measures`` (NULL: all measures),
 #: ``min_occurs`` and ``max_occurs`` (NULL: unbounded — so both default to 1,
 #: which also fills the rows of a store migrated in place), and the new
 #: ``dsd_metadata_attribute`` holds a DSD's metadata attribute usages. The
 #: DSD's MSD is an ``artefact_ref`` with role ``metadata``.
 #:
-#: 2.28 adds ``is_included`` to ``region_selection`` and ``region_key_value``
-#: (#422): a value set's own ``include``, which excludes its values when
+#: 2.28 adds ``is_included`` to ``region_selection`` and ``region_key_value``:
+#: a value set's own ``include``, which excludes its values when
 #: false. Kept on each value row as well, so a query over
 #: ``region.key_values`` can tell an allowed value from an excluded one
 #: without a join. Default true, which also fills a store migrated in place.
 #:
-#: 2.29 holds a region value's and value set's qualifiers (#422):
+#: 2.29 holds a region value's and value set's qualifiers:
 #: ``region_key_value`` gains ``cascade``, ``lang``, ``valid_from`` and
 #: ``valid_to``; ``region_selection`` gains ``remove_prefix`` (default false)
 #: and ``valid_from`` / ``valid_to``. Periods as written, like the time range's.
 #:
-#: 2.30 holds SDMX 3.x's geographic codelists (#422): ``code`` gains
+#: 2.30 holds SDMX 3.x's geographic codelists: ``code`` gains
 #: ``geo_value`` (a `GeoFeatureSetCode`'s feature set) and ``geo_cell`` (a
 #: `GeoGridCode`'s cell), NULL on a plain code; the new ``geo_codelist`` holds a
 #: geographic codelist's kind and a grid's definition. Its artefact type stays
 #: ``Codelist``, which is its URN class.
 #:
-#: 2.31 holds SDMX 3.x's value lists (#422): artefact type ``ValueList``, and
+#: 2.31 holds SDMX 3.x's value lists: artefact type ``ValueList``, and
 #: ``value_item`` their values in order. A component a value list enumerates
 #: keeps its URN in the ``codelist_urn`` column it always used — the URN's
 #: class says which kind it names.
 #:
-#: 2.32 holds the last of #422's register rows: ``region_selection`` gains
+#: 2.32 holds the last of SDMX 3.x's register rows: ``region_selection`` gains
 #: ``time_valid_from`` / ``time_valid_to`` (a time range's own validity);
 #: ``annotation_url`` holds an annotation's URLs, each with its language, in
 #: place of ``annotation.url``; and ``facet_sentinel`` a text format's
 #: sentinel values.
 #:
 #: 2.33 holds a maintainable's external reference and an item scheme's
-#: partiality (#422): ``artefact`` gains ``service_url``, ``structure_url`` and
+#: partiality: ``artefact`` gains ``service_url``, ``structure_url`` and
 #: ``is_partial``, and its ``is_external_ref`` column, declared and never
 #: written, is written at last.
 #:
 #: 2.34 holds a format's ``interval``, ``time_interval``, ``start_time`` and
-#: ``end_time`` in every facet column group (#422), and on ``concept`` its
+#: ``end_time`` in every facet column group, and on ``concept`` its
 #: core representation's enumeration format and its ISO concept reference.
 #:
-#: 2.35 holds #422's smaller drops: ``artefact.is_partial_language``; a
+#: 2.35 holds SDMX 3.x's smaller drops: ``artefact.is_partial_language``; a
 #: ``data_structure`` table for a DSD's component-list uris and its
 #: ``evolving_structure``; ``metadata_structure.attribute_list_uri``; and the
 #: validity of a ``data_key`` and an ``item_map``. ``dsd_component``'s
 #: ``measure_usage``, declared and never written, is written at last.
 #:
-#: 2.36 holds the last of the attribute census's drops (#422): a contact's
+#: 2.36 holds the last of the attribute census's drops: a contact's
 #: ``contact_id``, a metadata attribute usage's ``uri``, a concept's core
 #: representation ``min_occurs`` / ``max_occurs``, a structure map's
 #: ``is_extension`` and a hierarchy node's ``version``.
 #:
-#: 2.37 holds a data key's components (#422): ``data_key_component`` and
+#: 2.37 holds a data key's components: ``data_key_component`` and
 #: ``data_key_component_value``, the region selection tables' twins.
 #:
-#: 2.38 holds a structure map's SDMX 3.x date and value maps (#422):
+#: 2.38 holds a structure map's SDMX 3.x date and value maps:
 #: ``epoch_map``, ``date_pattern_map``, ``frequency_format_mapping`` and
 #: ``fixed_value_map``, and ``component_map.representation_map_urn``.
 #:
-#: 2.39 holds N:M maps (#422). ``component_map``'s ``source_id`` /
+#: 2.39 holds N:M maps. ``component_map``'s ``source_id`` /
 #: ``target_id`` become the lists ``sources`` / ``targets``. A representation
 #: map's endpoints move to ``representation_map_source`` / ``_target``, data
 #: types included, and ``value_map`` becomes ``representation_mapping`` —
 #: ordered, every source value's flags held, so regex and index mappings
 #: survive a write.
 #:
-#: 2.40 holds a constraint attachment whole (#422). The dataflow, DSD and
+#: 2.40 holds a constraint attachment whole. The dataflow, DSD and
 #: provision agreement slots become the ordered ``data_constraint_dataflow`` /
 #: ``_dsd`` / ``_provision`` tables, since SDMX attaches to several of a kind;
 #: ``data_constraint`` gains ``simple_data_sources``, and the data sets and
 #: queryable data sources their own tables. The provider stays a column.
 #:
-#: 2.41 holds SDMX-ML 2.1's DSD drops (#422): ``dsd_component``'s
+#: 2.41 holds SDMX-ML 2.1's DSD drops: ``dsd_component``'s
 #: ``attachment_groups``, and ``dsd_group``'s ``attachment_constraint_urn``. A
 #: measure dimension's concept roles use the existing column.
 #:
-#: 2.42 holds SDMX 3.x's ``com:Link`` (#422): ``link``, every identifiable's
+#: 2.42 holds SDMX 3.x's ``com:Link``: ``link``, every identifiable's
 #: links in order, keyed by owner URN as ``annotation`` is.
 #:
-#: 2.43 holds what SDMX-JSON's links say besides (#422): ``link.hreflang``,
+#: 2.43 holds what SDMX-JSON's links say besides: ``link.hreflang``,
 #: and ``annotation_url``'s ``link_urn`` and ``link_type``.
 #:
-#: 2.44 holds SDMX-ML 2.1's ``<RepresentationMapping>`` (#422): a
+#: 2.44 holds SDMX-ML 2.1's ``<RepresentationMapping>``: a
 #: ``component_map`` gains a ``to_*`` facet group and ``to_value_type`` for its
 #: ToTextFormat and ToValueType. A codelist map or value map needs nothing new:
 #: both are a ``representation_map_urn``.
 #:
-#: 2.45 drops what no SDMX format carries (#419): ``hierarchy_node``'s
+#: 2.45 drops what no SDMX format carries: ``hierarchy_node``'s
 #: ``name`` and ``description`` — a hierarchical code is identifiable, not
 #: nameable, and the name it shows is its code's — and ``agency.parent_id``,
 #: which ``AgencyType`` restricts away.
 #:
-#: 2.46 holds an organisation scheme map (#448): ``organisation_scheme_map``,
+#: 2.46 holds an organisation scheme map: ``organisation_scheme_map``,
 #: its ends as ``concept_scheme_map``'s; its pairs are ``item_map`` rows.
 #:
-#: 2.47 holds a constraint's key sets (#479): ``data_key_set``, each with its
+#: 2.47 holds a constraint's key sets: ``data_key_set``, each with its
 #: ``is_included``, and ``data_key.set_idx`` placing a key in one. Keys stay
 #: numbered across the constraint, so their values and components need nothing.
 #:
-#: 2.48 holds a data consumer scheme and an organisation unit scheme (#469):
+#: 2.48 holds a data consumer scheme and an organisation unit scheme:
 #: ``data_consumer`` and ``organisation_unit``, item tables as the provider
 #: schemes have, the unit's with a ``parent_id``. Contacts go in
 #: ``organisation_contact``, as every organisation's do.
 #:
-#: 2.49 holds each binding's availability (GH-194): ``availability``, one row
+#: 2.49 holds each binding's availability: ``availability``, one row
 #: per bound dataflow with its observation count, and ``availability_value``,
 #: the values each dimension holds. It is the SDMX 3.1 ``AvailabilityConstraint``
 #: for the unfiltered query, which the IM does not make maintainable, so it is
 #: keyed by the dataflow rather than stored as an artefact.
 #:
-#: 2.50 drops ``dataflow_binding``'s ``partition_layout`` and ``sort_order``
-#: (GH-205): a table's partitioning and sort are DuckLake's, in its catalog.
+#: 2.50 drops ``dataflow_binding``'s ``partition_layout`` and ``sort_order``:
+#: a table's partitioning and sort are DuckLake's, in its catalog.
 #:
-#: 2.51 holds a reported attribute's place in its set (GH-197):
+#: 2.51 holds a reported attribute's place in its set:
 #: ``metadata_value.ordinal``, the document order the tree is rebuilt in.
 #:
-#: 2.52 names an unsealed edition's ``_meta`` keys as manifest 3.0 does
-#: (GH-250): ``edition_id`` and ``previous``, where 2.51 had
+#: 2.52 names an unsealed edition's ``_meta`` keys as manifest 3.0 does:
+#: ``edition_id`` and ``previous``, where 2.51 had
 #: ``publication_token`` and ``previous_token``.
 #:
-#: 2.53 stores a `MetadataConstraint` (GH-23): ``metadata_constraint``, a
+#: 2.53 stores a `MetadataConstraint`: ``metadata_constraint``, a
 #: table per attachment kind, and ``metadata_target_region``.
 #:
-#: 2.54 stores a `ReportingTaxonomy` (GH-24): ``reporting_category``, laid
+#: 2.54 stores a `ReportingTaxonomy`: ``reporting_category``, laid
 #: out as ``category``, a table per kind of artefact a category names, and
 #: ``reporting_taxonomy``, the extension row its categories hang off; and a
 #: `ReportingTaxonomyMap`, ``reporting_taxonomy_map`` with its pairs in
@@ -264,7 +264,7 @@ FACET_COLUMN_NAMES: tuple[str, ...] = tuple(
     line.split()[0] for line in _FACET_COLUMNS.strip().splitlines() if line.strip()
 )
 
-#: A component's `enumeration_format` (#438): the facet constraining the codes
+#: A component's `enumeration_format`: the facet constraining the codes
 #: of an *enumerated* representation, so it sits beside `codelist_urn` rather
 #: than in the facet columns, which are the free-text arm of the
 #: representation and which the query language and raw SQL read as exactly
@@ -273,7 +273,7 @@ FACET_COLUMN_NAMES: tuple[str, ...] = tuple(
 #: concepts carry one; a level's representation has no enumerated arm.
 _ENUMERATION_FORMAT_COLUMNS = "\n".join(f"    enum_{line.strip()}" for line in _FACET_COLUMNS.strip().splitlines()[2:])
 
-#: A text format's sentinel values (#422), on the three tables whose facet
+#: A text format's sentinel values, on the three tables whose facet
 #: may be one: a list, in order, of ``{value, name, description}``. Apart from
 #: `_FACET_COLUMNS`, because neither an enumeration format nor a level's
 #: coding format may carry one, and last in each table, which is where an
@@ -285,7 +285,7 @@ _SENTINEL_COLUMN = (
 #: Their names, in `_FACET_COLUMNS` order.
 ENUMERATION_FORMAT_COLUMN_NAMES: tuple[str, ...] = tuple(f"enum_{name}" for name in FACET_COLUMN_NAMES[2:])
 
-#: A 2.1 component map's ``<ToTextFormat>`` (#422): the `enum_*` group's
+#: A 2.1 component map's ``<ToTextFormat>``: the `enum_*` group's
 #: fields, prefixed ``to_``, on ``component_map``.
 _TO_TEXT_FORMAT_COLUMNS = "\n".join(f"    to_{line.strip()}" for line in _FACET_COLUMNS.strip().splitlines()[2:])
 
@@ -1744,8 +1744,7 @@ class ScanIntegrityError(Exception):
 
     Not a schema problem and not corruption of the rows themselves: the data is
     readable, the *metadata the scan prunes with* is wrong. Every DuckDB from
-    1.5.0 to 1.6.0-dev honours it identically, so it is a property of the file
-    (#400).
+    1.5.0 to 1.6.0-dev honours it identically, so it is a property of the file.
 
     It matters because it is otherwise **invisible**. A store in this state
     answers `SELECT … WHERE col = ?` with a subset and reports success, so a
@@ -1758,6 +1757,8 @@ class ScanIntegrityError(Exception):
     have caught the case that motivated it on the day the edition was built,
     which is the trade being made.
     """
+
+    # The DuckDB versions were measured in #400.
 
 
 def check_scan_integrity(conn: duckdb.DuckDBPyConnection) -> None:
@@ -1806,9 +1807,8 @@ class ReadOnlySchemaError(StoreSchemaError):
     own ``Cannot execute statement of type "DROP" on database … read-only``,
     which names neither version and reads as a bug in the caller.
 
-    First hit when 2.19 landed (#145): the bundle-assertion tier opens
-    `metadata.duckdb` read-only by design, so 20 of `just ci`'s assertions died
-    on that DuckDB message. Any future bump would have done the same.
+    The bundle-assertion tier opens `metadata.duckdb` read-only by design, so
+    a schema bump would otherwise end its assertions in that DuckDB message.
     """
 
 
@@ -1817,7 +1817,7 @@ def sdmx_catalog(conn: duckdb.DuckDBPyConnection) -> str:
 
     A store opened on its own file reads the file's catalog. An edition in a
     shared `EditionEngine` reads its own ``<prefix>__metadata`` catalog, which its
-    handle selected with `use_sdmx` (GH-133).
+    handle selected with `use_sdmx`.
     """
     (catalog,) = first(conn.execute("SELECT current_database()")) or ("memory",)
     return str(catalog)
@@ -1868,7 +1868,7 @@ def migrate(conn: duckdb.DuckDBPyConnection) -> duckdb.DuckDBPyConnection:
     """Drop and rebuild the ``sdmx`` schema.
 
     Everything in it is lost. `LocalRegistry` calls this only for a store with
-    nothing in it, or when opened with ``rebuild=True`` (GH-57).
+    nothing in it, or when opened with ``rebuild=True``.
 
     Returns a fresh cursor with ``search_path = 'sdmx'``.
     """
@@ -1876,8 +1876,8 @@ def migrate(conn: duckdb.DuckDBPyConnection) -> duckdb.DuckDBPyConnection:
     return create_schema(conn)
 
 
-#: The schema versions `upgrade_schema` takes to `SCHEMA_VERSION` in place
-#: (GH-510). Each holds a subset of the current tables, indexes and views,
+#: The schema versions `upgrade_schema` takes to `SCHEMA_VERSION` in place.
+#: Each holds a subset of the current tables, indexes and views,
 #: every one shaped as now: 2.53 added the `MetadataConstraint` tables and
 #: 2.54 the `ReportingTaxonomy` ones, and neither changed a table already
 #: there. So running the current DDL creates what each lacks. A version whose

@@ -1,4 +1,4 @@
-"""A product directory's editions: listing, discarding, and the seal journal (GH-253, GH-254, GH-255, GH-259).
+"""A product directory's editions: listing, discarding, and the seal journal.
 
 A product directory holds ``data/``, ``journal/`` and one directory per
 edition, named by its edition id, a UUIDv7 (the sharded catalog spec §4.1).
@@ -107,7 +107,7 @@ def list_editions(product: str | Path) -> list[EditionInfo]:
 
 
 def refuse_second_unsealed(product: Path) -> None:
-    """Refuse to start an edition while the product has an unsealed one (GH-253).
+    """Refuse to start an edition while the product has an unsealed one.
 
     Raises:
         ManifestError: If one exists, naming it, when its build started, and
@@ -153,7 +153,7 @@ def journal_path(product: Path, edition_id: str) -> Path:
 
 
 def write_journal(product: Path, entry: JournalEntry) -> None:
-    """Write a seal's journal entry, complete before it is visible and fsynced (GH-259, GH-335).
+    """Write a seal's journal entry, complete before it is visible and fsynced.
 
     It replaces an entry a seal of the same edition left when it stopped
     before its manifest, so a retried seal records when it ran.

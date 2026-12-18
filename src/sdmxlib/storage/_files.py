@@ -1,4 +1,4 @@
-"""Files complete before they are visible, and on disk once they are (GH-335).
+"""Files complete before they are visible, and on disk once they are.
 
 The sharded catalog spec §6.6 requires every Inventory document, and §6.7
 the seal journal, to be complete before its name is visible: write a staged
