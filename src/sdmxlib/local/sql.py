@@ -50,10 +50,11 @@ from attrs import frozen
 
 from sdmxlib._duckdb import first, located, quote_identifier
 from sdmxlib.model.binding import DataflowBinding
+from sdmxlib.model.errors import SdmxlibError
 from sdmxlib.session import cursor_for
 
 
-class SidecarNotUniqueError(ValueError):
+class SidecarNotUniqueError(SdmxlibError, ValueError):
     """A series-attributes sidecar holds more than one row per join key.
 
     The sidecar is joined as `LEFT JOIN … USING (<keys>)`, so every extra row

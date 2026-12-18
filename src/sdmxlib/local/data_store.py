@@ -34,7 +34,7 @@ from sdmxlib.local.object_store import OptionValue, StoreSecret
 from sdmxlib.local.sql import SchemaInspector
 from sdmxlib.model.binding import DataflowBinding
 from sdmxlib.model.datastructure import DataStructure
-from sdmxlib.model.errors import SdmxParseError
+from sdmxlib.model.errors import SdmxlibError, SdmxParseError
 from sdmxlib.model.ref import Ref
 from sdmxlib.model.representation import Facet
 from sdmxlib.query.observations import Observations, ObsQuery, Sidecar
@@ -47,7 +47,7 @@ if TYPE_CHECKING:
     from sdmxlib.local.registry import EditionRegistry
 
 
-class DuckLakeVersionError(Exception):  # mirrors RegistryUnavailable etc.
+class DuckLakeVersionError(SdmxlibError):  # mirrors RegistryUnavailable etc.
     """A DuckLake catalog's format is newer than the installed extension.
 
     Raised when ATTACH-ing an edition whose DuckLake catalog format exceeds

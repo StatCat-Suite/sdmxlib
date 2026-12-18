@@ -17,10 +17,11 @@ from collections.abc import Iterable, Sequence
 
 import attrs
 
+from sdmxlib.model.errors import SdmxlibError
 from sdmxlib.storage._edges import EDGES, FACETS, Edge, Facet
 
 
-class PathError(ValueError):
+class PathError(SdmxlibError, ValueError):
     """A path names a hop the edge graph does not declare."""
 
 

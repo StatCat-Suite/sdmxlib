@@ -10,6 +10,8 @@ from typing import ClassVar, Self, overload, override
 
 import msgspec
 
+from sdmxlib.model.errors import SdmxlibError
+
 #: The RFC 5646 language-tag grammar, as the SDMX-JSON 2.1 structure schema
 #: writes it: the `localisedText` `patternProperties` key in
 #: `tests/schemas/sdmx_json/2.1/sdmx-json-structure-schema.json`, without its
@@ -32,7 +34,7 @@ MAX_TAG_LENGTH = 256
 _QUOTED = 64
 
 
-class InvalidTagError(ValueError):
+class InvalidTagError(SdmxlibError, ValueError):
     """A language tag that is not well-formed (RFC 5646).
 
     Raised by `normalize_tag`, so by every `lang` / `langs` parameter and by
@@ -123,7 +125,7 @@ def normalize_tag(tag: str) -> str:
     return lowered
 
 
-class MissingTagError(KeyError):
+class MissingTagError(SdmxlibError, KeyError):
     """No text is held for any of the tags asked for.
 
     A `KeyError`, raised by `InternationalString.__getitem__` for a

@@ -66,6 +66,7 @@ from sdmxlib.inventory._rules import (
     supersede_schema,
     supersede_schema_all,
 )
+from sdmxlib.model.errors import SdmxlibError
 from sdmxlib.storage.schema import SCHEMA_VERSION as _STORE_SCHEMA_VERSION
 
 #: The schema every check's editions are written at: the current store schema,
@@ -95,7 +96,7 @@ class Snapshot(msgspec.Struct, frozen=True, kw_only=True):
     retired: tuple[Tombstone, ...] = ()
 
 
-class ConflictError(Exception):
+class ConflictError(SdmxlibError):
     """A commit lost to another writer: its base is no longer the newest version."""
 
 

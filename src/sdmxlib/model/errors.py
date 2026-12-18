@@ -1,4 +1,8 @@
-"""The one exception a caller needs to handle a payload it cannot trust.
+"""The root of sdmxlib's exceptions, and the one a caller needs to handle a payload it cannot trust.
+
+`SdmxlibError` is the base of every exception sdmxlib raises of its own. Each
+also keeps a builtin base where it had one, so `except ValueError` still
+catches `SdmxParseError`.
 
 Also `Refusal`, the record of one artefact a reader declined to build:
 `StructureMessage` carries them and `SdmxConformanceError` raises with them, so
@@ -24,7 +28,17 @@ than refuse.
 from attrs import frozen
 
 
-class SdmxParseError(ValueError):
+class SdmxlibError(Exception):
+    """The base of every exception sdmxlib defines.
+
+    `except sl.SdmxlibError` catches any failure sdmxlib reports of its own,
+    and lets an error from Python, DuckDB or the network through. Each
+    subclass also keeps the builtin base that says what kind of failure it
+    is: `SdmxParseError` is a `ValueError` and `MissingTagError` a `KeyError`.
+    """
+
+
+class SdmxParseError(SdmxlibError, ValueError):
     """Raised when a payload cannot be read as SDMX.
 
     The one exception type a caller needs to catch to handle a bad payload.
@@ -165,7 +179,7 @@ def _listed(issues: list[ValidationIssue], noun: str) -> str:
     return f"{n} {noun}{plural}:\n{head}{suffix}"
 
 
-class ValidationError(Exception):
+class ValidationError(SdmxlibError):
     """Raised when an artefact breaks a rule as it is built, or a message or format check finds an issue.
 
     All issues are accumulated — ``issues`` holds the full list, not just

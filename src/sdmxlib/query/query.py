@@ -25,6 +25,7 @@ import polars as pl
 import pyarrow as pa
 
 from sdmxlib._read_errors import converting, csv_errors, reads_scan
+from sdmxlib.model.errors import SdmxlibError
 from sdmxlib.query import accessors
 from sdmxlib.query._closure import columns_in
 from sdmxlib.query._common import (
@@ -194,7 +195,7 @@ def _require_column(clause: str, value: object) -> None:
         _refuse_column(clause, value)
 
 
-class CrossSourceError(ValueError):
+class CrossSourceError(SdmxlibError, ValueError):
     """A relation from one database was spliced into a query on another (§5.9).
 
     Its own type rather than a bare `ValueError` because the caller's remedy is
@@ -233,7 +234,7 @@ def _foreign_sources(predicate: AnyPred, *, mine: object) -> list[str]:
     return found
 
 
-class SliceError(ValueError):
+class SliceError(SdmxlibError, ValueError):
     """A clause was added after the query was sliced.
 
     Every clause compiles into one `SELECT`, so a `filter` added after a

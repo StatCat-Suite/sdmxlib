@@ -1439,6 +1439,10 @@ Reading and writing SDMX-ML 2.1, 3.0 and 3.1 and SDMX-JSON.
 
 What a read refused, could not hold, or assumed — reported on the message, and raised under `strict=` / `lossless=`.
 
+::: sdmxlib.model.errors.SdmxlibError
+
+---
+
 ::: sdmxlib.model.errors.SdmxParseError
 
 ---

@@ -35,6 +35,7 @@ from typing import cast, override
 
 import attrs
 
+from sdmxlib.model.errors import SdmxlibError
 from sdmxlib.query._expr import (
     AggCompare,
     AnyCol,
@@ -53,7 +54,7 @@ from sdmxlib.query._expr import (
 )
 
 
-class RebaseError(ValueError):
+class RebaseError(SdmxlibError, ValueError):
     """A predicate cannot be expressed against the requested root."""
 
 

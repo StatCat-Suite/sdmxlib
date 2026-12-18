@@ -41,6 +41,7 @@ from attrs import field, frozen
 
 from sdmxlib.model.dataflow import Dataflow
 from sdmxlib.model.datastructure import DataStructure
+from sdmxlib.model.errors import SdmxlibError
 from sdmxlib.model.istring import InternationalString
 from sdmxlib.model.ref import Ref, refuse_urn_text, to_ref
 from sdmxlib.model.urn import ParsesUrn, SdmxUrn
@@ -245,7 +246,7 @@ class DataflowBinding(ParsesUrn):
 # ── Drift detection ─────────────────────────────────────────────────────
 
 
-class DriftError(Exception):
+class DriftError(SdmxlibError):
     """Raised by ``Registry.validate_binding()`` when any drift is detected.
 
     ``issues`` carries every drift found — not just the first — so a single
