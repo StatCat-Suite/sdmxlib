@@ -23,8 +23,10 @@ so, which cannot mislabel anything:
             ...  # genuinely absent, and only that
 """
 
+from sdmxlib.model.errors import SdmxlibError
 
-class RegistryUnavailable(Exception):  # noqa: N818  # name matches #46 vocabulary
+
+class RegistryUnavailable(SdmxlibError):  # noqa: N818  # name matches #46 vocabulary
     """A source could not be reached, so no read of it can be believed.
 
     Wraps the underlying httpx2 / connection error so callers catch one type

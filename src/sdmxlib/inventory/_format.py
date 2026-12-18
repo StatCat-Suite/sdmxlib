@@ -24,6 +24,7 @@ from typing import Annotated, Literal, get_args
 import msgspec
 from msgspec import UNSET, UnsetType
 
+from sdmxlib.model.errors import SdmxlibError
 from sdmxlib.storage._manifest import JsonValue, Producer
 
 #: The Inventory format this build writes and reads (``1.x``): roots and leaves.
@@ -95,7 +96,7 @@ type Marker = Literal["embargoed", "live", "superseded", "withdrawn", "tombstone
 type SegmentKind = Literal["expiry", "restore"]
 
 
-class InventoryError(ValueError):
+class InventoryError(SdmxlibError, ValueError):
     """An Inventory document that is malformed, of a format this sdmxlib does not read, or breaks a rule."""
 
 

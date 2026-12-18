@@ -17,6 +17,7 @@ from sdmxlib.api.policy import RegistryUnavailable
 from sdmxlib.formats import parse
 from sdmxlib.formats.data_format import DataFormat
 from sdmxlib.formats.structure_format import StructureFormat, sniff
+from sdmxlib.model.errors import SdmxlibError
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.rest_api import ApiVersion
 
@@ -143,7 +144,7 @@ _TOO_LARGE = {
 }
 
 
-class ResponseTooLargeError(Exception):
+class ResponseTooLargeError(SdmxlibError):
     """A provider refused a request as too large (SDMX-REST 413 / 414).
 
     Distinct from `PushdownError`, which is *our* refusal to plan a fetch that

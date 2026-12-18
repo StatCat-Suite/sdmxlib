@@ -25,6 +25,7 @@ from urllib.parse import urlsplit
 import duckdb
 import msgspec
 
+from sdmxlib.model.errors import SdmxlibError
 from sdmxlib.storage._files import is_staged
 
 #: The manifest's file name, in the edition directory.
@@ -107,11 +108,11 @@ _STORAGE_FIELD = 56
 _SERIALIZATION = {0: 64, 1: 64, 2: 64, 3: 64, 64: 64, 4: 65, 5: 66, 6: 67, 7: 68}
 
 
-class ManifestError(ValueError):
+class ManifestError(SdmxlibError, ValueError):
     """An edition manifest that is missing, malformed, or in a format this build cannot read."""
 
 
-class StoreFormatError(Exception):
+class StoreFormatError(SdmxlibError):
     """An edition's files are in a DuckDB or DuckLake format this build's engine cannot read.
 
     Raised from the manifest, before any file is opened.

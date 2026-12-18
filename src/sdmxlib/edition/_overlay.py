@@ -37,6 +37,7 @@ from sdmxlib.model._refshape import item_fields
 from sdmxlib.model.annotations import Annotation
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.collections import ArtefactList, ItemList, SdmxItem
+from sdmxlib.model.errors import SdmxlibError
 from sdmxlib.model.istring import InternationalString, normalize_tag
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.urn import SdmxUrn
@@ -88,7 +89,7 @@ class MergeHook:
         return f"{self.package}:{self.name}@{self.version}"
 
 
-class OverlayError(ValueError):
+class OverlayError(SdmxlibError, ValueError):
     """An overlay document that is malformed, or in a format this build cannot read."""
 
 

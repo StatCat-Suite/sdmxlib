@@ -95,10 +95,13 @@ hierarchical roll-ups.
   (`metadatastructure.py`, the readers' entry) refuse a `ValueList`, and a
   metadata attribute's occurrences are checked as a DSD component's are
   (GH-28).
-- `SdmxParseError`, `Refusal`, `ReadGap`, `ReadAssumption`,
+- `SdmxlibError`, `SdmxParseError`, `Refusal`, `ReadGap`, `ReadAssumption`,
   `ValidationIssue`, `ValidationError`, `SdmxWarning` and `ImRuleWarning`
   (`errors.py`), plus the `SdmxParseError` subclasses `SdmxConformanceError`
   and `LossyReadError` (`validation.py`): errors, diagnostics and warnings.
+  Every exception class sdmxlib defines subclasses `SdmxlibError` and keeps
+  its builtin base (`tests/unit/model/test_sdmxlib_error.py`); `errors.py`
+  imports nothing from sdmxlib, so every layer can import the root.
 - `StructureMessage` and `MetadataMessage` (`message.py`): message containers
   holding `ArtefactList`s. Each records the read's losses in `lost` and the
   values it supplied in `assumed`; `StructureMessage` also records

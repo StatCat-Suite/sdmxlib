@@ -12,6 +12,7 @@ from sdmxlib.model._items import spellings
 from sdmxlib.model._refshape import can_reach_ref, item_fields, walk_fields
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.collections import ArtefactList, ItemList, SdmxItem
+from sdmxlib.model.errors import SdmxlibError
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.ref import Ref
 from sdmxlib.model.urn import SdmxUrn
@@ -30,7 +31,7 @@ class ReferenceIssue:
         return f"BROKEN: {self.source} → {self.target_urn}"
 
 
-class ReferenceValidationError(Exception):
+class ReferenceValidationError(SdmxlibError):
     """Raised by ``validate_references()`` when any Ref fails to resolve.
 
     ``issues`` carries every broken reference in the message — not just

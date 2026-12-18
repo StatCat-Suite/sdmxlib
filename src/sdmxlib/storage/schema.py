@@ -19,6 +19,7 @@ import functools
 import duckdb
 
 from sdmxlib._duckdb import first
+from sdmxlib.model.errors import SdmxlibError
 
 #: 2.18 adds the `hierarchy_applicability` view — the scoped-beats-
 #: unscoped resolution rule, stated once in the DDL so the Python resolver,
@@ -1739,7 +1740,7 @@ def meta_value(conn: duckdb.DuckDBPyConnection, key: str) -> str | None:
 _INTEGRITY_PROBE = "SELECT count(*) FROM artefact WHERE artefact_type >= (SELECT min(artefact_type) FROM artefact)"
 
 
-class ScanIntegrityError(Exception):
+class ScanIntegrityError(SdmxlibError):
     """A filtered scan of this store returns fewer rows than the store holds.
 
     Not a schema problem and not corruption of the rows themselves: the data is
@@ -1786,7 +1787,7 @@ def check_scan_integrity(conn: duckdb.DuckDBPyConnection) -> None:
     raise ScanIntegrityError(msg)
 
 
-class StoreSchemaError(Exception):
+class StoreSchemaError(SdmxlibError):
     """A store holds artefacts on a schema version this build does not read.
 
     Migration is *drop and rebuild*, which is only right for a cache that can

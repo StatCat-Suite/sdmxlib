@@ -39,6 +39,7 @@ import attrs
 
 from sdmxlib.model._label_match import Fold
 from sdmxlib.model.datastructure import ComponentRole
+from sdmxlib.model.errors import SdmxlibError
 from sdmxlib.query import accessors
 from sdmxlib.query._expr import (
     AggCompare,
@@ -638,7 +639,7 @@ class Push[R: RowKind]:
     plan: Plan[R]
 
 
-class PushdownError(ValueError):
+class PushdownError(SdmxlibError, ValueError):
     """A query cannot be run against this backend without fetching too much.
 
     Raised rather than answered, per §5 of the pushdown design: a valid result

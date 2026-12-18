@@ -34,6 +34,7 @@ from attrs import frozen
 from lxml import etree
 
 from sdmxlib.model._references import collect_refs
+from sdmxlib.model.errors import SdmxlibError
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.organisation import AgencyScheme
 from sdmxlib.model.ref import SupportsUrn, artefact_urn
@@ -68,7 +69,7 @@ class SubmissionResult:
     held: str | None = None
 
 
-class SubmissionNotHeldError(RuntimeError):
+class SubmissionNotHeldError(SdmxlibError, RuntimeError):
     """A registry reported an artefact accepted, and does not serve it."""
 
 

@@ -8,6 +8,7 @@ from attrs import Attribute, field, frozen
 
 from sdmxlib.model._binding import Resolver, current
 from sdmxlib.model.base import MaintainableArtefact
+from sdmxlib.model.errors import SdmxlibError
 from sdmxlib.model.urn import SdmxUrn
 
 
@@ -378,7 +379,7 @@ class Ref[T]:
         return f"Ref({self.urn.id} [unresolved])"
 
 
-class UnresolvedRef(Exception):  # noqa: N818 - a public name; renaming it breaks callers
+class UnresolvedRef(SdmxlibError):  # noqa: N818 - a public name; renaming it breaks callers
     """Raised when accessing an unresolved Ref."""
 
     def __init__(self, urn: SdmxUrn[object], reason: str | None = None) -> None:

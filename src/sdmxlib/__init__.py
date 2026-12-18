@@ -65,7 +65,7 @@ from sdmxlib.local.sql import SidecarNotUniqueError
 from sdmxlib.rest import ComponentFilter, parse_components, widen_key
 from sdmxlib.query._common import Descending
 from sdmxlib.model.convert import from_dict, to_dict
-from sdmxlib.model.errors import ImRuleWarning, ReadAssumption, ReadGap, SdmxWarning
+from sdmxlib.model.errors import ImRuleWarning, ReadAssumption, ReadGap, SdmxlibError, SdmxWarning
 from sdmxlib.storage._manifest import ManifestError, StoreFormatError
 from sdmxlib.storage.schema import StoreSchemaError
 from sdmxlib.model.validation import (
@@ -451,6 +451,7 @@ __all__ = [
     "SdmxRef",
     "SdmxUrn",
     "SdmxWarning",
+    "SdmxlibError",
     "Select",
     "Sender",
     "SentinelValue",

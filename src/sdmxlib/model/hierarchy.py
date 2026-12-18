@@ -21,6 +21,7 @@ from sdmxlib.model.codelist import Code
 from sdmxlib.model.collections import ItemList
 from sdmxlib.model.dataflow import Dataflow
 from sdmxlib.model.datastructure import Dimension
+from sdmxlib.model.errors import SdmxlibError
 from sdmxlib.model.istring import InternationalString
 from sdmxlib.model.link import Link, to_links
 from sdmxlib.model.organisation import Agency, _to_agency, _to_annotations, _to_istring
@@ -30,7 +31,7 @@ from sdmxlib.model.representation import Facet
 from sdmxlib.model.urn import ParsesUrn, SdmxUrn
 
 
-class AmbiguousHierarchyError(ValueError):
+class AmbiguousHierarchyError(SdmxlibError, ValueError):
     """Raised when `unique_hierarchy` finds more than one applicable Hierarchy.
 
     Carries the list of conflicting `HierarchyAssociation` URNs. The

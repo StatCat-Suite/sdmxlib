@@ -35,6 +35,7 @@ import attrs
 import duckdb
 import polars as pl
 
+from sdmxlib.model.errors import SdmxlibError
 from sdmxlib.session import frame_of
 
 #: A `$name` placeholder. Matched only outside strings, comments and
@@ -42,7 +43,7 @@ from sdmxlib.session import frame_of
 _PLACEHOLDER = re.compile(r"\$([A-Za-z_][A-Za-z0-9_]*)")
 
 
-class RawSqlError(ValueError):
+class RawSqlError(SdmxlibError, ValueError):
     """The escape hatch was handed SQL it will not run.
 
     Distinct from a database error: these are the library's own rules — named
