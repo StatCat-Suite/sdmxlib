@@ -1,13 +1,13 @@
-"""Run mutmut 3.8+ in fork-server mode, crediting import-time hits (#314, #458).
+"""Run mutmut 3.8+ in fork-server mode, crediting import-time hits.
 
-## Fork safety (#314) is mutmut's now
+## Fork safety is mutmut's now
 
 `mutmut run` forks one child per mutant. Before 3.8 it also ran the suite
 **in the parent, in-process**, three times: the stats pass, the clean run and
 the forced-fail check. Any of those touching polars left the parent
 unforkable. polars' rayon pool comes across a `fork()` without its workers,
 and every later child hung at 0% CPU until `RLIMIT_CPU` killed it. mutmut
-booked that as a *timeout*, which is what #303's 205 "timeouts" in 706
+booked that as a *timeout*, which is what one run's 205 "timeouts" in 706
 verdicts were.
 
 The fix was to run those phases in a forked child, and until mutmut 3.8 this
@@ -25,7 +25,7 @@ the polars facts this rests on.
 
 ## What is left here
 
-**Import-time credit (#458).** mutmut credits a function to the tests that ran
+**Import-time credit.** mutmut credits a function to the tests that ran
 since the last teardown. A hit during collection, such as a factory building a
 module-level table (`formats/gaps.py`'s 289 `carried` predicates), therefore
 goes to whichever test runs first, and its mutants are tried against that one
@@ -42,6 +42,9 @@ Drop-in for `mutmut`, same arguments:
     uv run python tools/mutmut_forksafe.py run --max-children 8
     uv run python tools/mutmut_forksafe.py results
 """
+
+# The fork hang is #314, and the 205 timeouts it caused are in #303. Import-time
+# credit is #458.
 
 from typing import TYPE_CHECKING, override
 
@@ -102,10 +105,11 @@ class CreditingRunner(PytestRunner):
         A mutant that breaks code run at import fails collection, and pytest
         exits 4, which mutmut raises as `BadTestExecutionCommandsException`.
         The fork server turns any exception into exit 255 and books that as a
-        timeout (#458). Fork mode booked it as a kill, and a kill is what it
+        timeout. Fork mode booked it as a kill, and a kill is what it
         is. Outside a mutant, the clean and forced-fail runs, exit 4 still
         means a broken command line, and it is left to raise.
         """
+        # The exit-255 timeouts are recorded in #458.
         try:
             return super().run_tests(mutant_name=mutant_name, tests=tests)
         except BadTestExecutionCommandsException:
@@ -152,9 +156,9 @@ def mutant_runner(max_workers: int = 1) -> MutantRunner:
     """Mutmut's fork-server runner, with `CreditingRunner` as its test runner.
 
     Fork mode is refused rather than served: it runs the suite in the
-    forking parent, which is #314 again. So is any fork-server warm-up: one
-    imports the code under test before a mutant is chosen, and every mutant
-    of code that runs at import is then never active (#458).
+    forking parent, which brings back the hang above. So is any fork-server
+    warm-up: one imports the code under test before a mutant is chosen, and
+    every mutant of code that runs at import is then never active.
 
     Args:
         max_workers: Mutants tested at once.
@@ -166,6 +170,7 @@ def mutant_runner(max_workers: int = 1) -> MutantRunner:
         SystemExit: `[tool.mutmut]` does not set `process_isolation = "forkserver"`
             and `forkserver_warmup = "none"`.
     """
+    # The fork-mode hang is #314; the never-active import-time mutants are #458.
     if config().process_isolation is not ProcessIsolation.FORKSERVER:
         msg = 'set `process_isolation = "forkserver"` in [tool.mutmut]: fork mode is #314'
         raise SystemExit(msg)

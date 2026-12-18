@@ -1,4 +1,4 @@
-"""Fail when a docstring drifts from plain Google style (#374).
+"""Fail when a docstring drifts from plain Google style.
 
 ## Why this exists, when `ruff.toml` already says `convention = "google"`
 
@@ -23,7 +23,7 @@ now and stops the drift that cost pinax (now statcatlib) a branch.
 2. **No NumPy section underlines** — matched as a section *name* followed by a
    rule, never a bare rule. That distinction is load-bearing here: `_dto.py`
    and `metadata_annotation.py` carry three RST-flavoured **prose** headings
-   that a naive ``^-{3,}$`` grep flags, and #374 predicted exactly that.
+   that a naive ``^-{3,}$`` grep flags.
 3. **pydoclint `DOC003`** — a docstring whose shape is not Google even without
    an underline. Off by default upstream; needs `--check-style-mismatch`.
 
@@ -31,7 +31,7 @@ Only DOC003 is consulted. pydoclint's other codes report 602 findings on this
 tree — 179 `DOC203`, 96 `DOC103`, 93 `DOC101`, 86 `DOC201` and the rest —
 and whether any of those are worth having is a separate question this gate
 takes no position on. Same discipline as the old `check_dead_ignores.py`
-(retired with basedpyright in #425), which ran a whole checker and consulted
+(retired with basedpyright), which ran a whole checker and consulted
 one rule.
 
 ## Usage
@@ -52,8 +52,8 @@ import typer
 #: a reader rather than API documentation, and the convention this enforces is
 #: about the published surface.
 TARGET = "src"
-#: Every tree checked: the library, and the `sdmxlib-cli` workspace member
-#: (GH-67). One that does not exist under the root is skipped.
+#: Every tree checked: the library, and the `sdmxlib-cli` workspace member.
+#: One that does not exist under the root is skipped.
 TARGETS = (TARGET, "cli/src")
 
 #: Sphinx/RST cross-reference roles. The list is the dialect, not the subset
@@ -133,7 +133,7 @@ def numpy_sections(root: Path) -> list[Finding]:
     Deliberately not every underlined line. Three module docstrings here head
     prose with an RST rule (`_dto.py:11`, `metadata_annotation.py:15` and `:35`)
     and are perfectly good Google-style docstrings; a rule-only match calls all
-    three NumPy sections, which is the false positive #374 warned about by name.
+    three NumPy sections.
     """
     found: list[Finding] = []
     for path in _python_files(root):
@@ -196,7 +196,7 @@ ARMS = (
 
 
 def main(*, check: Annotated[bool, typer.Option(help="Exit 1 when any finding is present.")] = False) -> None:
-    """Docstring convention gate (#374)."""
+    """Docstring convention gate."""
     root = Path(__file__).resolve().parent.parent
     total = 0
     for label, arm in ARMS:

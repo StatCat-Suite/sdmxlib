@@ -5,8 +5,8 @@
 `ObsQuery.col()` declared `Col` and returned `Untyped`; `Agg.__gt__` declared
 `Pred` and returned `AggCompare`. Both are legal — a subclass is assignable to
 its base, so no checker objects — and both hid working features: `.str`'s
-`contains`/`starts_with`/`ends_with` and the comparisons (#413), and `having()`
-accepting an aggregate comparison (#414). A consumer read the declaration,
+`contains`/`starts_with`/`ends_with` and the comparisons, and `having()`
+accepting an aggregate comparison. A consumer read the declaration,
 concluded the feature was missing, and worked around it.
 
 Neither checker can flag it, because nothing about it is an error: a
@@ -34,6 +34,8 @@ overload implementation, a type alias the comparison cannot expand).
     uv run python tools/check_return_widening.py          # report
     uv run python tools/check_return_widening.py --check  # exit 1 on a finding
 """
+
+# The two hidden features are #413 and #414.
 
 import ast
 import importlib
@@ -68,7 +70,7 @@ ALLOWED: dict[tuple[str, str], str] = {
 
 #: Functions allowed one specific widening, keyed `file:function`, each with why
 #: no caller loses anything. Per function rather than per class pair, because
-#: the same pair elsewhere is exactly the defect: `(Pred, AggCompare)` was #414.
+#: the same pair elsewhere is exactly the defect: `(Pred, AggCompare)` hid `having()`'s.
 ALLOWED_FUNCTIONS: dict[str, str] = {
     "sdmxlib/model/rollup.py:ancestors": (
         "declares the public SqlRelation rather than the private class behind it (#513); what the class "

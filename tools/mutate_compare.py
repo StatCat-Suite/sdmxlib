@@ -1,8 +1,7 @@
-"""Which suite kills which mutants — the #218 comparison, run rather than argued.
+"""Which suite kills which mutants: properties against examples, run rather than argued.
 
-#218 asked whether property-based tests kill more mutants than example-based
-ones, over the same module and the same mutant set. #304 carried it forward and
-it stayed unanswerable while a heavy test selection deadlocked (#314).
+The question is whether property-based tests kill more mutants than
+example-based ones, over the same module and the same mutant set.
 
 **The answer worth having is not two percentages.** "Properties killed 61%,
 examples killed 58%" invites picking a winner, and both suites are kept
@@ -38,6 +37,8 @@ is the answer.
 
 Each arm is `label=comma,separated,test,files`. Two or more arms.
 """
+
+# The question is #218, carried forward in #304 and blocked by the deadlock in #314.
 
 import json
 import pathlib

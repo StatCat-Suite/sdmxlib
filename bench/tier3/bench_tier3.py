@@ -1,4 +1,4 @@
-r"""Tier-3 reads from object storage: requests, bytes and time per DuckDB cache setting (GH-185, GH-231).
+r"""Tier-3 reads from object storage: requests, bytes and time per DuckDB cache setting.
 
 A pod's copy of tiers 1 and 2 opens the edition's data files in object
 storage with ``remote=``. Each cache setting runs in a fresh process, which
@@ -20,6 +20,8 @@ region's when it runs in that region.
 Writes ``baselines.json`` (Azurite) or ``baselines_azure.json`` (``--remote``)
 with ``--update``; prints the table either way.
 """
+
+# The measurements are recorded in GH-185 and GH-231.
 
 import json
 import multiprocessing
@@ -157,9 +159,10 @@ def _azure_secret(account: str, sas_env: str | None) -> sl.StoreSecret:
 
     A managed identity in the credential chain fails with "Failed to get token
     from ChainedTokenCredential" on a query that opens many files, such as
-    the census edition's 22 observation files (GH-231). A SAS token makes no
+    the census edition's 22 observation files. A SAS token makes no
     token requests.
     """
+    # The credential-chain failure is recorded in GH-231.
     if sas_env is None:
         return sl.StoreSecret("azure", provider="credential_chain", options={"account_name": account})
     sas = os.environ.get(sas_env)

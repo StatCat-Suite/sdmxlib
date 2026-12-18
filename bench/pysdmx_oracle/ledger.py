@@ -1,4 +1,4 @@
-"""What the pysdmx oracle removes from a document before pysdmx will take it, and why (#457).
+"""What the pysdmx oracle removes from a document before pysdmx will take it, and why.
 
 pysdmx reads an SDMX-ML 3.1 document into its own model and writes it back.
 Its reader skips an artefact class it does not model, and the replay test

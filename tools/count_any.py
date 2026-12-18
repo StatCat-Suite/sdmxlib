@@ -1,4 +1,4 @@
-"""Count `Any` in `src/` and fail if it grows past the recorded baseline (#284).
+"""Count `Any` in `src/` and fail if it grows past the recorded baseline.
 
 ## Why this exists
 
@@ -9,7 +9,7 @@ that — for *bare* annotations. It does not look inside generic arguments::
     def f(x: Any) -> None: ...  # ANN401 finding
     def f(x: dict[str, Any]) -> None: ...  # silent
 
-An audit after %13/%14/%15 found 112 of 171 occurrences are the second form,
+An audit found 112 of 171 occurrences are the second form,
 so the rule as enforced covered roughly 4 of 171 sites while the documentation
 implied all of them.
 
@@ -26,7 +26,7 @@ Occurrences of the bare name ``Any`` used as a *type*, per file:
 - Comments and docstrings are excluded. Eighteen of the 171 were prose, and a
   count that moves when someone rewords a docstring is noise.
 - ``"Any"`` as an *element* of a tuple, list, set or dict literal is excluded:
-  there it is data — SDMX's own class name, `base.Any` (#430) — never the
+  there it is data — SDMX's own class name, `base.Any` — never the
   type. A string annotation, quoted or not, and ``cast("Any", …)`` still count.
 - ``AnyRef``, ``AnyAncestorMatches`` and friends are excluded — matching is on
   the whole word.
@@ -36,7 +36,7 @@ Occurrences of the bare name ``Any`` used as a *type*, per file:
   ``Any`` behind a name, and uses of ``X`` are then invisible to a text scan.
   ``AnyRef = Ref[Any]`` had 74 such uses against 15 spelled ``Ref[Any]`` — so
   the gate was seeing a sixth of the truth, and "standardise on the alias"
-  would have dropped the count by 15 while changing nothing (#287). Aliases
+  would have dropped the count by 15 while changing nothing. Aliases
   are discovered across all of ``src/``, so one defined in `model/ref.py`
   still counts where it is used in a writer.
 
@@ -50,6 +50,8 @@ annotations, which this codebase writes as quoted forward references.
     python tools/count_any.py --check    # fail if above baseline
     python tools/count_any.py --write    # record the current count as baseline
 """
+
+# The audit of 171 occurrences ran after %13, %14 and %15; the alias counts are in #287.
 
 import ast
 import io
@@ -71,8 +73,8 @@ _IMPORT_PREFIXES = ("import ", "from ")
 def _any_values(tree: ast.AST) -> set[tuple[int, int]]:
     """Where ``"Any"`` is a *value*: an element of a tuple, list, set or dict.
 
-    SDMX defines a class named Any (`base.Any`), and #430's class table names
-    it. Only a collection element is excluded, because there a string is data:
+    SDMX defines a class named Any (`base.Any`), and a class table naming the
+    SDMX classes names it. Only a collection element is excluded, because there a string is data:
     a bare ``x: "Any"`` annotation, or ``cast("Any", y)``, is still the type and
     still counts — the exclusion fails closed everywhere else.
     """
@@ -135,8 +137,7 @@ def _code_lines(text: str) -> list[str]:
 def alias_names(root: Path | None = None) -> set[str]:
     """Module-level names bound to a type that mentions ``Any``.
 
-    ``AnyRef = Ref[Any]`` was one, until #287 deleted it in favour of spelling
-    ``Ref[Any]`` out. Without this an alias is a hole in the gate: a name can
+    ``AnyRef = Ref[Any]`` is one. Without this an alias is a hole in the gate: a name can
     carry an ``Any`` past a text scan, and the more the alias is preferred the
     less the count means. Kept — and tested — because the next alias would
     reopen the hole silently.

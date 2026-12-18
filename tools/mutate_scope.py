@@ -1,14 +1,16 @@
 """Print what `[tool.mutmut] only_mutate` covers, and how big each entry is.
 
 Run via `just mutate-scope`. It exists because the scope is the one number that
-decides whether a mutation run is minutes or hours, and it was previously
-invisible — #252 found the issue's own statement counts had drifted by ~50%
-after the shared compiler moved into `_query_common.py`, and nobody noticed
-because reading the scope meant opening pyproject.toml and counting by hand.
+decides whether a mutation run is minutes or hours, and reading it otherwise
+means opening pyproject.toml and counting by hand. Counted that way, one
+issue's statement counts drifted by ~50% after the shared compiler moved into
+`_query_common.py`, and nobody noticed.
 
 Statements are counted with coverage's own parser, so the number matches what
 coverage reports rather than a hand-rolled AST count.
 """
+
+# The ~50% drift is recorded in #252.
 
 import pathlib
 import tomllib

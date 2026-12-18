@@ -1,4 +1,4 @@
-"""The SDMX-ML 3.1 documents the pysdmx oracle reads, built from the fixtures by our own writer (#457).
+"""The SDMX-ML 3.1 documents the pysdmx oracle reads, built from the fixtures by our own writer.
 
 Two: the maximal fixture, written by the 3.1 writer (which drops what 3.1
 cannot hold, as the element censuses do), and the 3.1 shape.

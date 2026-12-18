@@ -1,4 +1,4 @@
-"""Record what pysdmx makes of our SDMX-ML 3.1 documents, for the replay test to check (#457).
+"""Record what pysdmx makes of our SDMX-ML 3.1 documents, for the replay test to check.
 
 pysdmx is the 3.1 oracle because FMR 12.4.2 reads no 3.1. Per document it
 records:

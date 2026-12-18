@@ -1,4 +1,4 @@
-"""MkDocs hook: link the tracker references the docs cite (GH-85).
+"""MkDocs hook: link the tracker references the docs cite.
 
 The design docs cite the GitLab tracker as a bare `#N` (an issue), `!N` (a
 merge request) or `%N` (a milestone), and GitHub's as `GH-N`. The source keeps
@@ -9,8 +9,8 @@ GitHub one to the issue.
 ## What is left alone
 
 Fenced and inline code, an existing Markdown link (its text and its target, so
-a page anchor such as `(#9-full-example)` keeps working), an autolink or bare
-URL, an HTML tag, a heading's `#` markers, `50%`, and a `#12` inside a word or
+a page anchor whose slug starts with a digit keeps working), an autolink or bare
+URL, an HTML tag, a heading's `#` markers, `50%`, and a hash-and-digits run inside a word or
 a path such as `page.md#12`.
 """
 

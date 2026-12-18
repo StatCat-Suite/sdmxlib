@@ -130,7 +130,7 @@ def _written(name: str, codelist: Codelist) -> dict[str, Path]:
     the writer's output, and a cached copy would measure whichever writer made
     it. A format sdmxlib refuses is left out, saying why: census geographies
     have codes whose ids start with a digit, which SDMX-ML 3.0.0 cannot name as
-    a parent (a schema erratum fixed in 3.1, #432).
+    a parent (a schema erratum fixed in 3.1).
     """
     CACHE.mkdir(parents=True, exist_ok=True)
     message = StructureMessage(codelists=[codelist])

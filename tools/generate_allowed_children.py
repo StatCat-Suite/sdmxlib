@@ -1,4 +1,4 @@
-"""Generate the SDMX-ML allowed-children table from the vendored XSDs (#436).
+"""Generate the SDMX-ML allowed-children table from the vendored XSDs.
 
 ## Why this exists
 
@@ -32,7 +32,7 @@ different contexts, its allowed children are the **union**. The goal is
 catching elements no context allows, not context-precise validation — that is
 what the XSD itself is for.
 
-## Attributes (#446)
+## Attributes
 
 The same table for attributes: per element name, the attributes some context
 allows on it. They resolve differently from children, and the difference is
@@ -47,7 +47,7 @@ element's attributes *open*.
 
 Only parents reachable from ``mes:Structures`` or ``mes:Header`` are emitted:
 the check covers artefact subtrees, the containers above them, and the
-message header (#447), and nothing else.
+message header, and nothing else.
 
 ## Usage
 
@@ -228,7 +228,7 @@ class Schema:
                 is_open = True
         return names, is_open
 
-    # ── attributes (#446) ───────────────────────────────────────────────────
+    # ── attributes ──────────────────────────────────────────────────────────
 
     def decl_attributes(self, el: etree._Element) -> tuple[set[str], bool]:
         """The attributes an element declaration allows, and whether they are open."""
@@ -351,7 +351,7 @@ def table(schema: Schema) -> tuple[dict[str, set[str]], set[str]]:
 
 
 def attribute_table(schema: Schema, reachable: set[str]) -> tuple[dict[str, set[str]], set[str]]:
-    """Allowed attributes per element and the attribute-open elements, over `reachable` (#446).
+    """Allowed attributes per element and the attribute-open elements, over `reachable`.
 
     Args:
         schema: One version's schema set.
