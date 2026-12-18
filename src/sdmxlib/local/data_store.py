@@ -1160,7 +1160,7 @@ def column_types(binding: DataflowBinding, dsd: DataStructure) -> dict[str, str]
     types = dict.fromkeys(binding.dimension_column_map.values(), "VARCHAR")
     types.update(dict.fromkeys(binding.attribute_column_map.values(), "VARCHAR"))
     for component_id, column in binding.measure_column_map.items():
-        representation = getattr(dsd.find_component(component_id), "representation", None)
+        representation: object = getattr(dsd.find_component(component_id), "representation", None)
         if isinstance(representation, Ref):
             types[column] = "VARCHAR"
         elif isinstance(representation, Facet) and representation.type is not None:

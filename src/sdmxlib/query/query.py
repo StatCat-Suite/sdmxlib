@@ -907,7 +907,7 @@ class Query[R: RowKind, A = object]:
         return self._with(attrs.evolve(self.plan, offset_n=start, limit_n=length))
 
     def _by_id(self, item_id: str) -> Self:
-        column = getattr(self.root, "id", None)
+        column: object = getattr(self.root, "id", None)
         if not isinstance(column, AnyCol):
             msg = (
                 f"{self.root.__class__.__name__} rows have no id, so they "
@@ -1191,7 +1191,7 @@ class Query[R: RowKind, A = object]:
             TypeError: If the root has no URN. A `dsd_component` row has no
                 identity of its own, so there is nothing to resolve to.
         """
-        declared = getattr(type(self.root), "urn", None)
+        declared: object = getattr(type(self.root), "urn", None)
         if isinstance(declared, AnyCol):
             return declared.column
         name = type(self.root).__name__.lstrip("_").lower()

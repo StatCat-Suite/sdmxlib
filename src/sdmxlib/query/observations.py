@@ -322,7 +322,7 @@ class Observations(Cols[ObsRow]):
         component = dsd.find_component(component_id) if dsd is not None else None
         if isinstance(component, MeasureDimension):
             return ColumnKind("str", "is the measure dimension, whose values are concept ids")
-        representation = getattr(component, "representation", None)
+        representation: object = getattr(component, "representation", None)
         if isinstance(representation, Ref):
             return ColumnKind("str", f"is enumerated by {representation.urn.id}")
         if isinstance(representation, Facet) and representation.type is not None:

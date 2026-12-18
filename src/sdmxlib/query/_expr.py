@@ -2379,8 +2379,8 @@ def _source_of(relation: SqlRelation) -> tuple[object, builtins.str | None]:
     caller's `is_in` with someone else's error.
     """
     try:
-        source = getattr(relation, "source", None)
-        label = getattr(relation, "source_label", None)
+        source: object = getattr(relation, "source", None)
+        label: object = getattr(relation, "source_label", None)
     except Exception:  # noqa: BLE001  # a producer's failure is not this call's
         return None, None
     return source, label if isinstance(label, builtins.str) else None
@@ -2836,7 +2836,7 @@ class _LazyEdge:
         """
         if self._resolved is None:
             module = sys.modules[self._module] if self._module else None
-            found = getattr(module, self._target, None)
+            found: object = getattr(module, self._target, None)
             if not isinstance(found, type):
                 msg = (
                     f"edge target {self._target!r} is not a class in "

@@ -35,6 +35,7 @@ Example:
 import annotationlib
 import functools
 import inspect
+from collections.abc import Callable
 from typing import overload
 
 import httpx2
@@ -49,7 +50,7 @@ from sdmxlib.model.urn import SdmxUrn
 
 
 @functools.cache
-def _get_parameters(source_type: type) -> frozenset[str]:
+def _get_parameters(source_type: type[object]) -> frozenset[str]:
     """Keyword names ``source_type.get`` accepts.
 
     Read off the signature rather than declared in a Protocol, because
@@ -58,7 +59,7 @@ def _get_parameters(source_type: type) -> frozenset[str]:
     class definition, and `inspect.signature` on every dispatch would put
     reflection in the read path.
     """
-    getter = getattr(source_type, "get", None)
+    getter: Callable[..., object] | None = getattr(source_type, "get", None)
     if getter is None:  # pragma: no cover - a source without `get` is not a source
         return frozenset()
     # Names only, so annotations are never evaluated: since PEP 649 a plain

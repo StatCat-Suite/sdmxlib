@@ -112,7 +112,7 @@ def weigh(value: object) -> int:
         The item count, never below `ITEM_FLOOR`.
     """
     for attr in ITEM_ATTRS:
-        items = getattr(value, attr, None)
+        items: object = getattr(value, attr, None)
         # `type(...) is` rather than `isinstance`: a subclass could be lazy,
         # and the point of the check is "already in memory", not "list-like".
         if type(items) is ItemList or type(items) is tuple:

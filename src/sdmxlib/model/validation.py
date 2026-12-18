@@ -654,9 +654,8 @@ def _check_enumeration_format(owner: object, path: str, issues: list[ValidationI
     if fmt is None:
         return
     path = f"{path}.enumeration_format"
-    representation: object = getattr(owner, "core_representation", None)
-    if representation is None:
-        representation = getattr(owner, "representation", None)
+    core: object = getattr(owner, "core_representation", None)
+    representation: object = core if core is not None else getattr(owner, "representation", None)
     if not isinstance(representation, Ref):
         issues.append(
             ValidationIssue(

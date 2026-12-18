@@ -450,7 +450,7 @@ class _Plan:
 
     def artefact[A: MaintainableArtefact](self, artefact: A) -> A:
         """`artefact`, with its own annotations and its items' changed, or itself if nothing is."""
-        materialize = getattr(artefact, "materialize", None)
+        materialize: Callable[[], A] | None = getattr(artefact, "materialize", None)
         if callable(materialize):
             artefact = materialize()
         urn: SdmxUrn[object] = artefact.urn
@@ -545,7 +545,7 @@ class _Plan:
 
     def _item(self, item: object, prefix: str, scheme: SdmxUrn[object], path: str, own_id: str | None = None) -> object:
         item_id = own_id or getattr(item, "id", None)
-        item_class = getattr(type(item), "sdmx_class", None)
+        item_class: object = getattr(type(item), "sdmx_class", None)
         if not isinstance(item_id, str) or not isinstance(item_class, str) or not _is_attrs(item):
             return item
         item_path = f"{path}.{item_id}" if path else item_id

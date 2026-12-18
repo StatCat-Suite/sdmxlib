@@ -74,7 +74,7 @@ class Provider:
     SDMX_GLOBAL = ProviderInfo("https://registry.sdmx.org/sdmx/v2", api="3.0", id="SDMX_GLOBAL")
 
     def __class_getitem__(cls, key: str) -> ProviderInfo:
-        val = getattr(cls, key, None)
+        val: object = getattr(cls, key, None)
         if not isinstance(val, ProviderInfo):
             available = ", ".join(
                 k for k in vars(cls) if not k.startswith("_") and isinstance(getattr(cls, k), ProviderInfo)

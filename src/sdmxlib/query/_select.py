@@ -142,7 +142,7 @@ def typed(frame: pl.DataFrame, root: AnyCols, columns: Mapping[str, str] | None 
             a date. Fail fast; the message names the way to the raw rows and
             to the report of every bad value.
     """
-    dsd = getattr(root, "dsd", None)
+    dsd: object = getattr(root, "dsd", None)
     if not isinstance(dsd, DataStructure):
         return frame
     named = dict(columns) if columns is not None else {}
@@ -233,7 +233,7 @@ def labelled(
     # died on `'_Dsd' object has no attribute 'measure_dimension'` a layer
     # down. The intended refusal never fired. This is the `hasattr` narrowing
     # hazard CLAUDE.md names, in the wild.
-    dsd = getattr(root, "dsd", None)
+    dsd: object = getattr(root, "dsd", None)
     if dsd is None:
         msg = (
             "labels need this dataflow's structure, and this query has none. "

@@ -126,7 +126,7 @@ class Session:
         """
         for artefact in artefacts:
             cls_name = type(artefact).__name__
-            package = getattr(type(artefact), "sdmx_package", None)
+            package: str | None = getattr(type(artefact), "sdmx_package", None)
             if package is None:
                 continue
             urn = SdmxUrn.make(
@@ -137,7 +137,7 @@ class Session:
                 id=artefact.id,
                 version=artefact.version,
             )
-            msg_field = getattr(type(artefact), "msg_field", None)
+            msg_field: str | None = getattr(type(artefact), "msg_field", None)
             if msg_field and cls_name not in self._class_tomsg_field:
                 self._class_tomsg_field[cls_name] = msg_field
             key = str(urn)

@@ -342,10 +342,10 @@ class StructureMessage:
         # Duck-typed rather than an isinstance against `storage.lazy`: the
         # model layer imports nothing from storage, and "can make itself
         # eager" is the whole contract this needs.
-        materialize = getattr(artefact, "materialize", None)
+        materialize: Callable[[], object] | None = getattr(artefact, "materialize", None)
         if callable(materialize):
             artefact = materialize()
-        slot = getattr(type(artefact), "msg_field", None)
+        slot: object = getattr(type(artefact), "msg_field", None)
         if not isinstance(slot, str):
             msg = (
                 f"StructureMessage.containing: {type(artefact).__name__} has no "

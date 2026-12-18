@@ -11,7 +11,7 @@ nothing, with no error anywhere. So the only thing this module really has to
 get right is asking `_rest` for the requests and issuing all of them.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Protocol
 
 import attrs
@@ -92,12 +92,12 @@ def artefacts_in(message: StructureMessage) -> list[object]:
     symptom.
     """
     found: list[object] = []
-    for field in attrs.fields(type(message)):
+    for name in attrs.fields_dict(type(message)):
         # `_`-prefixed fields are not artefact slots — `StructureMessage._refused`
         # holds `Refusal` records, which are nothing to materialise (#435).
-        if field.name.startswith("_"):
+        if name.startswith("_"):
             continue
-        collection = getattr(message, field.name, None)
+        collection: Iterable[object] | None = getattr(message, name, None)
         if collection is None:
             continue
         try:

@@ -109,7 +109,7 @@ def _drain_ref_containers(
     that loop cannot double-count.
     """
     for name in ref_containers:
-        value = getattr(obj, name, None)
+        value: Iterable[object] | None = getattr(obj, name, None)
         if value is not None:
             _collect_container_refs(obj, value, pending)
 
@@ -275,7 +275,7 @@ class RefResolution:
             _drain_ref_containers(obj, ref_containers, pending)
 
         for name in fields:
-            value = getattr(obj, name, None)
+            value: object = getattr(obj, name, None)
             if value is None:
                 continue
             if isinstance(value, Ref):

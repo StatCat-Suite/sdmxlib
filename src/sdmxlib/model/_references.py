@@ -302,7 +302,7 @@ def element_path(path: str, item: object, index: int) -> str:
     and a bare `Ref` in a list has no id of its own — `Ref.id` is a property
     reading the URN, so this costs no resolution.
     """
-    label = getattr(item, "id", None)
+    label: object = getattr(item, "id", None)
     return f"{path}[{label if isinstance(label, str) else index}]"
 
 
@@ -327,7 +327,7 @@ def _walk_refs_into(
     seen.add(oid)
 
     for name in walk_fields(cls):
-        value = getattr(obj, name, None)
+        value: object = getattr(obj, name, None)
         if value is None:
             continue
         path = f"{prefix}.{name}"
@@ -423,7 +423,7 @@ def reference_issues(
 
     for artefact in [*artefacts, *also]:
         cls_name = type(artefact).__name__
-        artefact_id = getattr(artefact, "id", "?")
+        artefact_id: object = getattr(artefact, "id", "?")
         prefix = f"{cls_name}:{artefact_id}"
         for path, ref in collect_refs(artefact, prefix):
             if not _resolves(ref.urn, known, versions):

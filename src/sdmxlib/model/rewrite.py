@@ -309,7 +309,7 @@ def _rewrite_value(value: object, follow: _Follow, *, links: bool, annotations: 
     changes: dict[str, object] = {}
     aliases = {f.name: f.alias for f in attrs.fields(cls)}
     for name in names:
-        old = getattr(value, name, None)
+        old: object = getattr(value, name, None)
         new = _rewrite_value(old, follow, links=links, annotations=annotations)
         if new is not old:
             changes[aliases[name]] = new

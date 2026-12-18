@@ -681,10 +681,12 @@ imported only under `if TYPE_CHECKING:` raises `NameError` there, which breaks
 `inspect.signature(sl.RestRegistry)` and every Jupyter tooltip on it. `from
 __future__ import annotations` is not the way out — it makes each annotation
 a string `typing.get_type_hints` cannot resolve against a PEP 695 parameter.
-So neither appears, but for a genuine import cycle, which says why beside it
-(`model/base.py`'s `Agency`, and `local/data_store.py`'s `from __future__`
-for `LocalRegistry`). `tests/unit/repo/test_runtime_annotations.py`
-evaluates every public signature.
+So neither appears, but for a genuine import cycle, which says why beside it.
+Four blocks do: `model/base.py`'s `Agency`, `model/datastructure.py`'s
+`MetadataStructure`, `query/accessors.py`'s `storage.lazy` classes, and
+`local/data_store.py`'s `EditionRegistry` with its `from __future__`.
+`tests/unit/repo/test_runtime_annotations.py` evaluates every public
+signature.
 
 **`object` by default, `Any` almost never.** `object` is inert — the checker
 forces you to narrow before use. `Any` is a _viral hole_ — it propagates

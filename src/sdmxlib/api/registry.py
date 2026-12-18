@@ -544,8 +544,8 @@ class RestRegistry:
         references: str,
     ) -> T:
         """Fetch a single artefact with explicit wire parameters."""
-        resource = getattr(artefact_type, "sdmx_class", artefact_type.__name__)
-        package = getattr(artefact_type, "sdmx_package", resource.lower())
+        resource: str = getattr(artefact_type, "sdmx_class", artefact_type.__name__)
+        package: str = getattr(artefact_type, "sdmx_package", resource.lower())
         urn = SdmxUrn.make(
             artefact_type,
             package=package,
