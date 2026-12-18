@@ -39,7 +39,7 @@ Edge(                                   # closure (membership)
 ),
 ```
 
-(That is `q.code`'s pair, from `src/sdmxlib/query/_edges.py`; the comments name
+(That is `q.code`'s pair, from `src/sdmxlib/storage/_edges.py`; the comments name
 the `Edge` fields. `q.concept` is
 the same shape scoped by `scheme_urn`; the three nested trees join on a path
 instead of an id — §6.)
