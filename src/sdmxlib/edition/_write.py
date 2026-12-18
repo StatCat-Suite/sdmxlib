@@ -346,10 +346,6 @@ def settle_lake(
         conn.execute("CALL ducklake_expire_snapshots('lake', older_than => now())")
 
 
-def _quoted(identifier: str) -> str:
-    return '"' + identifier.replace('"', '""') + '"'
-
-
 type _TableState = tuple[object, ...]
 
 

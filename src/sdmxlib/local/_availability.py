@@ -10,7 +10,7 @@ from typing import Literal
 
 import duckdb
 
-from sdmxlib._duckdb import located
+from sdmxlib._duckdb import located, quote_identifier
 from sdmxlib.local import registry as local_registry
 from sdmxlib.model.binding import DataflowBinding
 from sdmxlib.model.constraint import (
@@ -439,14 +439,8 @@ def distinct_values(
     ``str`` since SDMX codes are textual even when the lake stores them as
     another type.
     """
-    quoted = _quote_identifier(column)
+    quoted = quote_identifier(column)
     clauses = [*(where or []), f"{quoted} IS NOT NULL"]
     sql = f"SELECT DISTINCT {quoted} AS v FROM {table} WHERE {' AND '.join(clauses)} ORDER BY v"
     rows = conn.execute(sql, params or []).fetchall()
     return [str(row[0]) for row in rows]
-
-
-def _quote_identifier(name: str) -> str:
-    """Quote ``name`` as a DuckDB identifier (double quotes, doubled internals)."""
-    escaped = name.replace('"', '""')
-    return f'"{escaped}"'

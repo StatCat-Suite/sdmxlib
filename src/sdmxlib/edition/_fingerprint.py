@@ -28,7 +28,7 @@ from collections.abc import Iterable, Mapping
 
 import duckdb
 
-from sdmxlib._duckdb import first
+from sdmxlib._duckdb import first, quote_identifier
 from sdmxlib.edition._canonical import canonical_json
 from sdmxlib.model._items import owner_classes, scheme_urn_of
 from sdmxlib.model.binding import DataflowBinding
@@ -52,17 +52,13 @@ def table_fingerprint(conn: duckdb.DuckDBPyConnection, binding: DataflowBinding)
     Returns:
         The fingerprint.
     """
-    relation = ".".join(_quoted(part) for part in (binding.database_role, *binding.table_location.split(".")))
+    relation = ".".join(quote_identifier(part) for part in (binding.database_role, *binding.table_location.split(".")))
     row = first(conn.execute(_TABLE.format(relation=relation)))
     if row is None:
         msg = f"the fingerprint of {relation} returned no row"
         raise RuntimeError(msg)
     fingerprint: str = row[0]
     return fingerprint
-
-
-def _quoted(identifier: str) -> str:
-    return '"' + identifier.replace('"', '""') + '"'
 
 
 def artefact_fingerprint(artefact: object) -> str:
