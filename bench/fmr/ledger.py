@@ -1,4 +1,4 @@
-"""What the FMR oracle removes from a document before FMR will take it, and why (#457).
+"""What the FMR oracle removes from a document before FMR will take it, and why.
 
 The oracle sends FMR the maximal fixture and the version shapes, which set
 every field rather than meaningful combinations of them, and FMR refuses some
@@ -38,7 +38,7 @@ class Adjustment:
 
     `fmr` names the FMR versions it holds for, None for every version
     recorded: a version that no longer refuses the construct records it
-    without the adjustment (GH-407).
+    without the adjustment.
     """
 
     version: Version

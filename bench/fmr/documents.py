@@ -1,4 +1,4 @@
-"""The documents the FMR oracle sends, built from the fixtures by our own writers (#457).
+"""The documents the FMR oracle sends, built from the fixtures by our own writers.
 
 Two per version: the maximal fixture, written by the version's writer (which
 drops what the version cannot hold, as the element censuses do), and the

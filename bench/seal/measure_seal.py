@@ -1,4 +1,4 @@
-"""Time each phase of a seal: `LocalRegistry.build(previous=)`, a change, then `seal` (GH-248).
+"""Time each phase of a seal: `LocalRegistry.build(previous=)`, a change, then `seal`.
 
     uv run --with psutil python -m bench.seal.measure_seal census <product> <previous> <runs>
     uv run --with psutil python -m bench.seal.measure_seal codr <product> <previous> <runs> <csv>
@@ -12,6 +12,8 @@ The census run changes nothing: a correction edition of a final product. The
 CODR run appends the latest month of `build_codr`'s table, as a monthly
 release does.
 """
+
+# The measurements are recorded in GH-248.
 
 import copy
 import importlib

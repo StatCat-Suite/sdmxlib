@@ -1,8 +1,10 @@
-"""Read-path benchmarks for the concurrency refactor (#75–#79).
+"""Read-path benchmarks for a `LocalRegistry`, alone and under concurrent reads.
 
 Run via ``just bench-concurrency`` (compares to ``baselines.json``) or
 ``just bench-concurrency-update`` (overwrites the baseline).
 """
+
+# The baselines were set for the concurrency refactor, #75 to #79.
 
 from __future__ import annotations
 

@@ -331,8 +331,9 @@ def refused_by_default(message: Message, fmt: str) -> str | None:
 
     `write` turns validation off so the writer alone is timed. Without this,
     the report would call such output `INVALID`, as though sdmxlib wrote it.
-    It doesn't: BIS's `_T` parents are the case (#432, #500).
+    It doesn't: BIS's `_T` parents are the case.
     """
+    # The `_T` parents are #432; refusing rather than reporting them INVALID is #500.
     if not isinstance(message, StructureMessage):
         return None
     try:

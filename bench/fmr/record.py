@@ -1,4 +1,4 @@
-"""Record what a live FMR makes of our documents, for the replay test to check (#457).
+"""Record what a live FMR makes of our documents, for the replay test to check.
 
 Needs a Fusion Metadata Registry to write to — a local one, never a public
 registry (see `README.md`). Per document it starts from a clean slate, loads

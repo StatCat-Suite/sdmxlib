@@ -1,6 +1,6 @@
 """Count every element and attribute path in an SDMX-ML structure document.
 
-The read-loss check (#422) without a read-side register: count the paths in
+The read-loss check without a read-side register: count the paths in
 what a registry sent, count them again in what this library writes back to
 the same format, and every path whose count fell is content the reader did not
 keep. It needs no list of what the model lacks, which is the point — that list

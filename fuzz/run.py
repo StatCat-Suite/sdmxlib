@@ -1,4 +1,4 @@
-"""Run one fuzz target under Atheris (GH-241).
+"""Run one fuzz target under Atheris.
 
     PYTHONPATH=. uv run --group fuzz python fuzz/run.py TARGET CORPUS [libFuzzer flags]
 

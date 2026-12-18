@@ -1,19 +1,18 @@
-"""Fail on the prose constructions CLAUDE.md's "Writing style" rules forbid (GH-84).
+"""Fail on the prose constructions CLAUDE.md's "Writing style" rules forbid.
 
 Most of those rules need a reader: a scan of the tree found that about a third
 of the "X, not Y" sentences break them and two-thirds correct a real misreading,
 so no pattern can gate them. Three checks are exact, and this runs those:
 
 1. **A Markdown heading ending in `?`.** A heading names its section's content.
-   GH-84's first step renamed the 17 question headings under `docs/`.
 2. **A fixed phrase list** (`PHRASES`): colon reveals and hook clauses with no
    legitimate use in this tree's prose, such as "the whole point" and "here's
    the". Six were rewritten when this landed.
-3. **A bare issue reference in the user docs** (GH-85): `#N` or `GH-N` in
+3. **A bare issue reference in the user docs**: `#N` or `GH-N` in
    `docs/` outside `docs/design/`. CLAUDE.md's "Issue references" asks user
    docs to state behaviour, and to link an issue in full when a reader needs
    it. A Markdown link is removed before the line is read, so a full link and
-   a page anchor such as `(#9-full-example)` pass. GH-85 took out the 106 there.
+   a page anchor whose slug starts with a digit pass.
 
 ## What is read
 

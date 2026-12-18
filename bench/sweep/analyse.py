@@ -46,7 +46,7 @@ from tests.support.json_schema import compile_json_schema
 from tests.support.xsd import SchemaVersion, compile_structure_schema
 
 #: Every format the sweep projects into. 3.1 is included although no registry
-#: serves it yet: the constraint split (#69) is 3.1's, and the cost of 3.1 is
+#: serves it yet: the constraint split is 3.1's, and the cost of 3.1 is
 #: worth knowing before anyone serves it.
 TARGETS: tuple[str, ...] = ("2.1", "3.0", "3.1", "json")
 
@@ -63,7 +63,7 @@ _NUMBER = re.compile(r"\b\d+(?:\.\d+)*\b")
 _SPACE = re.compile(r"\s+")
 #: `3 node id(s) repeat in another branch: BYINS at A.BYINS, B.BYINS and 1 more.`
 #: A counted finding lists its first few examples, and how many it lists varies
-#: per artefact (#450). The list runs to the sentence's end, a `. ` — an
+#: per artefact. The list runs to the sentence's end, a `. ` — an
 #: example may hold a `.` (a hierarchy path) but not a `. `.
 _EXAMPLES = re.compile(r"(\b\d+ [\w ]*\(s\)[^:]*: ).*?(?=\. |\.?$)")
 _KEY_LENGTH = 200
@@ -82,7 +82,7 @@ def rule_key(text: str) -> str:
 
 #: `DataStructure:BIS_CBPOL.attributes[TITLE]` → `DataStructure.attributes[]`:
 #: an issue path names the artefact and the item, and both vary per finding.
-#: `Registry.add` names it `Class:agency:id` (#419), and an agency may nest —
+#: `Registry.add` names it `Class:agency:id`, and an agency may nest —
 #: `IMF.STA.DS` — so the agency runs to its colon and only the id stops at a dot.
 _PATH_OWNER = re.compile(r"^(\w+):(?:[^:\s]+:)?[^.\s:]+")
 _PATH_INDEX = re.compile(r"\[[^\]]*\]")
@@ -96,8 +96,8 @@ def issue_key(path: str, message: str) -> str:
 def refusal_key(reason: str) -> str:
     """A `Refusal` reason as a rule key, without the item ids its paths carry.
 
-    A reader refusing what `add` would names each broken rule by its path
-    (#419), and the item ids in a path vary per finding.
+    A reader refusing what `add` would names each broken rule by its path,
+    and the item ids in a path vary per finding.
     """
     return rule_key(_PATH_INDEX.sub("[]", reason))
 

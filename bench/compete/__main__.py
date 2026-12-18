@@ -135,7 +135,7 @@ def _write_all(messages: dict[Key, Message], failures: dict[Key, str]) -> tuple[
 
     Returns what each wrote, and the writes sdmxlib's default `serialize`
     would have refused, with why: those are timed (the writer still runs)
-    but never reported as sdmxlib's output (#500).
+    but never reported as sdmxlib's output.
     """
     written: dict[Key, bytes] = {}
     refusals: dict[Key, str] = {}

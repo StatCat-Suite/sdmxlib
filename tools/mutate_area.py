@@ -17,7 +17,7 @@ from it are pathological. Measured on `_validate_hierarchy`, same mutant, same
     forked from a HEAVY parent    never completed in 8 min
 
 Under mutmut those children are killed by `RLIMIT_CPU` (exit -24, SIGXCPU) and
-booked as **timeouts**. That is #303: 283 `validation.py` mutants recorded as
+booked as **timeouts**. One run recorded 283 `validation.py` mutants as
 timeouts that are not hangs at all — running the identical workload in a fresh
 process takes 3 s and reports the mutant as survived.
 
@@ -34,6 +34,8 @@ covering tests lie outside the selection are simply not run, and survivors here
 may well be killed by tests elsewhere. Do not quote a number from this as the
 module's score; use `just mutate` for that, with the caveats in the justfile.
 """
+
+# The 283 false timeouts are recorded in #303.
 
 import json
 import pathlib

@@ -1,4 +1,4 @@
-"""Write a store with an earlier sdmxlib, for the in-place schema upgrade's tests (GH-510).
+"""Write a store with an earlier sdmxlib, for the in-place schema upgrade's tests.
 
 `upgrade_schema` takes a store from each version in `UPGRADABLE_FROM` to
 `SCHEMA_VERSION`, and its tests read a store that earlier sdmxlib wrote: DDL

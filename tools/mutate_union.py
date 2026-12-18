@@ -14,7 +14,7 @@ and the obvious fix of naming every file at once is worse than the disease.
 Both numbers are wrong, in opposite directions.
 
 The narrow run's 209 survivors are mostly killed by the other thirteen files,
-so 62% is not the module's score. But the broad run re-created #303: mutmut
+so 62% is not the module's score. But the broad run re-created the timeout artefact: mutmut
 forks each mutant off a parent that has already run the whole selection
 in-process, and children forked from a heavy parent are killed by `RLIMIT_CPU`
 and booked as **timeouts** rather than hangs. 205 of 706 verdicts were that
@@ -44,6 +44,8 @@ Each argument after the module is one comma-separated group. Budget a few
 minutes per group. Keep groups to two or three files: that keeps the
 parent light.
 """
+
+# The timeout artefact and its 205 verdicts are recorded in #303.
 
 import json
 import pathlib

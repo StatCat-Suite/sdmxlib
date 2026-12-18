@@ -26,8 +26,8 @@ type Engine = Literal["nsi", "fmr", "unverified"]
 
 #: The 2.1 resource and the 3.0 resource that carry the same artefacts. Only
 #: pairs whose artefacts share a model type and a URN are listed: a 2.1 HCL and
-#: a 3.0 Hierarchy are the same *concept* in different shapes, which is #421's
-#: subject and not a field-by-field comparison.
+#: a 3.0 Hierarchy are the same *concept* in different shapes, which a
+#: field-by-field comparison cannot match.
 CROSS_API_PAIRS: tuple[tuple[str, str], ...] = (
     ("agencyscheme", "agencyscheme"),
     ("categorisation", "categorisation"),

@@ -1,6 +1,6 @@
-"""Record the registry rules FMR enforces beyond the XSD, for the migration's FMR target (GH-407).
+"""Record the registry rules FMR enforces beyond the XSD, for the migration's FMR target.
 
-Loading a .Stat space into FMR 12.5.0 (GH-399) showed four behaviours the
+Loading a .Stat space into FMR 12.5.0 showed four behaviours the
 oracle's documents do not exercise. Each is recorded here against a small
 message of its own, so the replay test (`test_fmr_registry_rules.py`) and the
 migration's FMR rules rest on what FMR did rather than on a note:
@@ -9,34 +9,38 @@ migration's FMR rules rest on what FMR did rather than on a note:
 - a later final version that removes codes from the one before is refused
   short of the next major and accepted at it or past it, and one that only
   adds codes is accepted; a version below the latest is judged against the
-  final version numbered before it (GH-468); and a concept scheme, a category
-  scheme and a value list are versioned the same way (GH-467); and a DSD and
+  final version numbered before it; and a concept scheme, a category
+  scheme and a value list are versioned the same way; and a DSD and
   an MSD, each at 1.0.0, then at 1.1.0 with one kind of change, then at
-  2.0.0, to find which changes FMR needs the next major for (GH-474); and a
+  2.0.0, to find which changes FMR needs the next major for; and a
   dataflow, a metadataflow, a provision agreement and a metadata provision
   agreement the same way, the change a move of the structure, dataflow or
-  metadataflow it references, its name or an annotation (GH-521, GH-532);
+  metadataflow it references, its name or an annotation;
 - a concept scheme at a final, a draft, a major-0 and a legacy version
-  referencing a draft, a major-0 and a legacy codelist (GH-466);
+  referencing a draft, a major-0 and a legacy codelist;
 - an attribute's related dimensions come back in the DSD's order;
 - a metadata attribute's ``isMultiLingual="false"`` comes back true;
 - a code whose parent is not an NCName (``1``, ``_T``) is accepted in
   SDMX-ML 3.0.0, which the XSD forbids, and served back with its parent;
 - a facet-only representation on an attribute or a concept, and an
-  observation attribute, served back (GH-442), and each text format sent
-  multilingual as well (GH-447), a metadata attribute's occurrence bounds
-  (GH-443), and a component's and a concept's (GH-452);
+  observation attribute, served back, and each text format sent
+  multilingual as well, a metadata attribute's occurrence bounds, and a
+  component's and a concept's;
 - each feature of a cube region and a key set, one per constraint, and a
-  region component's and each value's cascade and language (GH-452);
+  region component's and each value's cascade and language;
 - links, annotation URLs, a uri and isExternalReference, one variant per
-  codelist (GH-452);
-- a text format's start and end time in each spelling (GH-452);
+  codelist;
+- a text format's start and end time in each spelling;
 - a maintainable id with lower-case letters, and a second one differing from
-  it only by case (GH-426).
+  it only by case.
 
 Writes ``<version>/registry-rules/`` beside the oracle's recordings: each
 document sent, FMR's outcome for it, and what FMR then serves.
 """
+
+# The migration target is GH-407 and the .Stat load GH-399. The outcomes are
+# recorded in the issue beside each probe: the version rules in `steps()`, the
+# read-back probes in GH-442, GH-447, GH-443 and GH-452.
 
 import json
 from collections.abc import Callable, Collection, Iterable
@@ -168,7 +172,7 @@ def _codelist(version: str, codes: str, id_: str = "CL_V") -> StructureMessage:
 
 
 #: The versioned item schemes other than a codelist, each recorded removing
-#: items short of the next major (GH-467). 3.x fixes the organisation schemes
+#: items short of the next major. 3.x fixes the organisation schemes
 #: at version 1.0, so none of them has a later version.
 SCHEMES = ("conceptscheme", "categoryscheme", "valuelist")
 
@@ -202,7 +206,7 @@ def _scheme(kind: str, version: str, items: str) -> StructureMessage:
 
 
 def _probe_items() -> StructureMessage:
-    """The concepts and codelists the structure probes use (GH-474).
+    """The concepts and codelists the structure probes use.
 
     ``CL_PROBE`` at 1.0.0, at 1.1.0, which adds a code, and at 2.0.0, and a
     second codelist ``CL_PROBE_Q``.
@@ -270,7 +274,7 @@ def _probe_dsd(probe: str, version: str) -> DataStructure:
     )
 
 
-#: Each change a later DSD version makes to the one before (GH-474), one per probe.
+#: Each change a later DSD version makes to the one before, one per probe.
 DSD_CHANGES: dict[str, Callable[[DataStructure], DataStructure]] = {
     "adds-dimension": lambda d: attrs.evolve(d, dimensions=[*d.dimensions, _dimension("P3")]),
     "removes-dimension": lambda d: attrs.evolve(d, dimensions=[d.dimensions["P1"]]),
@@ -315,7 +319,7 @@ def _probe_msd(probe: str, version: str) -> MetadataStructure:
     )
 
 
-#: Each change a later MSD version makes to the one before (GH-474), one per probe.
+#: Each change a later MSD version makes to the one before, one per probe.
 MSD_CHANGES: dict[str, Callable[[MetadataStructure], MetadataStructure]] = {
     "adds-attribute": lambda m: attrs.evolve(
         m,
@@ -371,7 +375,7 @@ def _structure_steps() -> list[tuple[str, bytes]]:
 
 
 def _flow_items() -> StructureMessage:
-    """The structures the flow probes reference (GH-521).
+    """The structures the flow probes reference.
 
     ``DSD_FLOW`` and ``MSD_FLOW`` each at 1.0.0, 1.1.0 and 2.0.0 with the same
     components, so FMR takes each version; ``DF_FLOW`` at the same three
@@ -490,7 +494,7 @@ def _probe_flow(kind: str, probe: str, version: str, change: _FlowChange) -> _Fl
     )
 
 
-#: Each change a later flow version makes to the one before (GH-521), one per probe: the
+#: Each change a later flow version makes to the one before, one per probe: the
 #: structure it references (a provision agreement's dataflow, a metadata provision
 #: agreement's metadataflow) moved a minor or a major, its
 #: name, or an annotation added.
@@ -519,7 +523,7 @@ def _alone(flow: _Flow) -> StructureMessage:
 
 
 def _flow_steps() -> list[tuple[str, bytes]]:
-    """Each flow probe at 1.0.0, then at 1.1.0 with one change; and at 2.0.0 after a refusal (GH-521)."""
+    """Each flow probe at 1.0.0, then at 1.1.0 with one change; and at 2.0.0 after a refusal."""
     found: list[tuple[str, bytes]] = [("flow-items", _sent(_flow_items()))]
     for kind in FLOW_KINDS:
         for probe, change in FLOW_CHANGES.items():
@@ -531,7 +535,7 @@ def _flow_steps() -> list[tuple[str, bytes]]:
     return found
 
 
-#: The referrers recorded against a codelist at each kind of version (GH-466): a concept
+#: The referrers recorded against a codelist at each kind of version: a concept
 #: scheme at each kind of version, whose concept's core representation is
 #: the codelist.
 REFERRERS = {"final": "1.0.0", "draft": "1.0.0-draft", "zero": "0.1.0", "legacy": "1.0"}
@@ -562,7 +566,7 @@ def _referrer(referrer: str, referenced: str) -> StructureMessage:
 
 
 def _read_back() -> StructureMessage:
-    """What fdi-design's DSDs hold that FMR serves back changed (GH-442).
+    """What fdi-design's DSDs hold that FMR serves back changed.
 
     An observation attribute (2.1's PrimaryMeasure relationship) and a series
     one, each with a facet-only representation, one the bare String type
@@ -618,7 +622,7 @@ def _read_back() -> StructureMessage:
 
 
 def _multilingual() -> StructureMessage:
-    """Each text format `_read_back` sends monolingual, sent multilingual (GH-447).
+    """Each text format `_read_back` sends monolingual, sent multilingual.
 
     A multilingual `Facet` writes no ``isMultiLingual``, the 3.0 default, so
     each place that can carry the flag (an attribute, a measure, a metadata
@@ -687,10 +691,10 @@ OCCURRENCES: tuple[tuple[int, int | None], ...] = ((0, 1), (1, 1), (0, 3), (2, 5
 
 
 def _occurrences(suffix: str = "OCC") -> StructureMessage:
-    """Metadata attributes at each of `OCCURRENCES`, with a representation and without one (GH-443).
+    """Metadata attributes at each of `OCCURRENCES`, with a representation and without one.
 
-    The representation, a String with a length, is one FMR serves as sent
-    (GH-447). Each attribute is named for its bounds and whether it has one:
+    The representation, a String with a length, is one FMR serves as sent.
+    Each attribute is named for its bounds and whether it has one:
     ``R0_1`` is ``0..1`` with a representation, ``N0_U`` ``0..unbounded``
     without. The artefacts are ``CS_<suffix>`` and ``MSD_<suffix>``.
     """
@@ -724,7 +728,7 @@ def _occurrences(suffix: str = "OCC") -> StructureMessage:
 
 
 def _component_occurrences() -> StructureMessage:
-    """DSD attributes, measures and concepts at each of `OCCURRENCES` (GH-452).
+    """DSD attributes, measures and concepts at each of `OCCURRENCES`.
 
     A component's bounds sit on its representation, so each has one: an
     attribute a String with a length (``F``) or a codelist (``E``), a measure
@@ -791,7 +795,7 @@ def _component_occurrences() -> StructureMessage:
 
 
 def _constraints() -> StructureMessage:
-    """Allowed constraints that each carry one feature of a cube region or a key set (GH-452).
+    """Allowed constraints that each carry one feature of a cube region or a key set.
 
     One feature per constraint, beside a plain ``D1=X`` selection that keeps
     the region from being empty, so a dropped feature shows as itself:
@@ -893,7 +897,7 @@ def _constraints() -> StructureMessage:
 
 
 def _constraint_details() -> StructureMessage:
-    """`_constraints`' structures, with a region's component and each value's cascade and language (GH-452).
+    """`_constraints`' structures, with a region's component and each value's cascade and language.
 
     The oracle's maximal load showed FMR inverting a region component's
     exclusion, dropping one with a time range, and dropping a key set value's
@@ -985,7 +989,7 @@ def _rewritten() -> StructureMessage:
 
 
 def _metadata() -> StructureMessage:
-    """Codelists that each carry one variant of a link, an annotation URL, a uri or isExternalReference (GH-452).
+    """Codelists that each carry one variant of a link, an annotation URL, a uri or isExternalReference.
 
     The variants separate the rules one case cannot: whether FMR keeps the
     last link or drops one by its ``rel``, the last annotation URL or the
@@ -1049,7 +1053,7 @@ def _metadata() -> StructureMessage:
 
 
 def _external_without_uri() -> StructureMessage:
-    """A codelist that says it is external and gives no structure or service URL, which FMR refuses (GH-452)."""
+    """A codelist that says it is external and gives no structure or service URL, which FMR refuses."""
     return StructureMessage(
         codelists=[
             Codelist(
@@ -1076,7 +1080,7 @@ TIME_FACETS: dict[str, tuple[str, str, str]] = {
 
 
 def _time_facets() -> StructureMessage:
-    """Attributes whose text format has a start and an end time in each of `TIME_FACETS`' spellings (GH-452).
+    """Attributes whose text format has a start and an end time in each of `TIME_FACETS`' spellings.
 
     The time dimension carries the month spelling too, where the oracle saw
     FMR serve an end month as its first day.
@@ -1119,7 +1123,7 @@ def _time_facets() -> StructureMessage:
 
 
 def _parented() -> StructureMessage:
-    """Codes whose parents are not NCNames, `1` and SDMX's `_T`, which the 3.0.0 XSD cannot name (GH-398)."""
+    """Codes whose parents are not NCNames, `1` and SDMX's `_T`, which the 3.0.0 XSD cannot name."""
     codes = [
         Code(id="_T", name={"en": "total"}),
         Code(id="1", name={"en": "one"}, parent_id="_T"),
