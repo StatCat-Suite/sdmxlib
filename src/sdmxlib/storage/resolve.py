@@ -19,6 +19,7 @@ import duckdb
 import msgspec
 
 from sdmxlib._duckdb import first
+from sdmxlib.model._istring_build import from_normalized
 from sdmxlib.model.annotations import Annotation, Annotations, AnnotationURL
 from sdmxlib.model.codelist import (
     CascadeSelection,
@@ -85,7 +86,7 @@ def json_to_istring(value: str | None) -> InternationalString:
     """
     if not value or value == "{}":
         return InternationalString.EMPTY
-    return InternationalString._from_normalized(_ISTRING_DECODER.decode(value))
+    return from_normalized(_ISTRING_DECODER.decode(value))
 
 
 def map_to_istring(value: dict[str, str] | None) -> InternationalString:
@@ -93,7 +94,7 @@ def map_to_istring(value: dict[str, str] | None) -> InternationalString:
 
     The store holds normalised tags, so they are trusted.
     """
-    return InternationalString._from_normalized(value) if value else InternationalString.EMPTY
+    return from_normalized(value) if value else InternationalString.EMPTY
 
 
 def annotation_rows(cur: duckdb.DuckDBPyConnection, where: str, params: Sequence[object]) -> dict[str, Annotations]:
@@ -169,7 +170,7 @@ def annotations_from_joined_rows(
         # This yields the shared empty when there is no text, which is ~98% of
         # annotations on a real edition — 585,675 of them against 10,064 text
         # rows on the 2021 Census Profile edition (#377).
-        text = InternationalString._from_normalized(texts)
+        text = from_normalized(texts)
         result.append(
             Annotation(id=ann_id, title=title, type=ann_type, urls=tuple(urls.get(db_id, ())), text=text, value=value)
         )
@@ -650,7 +651,7 @@ def _map_istring(value: object) -> InternationalString:
     """A MAP read inside a struct — a plain dict, unlike `istring_sql`'s JSON text."""
     if not isinstance(value, dict) or not value:
         return InternationalString.EMPTY
-    return InternationalString._from_normalized({str(k): str(v) for k, v in value.items()})
+    return from_normalized({str(k): str(v) for k, v in value.items()})
 
 
 def _sentinels(value: object) -> tuple[SentinelValue, ...]:

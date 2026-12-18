@@ -62,6 +62,7 @@ from sdmxlib.local.object_store import data_uri, sql_literal
 from sdmxlib.model._binding import binding
 from sdmxlib.model._drift import validate_binding
 from sdmxlib.model._invariants import advise
+from sdmxlib.model._istring_build import from_normalized
 from sdmxlib.model._tree import tree_rows
 from sdmxlib.model.allowed import allowed_codes, attached_constraints
 from sdmxlib.model.binding import DataflowBinding, DataflowEntry, DriftError, DriftIssue
@@ -73,7 +74,6 @@ from sdmxlib.model.datastructure import DataStructure, Dimension
 from sdmxlib.model.errors import Refusal
 from sdmxlib.model.hierarchy import AmbiguousHierarchyError, HierarchicalCode, Hierarchy
 from sdmxlib.model.in_memory_registry import InMemoryRegistry
-from sdmxlib.model.istring import InternationalString
 from sdmxlib.model.metadataset import MetadataSection, MetadataSet, ReportedAttributeValue
 from sdmxlib.model.metadatastructure import MetadataStructure
 from sdmxlib.model.ref import Ref, SupportsUrn, target_urn, urn_of
@@ -1609,7 +1609,7 @@ class EditionRegistry(SessionFactory):
             # Same type the destination field declares (MetadataSection.value).
             value: ReportedAttributeValue | None
             if value_kind == "i18n":
-                value = InternationalString._from_normalized(dict(i18n_val)) if i18n_val else None
+                value = from_normalized(dict(i18n_val)) if i18n_val else None
             else:
                 value = scalar_val
             sections.append(

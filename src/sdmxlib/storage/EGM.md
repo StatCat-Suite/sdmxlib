@@ -128,7 +128,7 @@ of the store that edition ships (`_trim.py`).
 ## Invariants
 
 - The store holds language tags in the form `normalize_tag` returns, and the
-  readers trust them (`InternationalString._from_normalized`). `_tags.py`'s
+  readers trust them (`model/_istring_build.from_normalized`). `_tags.py`'s
   `stale_tags` finds any that is not, for `check_edition` (GH-280).
 - `SCHEMA_VERSION` (`schema.py`, currently `"2.54"`) is written to
   `sdmx._meta` with `INSERT OR REPLACE`. statcatlib reads it, so changing it

@@ -23,6 +23,7 @@ from contextvars import ContextVar
 
 from lxml import etree
 
+from sdmxlib.model._istring_build import from_normalized
 from sdmxlib.model.istring import InternationalString, normalize_tag
 from sdmxlib.model.validation import SdmxConformanceError
 
@@ -89,7 +90,7 @@ def texts(pairs: Iterable[tuple[str, str]], where: str) -> InternationalString:
         if lang in data:
             raise SdmxConformanceError(where, f"two texts for language {lang!r}")
         data[lang] = text
-    return InternationalString._from_normalized(data)
+    return from_normalized(data)
 
 
 def xml_texts(elements: Iterable[etree._Element], where: str) -> InternationalString:
@@ -106,7 +107,7 @@ def xml_texts(elements: Iterable[etree._Element], where: str) -> InternationalSt
         if lang in data:
             raise SdmxConformanceError(where, f"two texts for language {lang!r}")
         data[lang] = el.text or ""
-    return InternationalString._from_normalized(data)
+    return from_normalized(data)
 
 
 #: The one language a SDMX-JSON message declares in ``meta.contentLanguages``,
