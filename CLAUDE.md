@@ -158,11 +158,26 @@ re-created on GitHub, each carrying a "Moved from GitLab #N" line.
 
 **Living text states current behaviour** (GH-85). Comments, docstrings and
 the docs say what the code does now; history belongs in git, the CHANGELOG
-and the issue. Keep a reference only where the reader needs the issue: an
-open limitation or follow-up, a measurement or decision recorded there, or a
-test pinning a regression. In user docs (`docs/` outside `docs/design/`) and
-in public docstrings, which render in the API reference, either link the
-issue in full or leave it out: a GitHub issue as
+and the issue.
+
+**Where an issue reference may sit** (GH-573). In `src/`, `tests/`, `tools/`,
+`bench/` and `cli/src/`:
+
+- No docstring or `#:` doc comment carries an issue reference. A docstring
+  says what the code or test does.
+- A reference that explains a decision the code cannot explain sits in a
+  plain comment beside the code: a surprising behaviour, an open limitation,
+  a measurement, or a rejected alternative.
+- A reference that records only where the code came from goes.
+  `history/gitlab/` keeps the issue itself.
+- An open limitation in a public docstring is stated in words, and the user
+  docs page for the feature links the issue.
+- A regression test names what it pins in its function name and docstring.
+  Its issue sits in a comment when the issue holds the reproduction or the
+  argument a reader needs.
+
+In user docs (`docs/` outside `docs/design/`), link an issue in full: a
+GitHub issue as
 `[GH-19](https://github.com/StatCat-Suite/sdmxlib/issues/19)`, a GitLab one
 through the export, as
 `[#422](https://github.com/StatCat-Suite/sdmxlib/blob/main/history/gitlab/issues/422.md)`. The CHANGELOG and released history are left as written.
@@ -396,12 +411,13 @@ lookalike parts, because two oracles that share a helper can be wrong the
 same way, and differential testing cannot catch that.
 
 **2. An oracle states what the library does, not what it should do.** Where the
-behaviour is surprising, model it and cite the issue arguing about it. Both
+behaviour is surprising, model it and cite the issue arguing about it in a
+plain comment beside the model. Both
 oracles fold case for `contains`/`starts_with`/`ends_with` while `==` stays
 case-sensitive (#222); both treat annotation predicates as existence-scoped
 because the compiler reaches them through an inner JOIN. An oracle that smooths
-over a surprise hides it; one that encodes it with an issue reference keeps the
-question open.
+over a surprise hides it; one that encodes it with an issue reference in a
+comment keeps the question open.
 
 **3. Every predicate kind gets a property, and the count is asserted.** Both
 files carry a `test_every_predicate_kind_is_covered` that enumerates
