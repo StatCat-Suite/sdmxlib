@@ -54,7 +54,7 @@ pytestmark = pytest.mark.unit
 DSD_PREFIX = ("dataflow", "dsd")
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def reg() -> Iterator[sl.LocalRegistry]:
     """Two DSDs, three dataflows, and one concept shared by only one DSD.
 

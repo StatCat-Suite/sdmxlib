@@ -19,7 +19,7 @@ from sdmxlib.query.accessors import q
 pytestmark = pytest.mark.unit
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def reg() -> Iterator[sl.LocalRegistry]:
     """Two agencies; AG's two codelists share an English name, so a distinct count of it is 1, not 2."""
     lists = [

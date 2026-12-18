@@ -30,7 +30,7 @@ from tests.support.narrow import present
 pytestmark = pytest.mark.unit
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def registry():
     dsd = sl.DataStructure(
         id="D",

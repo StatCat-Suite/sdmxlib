@@ -32,7 +32,7 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.unit
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def reg() -> Iterator[sl.LocalRegistry]:
     """Labels chosen so each rung of the ladder changes the answer."""
     with sl.LocalRegistry(":memory:") as registry:

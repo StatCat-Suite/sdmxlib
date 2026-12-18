@@ -53,7 +53,7 @@ def _category_urn(scheme: str, item_id: str) -> SdmxUrn[Category]:
     )
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def reg() -> Iterator[sl.LocalRegistry]:
     """One scheme, a two-level tree, and two artefacts filed under it.
 

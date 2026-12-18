@@ -62,7 +62,7 @@ def _code_ref(code_id: str) -> Ref[sl.Code]:
     )
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def reg() -> Iterator[sl.LocalRegistry]:
     """Two flows on one DSD, two hierarchies, one scoped and one unscoped.
 

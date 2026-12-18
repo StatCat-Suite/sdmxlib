@@ -61,7 +61,7 @@ _CAT_URN = SdmxUrn.make(
 )
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def reg() -> Iterator[sl.LocalRegistry]:
     """One DSD used by one flow, plus a second flow with nothing on it.
 
