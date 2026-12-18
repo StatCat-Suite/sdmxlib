@@ -9,7 +9,7 @@
 1 noqa:FBT001
 3 noqa:N818
 1 noqa:PLC0414
-13 noqa:PLC0415
+2 noqa:PLC0415
 1 noqa:S608
 1 noqa:SIM118
 2 noqa:TRY004

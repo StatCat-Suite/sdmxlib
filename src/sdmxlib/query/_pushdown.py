@@ -39,6 +39,7 @@ import attrs
 
 from sdmxlib.model._label_match import Fold
 from sdmxlib.model.datastructure import ComponentRole
+from sdmxlib.query import accessors
 from sdmxlib.query._expr import (
     AggCompare,
     AnyCol,
@@ -522,8 +523,6 @@ def _derived_roots() -> frozenset[str]:
     a relation gains an endpoint by declaring where its rows come from, not by
     someone remembering to extend a list here.
     """
-    from sdmxlib.query import accessors  # noqa: PLC0415  (cycle: accessors has no need of us)
-
     roots: set[str] = set()
     for name in dir(accessors.q):
         if name.startswith("_"):
@@ -542,8 +541,6 @@ def _maintainable_roots() -> frozenset[str]:
     gains an endpoint, and a hand-written list would be one more thing to
     forget. The item relations fall out by having no artefact-type constraint.
     """
-    from sdmxlib.query import accessors  # noqa: PLC0415  (cycle: accessors has no need of us)
-
     roots: set[str] = set()
     for name in dir(accessors.q):
         if name.startswith("_"):
