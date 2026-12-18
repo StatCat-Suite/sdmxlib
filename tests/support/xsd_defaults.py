@@ -1,4 +1,4 @@
-"""Which attributes a written SDMX-ML document states at their schema default (#503).
+"""Which attributes a written SDMX-ML document states at their schema default.
 
 A default belongs to an element's *type*, not its name: ``textType`` defaults
 to ``String`` on a component's format and ``ObservationalTimePeriod`` on a
@@ -12,6 +12,8 @@ libxml2 can insert defaults while validating (`XMLSchema(attribute_defaults=True
 but not for an element of an imported namespace, which is every ``str:``
 element of a message: it was measured filling nothing in an SDMX document.
 """
+
+# Which defaults the writers state is decided in #503.
 
 import functools
 from collections import defaultdict
@@ -174,7 +176,8 @@ def _schema(version: str) -> _Schema:
     return _Schema(ROOT / "tests" / "schemas" / _DIRS[version])
 
 
-#: Identity: written even at a default, so what is named needs no schema to read (#503).
+# The identity rule is #503's.
+#: Identity: written even at a default, so what is named needs no schema to read.
 IDENTITY = frozenset(
     {"id", "agencyID", "version", "maintainableParentID", "maintainableParentVersion", "class", "package"}
 )

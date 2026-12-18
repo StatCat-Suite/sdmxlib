@@ -1,4 +1,4 @@
-"""Static probe: `LocalRegistry.get` declares the class it actually returns (#397).
+"""Static probe: `LocalRegistry.get` declares the class it actually returns.
 
 `get` is generic over the URN's phantom, so a `SdmxUrn[Hierarchy]` gave
 `Hierarchy | None` while a `LazyHierarchy` came back. `LazyHierarchy` has no
@@ -14,6 +14,8 @@ describe both branches.
 
 The runtime half is `tests/unit/storage/test_lazy_return_types.py`.
 """
+
+# Regression: #397.
 
 from typing import assert_type
 
@@ -43,7 +45,7 @@ def _every_other_root_is_unchanged(reg: LocalRegistry) -> None:
 
 
 def _a_ref_takes_the_same_overload(reg: LocalRegistry, ref: Ref[Codelist]) -> None:
-    """#370 made `Ref` an accepted target; it has to reach the lazy overload too,
+    """A `Ref` is an accepted target; it has to reach the lazy overload too,
     or traversal would be typed differently from a URN lookup of the same thing."""
     assert_type(reg.get(ref), LazyCodelist | None)
 

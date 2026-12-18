@@ -1,17 +1,19 @@
-"""What `InternationalString.get` costs beside the text lookup it replaced (GH-309).
+"""What `InternationalString.get` costs beside the text lookup it replaced.
 
 Reports both, over the hub's mix of a million strings, and asserts nothing:
 `tests/unit/model/test_istring_lookup_calls.py` guards the cost by counting the
-Python calls one `get` makes. A timed ratio was the guard until GH-432, and
-failed `just ci` at its 1.5x budget without a change to the code, since both
+Python calls one `get` makes. A timed ratio is too noisy to guard it: at a
+1.5x budget it failed `just ci` without a change to the code, since both
 sides call `normalize_tag` and move with the interpreter.
 
-Measured on CPython 3.14.10 (GH-432): `get` took 396 ns a call with
+Measured on CPython 3.14.10: `get` took 396 ns a call with
 `normalize_tag` checking every tag, 250 ns once a tag it has accepted skips
 the check, and 222 ns once `get` tests the seen set itself.
 
     just bench -k istring
 """
+
+# The measurement and the dropped timed guard are in GH-432.
 
 from collections.abc import Callable
 
@@ -44,7 +46,7 @@ def _each(lookup: Callable[[InternationalString], object], strings: list[Interna
 
 
 def test_text_lookup(benchmark: BenchmarkFixture, strings: list[InternationalString]) -> None:
-    """The lookup before GH-309: normalise the tag, return the text."""
+    """The lookup `get` replaced: normalise the tag, return the text."""
     benchmark(_each, lambda s: s._backing().get(normalize_tag("fr")), strings)
 
 

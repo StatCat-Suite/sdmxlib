@@ -13,9 +13,8 @@ copies neither `docs/` nor anything else outside those two directories.
 
 The consequence was worse than a skipped test: the read happens at *collection*
 time, so it raised during mutmut's stats pass and aborted the whole run with
-``failed to collect stats``. `just mutate` was broken from the moment
-`test_public_surface.py` landed in #265 until #252, and nothing surfaced it
-because mutation is deliberately not part of `just ci`.
+``failed to collect stats``. Nothing surfaces such a break, because mutation
+is deliberately not part of `just ci`.
 
 Anchoring to `__file__` alone is not enough, because under mutmut `__file__`
 points inside `mutants/tests/support/`. `find_root` therefore walks up looking
@@ -23,6 +22,8 @@ for a directory that has *both* a `pyproject.toml` and a `docs/` — the marker
 pair that the mutants tree fails, so the walk continues past it and lands on
 the real checkout.
 """
+
+# Regression: `just mutate` broke when #265 added `test_public_surface.py`, until #252.
 
 import pathlib
 

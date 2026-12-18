@@ -1,4 +1,4 @@
-"""`Target.fmr`: the plan predicts what FMR 12.5.0 does, checked against what it did (GH-399).
+"""`Target.fmr`: the plan predicts what FMR 12.5.0 does, checked against what it did.
 
 The registry-rules recording (`bench/fmr/registry_rules.py`) sent FMR small
 messages and kept its answers. Here the same messages are planned against
@@ -108,7 +108,8 @@ def test_the_plan_foresees_the_major_fmr_expected():
     ],
 )
 def test_a_version_at_or_past_the_next_major_asks_nothing_and_fmr_took_it(before: str, after: str):
-    """The removal is at the major FMR expects, or past it (GH-434)."""
+    """The removal is at the major FMR expects, or past it."""
+    # The FMR finding is in GH-434.
     plan = _plan(before, after)
     first, later = _merged(before, after).codelists
     assert set(first.codes.ids()) - set(later.codes.ids())
@@ -127,7 +128,8 @@ def test_a_version_short_of_the_next_major_is_still_asked_when_the_major_is_past
 
 @pytest.mark.parametrize("kind", ["codelist", "conceptscheme", "categoryscheme", "valuelist"])
 def test_the_plan_foresees_each_item_scheme_fmr_refused(kind: str):
-    """GH-467: a question for the removal FMR refused short of 2.0.0, none for the one it took at 2.0.0."""
+    """A question for the removal FMR refused short of 2.0.0, none for the one it took at 2.0.0."""
+    # The FMR finding is in GH-467.
     refused = _plan(f"{kind}-1.0.0.xml", f"{kind}-1.1.0-removes.xml")
     question = _next_major(refused)
     assert str(_refusal(f"{kind}-1.1.0-removes")).startswith(f"{question.urn}: ")
@@ -157,10 +159,8 @@ _PROBES = {
 
 @pytest.mark.parametrize("probe", sorted(_PROBES))
 def test_the_plan_foresees_each_structure_change_fmr_refused(probe: str):
-    """A question exactly when FMR refused the change at 1.1.0, moving it to the version FMR named.
-
-    GH-474, GH-521 and GH-532.
-    """
+    """A question exactly when FMR refused the change at 1.1.0, moving it to the version FMR named."""
+    # The FMR findings are in GH-474, GH-521 and GH-532.
     items = f"{_PROBES[probe]}.xml"
     plan = _plan(items, f"{probe}-1.0.0.xml", f"{probe}-1.1.0.xml")
     asked = [q for q in plan.questions if q.rule == "fmr.next-major"]
@@ -185,7 +185,8 @@ def test_the_structure_probes_discriminate():
 
 
 def test_keep_names_the_version_fmr_refused():
-    """FMR refused 1.1.0 and took 2.0.0, which removes from 1.0.0 at the next major (GH-468)."""
+    """FMR refused 1.1.0 and took 2.0.0, which removes from 1.0.0 at the next major."""
+    # The FMR finding is in GH-468.
     plan = _plan("codelist-1.0.0.xml", "codelist-1.1.0-removes.xml", "codelist-2.0.0-removes.xml")
     assert _next_major(plan).option("keep").consequence == "sent as they are, and FMR refuses 1.1.0"
     assert _refusal("codelist-1.1.0-removes") is not None
@@ -227,7 +228,8 @@ def _legacy(version: str, codes: str) -> sl.Codelist:
 
 
 def test_a_legacy_major_that_removes_codes_asks_nothing():
-    """.Stat's CL_OBS_STATUS: 1.0 and 2.0, which removes codes, become 1.0.0 and 2.0.0 (GH-434)."""
+    """.Stat's CL_OBS_STATUS: 1.0 and 2.0, which removes codes, become 1.0.0 and 2.0.0."""
+    # The case is in GH-434.
     plan = sl.migration.plan(sl.StructureMessage(codelists=[_legacy("1.0", "AB"), _legacy("2.0", "A")]), target=_TARGET)
     assert [f for f in (*plan.questions, *plan.blocked) if f.rule == "fmr.next-major"] == []
 
@@ -242,7 +244,8 @@ def _versions(msg: sl.StructureMessage) -> list[str]:
 
 
 def test_a_major_already_held_moves_up_with_the_run():
-    """1.1 removes codes and 2.0 is held: the run becomes 1.0.0, 2.0.0, 3.0.0 (GH-468)."""
+    """1.1 removes codes and 2.0 is held: the run becomes 1.0.0, 2.0.0, 3.0.0."""
+    # The case is in GH-468.
     plan = sl.migration.plan(
         sl.StructureMessage(codelists=[_legacy("1.0", "AB"), _legacy("1.1", "A"), _legacy("2.0", "A")]),
         target=_TARGET,
@@ -253,7 +256,8 @@ def test_a_major_already_held_moves_up_with_the_run():
 
 
 def test_the_versions_after_a_moved_one_keep_their_steps():
-    """GH-468's CL_AREA: 1.6 removes a code from 1.5 and 1.7 adds to 1.6, so 1.6 → 2.0.0 and 1.7 → 2.1.0."""
+    """CL_AREA: 1.6 removes a code from 1.5 and 1.7 adds to 1.6, so 1.6 → 2.0.0 and 1.7 → 2.1.0."""
+    # CL_AREA is the example recorded in GH-468.
     run = [_legacy("1.5", "ABC"), _legacy("1.6", "AB"), _legacy("1.7", "ABDE")]
     concepts = sl.ConceptScheme(
         id="CS",
@@ -289,7 +293,8 @@ def test_the_versions_after_a_moved_one_keep_their_steps():
 
 
 def test_a_run_with_two_removals_asks_once():
-    """1.1 and 1.3 each remove codes: one question, keyed on 1.1 (GH-468)."""
+    """1.1 and 1.3 each remove codes: one question, keyed on 1.1."""
+    # The case is in GH-468.
     run = [_legacy("1.0", "ABC"), _legacy("1.1", "AB"), _legacy("1.2", "ABD"), _legacy("1.3", "AD")]
     plan = sl.migration.plan(sl.StructureMessage(codelists=run), target=_TARGET)
     question = _next_major(plan)
@@ -320,7 +325,8 @@ def test_a_patch_after_a_moved_version_stays_a_patch():
 
 
 def test_a_concept_scheme_that_removes_concepts_is_asked():
-    """GH-467: FMR applies the rule to a concept scheme too."""
+    """FMR applies the rule to a concept scheme too."""
+    # The FMR finding is in GH-467.
 
     def scheme(version: str, concepts: str) -> sl.ConceptScheme:
         return sl.ConceptScheme(
@@ -432,7 +438,8 @@ def _content_paths(constraint: sl.DataConstraint) -> set[str]:
     ],
 )
 def test_the_read_back_changes_are_every_change_fmr_served(step: str):
-    """Each path FMR served changed is a predicted one, and each predicted one FMR served changed (GH-442)."""
+    """Each path FMR served changed is a predicted one, and each predicted one FMR served changed."""
+    # The FMR finding is in GH-442.
     sent = _read(f"{step}.xml")
     served = _read("back/AG-ml30.xml")
     plan = _plan(f"{step}.xml")
@@ -491,11 +498,12 @@ def _matches(change: sl.migration.Change, path: str) -> bool:
 
 @pytest.mark.parametrize("step", list(_READ_BACK_STEPS))
 def test_expected_covers_each_item_fmr_changed_and_nothing_else(step: str):
-    """`Expected.covers` matches each item-level path FMR served changed to a predicted change (GH-538).
+    """`Expected.covers` matches each item-level path FMR served changed to a predicted change.
 
     The guard that `Change.path` and `sl.diff(..., ids=True)` spell an item
     alike: a prediction spelt otherwise covers no path, and fails here.
     """
+    # Regression: GH-538.
     sent = _read(f"{step}.xml")
     held = {str(sl.artefact_urn(a)): a for a in _read("back/AG-ml30.xml").all_artefacts()}
     expected = _kept(_plan(f"{step}.xml")).expected
@@ -516,7 +524,8 @@ def test_expected_covers_each_item_fmr_changed_and_nothing_else(step: str):
 
 
 def test_expected_covers_the_maximal_load_but_its_minimal_spelling():
-    """On the 3.0-maximal load, each item-level path FMR changed is covered, less `_MINIMAL_SPELLING`'s (GH-538)."""
+    """On the 3.0-maximal load, each item-level path FMR changed is covered, less `_MINIMAL_SPELLING`'s."""
+    # Regression: GH-538.
     case = recordings("12.5.0") / "3.0-maximal"
     sent = sl.parse((case / "sent.xml").read_bytes(), strict=False)
     assert isinstance(sent, sl.StructureMessage)
@@ -558,7 +567,8 @@ def test_a_bare_text_format_is_served_as_no_representation():
 
 
 def test_a_multilingual_bare_text_format_is_served_as_no_representation():
-    """FMR drops a bare String whatever its multilinguality; one with a length it serves as sent (GH-447)."""
+    """FMR drops a bare String whatever its multilinguality; one with a length it serves as sent."""
+    # The FMR finding is in GH-447.
     plan = _plan("read-back-multilingual.xml")
     bare = {(c.urn.rsplit("=", 1)[1], c.path) for c in plan.changes if c.rule == "fmr.bare-text-format"}
     assert bare == {
@@ -581,7 +591,8 @@ def test_a_multilingual_bare_text_format_is_served_as_no_representation():
 
 
 def test_fmr_serves_each_metadata_attribute_bound_as_sent_but_one():
-    """With maxOccurs written out, FMR keeps every bound but 0..unbounded with no representation (GH-443)."""
+    """With maxOccurs written out, FMR keeps every bound but 0..unbounded with no representation."""
+    # The FMR finding is in GH-443.
     sent = _read("read-back-occurrences.xml").metadata_structures["AG:MSD_OCC"]
     served = _read("back/AG-ml30.xml").metadata_structures["AG:MSD_OCC"]
     changed = {
@@ -597,7 +608,8 @@ def test_fmr_serves_each_metadata_attribute_bound_as_sent_but_one():
 
 
 def test_fmr_reads_an_absent_max_occurs_as_unbounded():
-    """Why `Target.fmr` states maxOccurs: written minimal, every bound of 1 comes back unbounded (GH-443)."""
+    """Why `Target.fmr` states maxOccurs: written minimal, every bound of 1 comes back unbounded."""
+    # The FMR finding is in GH-443.
     sent = _read("read-back-occurrences-minimal.xml").metadata_structures["AG:MSD_OCC_MIN"]
     served = _read("back/AG-ml30.xml").metadata_structures["AG:MSD_OCC_MIN"]
     assert b'maxOccurs="1"' not in (_CASE / "read-back-occurrences-minimal.xml").read_bytes()
@@ -608,7 +620,8 @@ def test_fmr_reads_an_absent_max_occurs_as_unbounded():
 
 
 def test_fmr_serves_an_unbounded_component_as_bounded_by_one():
-    """FMR keeps every finite bound and serves maxOccurs='unbounded' as 1 (GH-452)."""
+    """FMR keeps every finite bound and serves maxOccurs='unbounded' as 1."""
+    # The FMR finding is in GH-452.
     sent = _read("read-back-component-occurrences.xml")
     served = _read("back/AG-ml30.xml")
     dsd, back = sent.data_structures["AG:DSD_COMP"], served.data_structures["AG:DSD_COMP"]
@@ -633,7 +646,8 @@ def test_fmr_serves_an_unbounded_component_as_bounded_by_one():
 
 
 def test_fmr_includes_what_a_constraint_excluded_and_keeps_the_rewrite():
-    """FMR drops include='false'; `rewrite` lists the codes left, which FMR serves as sent (GH-452)."""
+    """FMR drops include='false'; `rewrite` lists the codes left, which FMR serves as sent."""
+    # The FMR finding is in GH-452.
     served = _read("back/AG-ml30.xml").constraints
     region_key = served["AG:CC_KEY_EXCL"].regions[0].keys[0]
     assert (region_key.include, {v.value for v in region_key.values}) == (True, {"X"})
@@ -683,7 +697,8 @@ _MASKED = {
 
 
 def test_the_metadata_rules_predict_the_maximal_load():
-    """At every depth of the oracle's 3.0-maximal load, what FMR served changed is what the rules predict (GH-452)."""
+    """At every depth of the oracle's 3.0-maximal load, what FMR served changed is what the rules predict."""
+    # The FMR finding is in GH-452.
     case = recordings("12.5.0") / "3.0-maximal"
     sent = sl.parse((case / "sent.xml").read_bytes(), strict=False)
     assert isinstance(sent, sl.StructureMessage)
@@ -722,7 +737,8 @@ def test_fmr_refuses_an_external_artefact_with_no_url():
 
 
 def test_fmr_serves_a_period_as_its_first_second_and_instant_keeps_the_end():
-    """Start and end alike come back as the period's first second; a date-time end as sent (GH-452)."""
+    """Start and end alike come back as the period's first second; a date-time end as sent."""
+    # The FMR finding is in GH-452.
     sent = _read("read-back-time-facets.xml").data_structures["AG:DSD_TF"]
     served = _read("back/AG-ml30.xml").data_structures["AG:DSD_TF"]
     pairs = {
@@ -750,7 +766,8 @@ def test_fmr_serves_a_period_as_its_first_second_and_instant_keeps_the_end():
 
 
 def test_the_time_rules_predict_the_maximal_load():
-    """On the oracle's 3.0-maximal load, each start FMR changed is predicted, each end FMR changed is asked (GH-452)."""
+    """On the oracle's 3.0-maximal load, each start FMR changed is predicted, each end FMR changed is asked."""
+    # The FMR finding is in GH-452.
     case = recordings("12.5.0") / "3.0-maximal"
     sent = sl.parse((case / "sent.xml").read_bytes(), strict=False)
     assert isinstance(sent, sl.StructureMessage)
@@ -790,8 +807,9 @@ _MAXIMAL_UNSERVED = {
     "AG:UNITS(1.0)",
 }
 
+# The FMR finding is in GH-443.
 #: Changes on the maximal load from the minimal maxOccurs spelling it was sent
-#: in, which Target.fmr's stated maxOccurs avoids (GH-443).
+#: in, which Target.fmr's stated maxOccurs avoids.
 _MINIMAL_SPELLING = {
     "MetadataStructure.attributes[].children[].max_occurs",
     "MetadataStructure.attributes[].children[].min_occurs",
@@ -819,12 +837,13 @@ _MAXIMAL_MASKED = {
 
 
 def test_every_change_fmr_made_to_the_maximal_load_is_accounted_for():
-    """Each path FMR changed on the oracle's 3.0-maximal load is predicted, asked, or named here (GH-452).
+    """Each path FMR changed on the oracle's 3.0-maximal load is predicted, asked, or named here.
 
     Asked: a constraint `fmr.constraint-content` asks about changes as its
     ``keep`` sends it, and an artefact `fmr.end-time` asks about loses its
     period ends.
     """
+    # The FMR finding is in GH-452.
     case = recordings("12.5.0") / "3.0-maximal"
     sent = sl.parse((case / "sent.xml").read_bytes(), strict=False)
     assert isinstance(sent, sl.StructureMessage)

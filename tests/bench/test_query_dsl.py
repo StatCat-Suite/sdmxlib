@@ -1,13 +1,12 @@
-"""Query-DSL benchmarks — compile cost and execution cost (#267, #306).
+"""Query-DSL benchmarks — compile cost and execution cost.
 
-Nothing in `tests/bench` touched the query DSLs before this, so the two largest
-modules in `src/` had no performance baseline at all. The #267 refactor moved
-their whole predicate and ref hierarchy onto a shared generic base, which is
-exactly the kind of change that can cost Python time without changing a byte of
-SQL — so the baseline had to exist first.
+These benchmarks give the query language a performance baseline. They were
+written for the query DSLs before a refactor moved their whole predicate and
+ref hierarchy onto a shared generic base, which is exactly the kind of change
+that can cost Python time without changing a byte of SQL.
 
-#306 replaced those modules with the path language, and these benchmarks were
-repointed rather than retired: the *shapes* are what they measure — one
+The path language replaced those DSLs, and these benchmarks were repointed
+rather than retired: the *shapes* are what they measure — one
 predicate, a chain, a correlated `EXISTS`, an annotation reach, `is_in` at
 three widths — and every one of them still exists. The numbers below are from
 the old compiler and are kept as the thing to compare against, not as a
@@ -27,11 +26,10 @@ Two costs are measured separately because they regress for different reasons:
 that does per-element work at construction, so a hook added there is O(n) in
 the size of the set, and SDMX code sets are routinely in the thousands.
 
-**A known, accepted compile regression lives here.** #275 made two structural
-changes to the compile path: every scalar emitter now routes through one
-`RowKind.column` instead of ten copied ``isinstance`` chains, and the ``FROM``
-/ ``WHERE`` build was factored into a ``_where`` shared with the projection
-compiler. Together they cost **about +20 % worst-case compile**, 2.06 us to
+**A known, accepted compile regression lives here.** The compile path routes
+every scalar emitter through one `RowKind.column` instead of ten copied
+``isinstance`` chains, and builds ``FROM`` / ``WHERE`` in a ``_where`` shared
+with the projection compiler. Together these cost **about +20 % worst-case compile**, 2.06 us to
 2.5 us on a single predicate.
 
 Three rounds of tightening kept it there rather than letting it grow: a
@@ -40,7 +38,7 @@ Three rounds of tightening kept it there rather than letting it grow: a
 splitting ``_where`` from ``_scan`` so only the projection path pays for the
 immutable record. A `functools.partial` for the per-DSL wrapper would have
 saved another frame and was rejected: it erases the row-kind type parameter,
-which is the check #267 exists to provide.
+which is the check the shared generic base exists to provide.
 
 The reason it was accepted, and the number to judge a future change against:
 compile is ~1 % of a query. The same single-predicate query *executes* in
@@ -51,6 +49,9 @@ that ``test_compile_single_predicate`` reads +22 % at one fixture size and
 as drift. A compile regression is worth chasing only if it also moves an
 execute benchmark, or if it is large against 206 us.
 """
+
+# The baseline was written for #267's refactor and repointed by #306; the
+# accepted compile regression and its measurements are #275's.
 
 from collections.abc import Generator
 

@@ -2,7 +2,7 @@
 
 The existing round-trip guard compares hand-written `Check`s: someone decides
 which fields matter, writes a lambda per field, and the ones nobody wrote stay
-unguarded forever. That is how #345, #346 and #354 all happened — each was a
+unguarded forever. Three writer defects got through that way — each was a
 field no `Check` named, in a format nobody had listed.
 
 This inverts it. Walk the artefact graph and compare *everything*, so a field is
@@ -21,6 +21,8 @@ Two normalisations, both load-bearing:
 Everything else compares as itself, including `None` vs empty, which is the
 distinction most of the known losses live in.
 """
+
+# The three defects are #345, #346 and #354.
 
 from __future__ import annotations
 

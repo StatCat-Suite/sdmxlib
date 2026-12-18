@@ -1,4 +1,4 @@
-"""Small real bundles, for the bundle contract's tests (GH-66, GH-67).
+"""Small real bundles, for the bundle contract's tests.
 
 Real in every part that matters: a publication started by
 `LocalRegistry.build`, its `metadata.duckdb`, a DuckLake catalog, and data files in
@@ -60,6 +60,6 @@ def make_bundle(root: Path, rows: int, *, extra: tuple[SupportsUrn, ...] = (), c
 
 
 def publish(root: Path) -> Path:
-    """The publication `root` published with `seal`, so `LocalRegistry.edition` opens it (GH-122)."""
+    """The publication `root` published with `seal`, so `LocalRegistry.edition` opens it."""
     seal(root, product_id=root.parent.name, producer=Producer(name="tests", version="0"))
     return root

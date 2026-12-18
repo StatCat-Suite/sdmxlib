@@ -1,4 +1,4 @@
-"""A minimal Inventory writer over a local directory, for tests (GH-251, GH-252, GH-361).
+"""A minimal Inventory writer over a local directory, for tests.
 
 statcatlib owns the real writer. This one follows the spec's write protocol
 (§6.6) closely enough to drive the reader and the rules: leaves first, then

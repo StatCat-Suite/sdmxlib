@@ -1,17 +1,15 @@
-"""Write-path assertions against a real SDMX bundle (#140).
+"""Write-path assertions against a real SDMX bundle.
 
-The bundle tier had no write test. Every assertion in `test_bundle_reads.py`
-and `test_bundle_observations.py` reads; nothing watched the path that *puts*
-a 580k-code codelist into DuckDB — which is the path #140 was filed about,
-after a 523-artefact persist ran for five hours and was killed.
+Every assertion in `test_bundle_reads.py` and `test_bundle_observations.py`
+reads; this module watches the path that *puts* a 580k-code codelist into
+DuckDB, where a 523-artefact persist once ran for five hours and was killed.
 
-That is fixed now, and by a sequence of changes none of which had a guard on
-this tier: Arrow columnar inserts replaced per-row `INSERT` (#66), the last
-`executemany` went the same way (#317), the owner URN stopped being re-parsed
-per item (#139), and the delete cascade stopped issuing 40 statements per
-artefact (#144). Re-measured on the census bundle, 698 artefacts and ~3 M rows:
+The store writes rows through Arrow columnar inserts, with no per-row `INSERT`
+or `executemany`; it parses the owner URN once per artefact; and its delete
+cascade issues a handful of statements per artefact. Measured on the census
+bundle, 698 artefacts and ~3 M rows:
 
-| | #140 as filed (0.34 / 0.35) | today |
+| | as filed (0.34 / 0.35) | today |
 | --- | --- | --- |
 | whole-bundle persist | 5 h+, killed | **30.4 s** |
 | per-artefact floor | ~1 s | **2.4 ms** median over 682 |
@@ -30,8 +28,8 @@ whether a bound is tight or slack:
 
 The regression these guard against is *shape*: a per-row round trip coming
 back. That is a count, and a count reads the same on a busy laptop as on an
-idle one — CLAUDE.md's rule, and the reason #139 shipped as a count after
-three attempts at a clock disagreed with each other.
+idle one — CLAUDE.md's rule, and the reason the owner-URN fix shipped as a count
+after three attempts at a clock disagreed with each other.
 
 So each assertion compares a large artefact against a one-item control of the
 same kind. The control is what makes the bound self-calibrating: adding a
@@ -42,11 +40,15 @@ bound is a bound nobody trusts.
 Each was watched to fail before being trusted, per this tier's standing rule.
 Chunking `code` / `hierarchy_node` into 20 bulk inserts fails both large-side
 assertions naming the table (`{'code': 20}`), and 15 extra statements per
-artefact in `add_all` takes the floor from 8.0 to 23.0. The honest pre-#66
-shape — one `INSERT` per row — could not be used as the sabotage: a single
+artefact in `add_all` takes the floor from 8.0 to 23.0. The honest
+row-at-a-time shape — one `INSERT` per row — could not be used as the sabotage: a single
 codelist did not finish in ten minutes, which is the five hours in the table
 above, reproduced.
 """
+
+# The five-hour persist is #140. The fixes are #66 (Arrow inserts), #317
+# (`executemany`), #139 (owner URN, the count after three clocks) and #144
+# (delete cascade).
 
 from __future__ import annotations
 
@@ -122,7 +124,7 @@ def _write(tmp_path: Path, name: str, artefact: SupportsUrn) -> list[str]:
     """Statements issued writing one artefact into a fresh store.
 
     Fresh per call so the write is an insert rather than a re-ingest — the
-    cascade's cost is #144's subject and would otherwise be counted here too.
+    cascade's cost has its own guard and would otherwise be counted here too.
     """
     with sl.LocalRegistry(str(tmp_path / f"{name}.duckdb")) as reg, counting_sql() as seen:
         reg.add(artefact)
@@ -182,7 +184,7 @@ def large_writes(
 
 
 def _conformant(artefact: SupportsUrn) -> SupportsUrn:
-    """*artefact* repaired where the bundle's data breaks a rule `add` enforces (#452, #453).
+    """*artefact* repaired where the bundle's data breaks a rule `add` enforces.
 
     The bundle's `CL_GEOGRAPHY` is StatCan's data, which a strict registry
     refuses: 498,786 codes named ``{"en": ""}``, and 18,207 whose parent is no
@@ -191,6 +193,7 @@ def _conformant(artefact: SupportsUrn) -> SupportsUrn:
     the code's id and a dangling parent is dropped, rather than the rules
     bent for the bundle.
     """
+    # The two rules are #452 and #453.
     if not isinstance(artefact, Codelist):
         return artefact
     ids = {code.id for code in artefact.codes}
@@ -210,7 +213,7 @@ def _conformant(artefact: SupportsUrn) -> SupportsUrn:
 def test_a_large_artefact_costs_no_more_statements_than_a_one_item_one(
     large_writes: dict[str, tuple[int, list[str]]], shapes: Shapes, shape_attr: str, size_attr: str
 ) -> None:
-    """The regression #140 was filed on, stated so it cannot come back quietly.
+    """The five-hour persist's regression, stated so it cannot come back quietly.
 
     Persisting `CL_GEOGRAPHY` used to issue one `INSERT` per code. Nothing in
     the suite could see that: the synthetic ingest benchmarks cap at 10k items
@@ -218,6 +221,7 @@ def test_a_large_artefact_costs_no_more_statements_than_a_one_item_one(
     "the machine was busy". Here it is the difference between ~20 statements
     and ~580,000.
     """
+    # Regression: #140.
     items: int = getattr(shapes, size_attr)
     small_n, statements = large_writes[shape_attr]
     large_n = len(statements)
@@ -261,7 +265,7 @@ def test_the_rows_go_in_through_one_insert_per_table(
 def test_the_per_artefact_floor_is_a_handful_of_statements(
     bundle_conn: duckdb.DuckDBPyConnection, bundle_registry: sl.LocalRegistry, tmp_path: Path
 ) -> None:
-    """#140's observation 2: 28 small artefacts took 29.1 s, ~1 s each.
+    """The per-artefact floor: 28 small artefacts once took 29.1 s, ~1 s each.
 
     That floor mattered more than the row volume for a bundle of 523 mostly
     small artefacts, and it is the half most likely to creep back — a lookup
@@ -270,6 +274,7 @@ def test_the_per_artefact_floor_is_a_handful_of_statements(
     Counted rather than timed, and expressed per artefact so the number does
     not move when the bundle grows.
     """
+    # Regression: #140's observation 2.
     # `sl.schema` rather than a bare table name: the bundle connection has no
     # search_path, and a qualified name reflected from the DDL fails loudly if
     # the column is renamed instead of silently reading nothing.

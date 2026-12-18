@@ -1,4 +1,4 @@
-"""Hypothesis profiles (#215).
+"""Hypothesis profiles.
 
 Three profiles. Note what does *not* distinguish them: example count is not
 rationed to save CI time. Measured on the heaviest property here, 25 → 100
@@ -13,7 +13,7 @@ false economy.
   failure there has to reproduce from the report alone rather than from a
   database that does not exist.
 - ``deep`` — for deliberately hunting. Runs the same properties with 20× the
-  examples; use it when a property is new, or when a mutation run (#213) says a
+  examples; use it when a property is new, or when a mutation run says a
   path is weakly pinned. ``HYPOTHESIS_PROFILE=deep just test``.
 
 ``deadline=None`` everywhere: several strategies build artefacts that touch

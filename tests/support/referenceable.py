@@ -1,4 +1,4 @@
-"""Which classes each target format can reference, read out of the vendored schemas (#430).
+"""Which classes each target format can reference, read out of the vendored schemas.
 
 The source of truth `model/_referenceable.py`'s constants are checked against.
 Test-only, like the schemas it reads.

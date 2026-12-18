@@ -1,7 +1,7 @@
 """Live integration tests for the reference-metadata pipeline.
 
 Probes real, publicly accessible SDMX 3.0 endpoints. As of 2026-04-28 no
-provider serves a populated MetadataSet payload (see issue #45), so the
+provider serves a populated MetadataSet payload, so the
 live coverage is:
 
 - The Global Registry serves the IAEG-SDGs SDG MSD (a real-world MSD with
@@ -99,9 +99,10 @@ def test_imf_empty_metadata_envelope_parses() -> None:
 
     This validates the metadata-schema $schema dispatch path and the
     empty-metadataSets array handling. When IMF starts serving populated
-    payloads (see issue #45) this test should keep passing — only the
-    assertion needs to widen.
+    payloads this test should keep passing — only the assertion needs to
+    widen.
     """
+    # Validating against a real populated payload is #45.
     url = f"{_IMF_3}/metadata/structure/dataflow/IMF/IFS/1.0.0"
     data = _fetch(url, _ACCEPT_METADATA_JSON)
     msg = sl.parse(data)

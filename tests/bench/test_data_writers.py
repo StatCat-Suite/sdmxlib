@@ -217,7 +217,7 @@ def _load_census_geo_codelist() -> Codelist | None:
     """Every geography the bundle publishes observations for (~78k), named, as a codelist.
 
     Read from the bundle `_bundle.bundle_path()` names — the same resolution the
-    read tier uses (#379) — through its binding: the series-attribute sidecar
+    read tier uses — through its binding: the series-attribute sidecar
     holds one row per geography, with its name as ``GEO_DESC``. Returns None,
     and the benchmark skips, when no bundle is configured. The codes carry the
     name so the writer's language-aware name lookup is exercised too.

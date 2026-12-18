@@ -1,4 +1,4 @@
-"""One fully populated artefact of every class, and its canonical text on disk (GH-126).
+"""One fully populated artefact of every class, and its canonical text on disk.
 
 `corpus()` takes the first artefact of each class from `maximal.message()`,
 whose every field is set, and adds the three classes that message does not

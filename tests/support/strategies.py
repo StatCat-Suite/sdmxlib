@@ -1,4 +1,4 @@
-"""Hypothesis strategies for SDMX artefacts (#215).
+"""Hypothesis strategies for SDMX artefacts.
 
 **Derived from the SDMX specification, not from `sdmxlib.model.validation`.**
 
@@ -74,9 +74,9 @@ from tests.support.factories import concept_ref
 # with a letter and cannot contain @ or $.
 #
 # `sdmxlib.model.validation` applies the looser IDType everywhere, so it accepts
-# maintainable ids the XSD rejects — found by the #216 round-trip properties and
+# maintainable ids the XSD rejects — the round-trip properties found that, and it is
 # filed separately. These strategies follow the *schemas*, which is the whole
-# reason #215 derived them from the spec rather than from validation.py.
+# reason they are derived from the spec rather than from validation.py.
 _LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
 _ID_ALPHABET = _LETTERS + "0123456789_@$-"
 _NCNAME_ALPHABET = _LETTERS + "0123456789_-"
@@ -88,7 +88,7 @@ _LANG_TAGS = ["en", "fr", "de", "es", "pt-BR", "zh-Hans", "es-419"]
 
 # Every SDMX artefact must be representable in SDMX-ML, so the alphabet here is
 # exactly the complement of `validation._XML_FORBIDDEN` — the same set the
-# library refuses at the read boundary and in `validate` (#221).
+# library refuses at the read boundary and in `validate`.
 #
 # Deriving it from production rather than restating it is safe *because* that
 # set is not itself an assumption: `test_validation_xml_charset` anchors it to
@@ -101,14 +101,14 @@ _LANG_TAGS = ["en", "fr", "de", "es", "pt-BR", "zh-Hans", "es-419"]
 # and they are not encodable on any wire in any case.
 _XML_UNSAFE = "".join(sorted(c for c in _XML_FORBIDDEN if not 0xD800 <= ord(c) <= 0xDFFF))
 
-# #224 removed the four members that appeared in no schema enumeration, so
-# every remaining DataType is schema-valid and no exclusion list is needed.
+# Every DataType appears in a schema enumeration, so no exclusion list is
+# needed.
 _SCHEMA_VALID_DATATYPES = list(DataType)
 
 # SDMX-ML 2.1 restricts a *component's* TextFormat to `SimpleDataType`, 39 of
 # the 44 values. `XHTML` is legal in 3.0/3.1 and at other 2.1 positions but not
 # there, so a component facet carrying it is valid 3.0 and invalid 2.1 — a real
-# downgrade hazard rather than a strategy artefact, also #224. These properties
+# downgrade hazard rather than a strategy artefact. These properties
 # write one artefact to all four formats, so component facets draw from the
 # intersection.
 _COMPONENT_DATATYPES = [d for d in _SCHEMA_VALID_DATATYPES if d.value != "XHTML"]
@@ -190,12 +190,12 @@ def international_strings(draw: st.DrawFn, *, allow_empty: bool = True) -> Inter
     return InternationalString(**langs)
 
 
-#: A name's text in one language: something to read, never blank (#452).
+#: A name's text in one language: something to read, never blank.
 _NAME_TEXT = _XML_SAFE_TEXT.filter(str.strip)
 
 
 def names() -> st.SearchStrategy[InternationalString]:
-    """A NameableArtefact's name: at least one language, and none of them blank (#452).
+    """A NameableArtefact's name: at least one language, and none of them blank.
 
     `international_strings` may draw ``" "``, which `_check_name` refuses: a
     name must name something in every language it gives.
@@ -216,7 +216,7 @@ def annotations(draw: st.DrawFn, *, max_size: int = 3) -> Annotations:
                 title=st.one_of(st.none(), _XML_SAFE_TEXT),
                 type=st.one_of(st.none(), sdmx_ids()),
                 # One unlocalised URL at most, which every target carries; the
-                # census covers several and localised ones (#422).
+                # census covers several and localised ones.
                 urls=st.one_of(st.just(()), st.just(("https://example.org/a",))),
                 text=international_strings(),
             ),
@@ -239,7 +239,7 @@ def facets(draw: st.DrawFn, *, for_component: bool = False) -> Facet:
 
     - ``decimals`` / ``max_length`` / ``min_length`` are ``xs:positiveInteger``,
       so 0 is invalid. `Facet(decimals=0)` is constructible and every writer
-      emits it, producing non-schema-valid output (#224).
+      emits it, producing non-schema-valid output.
     - ``isMultiLingual`` is not permitted on a component's ``TextFormat`` in
       SDMX-ML 2.1, though it is elsewhere. ``for_component=True`` omits it.
 
@@ -250,10 +250,10 @@ def facets(draw: st.DrawFn, *, for_component: bool = False) -> Facet:
     Returns:
         The Facet.
     """
+    # The serialisation gaps are in #224.
     opt_pos = st.one_of(st.none(), st.integers(min_value=1, max_value=1000))
-    # No longer rounded: #224 fixed `_xsd_num` to format via Decimal, so
-    # exponent notation no longer reaches the wire and the full float range is
-    # representable again. The rounding was a workaround for that bug.
+    # Unrounded: `_xsd_num` formats via Decimal, so exponent notation never
+    # reaches the wire and the full float range is representable.
     opt_float = st.one_of(st.none(), st.floats(min_value=-1e6, max_value=1e6, allow_nan=False, allow_infinity=False))
     opt_bool = st.one_of(st.none(), st.booleans())
     return Facet(
@@ -331,7 +331,7 @@ def concept_schemes(draw: st.DrawFn) -> ConceptScheme:
 
 #: Item ``uri``s the forest strategies draw from: two that collide often enough
 #: for an ``==`` filter to hit a row, and None, so ``is_null`` has rows on both
-#: sides (#444; CLAUDE.md's rule 4 for query strategies).
+#: sides (CLAUDE.md's rule 4 for query strategies).
 _URIS = [None, "https://example.org/a", "https://example.org/b/c"]
 
 
@@ -403,7 +403,7 @@ def annotated_forest_codelists(draw: st.DrawFn) -> Codelist:
     and useless for query properties, where the filter has to name a type that
     exists. This one narrows the vocabulary so the annotation predicates have
     something to match, and allows repeated types on one code because that is
-    legal SDMX (and the case #254 gets wrong).
+    legal SDMX and a source of duplicate rows.
 
     Args:
         draw: Hypothesis draw function.
@@ -411,6 +411,7 @@ def annotated_forest_codelists(draw: st.DrawFn) -> Codelist:
     Returns:
         A Codelist whose codes form a parent/child forest and carry annotations.
     """
+    # Regression: #254.
     base = draw(code_forests())
     codes = [
         Code(
@@ -560,10 +561,11 @@ def _concept_ref_for(component_id: str) -> Ref[Concept]:
     Every SDMX wire format *requires* `ConceptIdentity` on a component — 2.1,
     3.0, 3.1 and SDMX-JSON all reject a DSD without it. The model makes
     `concept` optional and no writer supplies one, so a DSD built without
-    concepts cannot be validly serialised in any format (#224). These
+    concepts cannot be validly serialised in any format. These
     strategies therefore always supply one; the library gap is tracked
     separately rather than papered over by never generating the valid case.
     """
+    # The serialisation gaps are in #224.
     return concept_ref(component_id, agency="TEST", scheme_id="CS")
 
 
@@ -578,8 +580,9 @@ def data_structures(draw: st.DrawFn) -> DataStructure:
 
     The primary measure is ``OBS_VALUE``: SDMX-ML 2.1 fixes that value in the
     schema. SDMX 3.0 permits arbitrary measure ids, so a 3.0 DSD carrying one
-    cannot be downgraded to 2.1 — also #224.
+    cannot be downgraded to 2.1.
     """
+    # The serialisation gaps are in #224.
     all_ids = draw(st.lists(ncname_ids(max_size=6), min_size=1, max_size=6, unique=True))
     dim_ids = all_ids[: max(1, len(all_ids) // 2)]
     attr_ids = [i for i in all_ids[len(dim_ids) :] if i != "OBS_VALUE"]
@@ -599,7 +602,7 @@ def data_structures(draw: st.DrawFn) -> DataStructure:
             concept=_concept_ref_for(a),
             representation=draw(facets(for_component=True)),
             # Every format requires a relationship, and refuses an attribute
-            # without one (#421); these two need no other component.
+            # without one; these two need no other component.
             attachment=draw(st.sampled_from([AttachmentLevel.DATASET, AttachmentLevel.OBSERVATION])),
         )
         for a in attr_ids
@@ -652,7 +655,7 @@ def contacts(draw: st.DrawFn, *, max_size: int = 2) -> list[Contact]:
 
     Every one of ``emails`` / ``telephones`` / ``faxes`` / ``uris`` carries a
     ``minItems: 1`` constraint in the SDMX-JSON schema, so an empty tuple must
-    be omitted rather than emitted — the same class of bug #216 found for
+    be omitted rather than emitted — the same class of bug the round-trip properties found for
     `concepts` and `categories`. Drawing them non-empty-or-absent exercises
     both sides.
     """
@@ -731,7 +734,7 @@ def hierarchies(draw: st.DrawFn) -> Hierarchy:
 
 
 def _place_again(draw: st.DrawFn, ids: list[str], by_parent: dict[str | None, list[str]]) -> None:
-    """Place up to two nodes a second time, under another parent (#439).
+    """Place up to two nodes a second time, under another parent.
 
     A node id may repeat in another branch — OECD puts ``MR`` at a root and
     under ``TYPO_METRO``, BIS numbers its nodes per level — and a strategy
@@ -994,7 +997,7 @@ def metadataflows(draw: st.DrawFn) -> Metadataflow:
     ``targets`` is always non-empty: `MetadataflowType` in both 3.0 and 3.1
     declares ``<Target>`` with ``minOccurs=1``, so a metadataflow with none has
     no valid serialisation. The model defaults the field to ``()``, which
-    `validation` now rejects at write time (#225).
+    `validation` rejects at write time.
     """
     agency = draw(agency_ids())
     targets = draw(
@@ -1198,7 +1201,7 @@ def concept_scheme_maps(draw: st.DrawFn) -> ConceptSchemeMap:
 
 @st.composite
 def organisation_scheme_maps(draw: st.DrawFn) -> OrganisationSchemeMap:
-    """An OrganisationSchemeMap pairing agencies with data providers: ends of different kinds (#448)."""
+    """An OrganisationSchemeMap pairing agencies with data providers: ends of different kinds."""
     agency = draw(agency_ids())
     pairs = draw(st.lists(st.tuples(ncname_ids(max_size=6), ncname_ids(max_size=6)), min_size=1, max_size=3))
     return OrganisationSchemeMap(
@@ -1357,7 +1360,7 @@ def metadata_sets(draw: st.DrawFn) -> MetadataSet:
       versioning, where its *structure* schema states no pattern at all — so
       the model default of ``"1.0"`` has no valid JSON form.
 
-    Both are enforced by `validation.check_metadata_serialisable` (#234).
+    Both are enforced by `validation.check_metadata_serialisable`.
     """
     agency = draw(agency_ids())
     version = ".".join(str(draw(st.integers(min_value=0, max_value=20))) for _ in range(3))
@@ -1403,13 +1406,14 @@ def metadata_sets(draw: st.DrawFn) -> MetadataSet:
     )
 
 
+# Regressions: #222 (``_`` as a wildcard) and #255 (the fold guard).
 #: Characters and shapes that break a query compiler if a value reaches SQL
-#: unescaped, or reaches it as text rather than as a bind (#250).
+#: unescaped, or reaches it as text rather than as a bind.
 #:
 #: Grouped by what each one probes, because a flat list invites deletion of
 #: the awkward entries:
 #:
-#: - ``% _`` — LIKE wildcards. `_` is the confirmed #222 defect and is
+#: - ``% _`` — LIKE wildcards. `_` once leaked as a wildcard and is
 #:   *ordinary* in SDMX ids, which is why that one shipped.
 #: - ``\`` — the escape character itself; escaping it wrongly is the classic
 #:   second-order bug.
@@ -1418,7 +1422,7 @@ def metadata_sets(draw: st.DrawFn) -> MetadataSet:
 #: - quotes, backtick, ``;``, ``--`` — string-termination and comment shapes.
 #:   These should be inert: values are binds, never spliced. That is the point.
 #: - newline, tab, NUL — whitespace and driver-boundary handling.
-#: - ``""`` and ``" "`` — the degenerate needles. `#255`'s fold guard turns a
+#: - ``""`` and ``" "`` — the degenerate needles. The label fold guard turns a
 #:   punctuation-only needle into the empty string, which matches everything.
 #: - long, combining marks, RTL, astral — normalisation and collation.
 _HOSTILE_VALUES = [
@@ -1464,11 +1468,11 @@ _HOSTILE_VALUES = [
 
 @st.composite
 def hostile_strings(draw: st.DrawFn) -> str:
-    """A filter value chosen to break naive SQL construction (#250).
+    """A filter value chosen to break naive SQL construction.
 
     Draws from a curated list rather than `st.text()`: the failures here are
     *specific characters in specific positions*, and random text finds them
-    only by luck. The one confirmed defect in this class (#222, an unescaped
+    only by luck. The one confirmed defect in this class (an unescaped
     ``_`` behaving as a wildcard) needed exactly one character to reproduce and
     would have taken a very long random search to hit.
 
@@ -1477,6 +1481,7 @@ def hostile_strings(draw: st.DrawFn) -> str:
     merely contains it — the escaping is per-character, but the surrounding
     pattern is not.
     """
+    # Regression: #222.
     value = draw(st.sampled_from(_HOSTILE_VALUES))
     shape = draw(st.sampled_from(["bare", "prefixed", "suffixed", "wrapped"]))
     if shape == "prefixed":
@@ -1488,12 +1493,13 @@ def hostile_strings(draw: st.DrawFn) -> str:
     return value
 
 
+# The ``_`` leak is #222.
 #: Labels that *contain* the hostile shapes, so a wildcard leak changes which
 #: rows match rather than merely which SQL is emitted.
 #:
 #: The data side matters as much as the needle side, and differently: SDMX ids
 #: are validated to ``A-Za-z0-9_@$-``, so the only LIKE metacharacter an id can
-#: hold is ``_`` — which is precisely why #222 was a real defect and not a
+#: hold is ``_`` — which is precisely why the ``_`` leak was a real defect and not a
 #: theoretical one. Labels carry no such restriction, so they are where the
 #: rest of the class can actually appear in stored data.
 _HOSTILE_LABELS = [

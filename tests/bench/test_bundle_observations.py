@@ -1,16 +1,16 @@
-"""The data plane, against a real bundle (#391).
+"""The data plane, against a real bundle.
 
-%19 profiled 1,140,560,738 observations and fixed two unconditional clauses.
-Both fixes are guarded by unit tests on **SQL text**, which is right — the
-defects were clauses, and a clause is what a test can read — but every number
-in !453 and !454 came from a throwaway script. Nothing in the repo could
-reproduce them, and nothing would notice a later change putting either clause
-back on a path the synthetic fixture does not cover.
+A profile of 1,140,560,738 observations found two unconditional clauses: a
+sidecar join and a key order. Both fixes are guarded by unit tests on **SQL
+text**, which is right — the defects were clauses, and a clause is what a test
+can read — but the profile's numbers came from a throwaway script. Nothing
+else in the repo reproduces them, and nothing else would notice a later change
+putting either clause back on a path the synthetic fixture does not cover.
 
-That fixture is the gap. `tests/bench/fixtures.py` builds three columns of a
-few thousand rows in Python, and had **no sidecar at all** until #332 — while
-#388 was found on a binding whose sidecar is a separate DuckLake table. The
-ratios that motivated the work (2600x, 5.4x) do not exist at that size.
+`tests/bench/fixtures.py` builds three columns of a few thousand rows in
+Python, with its sidecar in the same database, while the sidecar join was
+found on a binding whose sidecar is a separate DuckLake table. The ratios that
+motivated the work (2600x, 5.4x) do not exist at that size.
 
 ## What is asserted, and what is not
 
@@ -27,8 +27,8 @@ it should" rather than "this laptop is fast". Measured on the census bundle:
 
 | | with the clause | without | ratio | bound |
 | --- | --- | --- | --- | --- |
-| #388 sidecar join, `count()` over 1.14 B | 4306 ms | **1.1 ms** | 3814x | 5x |
-| #389 key order, `collect()` of 4.9 M x 2 | 438 ms | **99 ms** | 4.4x | 2x |
+| sidecar join, `count()` over 1.14 B | 4306 ms | **1.1 ms** | 3814x | 5x |
+| key order, `collect()` of 4.9 M x 2 | 438 ms | **99 ms** | 4.4x | 2x |
 
 ## Which partition, and why not the biggest
 
@@ -37,14 +37,18 @@ it should" rather than "this laptop is fast". Measured on the census bundle:
 wrong: the census bundle's is `DisseminationArea` at 842,209,475 rows, and
 materialising it a few times took this tier from two minutes to **35**. The
 bound lands on `FederalElectoralDistrict` — 4,915,280 rows, close to the
-4.26 M partition %19 measured on, and the whole tier runs in ~2 min.
+4.26 M partition the profile measured on, and the whole tier runs in ~2 min.
 
 ## The bundle, read in place
 
 `data_plane_bundle` is the published bundle `$SDMXLIB_BENCH_BUNDLE` names,
 which `bundle()` opens read-only, so this tier exercises the public
-constructor #387 fixed, as any consumer of a bundle does.
+constructor, as any consumer of a bundle does.
 """
+
+# The profile is %19, with its numbers in !453 and !454; the sidecar join is
+# #388 and the key order #389. #387 is the constructor failure this tier
+# would have caught.
 
 import time
 from collections.abc import Callable
@@ -76,14 +80,15 @@ def observations(data_plane_registry, obs_shapes):
 
     `SdmxUrn.parse` rather than the string: `obs()` denies `str` in
     its signature and fails with `'str' object has no attribute 'sdmx_package'`
-    when handed one, which is the shape #370 is about.
+    when handed one.
     """
+    # The `str` failure is #370.
     return data_plane_registry.obs(SdmxUrn.parse(obs_shapes.dataflow_urn))
 
 
 @pytest.fixture
 def partitioned(observations, obs_shapes):
-    """One partition of it — the shape both %19 fixes were measured on."""
+    """One partition of it — the shape both fixes were measured on."""
     if obs_shapes.partition is None or obs_shapes.big_partition is None:
         pytest.skip("this bundle's binding declares no partition column")
     component = observations.plan.root.binding.component_of(obs_shapes.partition)
@@ -94,7 +99,7 @@ def partitioned(observations, obs_shapes):
 
 
 def test_a_count_over_the_whole_flow_plans_no_join(observations, obs_shapes):
-    """The clause #388 removed, on the binding it was found on.
+    """The sidecar join stays out of a count, on the binding it was found on.
 
     The unit test for this builds its sidecar in the same `:memory:` DuckDB.
     Here the sidecar is a separate DuckLake table reached across an ATTACH,
@@ -102,6 +107,7 @@ def test_a_count_over_the_whole_flow_plans_no_join(observations, obs_shapes):
     1.14 B rows, because the join scales with rows scanned and a count is
     supposed never to touch them.
     """
+    # Regression: #388.
     if not obs_shapes.sidecar:
         pytest.skip("this bundle's binding has no series-attributes sidecar — #388's shape is absent")
     assert "JOIN" not in observations.to_sql(columns="count(*)", ordered=False).sql
@@ -143,8 +149,9 @@ def test_pruning_the_join_is_what_makes_a_whole_flow_count_affordable(observatio
 
 
 def test_the_default_still_orders(partitioned, observations):
-    """The guard #389's own acceptance asks for by name: a default quietly
-    becoming unordered is a silent change to what every caller receives."""
+    """The default orders: a default quietly becoming unordered is a silent
+    change to what every caller receives."""
+    # #389's acceptance asks for this guard by name.
     projected = partitioned.select(observations.col(observations.components[0]))
     assert "ORDER BY" in projected.to_sql().sql
 
@@ -163,7 +170,7 @@ def test_declining_the_order_returns_the_same_rows(partitioned):
 
 
 def test_the_key_order_is_what_a_large_frame_pays_for(partitioned, observations, data_plane_registry):
-    """The second wall assertion, and the reason #389 is not cosmetic.
+    """The second wall assertion, and the reason the key order is not cosmetic.
 
     A ratio again, against the same projection with the clause declined — and
     timed on the SQL alone, because the clause is what it is about. `collect`
@@ -174,6 +181,7 @@ def test_the_key_order_is_what_a_large_frame_pays_for(partitioned, observations,
     stayed at 14x (147 ms against 10.5 ms, on 4.9 M-row
     `FederalElectoralDistrict`).
     """
+    # Regression: #389.
     columns = [observations.col(c) for c in observations.components[:2]]
     handle = cursor_for(data_plane_registry.connection)
 

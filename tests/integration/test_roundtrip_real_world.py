@@ -65,7 +65,7 @@ class Source(NamedTuple):
     #: `SchemaVersion`, not `str`: every value here is one of the compiled
     #: schema sets, and typing it as such is what lets `compile_structure_schema`
     #: take it directly instead of the call site asserting a literal it already
-    #: knows (#347).
+    #: knows.
     version: SchemaVersion
     url: str
     #: Message slots this source is expected to fill. Asserted, so a provider
@@ -175,6 +175,7 @@ SOURCES = (
     ),
 )
 
+# The unit register's bugs are tracked in #355.
 #: Losses this test tolerates. **Empty, and that is the measured result** —
 #: every message in the corpus round-trips with zero differences.
 #:
@@ -184,7 +185,7 @@ SOURCES = (
 #: does. Measuring said otherwise: real publishers do not populate the fields
 #: those bugs are in. The BIS hierarchy carries `is_final=False` and unnamed
 #: nodes; nothing in the corpus set a component's `related_measure` back when
-#: that field existed (#360 removed it).
+#: that field existed.
 #:
 #: A tolerance list that tolerates nothing is worse than none. It reads as
 #: "forty known losses here" when the truth is "none", and — the part that
@@ -192,7 +193,7 @@ SOURCES = (
 #: forty. So it is empty and the assertion is strict: **any** difference fails.
 #:
 #: Adding an entry is legitimate when a new source genuinely exercises a bug
-#: tracked in #355. It must be justified by a measurement, not by symmetry with
+#: in the unit register's list. It must be justified by a measurement, not by symmetry with
 #: the unit register.
 KNOWN_LOSSES: frozenset[str] = frozenset()
 
@@ -211,7 +212,7 @@ def _filled_slots(message: StructureMessage) -> set[str]:
     return {a.name for a in StructureMessage.__attrs_attrs__ if not a.name.startswith("_") and getattr(message, a.name)}  # pyrefly: ignore[missing-attribute]
 
 
-#: What each source's read warns of (#481): every IM rule a real provider breaks
+#: What each source's read warns of: every IM rule a real provider breaks
 #: and no schema enforces, as ``path — message``. A source not listed warns of
 #: nothing. Measured over every swept registry, these are rare: BIS's three
 #: sequences without an interval were the only facets of ~1.05M to warn.
@@ -334,10 +335,11 @@ def test_the_uncovered_slots_are_named_rather_than_forgotten() -> None:
     looked". Each was probed and the endpoint 404s or no source publishes it.
 
     `constraints` used to be here, excluded because the Global Registry's
-    response is 95 MB. The #359 hunt found BIS publishes the same type in 90 KB,
+    response is 95 MB. A search of the providers found BIS publishes the same type in 90 KB,
     so the exclusion was about one endpoint rather than about the type — which
     is exactly the kind of thing a written-down list gets re-examined for.
     """
+    # The provider search is #359.
     covered: set[str] = set()
     for source in SOURCES:
         covered |= source.covers

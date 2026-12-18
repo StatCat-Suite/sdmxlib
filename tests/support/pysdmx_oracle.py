@@ -1,4 +1,4 @@
-"""Reading the pysdmx oracle's recordings: what we sent, and what pysdmx wrote back (#457).
+"""Reading the pysdmx oracle's recordings: what we sent, and what pysdmx wrote back.
 
 `bench/pysdmx_oracle` had pysdmx read our SDMX-ML 3.1 documents and write its
 reading back as 3.1; this reads the recordings, offline, for

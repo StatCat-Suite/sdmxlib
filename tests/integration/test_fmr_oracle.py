@@ -1,4 +1,4 @@
-"""FMR as an independent oracle: what it makes of our documents, replayed (#457).
+"""FMR as an independent oracle: what it makes of our documents, replayed.
 
 `bench/fmr` sent the maximal fixture and the version shapes to a local Fusion
 Metadata Registry and recorded what it served back. Everything here replays
@@ -19,8 +19,10 @@ those recordings, offline:
   fails here, and 3.1 joins the documents.
 
 Each check runs once per FMR version recorded (`FMR_VERSIONS`), against the
-adjustments and rules that hold for it (GH-407).
+adjustments and rules that hold for it.
 """
+
+# The oracle is #457; the per-version replay is GH-407.
 
 import json
 from pathlib import Path

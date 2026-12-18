@@ -46,15 +46,14 @@ def as_structure(msg: StructureMessage | MetadataMessage) -> StructureMessage:
 
     ``parse`` discriminates on the wire envelope and can hand back either kind.
     The fixtures here are all structure messages, so this asserts what the
-    caller already assumes instead of leaving the union to be ignored — the
-    per-module helpers simply annotated ``-> StructureMessage`` and moved on,
-    which nothing caught because neither checker is pointed at ``tests/``.
+    caller already assumes instead of leaving the union to be ignored.
 
-    Public since #347 pointed basedpyright at ``tests/unit`` and turned that
-    last sentence into 97 findings across 18 files. One narrowing with one
-    message beats 97 inline asserts, and it is the same one the fixtures in
-    this module were already using.
+    Public because the type checker covers ``tests/``, where 97 sites across
+    18 files need this narrowing. One narrowing with one message beats 97
+    inline asserts, and it is the same one the fixtures in this module were
+    already using.
     """
+    # The 97 findings are recorded in #347.
     assert isinstance(msg, StructureMessage), f"expected a StructureMessage, got {type(msg).__name__}"
     return msg
 

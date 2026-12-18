@@ -301,7 +301,7 @@ def required_attributes(version: SchemaVersion) -> dict[str, frozenset[str]]:
     same failure as a missing child element, and 2.1's
     ``LocalComponentListComponentRefType`` is the live example: it requires
     ``containerID``, ``class`` and ``package`` on every component reference,
-    which `ComponentMap` does not model (#226).
+    which `ComponentMap` does not model.
 
     Args:
         version: SDMX-ML version.
@@ -309,6 +309,7 @@ def required_attributes(version: SchemaVersion) -> dict[str, frozenset[str]]:
     Returns:
         ``{complex type name: {attribute names}}``.
     """
+    # The unmodelled attributes are in #226.
     return _attributes_by_use(version, "required")
 
 

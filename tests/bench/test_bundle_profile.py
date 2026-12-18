@@ -1,4 +1,4 @@
-"""`profile_edition` on the real bundle (GH-69): counts it reads agree with the manifest's.
+"""`profile_edition` on the real bundle: counts it reads agree with the manifest's.
 
 The profile is what a stress bundle that mimics this one is built from, so it
 has to read the real bundle's shape, not a plausible one. Its observation

@@ -1,4 +1,4 @@
-"""The object-store tier: a bundle read from Azurite, an S3 server and a GCS emulator (GH-180).
+"""The object-store tier: a bundle read from Azurite, an S3 server and a GCS emulator.
 
 Part of `just ci`. A machine with no container runtime skips it and says so
 on its own line, as the bundle tier does: a green gate that skipped these

@@ -1,4 +1,4 @@
-"""`RestRegistry.allowed_codes` against FMR 12.5.0, replayed from a cassette (GH-491).
+"""`RestRegistry.allowed_codes` against FMR 12.5.0, replayed from a cassette.
 
 The test loads a flow, its DSD and a provision agreement into a local FMR
 (the ``fmr-12.5`` container on port 8081), each with an Allowed constraint,

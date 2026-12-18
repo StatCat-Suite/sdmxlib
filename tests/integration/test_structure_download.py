@@ -1,4 +1,4 @@
-"""`RestRegistry.download_structures` and `download_all_structures` against FMR 12.5.0, replayed (GH-402).
+"""`RestRegistry.download_structures` and `download_all_structures` against FMR 12.5.0, replayed.
 
 Recorded against a local FMR (`bench/fmr/README.md`, the ``fmr-12.5``
 container on port 8081). Each test loads agency ``AG`` and two versions of a

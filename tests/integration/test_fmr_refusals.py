@@ -1,4 +1,4 @@
-"""`Target.fmr`'s refused constructs, held to the FMR oracle's ledger (GH-399).
+"""`Target.fmr`'s refused constructs, held to the FMR oracle's ledger.
 
 `sdmxlib.migration._fmr_refusals` names each construct by the XPath the
 ledger removed before FMR 12.5.0 would take a document, and the oracle's

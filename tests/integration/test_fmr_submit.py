@@ -1,4 +1,4 @@
-"""`FmrRegistry.submit` against FMR 12.5.0, replayed from cassettes (GH-400).
+"""`FmrRegistry.submit` against FMR 12.5.0, replayed from cassettes.
 
 Recorded against a local FMR (`bench/fmr/README.md`, the ``fmr-12.5``
 container on port 8081), never a public registry: submitting writes. Each test
@@ -153,7 +153,8 @@ def _unresolvable() -> sl.StructureMessage:
 
 @pytest.mark.vcr
 def test_a_refusal_names_the_refusal_it_follows():
-    """GH-481: the DSD quotes a Concept of the refused scheme, the flow quotes the refused DSD."""
+    """The DSD quotes a Concept of the refused scheme, the flow quotes the refused DSD."""
+    # The FMR finding is in GH-481.
     msg = _unresolvable()
     with _fmr() as fmr:
         _with_agency(fmr)
@@ -167,7 +168,8 @@ def test_a_refusal_names_the_refusal_it_follows():
 
 @pytest.mark.vcr
 def test_an_upper_cased_id_names_the_urn_fmr_holds():
-    """GH-481: FMR holds ``cl_held`` as ``CL_HELD``, whether the submission creates it or finds it unchanged."""
+    """FMR holds ``cl_held`` as ``CL_HELD``, whether the submission creates it or finds it unchanged."""
+    # The FMR finding is in GH-481.
     codes = sl.Codelist(
         id="cl_held", maintainer="AG", version="1.0.0", name={"en": "c"}, codes=[sl.Code(id="X", name={"en": "x"})]
     )

@@ -1,1 +1,1 @@
-"""Fuzz targets for the readers (GH-241): what each feeds bytes to, and what counts as a finding."""
+"""Fuzz targets for the readers: what each feeds bytes to, and what counts as a finding."""

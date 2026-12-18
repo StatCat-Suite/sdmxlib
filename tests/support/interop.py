@@ -1,4 +1,4 @@
-"""Comparing what an independent implementation made of our documents with what we sent (#457).
+"""Comparing what an independent implementation made of our documents with what we sent.
 
 The external oracles -- FMR (`tests.support.fmr_oracle`) and pysdmx
 (`tests.support.pysdmx_oracle`) -- each take a document of ours and give back
@@ -131,7 +131,7 @@ class Rule[K: str]:
     kind: K
     reason: str
     #: The oracle versions it holds for, such as FMR releases; None for every
-    #: version recorded (GH-407).
+    #: version recorded.
     versions: frozenset[str] | None = None
 
     def holds(self, version: str) -> bool:

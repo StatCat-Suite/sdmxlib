@@ -1,6 +1,6 @@
-"""Is one batched scan really cheaper than N per-component scans? (#277)
+"""One batched scan against N per-component scans.
 
-#277 reports that a downstream SDMX REST service bypasses `build_component_availability` and
+An issue reports that a downstream SDMX REST service bypasses `build_component_availability` and
 writes its own SQL, on the grounds that ours issues a separate
 `SELECT DISTINCT` per component where one scan would do:
 
@@ -39,13 +39,15 @@ So the N-scan shape is deliberate, not an oversight, and this benchmark exists
 to keep that answer attached to evidence. Our own wrapper costs ~1 ms over raw
 SQL, which is the other half of the finding: there was no overhead to remove.
 
-None of this touches #277's *structural* argument — that an API of
+None of this touches the issue's *structural* argument — that an API of
 one-question-per-call cannot express "all of these at once". That argument
-stands on its own and is noted against #273; it just is not a performance
-argument, and `component_id="all"` already answers the availability case.
+stands on its own; it just is not a performance argument, and
+`component_id="all"` already answers the availability case.
 
 Run with ``just bench`` or ``uv run pytest tests/bench -m bench``.
 """
+
+# The issue is #277; its structural argument is noted against #273.
 
 from __future__ import annotations
 
@@ -143,13 +145,14 @@ def catalog():
 
 
 def test_batching_the_scans_does_not_help(catalog) -> None:
-    """The #277 claim, as an assertion rather than a paragraph.
+    """The batched-scan claim, as an assertion rather than a paragraph.
 
     Deliberately loose: it fails only if batching becomes *clearly* the better
-    plan (more than 25 % faster), which is the condition under which #277
-    should be reopened. Measured, batching is 1.2-2.5x slower, so there is a
+    plan (more than 25 % faster), which is the condition under which the
+    issue should be reopened. Measured, batching is 1.2-2.5x slower, so there is a
     wide margin before this fires.
     """
+    # The issue is #277.
     _, conn = catalog
     batched = _median_ms(lambda: conn.execute(_batched_sql()).fetchone())
     per_component = _median_ms(lambda: _n_scans(conn))
@@ -163,7 +166,7 @@ def test_batching_the_scans_does_not_help(catalog) -> None:
 def test_our_wrapper_costs_almost_nothing_over_raw_sql(catalog) -> None:
     """The other half: there is no wrapper overhead to remove either.
 
-    #277 reads as though the library were adding cost. It is not — the builder
+    The issue reads as though the library were adding cost. It is not — the builder
     resolves the binding and DSD once, then runs exactly the scans a caller
     would write by hand.
     """

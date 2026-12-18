@@ -72,13 +72,12 @@ def test_registry_resolve_urn():
 def test_registry_cache_hit():
     """A second fetch of the same *pinned* artefact is served from cache.
 
-    Asked by pinned URN, not by ``latest``. Both calls used to say ``latest``
-    and the second was served from an index that never re-asked where the
-    pointer pointed (#338) — so this asserted a cache hit that was really a
-    staleness bug. A pinned version is immutable, which is what makes the hit
-    legitimate; `latest` now re-asks, and `tests/unit/api/test_rest_latest.py`
-    covers that half.
+    Asked by pinned URN, not by ``latest``: a hit on ``latest`` would be a
+    staleness bug, since ``latest`` re-asks where the pointer points. A pinned
+    version is immutable, which is what makes the hit legitimate;
+    `tests/unit/api/test_rest_latest.py` covers the ``latest`` half.
     """
+    # Regression: #338, where a `latest` hit hid an index that never re-asked.
     with sl.RestRegistry(_ECB) as reg:
         dsd1 = reg.get(sl.DataStructure.urn_for(agency="ECB", id="ECB_EXR1"), resolve=True)
         pinned = sl.DataStructure.urn_for(agency="ECB", id="ECB_EXR1", version=present(dsd1).version)
@@ -100,7 +99,7 @@ def test_registry_populates_domain_registry():
 
 @pytest.mark.vcr
 def test_registry_domain_registry_binds_the_refs():
-    """DSD dimension Refs are bound to the registry after resolve() (#492): equal to its own, finding what it holds."""
+    """DSD dimension Refs are bound to the registry after resolve(): equal to its own, finding what it holds."""
     with sl.RestRegistry(_ECB) as rest:
         dsd = rest.get(sl.DataStructure.urn_for(agency="ECB", id="ECB_EXR1"), resolve=True)
     reg = rest.registry
@@ -177,8 +176,8 @@ def test_partial_false_fetches_the_untrimmed_scheme_from_ecb():
     **It never issued the second request.** The `latest` cache answered
     `partial=False` from the `referencepartial` fetch, so `detail=full` never
     went out — the cassette held a single interaction — and the assertion
-    compared an object with itself. #338 removed that cache and this cassette
-    is re-recorded with both.
+    compared an object with itself. That cache is gone and this cassette is
+    re-recorded with both.
 
     **Then the obvious repair was also wrong.** Asserting `full > partial`
     fails against ECB, measured across every enumerated dimension of
@@ -204,6 +203,7 @@ def test_partial_false_fetches_the_untrimmed_scheme_from_ecb():
     upgrades the interned artefact in place — see
     `test_a_fuller_fetch_upgrades_the_interned_codelist`.
     """
+    # The removed `latest` cache is #338.
     urn = sl.DataStructure.urn_for(agency="ECB", id="ECB_EXR1")
     with sl.RestRegistry(_ECB) as reg:
         dsd_partial = reg.get(urn, resolve=True)
@@ -218,20 +218,19 @@ def test_partial_false_fetches_the_untrimmed_scheme_from_ecb():
 
 @pytest.mark.vcr
 def test_the_rest_path_language_scans_a_real_service() -> None:
-    """The gap #312 left, now recorded.
+    """The path language's REST scan against a real service, recorded.
 
-    Four tests here covered `reg.query(sl.Dataflow, agency=…)`. #312 retired
-    that entry point and the replacement issues different URLs
-    (`?detail=full&references=children` rather than `?detail=full`), so the
-    old cassettes could not serve it and this stood skipped, documenting what
-    was untested: response shapes, error statuses, and whether a real service
-    honours `references=` the way the spec reads.
+    The path language issues `?detail=full&references=children` rather than
+    `?detail=full`. This checks what the unit tests cannot: response shapes,
+    error statuses, and whether a real service honours `references=` the way
+    the spec reads.
 
     It does. The unit coverage in `tests/unit/query/test_query_rest_executor.py` is
     a strong test of the *closure* against a `FakeRestService` that implements
     `references=` from the SDMX meaning — this is the same question asked of
     a service that implements it from its own reading.
     """
+    # The path language over REST is #312.
     with sl.RestRegistry(_ECB) as reg:
         ids = reg.query(sl.q.dataflow).filter(sl.q.dataflow.agency == "ECB").ids()
 

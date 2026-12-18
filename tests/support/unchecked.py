@@ -1,4 +1,4 @@
-"""Build an artefact the model refuses, to test what refuses it later (#492).
+"""Build an artefact the model refuses, to test what refuses it later.
 
 The model refuses a bad id, agency id or version as it is set
 (`sdmxlib.model._rules`), and an artefact breaking a whole-artefact rule as it
@@ -30,7 +30,7 @@ def unchecked() -> Generator[None]:
 
 
 def refusal(build: Callable[[], object]) -> list[ValidationIssue]:
-    """What construction refuses *build*'s artefact for; empty if it builds (#492).
+    """What construction refuses *build*'s artefact for; empty if it builds.
 
     Takes the build, not the artefact: an artefact a rule refuses is never
     built, so a rule's test asks the constructor.

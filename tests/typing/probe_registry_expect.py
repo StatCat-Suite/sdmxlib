@@ -1,21 +1,22 @@
-"""Static probe: `expect=` names the result, whatever the URN's phantom (#406).
+"""Static probe: `expect=` names the result, whatever the URN's phantom.
 
 This is the half of `expect=` that a runtime test cannot show. The feature
-exists because `get(SdmxUrn.parse(text))` has no usable static type — #399
-measured basedpyright taking the first overload and answering
+exists because `get(SdmxUrn.parse(text))` has no usable static type: a
+measurement found basedpyright taking the first overload and answering
 `LazyCodelist | None` for every URN, and pyrefly answering `Any | None`.
 Neither is what the caller knows.
 
 `expect=` sidesteps that instead of fighting it: `T` binds to the *argument*,
-so the ambiguous-overload case never arises and both checkers agree. The
-assertions below are what "agree" means, and they are checked by basedpyright
-on every `just check`.
+so the ambiguous-overload case never arises. pyrefly checks the assertions
+below on every `just check`.
 
 Compare with `probe_urn_any.py`, which pins the ambiguous form. The two files
 are the before and after of the same call.
 
 The runtime half is `tests/unit/local/test_registry_expect.py`.
 """
+
+# `expect=` is #406; the measurement of the two checkers is in #399.
 
 from typing import assert_type
 
@@ -43,8 +44,8 @@ def _the_case_the_issue_named(local: LocalRegistry, text: str) -> None:
 def _it_beats_the_ambiguous_form(local: LocalRegistry, text: str) -> None:
     """Side by side: the same URN, with and without the expectation.
 
-    Without `expect=`, an untyped URN answers `object | None` (#399 — it was a
-    confident, wrong `LazyCodelist`). With it, the caller's class. Keeping
+    Without `expect=`, an untyped URN answers `object | None`. With it, the
+    caller's class. Keeping
     both here is what makes the improvement checkable rather than asserted.
     """
     assert_type(local.get(SdmxUrn.parse(text)), object | None)

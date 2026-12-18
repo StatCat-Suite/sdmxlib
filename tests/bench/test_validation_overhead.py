@@ -1,6 +1,6 @@
 """The cost of a codelist's whole-artefact rules, on a large codelist.
 
-They run as the codelist is built (#492), so every construction pays them —
+They run as the codelist is built, so every construction pays them —
 a read, an `attrs.evolve`, a store's eager read. These benchmarks lock that in:
 
 - ``rules_100k_codes`` records the absolute cost of a 100k-code codelist's

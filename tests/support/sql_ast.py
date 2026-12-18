@@ -1,12 +1,11 @@
-"""Structural invariants over any SQL the library emits (#257).
+"""Structural invariants over any SQL the library emits.
 
 Three properties should hold of every statement, whatever query produced it.
-None of them was asserted before this.
 
 ## Why parse rather than string-match
 
 Not as a validity check. The query DSLs already **execute** every generated
-query against real DuckDB (#248/#249), and executing subsumes parsing — a
+query against real DuckDB, and executing subsumes parsing — a
 "does it parse" assertion would be strictly weaker than what exists. The value
 here is the three structural questions below, which no amount of executing
 answers: a statement can run perfectly and still have a user value welded into
@@ -28,6 +27,8 @@ verbatim (`columns`, `where`, `order_by`).
 Test-only; not packaged with sdmxlib. `sqlglot` is a dev dependency and
 `test_sql_ast_invariants.test_sqlglot_is_test_only` keeps it one.
 """
+
+# The invariants are #257; the DSLs' executing properties are #248 and #249.
 
 from __future__ import annotations
 

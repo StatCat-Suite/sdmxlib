@@ -19,7 +19,7 @@ oracle's job is to state what the library does — whether it *should* is a
 separate question, and one the properties exist to raise:
 
 - **String matching is case-insensitive** (the compiler emits ``ILIKE``) while
-  ``==`` is case-sensitive. Same asymmetry as the codelist side; see #222.
+  ``==`` is case-sensitive. Same asymmetry as the codelist side.
 - **Annotation predicates are existence-scoped.** The compiler reaches
   annotations through an inner ``JOIN``, so a node carrying no annotation of
   the requested type is absent from the result — including under ``!=``, where
@@ -28,6 +28,8 @@ separate question, and one the properties exist to raise:
 
 Test-only; not packaged with sdmxlib.
 """
+
+# The case asymmetry is argued in #222.
 
 import unicodedata
 from collections.abc import Callable, Collection, Sequence
@@ -42,8 +44,8 @@ from sdmxlib.model.istring import InternationalString
 class Row:
     """One flattened hierarchy node, with the parentage the tree implies.
 
-    A node is identified by its **path** — its id may repeat in another branch
-    (#439) — and ``path`` / ``parent_path`` are derived by walking
+    A node is identified by its **path** — its id may repeat in another branch —
+    and ``path`` / ``parent_path`` are derived by walking
     `HierarchicalCode.children`, not read from the columns the storage writer
     fills, so any comparison against the query layer also checks the
     flattening and the bake.
@@ -156,25 +158,27 @@ def _annotation_titles(r: Row, ann_type: str) -> list[str | None]:
 def _matches(value: str | None, op: str, needle: str) -> bool:
     """``LIKE`` semantics for one of the three string ops — no fold at all.
 
-    Case-sensitive since #222. ``node_id``, ``level_id`` and especially
-    ``code_urn`` are case-significant identifiers, so the old ``ILIKE`` was
-    hardest to defend precisely here: a URN differing only in case names a
+    Case-sensitive. ``node_id``, ``level_id`` and especially ``code_urn`` are
+    case-significant identifiers, so an ``ILIKE`` would be hardest to defend
+    precisely here: a URN differing only in case names a
     different artefact.
 
     ``None`` never matches: SQL ``NULL LIKE ?`` is ``NULL``, which a ``WHERE``
     clause treats as false.
     """
+    # The case decision is #222.
     if value is None:
         return False
     return _apply_op(value, op, needle)
 
 
 def caseless_eq(value: str | None, other: str, *, negate: bool) -> bool:
-    """``COLLATE NOCASE =`` / ``!=`` — ``node.id.caseless == x`` (#222).
+    """``COLLATE NOCASE =`` / ``!=`` — ``node.id.caseless == x``.
 
     A ``None`` value satisfies neither, because both comparisons are ``NULL``
     in SQL and ``WHERE NULL`` keeps no row.
     """
+    # The caseless comparison is #222's.
     if value is None:
         return False
     lowered, wanted = value.lower(), other.lower()
@@ -247,9 +251,10 @@ def _whole(ch: str) -> bool:
 
     Restated, not imported (rule 1), and derived differently from
     `tests.support.oracle`: a Hangul syllable by its Unicode name rather than
-    its code-point range (#494). DuckDB leaves a precomposed syllable whole;
-    NFD gives its jamo.
+    its code-point range. DuckDB leaves a precomposed syllable whole; NFD
+    gives its jamo.
     """
+    # The Hangul case is #494.
     return ch in _UNICODE_16_ONLY or unicodedata.name(ch, "").startswith("HANGUL SYLLABLE ")
 
 
@@ -283,16 +288,15 @@ def _label_norm(value: str, *, punctuation: bool) -> str:
 def _folded_matches(value: str | None, op: str, needle: str, *, punctuation: bool) -> bool:
     """``.unaccented`` (punctuation=False) / ``.folded`` (True) semantics.
 
-    `hierarchy_query` had neither before #255 — the same query against a
-    hierarchy holding the same labels as a codelist returned nothing, because
-    only `code_query` folded. Both DSLs now expose both strengths explicitly.
+    Both DSLs expose both strengths, so the same query against a hierarchy
+    holding the same labels as a codelist returns the same matches.
 
     A needle that folds away matches nothing, matching the compiler's guard.
 
     Case folds with `str.lower`, not `str.casefold` — SQL is ``ILIKE``, and
-    ``ß`` casefolds to ``ss`` where ``ILIKE`` leaves it alone. This rung kept
-    `str.casefold` after #222 fixed the caseless one below it.
+    ``ß`` casefolds to ``ss`` where ``ILIKE`` leaves it alone.
     """
+    # The fold parity between the two DSLs is #255.
     if value is None:
         return False
     folded_needle = _label_norm(needle, punctuation=punctuation)
@@ -350,7 +354,7 @@ def id_match(op: str, value: str) -> Pred:
 
 
 def uri_eq(value: str, *, negate: bool = False) -> Pred:
-    """``node.uri ==`` / ``!=`` (#444). Under ``!=`` a node with no uri drops out: ``NULL != ?`` is NULL."""
+    """``node.uri ==`` / ``!=``. Under ``!=`` a node with no uri drops out: ``NULL != ?`` is NULL."""
     if negate:
         return lambda r, _rows: r.node.uri is not None and r.node.uri != value
     return lambda r, _rows: r.node.uri == value
@@ -521,16 +525,17 @@ def any_descendant_matches(sub: Pred, *, hops: int | None = None) -> Pred:
 def in_set(values: Collection[object]) -> Pred:
     """``id.is_in(values)`` — membership in an eager set.
 
-    An empty set matches nothing (#256, #261): the permitted set is empty, so
-    no value satisfies it. The compiler emits ``FALSE`` rather than ``IN ()``,
-    which is not valid SQL.
+    An empty set matches nothing: the permitted set is empty, so no value
+    satisfies it. The compiler emits ``FALSE`` rather than ``IN ()``, which is
+    not valid SQL.
     """
+    # The empty set is argued in #256 and #261.
     permitted = set(values)
     return lambda r, _rows: r.id in permitted
 
 
 def depth_cmp(op: str, value: int) -> Pred:
-    """``depth <`` / ``<=`` / ``>`` / ``>=`` — against a freshly walked depth (#263)."""
+    """``depth <`` / ``<=`` / ``>`` / ``>=`` — against a freshly walked depth."""
     ops = {
         "<": lambda d: d < value,
         "<=": lambda d: d <= value,

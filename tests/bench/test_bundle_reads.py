@@ -1,56 +1,58 @@
-"""Read-path benchmarks against a real SDMX bundle (#379, milestone %18).
+"""Read-path benchmarks against a real SDMX bundle.
 
 Every other benchmark in this suite runs on a fixture `fixtures.py` builds in
-Python, capped at 10k items and carrying no annotations. Milestone %18 was
-measured on a 2.6 GB bundle — 1,876,557 hierarchy nodes, 582,977 codes,
-585,675 annotations — and none of its rows are reachable from a synthetic
-fixture. This module is where those rows live.
+Python, capped at 10k items and carrying no annotations. The read-path
+milestone was measured on a 2.6 GB bundle — 1,876,557 hierarchy nodes,
+582,977 codes, 585,675 annotations — and none of its rows are reachable from a
+synthetic fixture. This module is where those rows live.
 
 Skipped unless a bundle is available; see `_bundle` for how one is found and
 why a *wrong* path raises instead of skipping.
 
 ## What is asserted, and what is only measured
 
-The wall benchmarks reproduce %18's table so a change of algorithm is visible
-in `just bench-compare`. They assert nothing: on a 2.6 GB bundle a wall
+The wall benchmarks reproduce the milestone's table so a change of algorithm is
+visible in `just bench-compare`. They assert nothing: on a 2.6 GB bundle a wall
 ceiling measures the machine at least as much as the code.
 
-The **assertions** are counts, per CLAUDE.md — the defects in %18 are all
-*work done*, which is identical on a busy laptop and an idle one. Each was
-written against known-broken code and watched to fail there first; a guard
+The **assertions** are counts, per CLAUDE.md — the defects the milestone found
+are all *work done*, which is identical on a busy laptop and an idle one. Each
+was written against known-broken code and watched to fail there first; a guard
 that has only ever passed is not known to be a guard.
 
-They carry `xfail(strict=True)` rather than being left red, following
-`tests/unit/formats/test_roundtrip_property_guard.py`. Strict is the whole mechanism:
-when #377 or #378 lands, its assertion starts passing, pytest turns that XPASS
-into a **failure**, and the marker has to come off in the same commit. A
-red-until-fixed recipe would say the same thing once and then be ignored —
-which is the failure mode this tier exists to prevent, wearing its other face.
+A guard written before its fix carries `xfail(strict=True)` rather than being
+left red, following `tests/unit/formats/test_roundtrip_property_guard.py`.
+Strict is the whole mechanism: when the fix lands, its assertion starts
+passing, pytest turns that XPASS into a **failure**, and the marker has to come
+off in the same commit. A red-until-fixed recipe would say the same thing once
+and then be ignored — which is the failure mode this tier exists to prevent,
+wearing its other face.
 
-| assertion | issue | measured on `main` |
-| --- | --- | --- |
-| a small hierarchy's eager read does not build its whole codelist | #378 | ~~579,951 `Code`s~~ — **fixed** |
-| `collect()` builds no `Level` per row | #377 | ~~28 built, 5 declared~~ — **fixed** |
-| `collect()` and `materialize()` agree on a node's level | #377 | ~~28 of 28 disagree~~ — **fixed** |
-| `collect()` stays close to `frame()` | %18 criterion | +15.33, +35.00 calls/row |
-| `frame()` builds nothing per row | #401 | 838, 843 calls total |
+| assertion | measured on `main` |
+| --- | --- |
+| a small hierarchy's eager read does not build its whole codelist | ~~579,951 `Code`s~~ — **fixed** |
+| `collect()` builds no `Level` per row | ~~28 built, 5 declared~~ — **fixed** |
+| `collect()` and `materialize()` agree on a node's level | ~~28 of 28 disagree~~ — **fixed** |
+| `collect()` stays close to `frame()` | +15.33, +35.00 calls/row |
+| `frame()` builds nothing per row | 838, 843 calls total |
 
-The `collect()` row has been corrected twice. It began as `within 5x of
-ids()`, which was unreachable by construction rather than by being ambitious
-(#382), and it then spent a while as a wall-clock ratio against `frame()` —
-the one assertion in this file that was *not* a count. That flaked in the
-gate: 22.7x against a 16x bound with 12.9x measured, green alone and green on
-two further full-tier runs (#401). Calls per row say the same thing and came
-back identical across three runs, so every assertion here is now work done,
-with no exception left to argue for. The wall figures still exist, in
-`test_query_codes` and `test_query_hierarchy_nodes`, which report rather than
-assert.
+The `collect()` row counts calls per row against `frame()`. A bound of `within
+5x of ids()` is unreachable by construction, and a wall-clock ratio against
+`frame()` flaked in the gate: 22.7x against a 16x bound with 12.9x measured,
+green alone and green on two further full-tier runs. Calls per row say the same
+thing and came back identical across three runs, so every assertion here is
+work done. The wall figures still exist, in `test_query_codes` and
+`test_query_hierarchy_nodes`, which report rather than assert.
 
 A third cost — the empty `InternationalString` built per annotation, 52% of
 `q.code…collect()` — has no assertion here yet. Its honest bound is
 `2 * codes + annotations_carrying_text`, which is worth stating in the same
 commit that makes it true rather than guessing at it now.
 """
+
+# The tier is #379 and its measurements are milestone %18's. The table's rows
+# are #378, #377, #377, the %18 criterion and #401; the `collect()` bound's two
+# corrections are argued in #382 and #401.
 
 import cProfile
 import gc
@@ -97,22 +99,24 @@ def _bench_once(benchmark, fn):
 
 
 def test_eager_read_of_the_largest_codelist(benchmark, registry: LocalRegistry, shapes: Shapes):
-    """%18: 4.00 s / +1.9 GB for 579,951 codes.
+    """Milestone measurement: 4.00 s / +1.9 GB for 579,951 codes.
 
-    48% `_collect_refs` (#376), 28% annotation builders (#377).
+    48% `_collect_refs`, 28% annotation builders.
     """
+    # Measured in %18; the two costs are #376 and #377.
     benchmark.extra_info["codes"] = shapes.codelist_codes
     result = _bench_once(benchmark, lambda: registry.get(shapes.codelist, eager=True))
     assert result is not None
 
 
 def test_eager_read_of_a_small_hierarchy(benchmark, registry: LocalRegistry, shapes: Shapes):
-    """%18: 3.32 s / +1.28 GB for a **28-node** hierarchy (#378).
+    """Milestone measurement: 3.32 s / +1.28 GB for a **28-node** hierarchy.
 
     The size in `extra_info` is the point of the benchmark, not decoration:
     this hierarchy is three orders of magnitude smaller than the one below and
     costs a third as much, because both pay the same codelist.
     """
+    # Measured in %18; the defect is #378.
     benchmark.extra_info["nodes"] = shapes.small_hierarchy_nodes
     benchmark.extra_info["codes_in_referenced_codelist"] = shapes.codelist_codes
     result = _bench_once(benchmark, lambda: registry.get(shapes.small_hierarchy_over_codelist, eager=True))
@@ -120,14 +124,14 @@ def test_eager_read_of_a_small_hierarchy(benchmark, registry: LocalRegistry, sha
 
 
 def test_materialize_the_largest_hierarchy(benchmark, registry: LocalRegistry, shapes: Shapes):
-    """%18: 3.19 s / +1.1 GB for 499,138 nodes (#154).
+    """Milestone measurement: 3.19 s / +1.1 GB for 499,138 nodes.
 
     Deliberately re-fetches the `LazyHierarchy` each round. `materialize()` is
-    not memoised — the warm call measured identical to the cold one, which is
-    #154's item 3 — so this would read the same either way today. It is
-    written this way so that it still measures *materialisation* if that
-    changes.
+    not memoised — the warm call measured identical to the cold one — so this
+    would read the same either way today. It is written this way so that it
+    still measures *materialisation* if that changes.
     """
+    # Measured in %18; the warm/cold measurement is #154's item 3.
     benchmark.extra_info["nodes"] = shapes.big_hierarchy_nodes
 
     def read() -> Hierarchy:
@@ -141,12 +145,13 @@ def test_materialize_the_largest_hierarchy(benchmark, registry: LocalRegistry, s
 
 @pytest.mark.parametrize("terminal", ["ids", "collect"])
 def test_query_codes(benchmark, registry: LocalRegistry, shapes: Shapes, terminal):
-    """%18: `.ids()` 96 ms vs `.collect()` 3.63 s over 579,951 codes.
+    """Milestone measurement: `.ids()` 96 ms vs `.collect()` 3.63 s over 579,951 codes.
 
     Parametrised rather than split so `just bench-compare` shows the pair
     adjacent — the ratio is the number that matters and it is the milestone's
     success criterion.
     """
+    # Measured in %18.
     benchmark.extra_info["codes"] = shapes.codelist_codes
     plan = registry.query(q.code).filter(q.code.codelist.urn == str(shapes.codelist))
     result = _bench_once(benchmark, getattr(plan, terminal))
@@ -155,7 +160,8 @@ def test_query_codes(benchmark, registry: LocalRegistry, shapes: Shapes, termina
 
 @pytest.mark.parametrize("terminal", ["ids", "collect"])
 def test_query_hierarchy_nodes(benchmark, registry: LocalRegistry, shapes: Shapes, terminal):
-    """%18: `.ids()` 95 ms vs `.collect()` 4.41 s over 499,138 nodes."""
+    """Milestone measurement: `.ids()` 95 ms vs `.collect()` 4.41 s over 499,138 nodes."""
+    # Measured in %18.
     benchmark.extra_info["nodes"] = shapes.big_hierarchy_nodes
     plan = registry.query(q.hcode).filter(q.hcode.hierarchy.urn == str(shapes.big_hierarchy))
     result = _bench_once(benchmark, getattr(plan, terminal))
@@ -166,22 +172,22 @@ def test_query_hierarchy_nodes(benchmark, registry: LocalRegistry, shapes: Shape
 
 
 def test_eager_hierarchy_read_does_not_build_its_whole_codelist(registry: LocalRegistry, shapes: Shapes):
-    """An eager read costs its own size, not its codelist's (#378).
+    """An eager read costs its own size, not its codelist's.
 
     On the 2021 Census Profile bundle a **28-node** hierarchy builds **579,951**
     `Code` objects, because resolving its nodes' `Ref[Code]` loads the parent
     scheme in full. `docs/design/performance.md` §Layer 2 is working as
-    designed — the scheme is loaded once rather than once per ref (#72) — but
-    once is still every code in it.
+    designed — the scheme is loaded once rather than once per ref — but once is
+    still every code in it.
 
     The bound is the node count rather than a constant: a node may place a
     code, so one `Code` per node is the most an honest resolution needs. Some
     slack is allowed for codes reached as parents of those.
 
-    Passed as of the #378 fix — an eager read now fetches the item URNs it
-    needs rather than their whole parent scheme. Its `xfail` marker came off in
-    that commit, which is what strict xfail is for.
+    An eager read fetches the item URNs it needs rather than their whole
+    parent scheme, so this passes without an `xfail` marker.
     """
+    # Regression: #378.
     bound = max(shapes.small_hierarchy_nodes * 2, 100)
     # A precondition, not an assertion. Under `xfail` a failed assert is an
     # *expected* failure, so a bundle lacking #378's shape would report a
@@ -202,7 +208,7 @@ def test_eager_hierarchy_read_does_not_build_its_whole_codelist(registry: LocalR
 
 
 def test_collect_builds_no_level_per_row(registry: LocalRegistry, shapes: Shapes):
-    """`collect()` looks a level up; it does not rebuild one per row (#377).
+    """`collect()` looks a level up; it does not rebuild one per row.
 
     `storage/resolve.py` builds `Level(id=…)` for every `hierarchy_node` row it
     turns into a `HierarchicalCode` — 499,138 of them on the largest hierarchy
@@ -218,9 +224,9 @@ def test_collect_builds_no_level_per_row(registry: LocalRegistry, shapes: Shapes
     Run against the *small* hierarchy: the defect is per-row, so it shows at 28
     rows as clearly as at 499,138, and this way the guard costs milliseconds.
 
-    Passed as of the #377 fix; its `xfail` marker came off in that commit,
-    which is what strict xfail is for.
+    `collect()` looks the level up, so this passes without an `xfail` marker.
     """
+    # Regression: #377.
     hierarchy = registry.get(shapes.small_hierarchy_over_codelist)
     assert isinstance(hierarchy, LazyHierarchy)
     declared = hierarchy.levels
@@ -237,12 +243,13 @@ def test_collect_builds_no_level_per_row(registry: LocalRegistry, shapes: Shapes
 
 
 def test_collect_and_materialize_agree_on_a_nodes_level(registry: LocalRegistry, shapes: Shapes):
-    """The same node has the same level by either route (#377).
+    """The same node has the same level by either route.
 
     The cost half of `test_collect_builds_no_level_per_row` could be fixed by
     caching the wrong `Level`. This says what the object has to *be*: whatever
     `materialize()` gives for the same node.
     """
+    # Regression: #377.
     hierarchy = registry.get(shapes.small_hierarchy_over_codelist)
     assert isinstance(hierarchy, LazyHierarchy)
     # `Hierarchy.codes` is the flat index over every node, not just the roots.
@@ -267,26 +274,38 @@ def test_collect_and_materialize_agree_on_a_nodes_level(registry: LocalRegistry,
     )
 
 
+# The 1 s / 300 MB target is milestone %18's. The table was measured after #376,
+# #377, #378, #383, #384, #385 and the parent-scheme-URN cache; the weigher is
+# #386's.
+#
+# #492 has the store check what it builds, as `add` does: `H_CP_GEO_FED` went
+# from 144.31 to 155.30 calls a node (+1.2% on the clock, A/B x5; RSS
+# unchanged). The rules walk the nodes twice; they cost eighteen calls a node
+# until a node's path was built only for a node with an issue to name.
+# Stage 2 of #492 took it to 158.31 (each `Ref` bound as it is built) and then
+# 159.30: a frozen node is built after its children, read deepest first as
+# `LazyHierarchy.materialize` reads them, one dict pop a node. The clock went
+# the other way, 6.187 s against 6.355 s (A/B x5): each node is built once,
+# rather than built and then given its children.
 #: What one item of an eagerly-read artefact may cost, in the two units that
 #: do not describe the laptop.
 #:
-#: %18 stated this as **1 s and 300 MB per single-artefact read**, and that was
-#: unreachable by construction for the two artefacts it was aimed at. 300 MB
-#: over `H_CP_GEO_FED`'s 499,138 nodes is 630 bytes for a `HierarchicalCode`
-#: plus the `Code` it resolves, two `InternationalString`s, an `Annotations`,
-#: an `ItemList` and a `Level`; measured is 1,909. And 1 s is 2.0 us/node
-#: *including* a ref resolution, where `materialize()` — the same construction
-#: with none — is 4.2 us/node, so it was missed by 2x at zero resolution cost.
-#: A total that scales with the artefact is a statement about the bundle's
-#: largest artefact, not about anything the library can fix; the per-item
-#: figure is what every %18 change actually moved.
+#: The milestone stated this as **1 s and 300 MB per single-artefact read**, and
+#: that was unreachable by construction for the two artefacts it was aimed at.
+#: 300 MB over `H_CP_GEO_FED`'s 499,138 nodes is 630 bytes for a
+#: `HierarchicalCode` plus the `Code` it resolves, two `InternationalString`s,
+#: an `Annotations`, an `ItemList` and a `Level`; measured is 1,909. And 1 s is
+#: 2.0 us/node *including* a ref resolution, where `materialize()` — the same
+#: construction with none — is 4.2 us/node, so it was missed by 2x at zero
+#: resolution cost. A total that scales with the artefact is a statement about
+#: the bundle's largest artefact, not about anything the library can fix; the
+#: per-item figure is what every change in the milestone actually moved.
 #:
 #: **Calls, not seconds**, for the reason `d94ed3b` gives: an A/B on this
 #: laptop disagreed in *direction* between hierarchies while another build ran.
 #: Bytes are memory rather than time and do not have that problem.
 #:
-#: Measured on the census bundle after #376, #377, #378, #383, #384, #385 and the
-#: parent-scheme-URN cache:
+#: Measured on the census bundle:
 #:
 #: | artefact | items | calls/item | bytes/item |
 #: | --- | --- | --- | --- |
@@ -297,17 +316,10 @@ def test_collect_and_materialize_agree_on_a_nodes_level(registry: LocalRegistry,
 #: A hierarchy node costs **4x** the calls and **2.8x** the bytes of a code,
 #: because it pays for its own construction *and* for the `Code` its `Ref`
 #: resolves to. The bounds bind there and leave the codelist far under, which
-#: is the same shape #386's weigher has: bound where the cost is.
+#: is the same shape the resolver cache's weigher has: bound where the cost is.
 #:
-#: #492 has the store check what it builds, as `add` does: `H_CP_GEO_FED` went
-#: from 144.31 to 155.30 calls a node (+1.2% on the clock, A/B x5; RSS
-#: unchanged). The rules walk the nodes twice; they cost eighteen calls a node
-#: until a node's path was built only for a node with an issue to name.
-#: Stage 2 of #492 took it to 158.31 (each `Ref` bound as it is built) and then
-#: 159.30: a frozen node is built after its children, read deepest first as
-#: `LazyHierarchy.materialize` reads them, one dict pop a node. The clock went
-#: the other way, 6.187 s against 6.355 s (A/B x5): each node is built once,
-#: rather than built and then given its children.
+#: The store checks each node as it builds it and binds each `Ref` as it is
+#: built, which takes `H_CP_GEO_FED` to 159.30 calls a node.
 EAGER_CALLS_PER_ITEM = 160
 EAGER_BYTES_PER_ITEM = 2_600
 
@@ -320,7 +332,7 @@ EAGER_BYTES_PER_ITEM = 2_600
     ],
 )
 def test_an_eager_read_stays_within_its_per_item_budget(registry: LocalRegistry, shapes: Shapes, shape_attr, size_attr):
-    """%18's first success criterion, restated in units a fix can move.
+    """The milestone's first success criterion, restated in units a fix can move.
 
     Two measurements of one read rather than one, because they fail for
     different reasons: calls catch a per-item build creeping back in, bytes
@@ -332,6 +344,7 @@ def test_an_eager_read_stays_within_its_per_item_budget(registry: LocalRegistry,
     an eager `H_CP_GEO_FED` from 7.97 s to 22.15 s while this was being
     written, which is exactly why neither number here is a clock.
     """
+    # The criterion is milestone %18's.
     urn = getattr(shapes, shape_attr)
     items = getattr(shapes, size_attr)
     if items < 1_000:
@@ -374,11 +387,56 @@ def test_an_eager_read_stays_within_its_per_item_budget(registry: LocalRegistry,
     )
 
 
+# Each move of the bounds is recorded rather than re-derived. The two queries
+# reading the same columns are #381's; #377's `Level`-per-row was several calls
+# a row on its own.
+#
+# `hcode` moved to 43.00 / 43.24 on the %20 collecting branch, then
+# **45.00 / 45.00** with #440 — exactly two calls a row, `as_utc` on
+# `valid_from` and `valid_to`, the attrs converter that holds every model
+# datetime tagged UTC. A converter runs on every construction, `None` included,
+# so the two are the cost of the rule rather than of this path (which had also
+# skipped `from_storage`, and returned naive values). Its bound keeps the
+# two-call margin it had, which still catches a regained per-row build.
+#
+# Both moved by **exactly one call a row** with #422's links — 17.14 / 33.34
+# and 46.02 / 46.02 — the `to_links` converter, which runs on every code and
+# node like `as_utc` and returns at once when there are none. It cost three
+# until the empty case returned before any call and the readers stopped
+# asking an empty map for each row. Every bound rose by the same one, so each
+# keeps the margin it had.
+#
+# `hcode` then fell to **35.02 / 35.02** with #419: a hierarchical code has no
+# name or description of its own, so the two text maps built for every node
+# went — eleven calls a row. Its bound came down with it, keeping its margin,
+# so the drop is held rather than spent.
+#
+# Both rose by **exactly two calls a row** with #492 — 19.14 / 35.33 and
+# 36.02 / 36.02 — the id check, now run as each code and node is built: the
+# field validator, and its one regex match on a valid id (the message is only
+# built for a bad one). It was four until the valid case returned straight
+# after the match. Every bound rose by the same two, as with #422.
+#
+# `code` then rose twice more, to **25.06 / 41.25**. The bundle itself first:
+# its 498,786 dissemination blocks were named ``""``, which #492's name check
+# refuses, and were named from their id in place, in ``en`` and ``fr`` like
+# the dissemination areas beside them — 20.00 / 36.19 on the code before, the
+# one `sys.intern` for each added language. Then the name check, as each code
+# is built: the field validator, the map and its values, and one regex match
+# per language on a plain name, five calls a row. It was thirteen as a
+# generator over three string checks. The `code` bounds rose by the same
+# 5.86; `hcode` did not move, since a hierarchical code has no name.
+#
+# `hcode` rose by **exactly one call a row** with GH-529, to 39.00 / 39.00:
+# `parse_item` matches each node's item id against `_ITEM_ID_RE`, so it
+# refuses what `parse` refuses. 579,262 nodes, 579,262 more `re.Pattern.match`
+# calls, nothing else moved. Its bound rose by the same one, to 40.0, keeping
+# its margin.
 #: Per-row construction budgets: how many Python calls `collect()` makes that
 #: `frame()` does not, divided by rows. Two per case, because the pair answers
 #: two questions — what a caller pays for objects instead of a frame, and the
 #: construction tax alone, since `annotations=False` leaves *one* query on each
-#: side reading the same columns (#381).
+#: side reading the same columns.
 #:
 #: Per-accessor, unlike the wall-clock ratio these replaced, because the two
 #: differ by more than any single bound could hold tightly: a `Code` is cheaper
@@ -389,49 +447,11 @@ def test_an_eager_read_stays_within_its_per_item_budget(registry: LocalRegistry,
 #: Measured on the census bundle, identical across three runs — 15.33 / 26.14 and
 #: 35.00 / 35.00. The bounds sat ~30 % above, which is wide enough to survive a
 #: bundle whose rows differ and narrow enough that a regained per-row build
-#: cannot hide: #377's `Level`-per-row was several calls a row on its own.
+#: cannot hide: a `Level` built per row was several calls a row on its own.
 #:
-#: `hcode` has since moved, and is recorded rather than re-derived: 43.00 / 43.24
-#: on the %20 collecting branch, then **45.00 / 45.00** with #440 — exactly two
-#: calls a row, `as_utc` on `valid_from` and `valid_to`, the attrs converter that
-#: holds every model datetime tagged UTC. A converter runs on every construction,
-#: `None` included, so the two are the cost of the rule rather than of this path
-#: (which had also skipped `from_storage`, and returned naive values). Its bound
-#: keeps the two-call margin it had, which still catches a regained per-row build.
+#: The converters and checks each row runs have since moved both figures; each
+#: bound keeps the margin it had.
 #:
-#: Both moved by **exactly one call a row** with #422's links — 17.14 / 33.34
-#: and 46.02 / 46.02 — the `to_links` converter, which runs on every code and
-#: node like `as_utc` and returns at once when there are none. It cost three
-#: until the empty case returned before any call and the readers stopped
-#: asking an empty map for each row. Every bound rose by the same one, so each
-#: keeps the margin it had.
-#:
-#: `hcode` then fell to **35.02 / 35.02** with #419: a hierarchical code has no
-#: name or description of its own, so the two text maps built for every node
-#: went — eleven calls a row. Its bound came down with it, keeping its margin,
-#: so the drop is held rather than spent.
-#:
-#: Both rose by **exactly two calls a row** with #492 — 19.14 / 35.33 and
-#: 36.02 / 36.02 — the id check, now run as each code and node is built: the
-#: field validator, and its one regex match on a valid id (the message is only
-#: built for a bad one). It was four until the valid case returned straight
-#: after the match. Every bound rose by the same two, as with #422.
-#:
-#: `code` then rose twice more, to **25.06 / 41.25**. The bundle itself first:
-#: its 498,786 dissemination blocks were named ``""``, which #492's name check
-#: refuses, and were named from their id in place, in ``en`` and ``fr`` like
-#: the dissemination areas beside them — 20.00 / 36.19 on the code before, the
-#: one `sys.intern` for each added language. Then the name check, as each code
-#: is built: the field validator, the map and its values, and one regex match
-#: per language on a plain name, five calls a row. It was thirteen as a
-#: generator over three string checks. The `code` bounds rose by the same
-#: 5.86; `hcode` did not move, since a hierarchical code has no name.
-#:
-#: `hcode` rose by **exactly one call a row** with GH-529, to 39.00 / 39.00:
-#: `parse_item` matches each node's item id against `_ITEM_ID_RE`, so it
-#: refuses what `parse` refuses. 579,262 nodes, 579,262 more `re.Pattern.match`
-#: calls, nothing else moved. Its bound rose by the same one, to 40.0, keeping
-#: its margin.
 #: Read as ``(construction only, with the annotation read)`` — the same order
 #: as the docstring table below, so the pair cannot be transposed by eye.
 COLLECT_CALLS_PER_ROW = {
@@ -451,7 +471,7 @@ def _calls(fn):
     Summed off `getstats()` for the reason
     `test_an_eager_read_stays_within_its_per_item_budget` gives: `pstats.Stats`
     assigns `total_calls` in `init()` rather than declaring it, so typeshed has
-    no such attribute (#347).
+    no such attribute.
 
     Disabled in a ``finally``: on 3.14 a profiler holds a `sys.monitoring`
     tool slot, so one left enabled by a terminal that raised made every later
@@ -474,11 +494,11 @@ def _calls(fn):
     ],
 )
 def test_collect_stays_close_to_frame(registry: LocalRegistry, shapes: Shapes, accessor, shape_attr, urn_path):
-    """The object-construction tax, as calls per row against `frame()` (#382, #401).
+    """The object-construction tax, as calls per row against `frame()`.
 
     **Against `frame()` and not `ids()`, which was the first correction.** This
-    stood as `collect() <= ids() * 5`, and %18 stated the same 5x as a success
-    criterion. It was unreachable by construction rather than by being
+    stood as `collect() <= ids() * 5`, and the milestone stated the same 5x as a
+    success criterion. It was unreachable by construction rather than by being
     ambitious: `ids()` fetches one `VARCHAR` column while `collect()` fetches
     every one — two `MAP(VARCHAR, VARCHAR)` labels included — and then runs a
     second query for annotations. A `collect()` with a free `Code.__init__`
@@ -494,7 +514,7 @@ def test_collect_stays_close_to_frame(registry: LocalRegistry, shapes: Shapes, a
     timed at different moments and the tier does two minutes of heavy DuckDB
     work around them, so a stall in one moves the ratio. It failed `just ci`
     once at 22.7x against a 16x bound with 12.9x measured, then passed alone
-    and in two further full-tier runs (#401). A flaky assertion in a gate is
+    and in two further full-tier runs. A flaky assertion in a gate is
     worse than a missing one, because the answer to a red that goes green on a
     re-run is to stop reading it.
 
@@ -502,7 +522,7 @@ def test_collect_stays_close_to_frame(registry: LocalRegistry, shapes: Shapes, a
     for byte across three runs, on a machine doing anything else. That is the
     shape every other assertion in this file already has.
 
-    Measured on the census bundle after #377, #380, #381 and #349:
+    Measured on the census bundle:
 
     | | `frame()` | `collect()` | `collect(annotations=False)` |
     | --- | --- | --- | --- |
@@ -519,6 +539,8 @@ def test_collect_stays_close_to_frame(registry: LocalRegistry, shapes: Shapes, a
     benchmarks are where that would show, and they report rather than assert
     for the reason this docstring has just spent a paragraph on.
     """
+    # The two corrections are #382 and #401; the table was measured after #377,
+    # #380, #381 and #349.
     root = getattr(q, accessor)
     plan = registry.query(root).filter(getattr(root, urn_path).urn == str(getattr(shapes, shape_attr)))
     construction_only, with_annotations = COLLECT_CALLS_PER_ROW[accessor]

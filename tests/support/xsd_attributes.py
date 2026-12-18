@@ -1,4 +1,4 @@
-"""The attributes each SDMX-ML element allows, read from the vendored XSDs (#422).
+"""The attributes each SDMX-ML element allows, read from the vendored XSDs.
 
 The attribute twin of `sdmx_ml._allowed_children`: that table says which
 child *elements* a parent allows, and drives the element census. Attributes

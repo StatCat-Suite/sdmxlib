@@ -1,4 +1,4 @@
-"""Which extended codelist wins a code clash: FMR's answer, replayed (#486).
+"""Which extended codelist wins a code clash: FMR's answer, replayed.
 
 The IM says the later one (§4.3.3.2: "The latest Codelist used overrides any
 previous Codelist"), and the XSDs give no direction. `apply_extensions` let the
@@ -9,6 +9,8 @@ SDMX-ML 2.1, which has no extensions, so its 2.1 response shows which code won.
 `sent.xml` is the message built below, as sent. `back/` holds FMR's 2.1
 response for each extending codelist.
 """
+
+# The precedence question is argued in #486.
 
 import pytest
 
