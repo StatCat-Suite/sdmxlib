@@ -314,26 +314,6 @@ class InternationalString(Mapping[str, LocalisedString]):
         obj._data = data
         return obj
 
-    @classmethod
-    def _from_normalized(cls, pairs: dict[str, str]) -> InternationalString:
-        """Build from a map whose tags are already normalised, without checking them.
-
-        For the store readers, whose rows were normalised as they were
-        written, and for the format readers, which normalise each tag
-        themselves to refuse a bad one as a contradiction. `check_edition`
-        reports a store holding a tag `normalize_tag` would change.
-
-        One call deep, as the store path's call-count bounds hold it
-        (`tests/bench/test_bundle_reads.py`).
-        """
-        if not pairs and cls is InternationalString:
-            return EMPTY
-        # `Self`-annotated so the local carries this class's fields; `cls.__new__`
-        # alone gives no field information.
-        obj: Self = cls.__new__(cls)
-        obj._data = {sys.intern(k): v for k, v in pairs.items()}
-        return obj
-
     # ── Lookup ────────────────────────────────────────────────────────────
 
     # Each lookup tests `_SEEN_TAGS` itself before calling `normalize_tag`,

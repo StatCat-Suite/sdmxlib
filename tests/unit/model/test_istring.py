@@ -22,6 +22,7 @@ import sdmxlib as sl
 import sdmxlib.polars as slpl
 from sdmxlib.formats.sdmx_json import writer as json_writer
 from sdmxlib.model import istring
+from sdmxlib.model._istring_build import from_normalized
 from sdmxlib.model.istring import InternationalString, LocalisedString, MissingTagError
 from tests.support.json_schema import assert_valid_sdmx_json, compile_json_schema, is_valid_sdmx_json
 
@@ -164,9 +165,7 @@ def test_equal_only_to_an_international_string() -> None:
 
 def test_the_views_normalise_no_held_tag_again(monkeypatch: pytest.MonkeyPatch) -> None:
     """Iterating 1,000 strings over 3 tags checks each tag once, through the seen set."""
-    strings = [
-        InternationalString._from_normalized({"en": f"e{n}", "fr": f"f{n}", "fr-ca": f"c{n}"}) for n in range(1000)
-    ]
+    strings = [from_normalized({"en": f"e{n}", "fr": f"f{n}", "fr-ca": f"c{n}"}) for n in range(1000)]
     calls: list[str] = []
     checked = istring.normalize_tag
 

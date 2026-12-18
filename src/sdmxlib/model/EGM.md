@@ -213,7 +213,7 @@ hierarchical roll-ups.
   `ValueError`) for a malformed tag, and an `InternationalString` refuses two
   texts of one tag. Every public `lang` / `langs` parameter normalises the
   same way (`tests/unit/repo/test_language_tags.py` lists them).
-  `InternationalString._from_normalized` skips the check, for the store
+  `_istring_build.from_normalized` skips the check, for the store
   readers and the format readers, which check tags themselves.
 - An `InternationalString` holds `str` texts and builds a `LocalisedString`
   only when a lookup returns one. A malformed tag raises from every lookup,

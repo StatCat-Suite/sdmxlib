@@ -19,11 +19,12 @@ from typing import cast
 import pytest
 
 from sdmxlib.model import istring
+from sdmxlib.model._istring_build import from_normalized
 from sdmxlib.model.istring import InternationalString
 
 pytestmark = pytest.mark.unit
 
-_HELD = InternationalString._from_normalized({"en": "Annual", "fr": "Annuel"})
+_HELD = from_normalized({"en": "Annual", "fr": "Annuel"})
 
 
 def _calls[**P](fn: Callable[P, object], *args: P.args, **kwargs: P.kwargs) -> list[str]:

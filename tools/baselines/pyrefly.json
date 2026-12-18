@@ -3977,6 +3977,13 @@
       "severity": "error"
     },
     {
+      "column": 46,
+      "path": "src/sdmxlib/local/registry.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of this argument is an explicit `Any`",
+      "severity": "error"
+    },
+    {
       "column": 23,
       "path": "src/sdmxlib/local/registry.py",
       "name": "explicit-any-use",
@@ -13518,14 +13525,14 @@
       "severity": "error"
     },
     {
-      "column": 83,
+      "column": 62,
       "path": "src/sdmxlib/storage/resolve.py",
       "name": "partially-unknown-type",
       "concise_description": "The type of attribute `items` is partially unknown; it contains an implicit `Any`",
       "severity": "error"
     },
     {
-      "column": 88,
+      "column": 67,
       "path": "src/sdmxlib/storage/resolve.py",
       "name": "partially-unknown-type",
       "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",

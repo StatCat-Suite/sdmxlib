@@ -39,6 +39,7 @@ from typing_extensions import TypedDict
 
 from sdmxlib._duckdb import first
 from sdmxlib._time import from_storage
+from sdmxlib.model._istring_build import from_normalized
 from sdmxlib.model._items import find_item, owner_classes, scheme_urn_of
 from sdmxlib.model.annotations import Annotations
 from sdmxlib.model.binding import DataflowBinding
@@ -227,8 +228,8 @@ def _read_name_and_description(
     for field, lang, text in rows:
         texts[field][lang] = text
     return (
-        InternationalString._from_normalized(texts["name"]),
-        InternationalString._from_normalized(texts["description"]),
+        from_normalized(texts["name"]),
+        from_normalized(texts["description"]),
     )
 
 

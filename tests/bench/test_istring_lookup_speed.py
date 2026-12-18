@@ -20,6 +20,7 @@ from collections.abc import Callable
 import pytest
 from pytest_benchmark.fixture import BenchmarkFixture
 
+from sdmxlib.model._istring_build import from_normalized
 from sdmxlib.model.istring import InternationalString, normalize_tag
 
 pytestmark = pytest.mark.bench
@@ -37,7 +38,7 @@ def strings() -> list[InternationalString]:
         {"en": f"L{i}", "fr": f"F{i}"} if i % _BLOCK < _BOTH else ({"en": f"L{i}"} if i % _BLOCK < _EN_ONLY else {})
         for i in range(_STRINGS)
     ]
-    return [InternationalString._from_normalized(row) for row in rows]
+    return [from_normalized(row) for row in rows]
 
 
 def _each(lookup: Callable[[InternationalString], object], strings: list[InternationalString]) -> None:
