@@ -28,8 +28,9 @@ from sdmxlib.model.codelist import Code, Codelist
 from sdmxlib.model.organisation import Agency
 from sdmxlib.query._expr import RowKind
 from sdmxlib.query._joins import PathError
+from sdmxlib.query._select import Grouped, Select
 from sdmxlib.query.accessors import q
-from sdmxlib.query.query import Grouped, Select, SliceError
+from sdmxlib.query.query import SliceError
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

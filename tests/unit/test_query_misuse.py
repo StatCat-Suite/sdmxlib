@@ -358,6 +358,7 @@ def _collection_params() -> set[str]:
 
     modules = [
         "src/sdmxlib/query/_expr.py",
+        "src/sdmxlib/query/_select.py",
         "src/sdmxlib/query/query.py",
         "src/sdmxlib/query/raw.py",
     ]
@@ -400,6 +401,13 @@ _REVIEWED_COLLECTION_PARAMS = {
     # `test_a_bare_language_is_one_language_not_two_characters` below.
     "collect(labels)",
     "frame(labels)",
+    # Package-internal helpers in `query/_select.py`, plain-named because
+    # `query.py` imports them. `labelled(labels)` receives the `labels` that
+    # `collect` was given, so it shares `collect(labels)`'s guard and test.
+    # `as_artefacts(built)` receives what a `Resolver` returned, never a value
+    # a caller passes.
+    "labelled(labels)",
+    "as_artefacts(built)",
     # `build(resolve)` used to be listed here: it was matched on its *return*
     # annotation, `Callable[[Sequence[tuple[object, ...]]], Sequence[object]]`,
     # never on a parameter a caller passes a collection to. #381 replaced that

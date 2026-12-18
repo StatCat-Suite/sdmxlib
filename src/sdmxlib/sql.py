@@ -34,7 +34,7 @@ __all__ = ["HasSource", "SqlRelation"]
 class SqlRelation(Protocol):
     """A lazy relation usable inside ``WHERE col IN (...)`` or as a join input.
 
-    Producers — `sdmxlib.query.query.Select`, `AncestorMap`, and the statcatlib
+    Producers — `sdmxlib.query._select.Select`, `AncestorMap`, and the statcatlib
     query builders — expose their compiled SELECT as a ``(sql, params)`` pair.
     The consumer splices the SQL inline as a subquery and concatenates the
     params with the outer query's binds, so an N-row traversal becomes one

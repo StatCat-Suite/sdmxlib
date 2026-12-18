@@ -54,7 +54,8 @@ from sdmxlib.model.representation import Facet
 from sdmxlib.polars import validation_report
 from sdmxlib.query._expr import Cols, ColumnKind, ComponentNum, ComponentStr, Num, RowKind, Str, Untyped
 from sdmxlib.query._joins import KeyRank, RootJoin
-from sdmxlib.query.query import Page, Query, Resolver, _typed
+from sdmxlib.query._select import Page, Resolver, typed
+from sdmxlib.query.query import Query
 from sdmxlib.rest import ComponentFilter
 
 
@@ -805,7 +806,7 @@ class ObsQuery(Query[ObsRow]):
 
     def _typed_batch(self, batch: pa.RecordBatch) -> pl.DataFrame:
         """One batch of `stream()`, typed from the DSD as `frame()` is (`_typed`)."""
-        return _typed(frame_of(batch), self.plan.root)
+        return typed(frame_of(batch), self.plan.root)
 
 
 def _pivot_axis(dsd: DataStructure, on: str | None) -> tuple[str, list[str] | None]:

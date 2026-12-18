@@ -669,15 +669,15 @@ SQL, reflected from the DDL. See the
 
 ---
 
-::: sdmxlib.query.query.Select
+::: sdmxlib.query._select.Select
 
 ---
 
-::: sdmxlib.query.query.Grouped
+::: sdmxlib.query._select.Grouped
 
 ---
 
-::: sdmxlib.query.query.Page
+::: sdmxlib.query._select.Page
 
 ---
 

@@ -100,9 +100,10 @@ from sdmxlib.model.validation import (
 from sdmxlib.query import accessors as query_accessors
 from sdmxlib.query._expr import Cols, RowKind
 from sdmxlib.query._rest import availability_key
+from sdmxlib.query._select import Resolver
 from sdmxlib.query.accessors import ArtefactRow, ReportedAttributeRow
 from sdmxlib.query.observations import ObsQuery
-from sdmxlib.query.query import Query, Resolver, build
+from sdmxlib.query.query import Query, build
 from sdmxlib.query.raw import RawSql, prepare
 from sdmxlib.session import SessionFactory, adopt
 from sdmxlib.storage import readers, resolve, writers
