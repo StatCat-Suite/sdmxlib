@@ -65,18 +65,18 @@ def test_a_class_defined_later_is_seen() -> None:
     An import that defines a new artefact class has to reach the next lookup.
     The probe class is dropped again afterwards, with the cache that holds it,
     so no other test sees it: deleting a class defines nothing, so the cache
-    cannot tell (see `_maintainable_classes`).
+    cannot tell (see `maintainable_classes`).
     """
-    before = _items._maintainable_classes()
+    before = _items.maintainable_classes()
 
     class LaterArtefact(MaintainableArtefact):
         pass
 
     try:
-        assert LaterArtefact in _items._maintainable_classes()
+        assert LaterArtefact in _items.maintainable_classes()
         assert LaterArtefact not in before
     finally:
         del LaterArtefact
         _items._subclasses.cache_clear()
         gc.collect()
-    assert all(cls.__name__ != "LaterArtefact" for cls in _items._maintainable_classes())
+    assert all(cls.__name__ != "LaterArtefact" for cls in _items.maintainable_classes())

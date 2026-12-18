@@ -1,6 +1,6 @@
-"""A value against a text format: `sdmxlib._facets.FacetChecker` (GH-297).
+"""A value against a text format: `sdmxlib.model._facets.FacetChecker` (GH-297).
 
-The checker reads each SDMX text type from ``src/sdmxlib/_facet_types.xsd``,
+The checker reads each SDMX text type from ``src/sdmxlib/model/_facet_types.xsd``,
 which holds SDMXCommon.xsd's definitions without their documentation. These
 tests hold that copy to the vendored SDMX-ML 3.0 and 3.1 schemas, check the
 type mapping against IM §3.6.3.3, and compare the checker with the vendored
@@ -18,7 +18,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 from lxml import etree
 
-from sdmxlib._facets import _XSD_TYPES, FacetChecker
+from sdmxlib.model._facets import _XSD_TYPES, FacetChecker
 from sdmxlib.model.representation import DataType, Facet, SentinelValue
 from tests.support.repo import find_root
 
@@ -45,7 +45,7 @@ def _definitions(root: etree._Element) -> dict[str, tuple[object, ...]]:
 
 
 def _ours() -> etree._Element:
-    return etree.fromstring(resources.files("sdmxlib").joinpath("_facet_types.xsd").read_bytes())
+    return etree.fromstring(resources.files("sdmxlib.model").joinpath("_facet_types.xsd").read_bytes())
 
 
 def _differing(ours: dict[str, tuple[object, ...]], theirs: dict[str, tuple[object, ...]]) -> list[str]:

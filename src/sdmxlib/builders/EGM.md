@@ -10,6 +10,10 @@ output.
 
 ## Interface
 
+`contentconstraint.py` re-exports the two availability builders from
+`local/_availability.py`, where `EditionRegistry.availability` also reaches
+them; `local` does not import `builders`.
+
 - `build_dataflow_constraint(registry, dataflow_urn, *, name, conn=None,
   constraint_id=None, version="1.0", time_dimension="range" | "values")`
   (`contentconstraint.py`): runs a `SELECT DISTINCT` for each bound dimension
@@ -51,7 +55,8 @@ output.
 - `build_dsd_metadata_map` runs exactly `NUM_QUERIES` (3) SQL round trips,
   however many DSDs or targets there are. A unit test asserts the count.
 - Dimension sets and physical column names come from the dataflow's
-  `DataflowBinding`. The column is quoted with `_quote_identifier`; the table
+  `DataflowBinding`. The column is quoted with `_quote_identifier`
+  (`local/_availability.py`); the table
   name `<database_role>.<table_location>` is interpolated from the binding
   unquoted.
 - `build_component_availability` over a published `EditionRegistry` reads its

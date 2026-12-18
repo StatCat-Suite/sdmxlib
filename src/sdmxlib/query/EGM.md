@@ -52,11 +52,10 @@ pushdown planning, fetch-then-materialise execution, observation queries
 - `resolve_path`, `Hop`, `JoinPlan`, `plan_joins` and `PathError`
   (`_joins.py`): paths to hops to a join tree, with shared prefixes merged.
 - `Edge`, `Facet`, `EDGES`, `FACETS`, `edges_from`, `edges_into` and
-  `facets_of` (`_edges.py`): the declared edge graph, one `Edge` per storage
-  foreign key. At runtime a hop's cardinality is read off its direction
-  (`Hop.to_many`): forward is to-one, backward is to-many, and a `member_of`
-  edge is to-many both ways. `tests/unit/test_query_edges.py` checks the
-  declarations against the schema's key constraints.
+  `facets_of`: the declared edge graph, re-exported from `storage/_edges.py`,
+  which describes the storage schema. At runtime a hop's cardinality is read
+  off its direction (`Hop.to_many`): forward is to-one, backward is to-many,
+  and a `member_of` edge is to-many both ways.
 - `ObsQuery`, `Observations` and `ObsRow` (`observations.py`): the path
   language over a dataflow's observations. Provides `col`/`text`/`num`,
   `pivot`, `validate`, `filter_components` and

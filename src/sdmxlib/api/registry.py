@@ -33,16 +33,17 @@ from sdmxlib.formats import parse as _parse
 from sdmxlib.formats import serialize
 from sdmxlib.formats.data_format import DataFormat
 from sdmxlib.formats.gaps import dropped
-from sdmxlib.formats.sdmx_csv.reader import STRUCTURE_KINDS, _peek_structure, parse_dataflow_id
+from sdmxlib.formats.sdmx_csv.reader import STRUCTURE_KINDS, parse_dataflow_id, peek_structure
 from sdmxlib.formats.sdmx_json.data import read_observations
 from sdmxlib.formats.structure_format import StructureFormat
 from sdmxlib.local._scan import resolve_flow, scan_csv_into, scan_frame_into
 from sdmxlib.local.data_store import DuckDBDataStore, column_types
 from sdmxlib.local.registry import LocalRegistry
 from sdmxlib.model._binding import binding
+from sdmxlib.model._drift import validate_binding
 from sdmxlib.model.allowed import allowed_codes, attached_constraints
 from sdmxlib.model.base import MaintainableArtefact
-from sdmxlib.model.binding import DataflowBinding, DriftError, DriftIssue, _validate_binding
+from sdmxlib.model.binding import DataflowBinding, DriftError, DriftIssue
 from sdmxlib.model.constraint import AvailabilityConstraint, ConstraintType
 from sdmxlib.model.dataflow import Dataflow
 from sdmxlib.model.datastructure import DataStructure
@@ -1342,7 +1343,7 @@ class RestRegistry:
                 obs = reg.scan_csv("ecb_exr.csv")
                 obs.frame(labels="en")
         """
-        kind, identifier = _peek_structure(source)
+        kind, identifier = peek_structure(source)
         if identifier is None:
             msg = (
                 "this file names no structure: no STRUCTURE_ID column (SDMX-CSV 2.0) and no DATAFLOW column "
@@ -1485,7 +1486,7 @@ class RestRegistry:
         when you want to enumerate or display drift; use
         ``validate_binding()`` when you want to raise on any drift.
         """
-        return _validate_binding(binding, self)
+        return validate_binding(binding, self)
 
     def validate_binding(self, binding: DataflowBinding) -> None:
         """Raise ``DriftError`` if ``binding`` has drifted against this registry.

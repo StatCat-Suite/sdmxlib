@@ -110,7 +110,7 @@ class MaintainableArtefact(NameableArtefact, ParsesUrn):
     sdmx_class: ClassVar[str]
     msg_field: ClassVar[str]
     #: How many subclasses have been defined so far, so a cache of them can
-    #: tell that an import has added one (`model._items._maintainable_classes`,
+    #: tell that an import has added one (`model._items.maintainable_classes`,
     #: #405, #464).
     _subclasses_defined: ClassVar[int] = 0
 

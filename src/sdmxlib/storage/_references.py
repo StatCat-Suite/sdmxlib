@@ -1,7 +1,7 @@
 """The ``references`` check in SQL: every stored reference names something in the store (GH-129).
 
 The references are the rows of ``sdmx.artefact_ref`` and the value of every
-reference column the declared edges name (`query._edges.EDGES`), each held by
+reference column the declared edges name (`storage._edges.EDGES`), each held by
 the artefact that owns its row, and each as the URN was written. The edge
 columns cover what ``artefact_ref`` leaves out: a concept's core
 representation has no row there. A pair ``artefact_ref`` holds counts once.
@@ -40,7 +40,7 @@ from sdmxlib.model.mapping import DatePatternMap, EpochMap, FrequencyFormatMappi
 from sdmxlib.model.metadatastructure import MetadataAttribute
 from sdmxlib.model.organisation import Agency, DataConsumer, DataProvider, MetadataProvider, OrganisationUnit
 from sdmxlib.model.reporting import ReportingCategory
-from sdmxlib.query._edges import EDGES
+from sdmxlib.storage._edges import EDGES
 
 
 @frozen

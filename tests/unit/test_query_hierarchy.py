@@ -30,8 +30,8 @@ from sdmxlib.model.organisation import Agency
 from sdmxlib.model.ref import Ref
 from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.model.validation import SdmxConformanceError
-from sdmxlib.query._edges import EDGES
 from sdmxlib.query.accessors import q
+from sdmxlib.storage._edges import EDGES
 from tests.support.factories import code_urn, concept_ref
 from tests.support.narrow import present
 

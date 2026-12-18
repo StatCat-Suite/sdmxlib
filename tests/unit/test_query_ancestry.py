@@ -36,9 +36,9 @@ from sdmxlib.model.hierarchy import HierarchicalCode, Hierarchy
 from sdmxlib.model.metadatastructure import MetadataAttribute, MetadataStructure
 from sdmxlib.model.organisation import Agency
 from sdmxlib.model.reporting import ReportingCategory, ReportingTaxonomy
-from sdmxlib.query._edges import EDGES
 from sdmxlib.query._expr import Pred
 from sdmxlib.query.accessors import CodeRow, q
+from sdmxlib.storage._edges import EDGES
 from tests.support.factories import code_urn, concept_ref
 from tests.support.narrow import present
 

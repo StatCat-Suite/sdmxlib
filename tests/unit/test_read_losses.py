@@ -35,7 +35,7 @@ from sdmxlib.formats.sdmx_ml30 import reader as ml30_reader
 from sdmxlib.formats.sdmx_ml30 import writer as ml30_writer
 from sdmxlib.formats.sdmx_ml31 import reader as ml31_reader
 from sdmxlib.formats.sdmx_ml31 import writer as ml31_writer
-from sdmxlib.model._items import _maintainable_classes
+from sdmxlib.model._items import maintainable_classes
 from sdmxlib.model.codelist import Code, Codelist
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.validation import SdmxConformanceError
@@ -229,7 +229,7 @@ _MODELLED_VALUES = frozenset({"AvailabilityConstraint"})
 
 
 def _modelled(name: str) -> bool:
-    modelled = {cls.__name__ for cls in _maintainable_classes()} | _MODELLED_VALUES
+    modelled = {cls.__name__ for cls in maintainable_classes()} | _MODELLED_VALUES
     return {"ContentConstraint": "DataConstraint"}.get(name, name) in modelled
 
 

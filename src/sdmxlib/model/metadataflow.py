@@ -7,7 +7,7 @@ from typing import ClassVar
 from attrs import evolve, field, frozen
 
 from sdmxlib._time import as_utc
-from sdmxlib.model._items import _maintainable_classes, owner_classes, spellings
+from sdmxlib.model._items import maintainable_classes, owner_classes, spellings
 from sdmxlib.model._referenceable import PAIRS_30, PAIRS_31, PAIRS_JSON
 from sdmxlib.model._rules import id_type, maintained_by, named, version_type
 from sdmxlib.model.annotations import Annotations
@@ -178,7 +178,7 @@ def _wildcard(object_type: str | None) -> str | None:
         package = _CLASSES_3X.get(spelling)
         if package is None:
             continue
-        maintainable = any(getattr(cls, "sdmx_class", None) == spelling for cls in _maintainable_classes())
+        maintainable = any(getattr(cls, "sdmx_class", None) == spelling for cls in maintainable_classes())
         if maintainable:
             return f"urn:sdmx:org.sdmx.infomodel.{package}.{spelling}=*:*(*)"
         if owner_classes(spelling):

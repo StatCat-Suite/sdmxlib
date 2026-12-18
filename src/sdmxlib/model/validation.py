@@ -28,8 +28,8 @@ from typing import Any, Final, Literal
 import attrs
 from attrs import frozen
 
-from sdmxlib._facets import FacetChecker
 from sdmxlib.model._container import inner_id
+from sdmxlib.model._facets import FacetChecker
 from sdmxlib.model._invariants import advise, register, register_advisory
 from sdmxlib.model._items import spellings
 from sdmxlib.model._rebind import _is_attrs_instance

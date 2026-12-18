@@ -1,0 +1,42 @@
+"""The Polars dtype of each SDMX text type, for `sdmxlib.polars` and `query.observations`."""
+
+import polars as pl
+
+TEXT_TYPE_DTYPES: dict[str, pl.DataType] = {
+    "String": pl.String(),
+    "Alpha": pl.String(),
+    "AlphaNumeric": pl.String(),
+    "Numeric": pl.Float64(),
+    "Integer": pl.Int64(),
+    "Long": pl.Int64(),
+    "Short": pl.Int32(),
+    "Float": pl.Float64(),
+    "Double": pl.Float64(),
+    "Decimal": pl.Float64(),
+    "Boolean": pl.Boolean(),
+    "Date": pl.Date(),
+    "DateTime": pl.Datetime(),
+    "Time": pl.Time(),
+    # All SDMX period types are represented as strings
+    "ObservationalTimePeriod": pl.String(),
+    "StandardTimePeriod": pl.String(),
+    "BasicTimePeriod": pl.String(),
+    "GregorianTimePeriod": pl.String(),
+    "GregorianYear": pl.String(),
+    "GregorianYearMonth": pl.String(),
+    "GregorianDay": pl.Date(),
+    "ReportingTimePeriod": pl.String(),
+    "ReportingYear": pl.String(),
+    "ReportingSemester": pl.String(),
+    "ReportingTrimester": pl.String(),
+    "ReportingQuarter": pl.String(),
+    "ReportingMonth": pl.String(),
+    "ReportingWeek": pl.String(),
+    "ReportingDay": pl.String(),
+    "Year": pl.String(),
+    "Month": pl.String(),
+    "YearMonth": pl.String(),
+    "Duration": pl.String(),
+    "URI": pl.String(),
+    "XHTML": pl.String(),
+}

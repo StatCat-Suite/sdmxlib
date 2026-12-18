@@ -13,9 +13,9 @@ from typing import Literal
 import pytest
 
 import sdmxlib as sl
-from sdmxlib.builders import contentconstraint
 from sdmxlib.builders.contentconstraint import build_component_availability
 from sdmxlib.edition._availability import survey
+from sdmxlib.local import _availability as availability_impl
 from sdmxlib.local.registry import EditionRegistry
 from sdmxlib.model.binding import DataflowBinding
 from sdmxlib.model.constraint import DataConstraint
@@ -106,13 +106,13 @@ def bundle(store: Path) -> Iterator[EditionRegistry]:
 def scans(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """The column of every ``SELECT DISTINCT`` `build_component_availability` runs, in order."""
     seen: list[str] = []
-    original = contentconstraint._distinct_values
+    original = availability_impl.distinct_values
 
     def counting(conn, table, column, *, where=None, params=None):
         seen.append(column)
         return original(conn, table, column, where=where, params=params)
 
-    monkeypatch.setattr(contentconstraint, "_distinct_values", counting)
+    monkeypatch.setattr(availability_impl, "distinct_values", counting)
     return seen
 
 
@@ -135,7 +135,7 @@ def test_the_stored_answer_equals_the_scan(
     mode: Literal["exact", "available"],
 ):
     fast = _availability(bundle, key, component_id, mode)
-    monkeypatch.setattr(contentconstraint, "_held_values", lambda _registry, _urn: {})
+    monkeypatch.setattr(availability_impl, "_held_values", lambda _registry, _urn: {})
     assert fast == _availability(bundle, key, component_id, mode)
 
 

@@ -165,7 +165,8 @@ hierarchical roll-ups.
   kind (GH-538).
 - `validate` and `validate_references` (`validation.py`), `to_dict` and
   `from_dict` (`convert.py`), and `DataflowBinding`, `DriftIssue` and
-  `DriftError` (`binding.py`). `validate_references` accepts a late-bound
+  `DriftError` (`binding.py`); `validate_binding` (`_drift.py`), the drift
+  check behind every registry's method of that name. `validate_references` accepts a late-bound
   reference (`1.0+.0`) to a version the message holds that it binds to;
   `validate` then warns with one `ImRuleWarning` on a dataflow late-bound to
   an evolving DSD's minor versions with no dimension constraint (IM
@@ -175,8 +176,13 @@ hierarchical roll-ups.
   codelist with extensions are not compared), on a sentinel value that
   is not of its text format's type (§5.3.2.2), and on a data structure whose
   metadata structure nests an attribute or lacks one its usages name
-  (SDMX-ML 3.x's documentation, GH-299). `sdmxlib._facets` checks a
-  value against a text format.
+  (SDMX-ML 3.x's documentation, GH-299).
+- `FacetChecker` (`_facets.py`): whether a value meets a text format, for
+  `validation.py`. libxml2 checks the type and the pattern as XML Schema
+  defines them; SDMX's own text types come from `_facet_types.xsd`, a copy of
+  SDMXCommon.xsd's definitions that `tests/unit/test_facets.py` holds to the
+  vendored schemas. Lengths, bounds and `decimals` are checked in Python; the
+  sequence facets are not checked. One checker serves one validation run.
 - `version_key`, `compliance`, `unwritable`, `is_final`, `unreferenceable` and
   `late_binds` (`version.py`): version ordering, which SDMX grammar (2.1 or
   3.x) accepts a version, and which versions a late-bound reference takes.

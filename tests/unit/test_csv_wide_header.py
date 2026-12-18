@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 import sdmxlib as sl
-from sdmxlib.formats.sdmx_csv.reader import _peek_structure
+from sdmxlib.formats.sdmx_csv.reader import peek_structure
 from tests.unit import test_scan_registry as scan
 
 pytestmark = pytest.mark.unit
@@ -36,7 +36,7 @@ def test_a_wide_header_still_names_its_structure(tmp_path: Path, as_bytes: bool)
     path = tmp_path / "wide.csv"
     path.write_text(_wide(), encoding="utf-8")
     source: bytes | Path = path.read_bytes() if as_bytes else path
-    assert _peek_structure(source) == ("dataflow", "AGENCY:DF(1.0.0)")
+    assert peek_structure(source) == ("dataflow", "AGENCY:DF(1.0.0)")
 
 
 def test_a_wide_file_scans() -> None:
@@ -49,9 +49,9 @@ def test_a_wide_file_scans() -> None:
 def test_a_quoted_newline_in_the_header_is_one_record() -> None:
     """Records, not lines: a quoted field may hold a newline."""
     text = _wide(extra=['"A NOTE\nON TWO LINES"'])
-    assert _peek_structure(text.encode()) == ("dataflow", "AGENCY:DF(1.0.0)")
+    assert peek_structure(text.encode()) == ("dataflow", "AGENCY:DF(1.0.0)")
 
 
 def test_crlf_line_endings_read() -> None:
     """Lines end at a line feed alone, so a carriage return and line feed stay whole."""
-    assert _peek_structure(_wide().replace("\n", "\r\n").encode()) == ("dataflow", "AGENCY:DF(1.0.0)")
+    assert peek_structure(_wide().replace("\n", "\r\n").encode()) == ("dataflow", "AGENCY:DF(1.0.0)")

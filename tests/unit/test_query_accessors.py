@@ -2,7 +2,7 @@
 
 The second half is the point. A path is meant to be a machine-checked proof
 that a route exists, and that only holds while every hop an accessor exposes
-corresponds to an `Edge` in `sdmxlib.query._edges`. An accessor that grew an
+corresponds to an `Edge` in `sdmxlib.storage._edges`. An accessor that grew an
 attribute the edge graph does not know about would compile to a join the drift
 guard never checks.
 """

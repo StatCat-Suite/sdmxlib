@@ -36,8 +36,8 @@ from __future__ import annotations
 import pytest
 
 from sdmxlib.query._compile import _conjoin, _constraint_clause, _facet_clause
-from sdmxlib.query._edges import EDGES, FACETS, Edge, Facet
 from sdmxlib.query._joins import Hop
+from sdmxlib.storage._edges import EDGES, FACETS, Edge, Facet
 
 pytestmark = pytest.mark.unit
 

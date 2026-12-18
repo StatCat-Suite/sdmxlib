@@ -86,7 +86,7 @@ def _two_records(reader: Iterator[list[str]]) -> tuple[list[str], list[str]] | N
         return None
 
 
-def _peek_structure(source: str | Path | bytes) -> tuple[str | None, str | None]:
+def peek_structure(source: str | Path | bytes) -> tuple[str | None, str | None]:
     """``(STRUCTURE, STRUCTURE_ID)`` from the first data row, without reading on.
 
     The kind matters: an SDMX-CSV file may name a dataflow, a data structure or
@@ -129,7 +129,7 @@ def _dataflow_ref(dataflow_str: str) -> Ref[Dataflow]:
     return Ref[Dataflow].unresolved(urn)
 
 
-def _resolve_structure(
+def resolve_structure(
     source: str | Path | bytes,
     registry: SupportsGet,
 ) -> tuple[DataStructure, Ref[Dataflow] | None]:
@@ -154,7 +154,7 @@ def _resolve_structure(
         TypeError: If the URN resolves to something that is not a dataflow,
             provision agreement or data structure at all.
     """
-    kind, identifier = _peek_structure(source)
+    kind, identifier = peek_structure(source)
     if identifier is None:
         msg = (
             "this file names no structure: no STRUCTURE_ID column (SDMX-CSV 2.0) "

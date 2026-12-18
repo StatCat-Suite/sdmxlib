@@ -233,7 +233,7 @@ def test_check_binding_drift_works_on_a_local_registry_too() -> None:
     """The same call against the store, not just `InMemoryRegistry`.
 
     `LocalRegistry.check_binding_drift` is its own method — it reaches
-    `_validate_binding` by a different route — and until now only a
+    `validate_binding` by a different route — and until now only a
     documentation driver exercised it, which is not where library behaviour
     should be pinned. Kept when `docs/cookbook/federation.md` stopped needing
     a hand-written driver (its blocks run from the page).

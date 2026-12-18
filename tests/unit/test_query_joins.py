@@ -217,8 +217,8 @@ def test_the_reachable_list_is_the_hops_of_this_relation_only() -> None:
     Derived from `EDGES` rather than hand-listed, so a new edge on `code`
     appears here without anyone remembering to add it.
     """
-    from sdmxlib.query._edges import EDGES
     from sdmxlib.query._joins import _hops_available
+    from sdmxlib.storage._edges import EDGES
 
     got = set(_hops_available("code"))
 
@@ -242,8 +242,8 @@ def test_a_facet_is_offered_only_where_its_base_is_reachable() -> None:
     base edge, so it is only reachable where that base is. Offering the others
     would send a caller down a path that cannot resolve.
     """
-    from sdmxlib.query._edges import FACETS
     from sdmxlib.query._joins import _hops_available
+    from sdmxlib.storage._edges import FACETS
 
     on_dsd = set(_hops_available("artefact"))
     on_code = set(_hops_available("code"))

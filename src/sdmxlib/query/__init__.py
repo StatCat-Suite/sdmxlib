@@ -10,7 +10,7 @@ redundant.
 See `docs/design/query-language.md` for the design, and #306 for the milestone.
 """
 
-from sdmxlib.query._edges import EDGES, FACETS, Edge, Facet, edges_from, edges_into, facets_of
+from sdmxlib.storage._edges import EDGES, FACETS, Edge, Facet, edges_from, edges_into, facets_of
 from sdmxlib.query.query import union
 from sdmxlib.query.raw import RawSql, RawSqlError
 from sdmxlib.query.schema import schema
