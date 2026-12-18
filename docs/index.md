@@ -63,6 +63,7 @@ with sl.RestRegistry(sl.Provider.SDMX_GLOBAL) as reg:
         print(dim.id, "→", dim.representation().id if dim.is_enumerated else dim.id)
 ```
 
+<!-- output: illustrative -->
 ```text
 FREQ        → CL_FREQ
 REF_AREA    → CL_AREA_EW

@@ -21,6 +21,7 @@ print(f"DSDs:      {len(msg.data_structures)}")
 print(f"Codelists: {len(msg.codelists)}")
 ```
 
+<!-- output: illustrative -->
 ```
 DSDs:      1
 Codelists: 11
@@ -59,6 +60,7 @@ if dsd is not None:
             print(f"  {dim.id:<20}  {cl.id}")
 ```
 
+<!-- output: illustrative -->
 ```
   FREQ                  CL_FREQ
   REF_AREA              CL_GEO

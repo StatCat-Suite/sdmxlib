@@ -30,6 +30,7 @@ with sl.RestRegistry(sl.Provider.SDMX_GLOBAL) as reg:
     print(dsd.id, dsd.name["en"].text)
 ```
 
+<!-- output: illustrative -->
 ```
 NAMAIN_10_GDP  National Accounts Main Aggregates — GDP
 ```
@@ -76,6 +77,7 @@ with sl.RestRegistry(sl.Provider.SDMX_GLOBAL) as reg:
     print("  ...")
 ```
 
+<!-- output: illustrative -->
 ```
 Codelist: SDMX:CL_AREA v1.1
 Total codes: 249

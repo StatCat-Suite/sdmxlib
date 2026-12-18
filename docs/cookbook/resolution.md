@@ -48,6 +48,7 @@ with sl.RestRegistry(sl.Provider.ECB) as reg:
         print(df.id, df.name.as_dict().get("en", ""))
 ```
 
+<!-- output: illustrative -->
 ```
 ECB_EXR1  Exchange Rates
 ECB_BSI1  Balance Sheet Items
@@ -89,6 +90,7 @@ with sl.RestRegistry(sl.Provider.ECB) as reg:
         print(f"  {dim.id}  resolved={dim.representation.resolved}")
 ```
 
+<!-- output: illustrative -->
 ```
 ECB_EXR1  Exchange Rates
   FREQ     resolved=False
@@ -120,6 +122,7 @@ with sl.RestRegistry(sl.Provider.ECB) as reg:
             print(f"{dim.id:<20} {len(cl.codes)} codes")
 ```
 
+<!-- output: illustrative -->
 ```
 FREQ                 2 codes   ← only D and M (daily and monthly have data)
 CURRENCY             42 codes  ← only currencies with actual observations

@@ -22,6 +22,7 @@ with sl.RestRegistry(sl.Provider.SDMX_GLOBAL) as reg:
         print(f"{df.id:<30} {name:<45} {n_dims}")
 ```
 
+<!-- output: illustrative -->
 ```
 ID                             Name                                          Dims
 ──────────────────────────────────────────────────────────────────────────────────
@@ -66,6 +67,7 @@ with sl.RestRegistry(sl.Provider.SDMX_GLOBAL) as reg:
         print(f"{flow_id:<30} {cl_id:<30} {n} codes")
 ```
 
+<!-- output: illustrative -->
 ```
 WS_CBPOL                       CL_BIS_IF_REF_AREA             44 codes
 WS_LBS_D_PUB                   CL_BIS_IF_REF_AREA             44 codes
@@ -186,6 +188,7 @@ with sl.RestRegistry(sl.Provider.SDMX_GLOBAL) as reg:
     walk(scheme.categories)
 ```
 
+<!-- output: illustrative -->
 ```
 [ECONOMY] Economy
   [NATIONAL_ACCOUNTS] National Accounts

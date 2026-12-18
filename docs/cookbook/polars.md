@@ -26,6 +26,7 @@ with sl.RestRegistry(sl.Provider.SDMX_GLOBAL) as reg:
         print(f"  {col:20s}  {dtype}")
 ```
 
+<!-- output: illustrative -->
 ```
   FREQ                  Enum(categories=['A', 'D', 'M', 'N', 'Q', 'S', 'W'])
   REF_AREA              Enum(categories=['AT', 'BE', 'BG', 'CY', ...])
@@ -43,6 +44,7 @@ df = pl.read_csv("namain_gdp.csv", schema_overrides=sdmx_schema)
 print(df.schema)
 ```
 
+<!-- output: illustrative -->
 ```
 Schema({'FREQ': Enum(categories=['A', 'D', 'M', 'N', 'Q', 'S', 'W']),
         'REF_AREA': Enum(categories=['AT', 'BE', 'BG', ...]),
@@ -82,6 +84,7 @@ with sl.RestRegistry(sl.Provider.SDMX_GLOBAL) as reg:
         print(report.sort("column", "count"))
 ```
 
+<!-- output: illustrative -->
 ```
 3 violation(s) found:
 shape: (3, 3)

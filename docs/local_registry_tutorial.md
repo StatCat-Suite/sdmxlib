@@ -48,6 +48,7 @@ with sl.RestRegistry(sl.Provider.BIS) as remote:
         print(local)
 ```
 
+<!-- output: illustrative -->
 ```
 LocalRegistry(Codelist=7, ConceptScheme=1, DataStructure=1)
 ```
@@ -110,6 +111,7 @@ with sl.LocalRegistry("bis_cbpol.duckdb") as local:
         print(f"  {dim.id}")
 ```
 
+<!-- output: illustrative -->
 ```
 WS_CBPOL
   FREQ
@@ -201,9 +203,10 @@ with sl.LocalRegistry("bis_cbpol.duckdb") as local:
 
     # Single code lookup -- one SQL query
     code = cl.codes["US"]
-    print(f"{code.id}: {code.name['en']}")
+    print(f"{code.id}: {code.name['en'].text}")
 ```
 
+<!-- output: illustrative -->
 ```
 LazyCodelist
 44
