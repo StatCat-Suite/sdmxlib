@@ -136,7 +136,9 @@ from sdmxlib.model.datastructure import (
     TimeDimension,
 )
 from sdmxlib.model.hierarchy import HierarchicalCode, Hierarchy, HierarchyAssociation, Level
+from sdmxlib.model.istring import InternationalString
 from sdmxlib.model.link import Link
+from sdmxlib.model.link import Link as ModelLink
 from sdmxlib.model.mapping import (
     CategorySchemeMap,
     ComponentMap,
@@ -196,6 +198,45 @@ ASSUMED_EPOCH_PERIOD = "day"
 def version_of(dto: MaintainableJson) -> str:
     """`dto`'s version; un-versioned, which SDMX-JSON 2.0 allows and the model cannot hold, as 1.0 (#474)."""
     return ASSUMED_VERSION if dto.version is None else dto.version
+
+
+class _SpineKwargs(TypedDict, closed=True):
+    """The fields every maintainable artefact reads from its SDMX-JSON object, ready to unpack into one."""
+
+    id: str
+    maintainer: Agency
+    version: str
+    name: InternationalString
+    description: InternationalString
+    annotations: Annotations
+    is_external_reference: bool
+    is_partial_language: bool
+    uri: str | None
+    links: tuple[ModelLink, ...]
+    valid_from: datetime | None
+    valid_to: datetime | None
+
+
+def _spine_kwargs(dto: MaintainableJson, maintainer: Agency) -> _SpineKwargs:
+    """Every maintainable field *dto* carries, so no builder can construct an artefact missing one.
+
+    The JSON counterpart of `storage.readers._spine_kwargs`, which exists
+    because seven storage readers once forgot the same two fields (#320).
+    """
+    return {
+        "id": dto.id,
+        "maintainer": maintainer,
+        "version": version_of(dto),
+        "name": ingest_istr(dto.name, dto.names, "name"),
+        "description": ingest_istr(dto.description, dto.descriptions, "description"),
+        "annotations": ingest_annotations(dto.annotations),
+        "is_external_reference": bool(dto.is_external_reference),
+        "is_partial_language": bool(dto.is_partial_language),
+        "uri": read_uri(dto.links),
+        "links": read_links(dto.links),
+        "valid_from": parse_dt(dto.valid_from),
+        "valid_to": parse_dt(dto.valid_to),
+    }
 
 
 # ── Codelist ─────────────────────────────────────────────────────────────────
@@ -286,21 +327,10 @@ def from_codelist(clj: CodelistJson, maintainer: Agency) -> Codelist:
     """Ingest a `CodelistJson`. *maintainer* (agency lookup) is passed in."""
     extensions = tuple(e for ext in clj.codelist_extensions or [] if (e := from_codelist_extension(ext)) is not None)
     return Codelist(
-        id=clj.id,
-        maintainer=maintainer,
-        version=version_of(clj),
-        name=ingest_istr(clj.name, clj.names, "name"),
-        description=ingest_istr(clj.description, clj.descriptions, "description"),
+        **_spine_kwargs(clj, maintainer),
         codes=ItemList([from_code(c) for c in clj.codes or []]),
         extensions=extensions,
-        annotations=ingest_annotations(clj.annotations),
-        is_external_reference=bool(clj.is_external_reference),
-        is_partial_language=bool(clj.is_partial_language),
         is_partial=bool(clj.is_partial),
-        uri=read_uri(clj.links),
-        links=read_links(clj.links),
-        valid_from=parse_dt(clj.valid_from),
-        valid_to=parse_dt(clj.valid_to),
     )
 
 
@@ -308,21 +338,10 @@ def from_geographic_codelist(clj: GeographicCodelistJson, maintainer: Agency) ->
     """Ingest a `GeographicCodelistJson`, as `from_codelist` does a plain one."""
     extensions = tuple(e for ext in clj.codelist_extensions or [] if (e := from_codelist_extension(ext)) is not None)
     return GeographicCodelist(
-        id=clj.id,
-        maintainer=maintainer,
-        version=version_of(clj),
-        name=ingest_istr(clj.name, clj.names, "name"),
-        description=ingest_istr(clj.description, clj.descriptions, "description"),
+        **_spine_kwargs(clj, maintainer),
         codes=ItemList([from_geo_feature_set_code(c) for c in clj.geo_feature_set_codes or []]),
         extensions=extensions,
-        annotations=ingest_annotations(clj.annotations),
-        is_external_reference=bool(clj.is_external_reference),
-        is_partial_language=bool(clj.is_partial_language),
         is_partial=bool(clj.is_partial),
-        uri=read_uri(clj.links),
-        links=read_links(clj.links),
-        valid_from=parse_dt(clj.valid_from),
-        valid_to=parse_dt(clj.valid_to),
     )
 
 
@@ -330,21 +349,10 @@ def from_geo_grid_codelist(clj: GeoGridCodelistJson, maintainer: Agency) -> GeoG
     """Ingest a `GeoGridCodelistJson`, as `from_codelist` does a plain one."""
     extensions = tuple(e for ext in clj.codelist_extensions or [] if (e := from_codelist_extension(ext)) is not None)
     return GeoGridCodelist(
-        id=clj.id,
-        maintainer=maintainer,
-        version=version_of(clj),
-        name=ingest_istr(clj.name, clj.names, "name"),
-        description=ingest_istr(clj.description, clj.descriptions, "description"),
+        **_spine_kwargs(clj, maintainer),
         codes=ItemList([from_geo_grid_code(c) for c in clj.geo_grid_codes or []]),
         extensions=extensions,
-        annotations=ingest_annotations(clj.annotations),
-        is_external_reference=bool(clj.is_external_reference),
-        is_partial_language=bool(clj.is_partial_language),
         is_partial=bool(clj.is_partial),
-        uri=read_uri(clj.links),
-        links=read_links(clj.links),
-        valid_from=parse_dt(clj.valid_from),
-        valid_to=parse_dt(clj.valid_to),
         grid_definition=clj.grid_definition or "",
     )
 
@@ -409,11 +417,7 @@ def from_representation(rep: Representation | None) -> Ref[Codelist] | Ref[Value
 
 def from_value_list(vlj: ValueListJson, maintainer: Agency) -> ValueList:
     return ValueList(
-        id=vlj.id,
-        maintainer=maintainer,
-        version=version_of(vlj),
-        name=ingest_istr(vlj.name, vlj.names, "name"),
-        description=ingest_istr(vlj.description, vlj.descriptions, "description"),
+        **_spine_kwargs(vlj, maintainer),
         items=ItemList(
             [
                 ValueItem(
@@ -425,13 +429,6 @@ def from_value_list(vlj: ValueListJson, maintainer: Agency) -> ValueList:
                 for item in vlj.value_items or []
             ]
         ),
-        annotations=ingest_annotations(vlj.annotations),
-        is_external_reference=bool(vlj.is_external_reference),
-        is_partial_language=bool(vlj.is_partial_language),
-        uri=read_uri(vlj.links),
-        links=read_links(vlj.links),
-        valid_from=parse_dt(vlj.valid_from),
-        valid_to=parse_dt(vlj.valid_to),
     )
 
 
@@ -461,20 +458,9 @@ def from_concept(c: ConceptJson) -> Concept:
 
 def from_concept_scheme(csj: ConceptSchemeJson, maintainer: Agency) -> ConceptScheme:
     return ConceptScheme(
-        id=csj.id,
-        maintainer=maintainer,
-        version=version_of(csj),
-        name=ingest_istr(csj.name, csj.names, "name"),
-        description=ingest_istr(csj.description, csj.descriptions, "description"),
+        **_spine_kwargs(csj, maintainer),
         concepts=ItemList([from_concept(c) for c in csj.concepts or []]),
-        annotations=ingest_annotations(csj.annotations),
-        is_external_reference=bool(csj.is_external_reference),
-        is_partial_language=bool(csj.is_partial_language),
         is_partial=bool(csj.is_partial),
-        uri=read_uri(csj.links),
-        links=read_links(csj.links),
-        valid_from=parse_dt(csj.valid_from),
-        valid_to=parse_dt(csj.valid_to),
     )
 
 
@@ -505,20 +491,9 @@ def from_category(cat: CategoryJson) -> Category:
 
 def from_category_scheme(csj: CategorySchemeJson, maintainer: Agency) -> CategoryScheme:
     return CategoryScheme(
-        id=csj.id,
-        maintainer=maintainer,
-        version=version_of(csj),
-        name=ingest_istr(csj.name, csj.names, "name"),
-        description=ingest_istr(csj.description, csj.descriptions, "description"),
+        **_spine_kwargs(csj, maintainer),
         categories=ItemList([from_category(c) for c in csj.categories or []]),
-        annotations=ingest_annotations(csj.annotations),
-        is_external_reference=bool(csj.is_external_reference),
-        is_partial_language=bool(csj.is_partial_language),
         is_partial=bool(csj.is_partial),
-        uri=read_uri(csj.links),
-        links=read_links(csj.links),
-        valid_from=parse_dt(csj.valid_from),
-        valid_to=parse_dt(csj.valid_to),
     )
 
 
@@ -541,20 +516,9 @@ def from_reporting_category(cat: ReportingCategoryJson) -> ReportingCategory:
 
 def from_reporting_taxonomy(rtj: ReportingTaxonomyJson, maintainer: Agency) -> ReportingTaxonomy:
     return ReportingTaxonomy(
-        id=rtj.id,
-        maintainer=maintainer,
-        version=version_of(rtj),
-        name=ingest_istr(rtj.name, rtj.names, "name"),
-        description=ingest_istr(rtj.description, rtj.descriptions, "description"),
+        **_spine_kwargs(rtj, maintainer),
         categories=ItemList([from_reporting_category(c) for c in rtj.reporting_categories or []]),
-        annotations=ingest_annotations(rtj.annotations),
-        is_external_reference=bool(rtj.is_external_reference),
-        is_partial_language=bool(rtj.is_partial_language),
         is_partial=bool(rtj.is_partial),
-        uri=read_uri(rtj.links),
-        links=read_links(rtj.links),
-        valid_from=parse_dt(rtj.valid_from),
-        valid_to=parse_dt(rtj.valid_to),
     )
 
 
@@ -792,11 +756,7 @@ def from_data_structure(dsd: DataStructureJson, maintainer: Agency) -> DataStruc
     attrs = match_dimension_case(attrs, dimension_ids)
     usages = match_dimension_case(usages, dimension_ids)
     return DataStructure(
-        id=dsd.id,
-        maintainer=maintainer,
-        version=version_of(dsd),
-        name=ingest_istr(dsd.name, dsd.names, "name"),
-        description=ingest_istr(dsd.description, dsd.descriptions, "description"),
+        **_spine_kwargs(dsd, maintainer),
         dimensions=ItemList(dims),
         time_dimension=time_dim,
         attributes=ItemList(attrs),
@@ -814,31 +774,13 @@ def from_data_structure(dsd: DataStructureJson, maintainer: Agency) -> DataStruc
         evolving_structure=bool(dsd.evolving_structure),
         metadata=resolve_urn(dsd.metadata, MetadataStructure),
         metadata_attributes=ItemList(usages),
-        annotations=ingest_annotations(dsd.annotations),
-        is_external_reference=bool(dsd.is_external_reference),
-        is_partial_language=bool(dsd.is_partial_language),
-        uri=read_uri(dsd.links),
-        links=read_links(dsd.links),
-        valid_from=parse_dt(dsd.valid_from),
-        valid_to=parse_dt(dsd.valid_to),
     )
 
 
 def from_dataflow(df: DataflowJson, maintainer: Agency) -> Dataflow:
     return Dataflow(
-        id=df.id,
-        maintainer=maintainer,
-        version=version_of(df),
-        name=ingest_istr(df.name, df.names, "name"),
-        description=ingest_istr(df.description, df.descriptions, "description"),
-        annotations=ingest_annotations(df.annotations),
-        is_external_reference=bool(df.is_external_reference),
-        is_partial_language=bool(df.is_partial_language),
-        uri=read_uri(df.links),
-        links=read_links(df.links),
+        **_spine_kwargs(df, maintainer),
         structure=resolve_urn(df.structure, DataStructure),
-        valid_from=parse_dt(df.valid_from),
-        valid_to=parse_dt(df.valid_to),
     )
 
 
@@ -899,58 +841,25 @@ def from_agency_scheme(s: AgencySchemeJson) -> AgencyScheme:
     # Org schemes DEFINE the agencies, so maintainer is the raw agencyID string
     # (not resolved against the agencies map, unlike other maintainables).
     return AgencyScheme(
-        id=s.id,
-        maintainer=s.agency_id,
-        version=version_of(s),
-        name=ingest_istr(s.name, s.names, "name"),
-        description=ingest_istr(s.description, s.descriptions, "description"),
+        **_spine_kwargs(s, Agency(id=s.agency_id)),
         agencies=ItemList([from_agency(o) for o in s.agencies or []]),
-        annotations=ingest_annotations(s.annotations),
-        is_external_reference=bool(s.is_external_reference),
-        is_partial_language=bool(s.is_partial_language),
         is_partial=bool(s.is_partial),
-        uri=read_uri(s.links),
-        links=read_links(s.links),
-        valid_from=parse_dt(s.valid_from),
-        valid_to=parse_dt(s.valid_to),
     )
 
 
 def from_data_provider_scheme(s: DataProviderSchemeJson) -> DataProviderScheme:
     return DataProviderScheme(
-        id=s.id,
-        maintainer=s.agency_id,
-        version=version_of(s),
-        name=ingest_istr(s.name, s.names, "name"),
-        description=ingest_istr(s.description, s.descriptions, "description"),
+        **_spine_kwargs(s, Agency(id=s.agency_id)),
         providers=ItemList([from_data_provider(o) for o in s.data_providers or []]),
-        annotations=ingest_annotations(s.annotations),
-        is_external_reference=bool(s.is_external_reference),
-        is_partial_language=bool(s.is_partial_language),
         is_partial=bool(s.is_partial),
-        uri=read_uri(s.links),
-        links=read_links(s.links),
-        valid_from=parse_dt(s.valid_from),
-        valid_to=parse_dt(s.valid_to),
     )
 
 
 def from_metadata_provider_scheme(s: MetadataProviderSchemeJson) -> MetadataProviderScheme:
     return MetadataProviderScheme(
-        id=s.id,
-        maintainer=s.agency_id,
-        version=version_of(s),
-        name=ingest_istr(s.name, s.names, "name"),
-        description=ingest_istr(s.description, s.descriptions, "description"),
+        **_spine_kwargs(s, Agency(id=s.agency_id)),
         providers=ItemList([from_metadata_provider(o) for o in s.metadata_providers or []]),
-        annotations=ingest_annotations(s.annotations),
-        is_external_reference=bool(s.is_external_reference),
-        is_partial_language=bool(s.is_partial_language),
         is_partial=bool(s.is_partial),
-        uri=read_uri(s.links),
-        links=read_links(s.links),
-        valid_from=parse_dt(s.valid_from),
-        valid_to=parse_dt(s.valid_to),
     )
 
 
@@ -981,20 +890,9 @@ def from_organisation_unit(o: OrganisationUnitJson) -> OrganisationUnit:
 
 def from_data_consumer_scheme(s: DataConsumerSchemeJson) -> DataConsumerScheme:
     return DataConsumerScheme(
-        id=s.id,
-        maintainer=s.agency_id,
-        version=version_of(s),
-        name=ingest_istr(s.name, s.names, "name"),
-        description=ingest_istr(s.description, s.descriptions, "description"),
+        **_spine_kwargs(s, Agency(id=s.agency_id)),
         consumers=ItemList([from_data_consumer(o) for o in s.data_consumers or []]),
-        annotations=ingest_annotations(s.annotations),
-        is_external_reference=bool(s.is_external_reference),
-        is_partial_language=bool(s.is_partial_language),
         is_partial=bool(s.is_partial),
-        uri=read_uri(s.links),
-        links=read_links(s.links),
-        valid_from=parse_dt(s.valid_from),
-        valid_to=parse_dt(s.valid_to),
     )
 
 
@@ -1014,58 +912,25 @@ def from_organisation_unit_scheme(s: OrganisationUnitSchemeJson) -> Organisation
         detail = f"an organisation unit scheme's version is fixed to {ASSUMED_VERSION!r} in SDMX-JSON, got {version!r}"
         raise SdmxConformanceError(element, detail)
     return OrganisationUnitScheme(
-        id=s.id,
-        maintainer=s.agency_id,
-        version=version,
-        name=ingest_istr(s.name, s.names, "name"),
-        description=ingest_istr(s.description, s.descriptions, "description"),
+        **_spine_kwargs(s, Agency(id=s.agency_id)),
         organisation_units=ItemList([from_organisation_unit(o) for o in s.organisation_units or []]),
-        annotations=ingest_annotations(s.annotations),
-        is_external_reference=bool(s.is_external_reference),
-        is_partial_language=bool(s.is_partial_language),
         is_partial=bool(s.is_partial),
-        uri=read_uri(s.links),
-        links=read_links(s.links),
-        valid_from=parse_dt(s.valid_from),
-        valid_to=parse_dt(s.valid_to),
     )
 
 
 def from_categorisation(cat: CategorisationJson, maintainer: Agency) -> Categorisation:
     return Categorisation(
-        id=cat.id,
-        maintainer=maintainer,
-        version=version_of(cat),
-        name=ingest_istr(cat.name, cat.names, "name"),
-        description=ingest_istr(cat.description, cat.descriptions, "description"),
-        annotations=ingest_annotations(cat.annotations),
-        is_external_reference=bool(cat.is_external_reference),
-        is_partial_language=bool(cat.is_partial_language),
-        uri=read_uri(cat.links),
-        links=read_links(cat.links),
+        **_spine_kwargs(cat, maintainer),
         source=resolve_any_urn(cat.source),
         target=resolve_any_urn(cat.target),
-        valid_from=parse_dt(cat.valid_from),
-        valid_to=parse_dt(cat.valid_to),
     )
 
 
 def from_provision_agreement(pa: ProvisionAgreementJson, maintainer: Agency) -> ProvisionAgreement:
     return ProvisionAgreement(
-        id=pa.id,
-        maintainer=maintainer,
-        version=version_of(pa),
-        name=ingest_istr(pa.name, pa.names, "name"),
-        description=ingest_istr(pa.description, pa.descriptions, "description"),
-        annotations=ingest_annotations(pa.annotations),
-        is_external_reference=bool(pa.is_external_reference),
-        is_partial_language=bool(pa.is_partial_language),
-        uri=read_uri(pa.links),
-        links=read_links(pa.links),
+        **_spine_kwargs(pa, maintainer),
         dataflow=resolve_urn(pa.dataflow, Dataflow),
         data_provider=resolve_any_urn(pa.data_provider),
-        valid_from=parse_dt(pa.valid_from),
-        valid_to=parse_dt(pa.valid_to),
     )
 
 
@@ -1174,11 +1039,7 @@ def from_cube_region(r: CubeRegionJson) -> CubeRegion:
 
 def from_data_constraint(cc: DataConstraintJson, maintainer: Agency) -> DataConstraint:
     return DataConstraint(
-        id=cc.id,
-        maintainer=maintainer,
-        version=version_of(cc),
-        name=ingest_istr(cc.name, cc.names, "name"),
-        description=ingest_istr(cc.description, cc.descriptions, "description"),
+        **_spine_kwargs(cc, maintainer),
         attachment=from_constraint_attachment(cc.constraint_attachment),
         regions=tuple(from_cube_region(r) for r in cc.cube_regions or []),
         data_key_sets=tuple(
@@ -1197,13 +1058,6 @@ def from_data_constraint(cc: DataConstraintJson, maintainer: Agency) -> DataCons
             )
             for key_set in cc.data_key_sets or []
         ),
-        annotations=ingest_annotations(cc.annotations),
-        is_external_reference=bool(cc.is_external_reference),
-        is_partial_language=bool(cc.is_partial_language),
-        uri=read_uri(cc.links),
-        links=read_links(cc.links),
-        valid_from=parse_dt(cc.valid_from),
-        valid_to=parse_dt(cc.valid_to),
     )
 
 
@@ -1235,11 +1089,7 @@ def from_metadata_constraint(mc: MetadataConstraintJson, maintainer: Agency) -> 
         )
     )
     return MetadataConstraint(
-        id=mc.id,
-        maintainer=maintainer,
-        version=version_of(mc),
-        name=ingest_istr(mc.name, mc.names, "name"),
-        description=ingest_istr(mc.description, mc.descriptions, "description"),
+        **_spine_kwargs(mc, maintainer),
         attachment=attachment,
         regions=tuple(
             MetadataTargetRegion(
@@ -1250,13 +1100,6 @@ def from_metadata_constraint(mc: MetadataConstraintJson, maintainer: Agency) -> 
             )
             for region in mc.metadata_target_regions or []
         ),
-        annotations=ingest_annotations(mc.annotations),
-        is_external_reference=bool(mc.is_external_reference),
-        is_partial_language=bool(mc.is_partial_language),
-        uri=read_uri(mc.links),
-        links=read_links(mc.links),
-        valid_from=parse_dt(mc.valid_from),
-        valid_to=parse_dt(mc.valid_to),
     )
 
 
@@ -1330,38 +1173,16 @@ def from_hierarchy(h: HierarchyJson, maintainer: Agency) -> Hierarchy:
     levels_by_id = {lv.id: lv for lv in levels}
     tree = [from_hierarchical_code(hc, levels_by_id) for hc in h.hierarchical_codes or []]
     return Hierarchy(
-        id=h.id,
-        maintainer=maintainer,
-        version=version_of(h),
-        name=ingest_istr(h.name, h.names, "name"),
-        description=ingest_istr(h.description, h.descriptions, "description"),
+        **_spine_kwargs(h, maintainer),
         has_formal_levels=bool(h.has_formal_levels),
         levels=levels,
         tree=tree,
-        annotations=ingest_annotations(h.annotations),
-        is_external_reference=bool(h.is_external_reference),
-        is_partial_language=bool(h.is_partial_language),
-        uri=read_uri(h.links),
-        links=read_links(h.links),
-        valid_from=parse_dt(h.valid_from),
-        valid_to=parse_dt(h.valid_to),
     )
 
 
 def from_hierarchy_association(ha: HierarchyAssociationJson, maintainer: Agency) -> HierarchyAssociation:
     return HierarchyAssociation(
-        id=ha.id,
-        maintainer=maintainer,
-        version=version_of(ha),
-        name=ingest_istr(ha.name, ha.names, "name"),
-        description=ingest_istr(ha.description, ha.descriptions, "description"),
-        annotations=ingest_annotations(ha.annotations),
-        is_external_reference=bool(ha.is_external_reference),
-        is_partial_language=bool(ha.is_partial_language),
-        uri=read_uri(ha.links),
-        links=read_links(ha.links),
-        valid_from=parse_dt(ha.valid_from),
-        valid_to=parse_dt(ha.valid_to),
+        **_spine_kwargs(ha, maintainer),
         linked_hierarchy=resolve_urn(ha.linked_hierarchy, Hierarchy),
         linked_object=resolve_any_urn(ha.linked_object),
         context_object=resolve_any_urn(ha.context_object),
@@ -1414,41 +1235,19 @@ def from_metadata_structure(
     attribute_list = comps.metadata_attribute_list if comps is not None else None
     attrs: list[MetadataAttributeJson] = attribute_list.metadata_attributes if attribute_list is not None else []
     return MetadataStructure(
-        id=msd.id,
-        maintainer=maintainer,
-        version=version_of(msd),
-        name=ingest_istr(msd.name, msd.names, "name"),
-        description=ingest_istr(msd.description, msd.descriptions, "description"),
+        **_spine_kwargs(msd, maintainer),
         attributes=ItemList([from_metadata_attribute(a, index) for a in attrs]),
         attribute_list_annotations=ingest_annotations(
             attribute_list.annotations if attribute_list is not None else None
         ),
         attribute_list_uri=read_uri(attribute_list.links) if attribute_list is not None else None,
         attribute_list_links=read_links(attribute_list.links) if attribute_list is not None else (),
-        annotations=ingest_annotations(msd.annotations),
-        is_external_reference=bool(msd.is_external_reference),
-        is_partial_language=bool(msd.is_partial_language),
-        uri=read_uri(msd.links),
-        links=read_links(msd.links),
-        valid_from=parse_dt(msd.valid_from),
-        valid_to=parse_dt(msd.valid_to),
     )
 
 
 def from_metadataflow(mdf: MetadataflowJson, maintainer: Agency) -> Metadataflow:
     return Metadataflow(
-        id=mdf.id,
-        maintainer=maintainer,
-        version=version_of(mdf),
-        name=ingest_istr(mdf.name, mdf.names, "name"),
-        description=ingest_istr(mdf.description, mdf.descriptions, "description"),
-        annotations=ingest_annotations(mdf.annotations),
-        is_external_reference=bool(mdf.is_external_reference),
-        is_partial_language=bool(mdf.is_partial_language),
-        uri=read_uri(mdf.links),
-        links=read_links(mdf.links),
-        valid_from=parse_dt(mdf.valid_from),
-        valid_to=parse_dt(mdf.valid_to),
+        **_spine_kwargs(mdf, maintainer),
         structure=resolve_urn(mdf.structure, MetadataStructure),
         targets=tuple(mdf.targets or ()),
     )
@@ -1458,18 +1257,7 @@ def from_metadata_provision_agreement(
     mpa: MetadataProvisionAgreementJson, maintainer: Agency
 ) -> MetadataProvisionAgreement:
     return MetadataProvisionAgreement(
-        id=mpa.id,
-        maintainer=maintainer,
-        version=version_of(mpa),
-        name=ingest_istr(mpa.name, mpa.names, "name"),
-        description=ingest_istr(mpa.description, mpa.descriptions, "description"),
-        annotations=ingest_annotations(mpa.annotations),
-        is_external_reference=bool(mpa.is_external_reference),
-        is_partial_language=bool(mpa.is_partial_language),
-        uri=read_uri(mpa.links),
-        links=read_links(mpa.links),
-        valid_from=parse_dt(mpa.valid_from),
-        valid_to=parse_dt(mpa.valid_to),
+        **_spine_kwargs(mpa, maintainer),
         metadataflow=resolve_urn(mpa.metadataflow, Metadataflow),
         metadata_provider=resolve_urn(mpa.metadata_provider, MetadataProvider),
         targets=tuple(mpa.targets or ()),
@@ -1538,104 +1326,49 @@ def from_value_mapping(m: ValueMappingJson) -> RepresentationMapping:
 
 def from_representation_map(rm: RepresentationMapJson, maintainer: Agency) -> RepresentationMap:
     return RepresentationMap(
-        id=rm.id,
-        maintainer=maintainer,
-        version=version_of(rm),
-        name=ingest_istr(rm.name, rm.names, "name"),
-        description=ingest_istr(rm.description, rm.descriptions, "description"),
+        **_spine_kwargs(rm, maintainer),
         sources=from_map_endpoints(rm.source),
         targets=from_map_endpoints(rm.target),
         mappings=tuple(from_value_mapping(m) for m in rm.representation_mappings or []),
-        annotations=ingest_annotations(rm.annotations),
-        is_external_reference=bool(rm.is_external_reference),
-        is_partial_language=bool(rm.is_partial_language),
-        uri=read_uri(rm.links),
-        links=read_links(rm.links),
-        valid_from=parse_dt(rm.valid_from),
-        valid_to=parse_dt(rm.valid_to),
     )
 
 
 def from_concept_scheme_map(csm: ConceptSchemeMapJson, maintainer: Agency) -> ConceptSchemeMap:
     maps = [from_item_map(m) for m in csm.item_maps or []]
     return ConceptSchemeMap(
-        id=csm.id,
-        maintainer=maintainer,
-        version=version_of(csm),
-        name=ingest_istr(csm.name, csm.names, "name"),
-        description=ingest_istr(csm.description, csm.descriptions, "description"),
+        **_spine_kwargs(csm, maintainer),
         source=resolve_any_urn(csm.source),
         target=resolve_any_urn(csm.target),
         maps=tuple(maps),
-        annotations=ingest_annotations(csm.annotations),
-        is_external_reference=bool(csm.is_external_reference),
-        is_partial_language=bool(csm.is_partial_language),
-        uri=read_uri(csm.links),
-        links=read_links(csm.links),
-        valid_from=parse_dt(csm.valid_from),
-        valid_to=parse_dt(csm.valid_to),
     )
 
 
 def from_category_scheme_map(catm: CategorySchemeMapJson, maintainer: Agency) -> CategorySchemeMap:
     maps = [from_item_map(m) for m in catm.item_maps or []]
     return CategorySchemeMap(
-        id=catm.id,
-        maintainer=maintainer,
-        version=version_of(catm),
-        name=ingest_istr(catm.name, catm.names, "name"),
-        description=ingest_istr(catm.description, catm.descriptions, "description"),
+        **_spine_kwargs(catm, maintainer),
         source=resolve_any_urn(catm.source),
         target=resolve_any_urn(catm.target),
         maps=tuple(maps),
-        annotations=ingest_annotations(catm.annotations),
-        is_external_reference=bool(catm.is_external_reference),
-        is_partial_language=bool(catm.is_partial_language),
-        uri=read_uri(catm.links),
-        links=read_links(catm.links),
-        valid_from=parse_dt(catm.valid_from),
-        valid_to=parse_dt(catm.valid_to),
     )
 
 
 def from_organisation_scheme_map(catm: OrganisationSchemeMapJson, maintainer: Agency) -> OrganisationSchemeMap:
     maps = [from_item_map(m) for m in catm.item_maps or []]
     return OrganisationSchemeMap(
-        id=catm.id,
-        maintainer=maintainer,
-        version=version_of(catm),
-        name=ingest_istr(catm.name, catm.names, "name"),
-        description=ingest_istr(catm.description, catm.descriptions, "description"),
+        **_spine_kwargs(catm, maintainer),
         source=resolve_any_urn(catm.source),
         target=resolve_any_urn(catm.target),
         maps=tuple(maps),
-        annotations=ingest_annotations(catm.annotations),
-        is_external_reference=bool(catm.is_external_reference),
-        is_partial_language=bool(catm.is_partial_language),
-        uri=read_uri(catm.links),
-        links=read_links(catm.links),
-        valid_from=parse_dt(catm.valid_from),
-        valid_to=parse_dt(catm.valid_to),
     )
 
 
 def from_reporting_taxonomy_map(rtm: ReportingTaxonomyMapJson, maintainer: Agency) -> ReportingTaxonomyMap:
     return ReportingTaxonomyMap(
-        id=rtm.id,
-        maintainer=maintainer,
-        version=version_of(rtm),
-        name=ingest_istr(rtm.name, rtm.names, "name"),
-        description=ingest_istr(rtm.description, rtm.descriptions, "description"),
+        **_spine_kwargs(rtm, maintainer),
         source=resolve_any_urn(rtm.source),
         target=resolve_any_urn(rtm.target),
         maps=tuple(from_item_map(m) for m in rtm.item_maps or []),
-        annotations=ingest_annotations(rtm.annotations),
-        is_external_reference=bool(rtm.is_external_reference),
-        is_partial_language=bool(rtm.is_partial_language),
-        uri=read_uri(rtm.links),
-        links=read_links(rtm.links),
-        valid_from=parse_dt(rtm.valid_from),
-        valid_to=parse_dt(rtm.valid_to),
     )
 
 
@@ -1678,11 +1411,7 @@ def from_structure_map(sm: StructureMapJson, maintainer: Agency) -> StructureMap
         for m in sm.component_maps or []
     ]
     return StructureMap(
-        id=sm.id,
-        maintainer=maintainer,
-        version=version_of(sm),
-        name=ingest_istr(sm.name, sm.names, "name"),
-        description=ingest_istr(sm.description, sm.descriptions, "description"),
+        **_spine_kwargs(sm, maintainer),
         source=resolve_any_urn(sm.source),
         target=resolve_any_urn(sm.target),
         maps=tuple(maps),
@@ -1718,11 +1447,4 @@ def from_structure_map(sm: StructureMapJson, maintainer: Agency) -> StructureMap
             )
             for m in sm.fixed_value_maps or []
         ),
-        annotations=ingest_annotations(sm.annotations),
-        is_external_reference=bool(sm.is_external_reference),
-        is_partial_language=bool(sm.is_partial_language),
-        uri=read_uri(sm.links),
-        links=read_links(sm.links),
-        valid_from=parse_dt(sm.valid_from),
-        valid_to=parse_dt(sm.valid_to),
     )
