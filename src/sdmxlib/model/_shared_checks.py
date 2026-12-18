@@ -8,7 +8,7 @@ from sdmxlib.model.errors import ValidationIssue
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.representation import Facet
 
-#: The one version every format allows an organisation scheme (#416), pinned
+#: The one version every format allows an organisation scheme, pinned
 #: by the same schema mechanism as its id: SDMX-ML 2.1 declares the attribute
 #: `fixed="1.0"`; 3.0 and 3.1 declare it `use="prohibited"`, so the reader
 #: supplies `1.0`; and SDMX-JSON 2.0 / 2.1 give `MaintainableWithoutVersionType`
@@ -46,7 +46,7 @@ TIME_DATA_TYPES = frozenset(
 
 
 def check_cascade_in_2_1(dc: DataConstraint, version: str, issues: list[ValidationIssue]) -> None:
-    """2.1's `cascadeValues` is a boolean, so `EXCLUDE_ROOT` has no 2.1 form (#422).
+    """2.1's `cascadeValues` is a boolean, so `EXCLUDE_ROOT` has no 2.1 form.
 
     Refused rather than written as either boolean: `true` would select the
     code itself, `false` none of its descendants — both change which codes
@@ -70,7 +70,7 @@ def check_cascade_in_2_1(dc: DataConstraint, version: str, issues: list[Validati
 
 
 def check_empty_keys_in_ml(dc: DataConstraint, version: str, issues: list[ValidationIssue]) -> None:
-    """SDMX-ML requires a key value's `Value+` or `TimeRange` (#433).
+    """SDMX-ML requires a key value's `Value+` or `TimeRange`.
 
     `CubeRegionKeyType` makes the choice mandatory in 2.1, 3.0 and 3.1, so a
     key with no values — a lake with no rows for a component, or a time range
@@ -93,13 +93,13 @@ def check_empty_keys_in_ml(dc: DataConstraint, version: str, issues: list[Valida
 
 
 def no_sentinels(facet: Facet | None, path: str, issues: list[ValidationIssue]) -> None:
-    """A sentinel value belongs to a *text* format, never an enumeration or coding format (#422).
+    """A sentinel value belongs to a *text* format, never an enumeration or coding format.
 
     SDMX 3.x puts ``SentinelValue`` on ``TextFormatType`` and its component
     restrictions; ``CodedTextFormatType`` (an ``EnumerationFormat``) and
     ``CodingTextFormatType`` (a level's ``CodingFormat``) have none. `Facet`
-    serves all three, so the model could hold what no format can write — until
-    #508 made it a rule of the artefacts that carry one, checked as built.
+    serves all three, so this is a rule of the artefacts that carry one,
+    checked as built: the model holds nothing no format can write.
     """
     if facet is not None and facet.sentinel_values:
         issues.append(
@@ -110,7 +110,7 @@ def no_sentinels(facet: Facet | None, path: str, issues: list[ValidationIssue]) 
 
 
 def check_duplicate_maintainables(msg: StructureMessage, issues: list[ValidationIssue]) -> None:
-    """No two maintainables of a class may share (id, agency, version) (#231).
+    """No two maintainables of a class may share (id, agency, version).
 
     Every container element in every SDMX-ML version carries an ``xs:unique``
     over ``@id``, ``@agencyID`` and ``@version`` — ``UniqueCodelist`` on

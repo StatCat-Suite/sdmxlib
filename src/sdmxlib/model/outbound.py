@@ -1,4 +1,4 @@
-"""The maintainables an artefact references, one hop (GH-13).
+"""The maintainables an artefact references, one hop.
 
 `outbound_refs` walks every `Ref` an artefact holds, however deeply nested (a
 DSD's component concepts and representations, a metadata attribute's

@@ -38,11 +38,11 @@ class DataType(StrEnum):
     Float = "Float"
     Double = "Double"
     Boolean = "Boolean"
-    # NOTE: `URL`, `ReportingHour`, `Year` and `Attachment` were removed in
-    # #224. None appears in the SDMX-ML 2.1 / 3.0 / 3.1 DataType enumerations,
-    # so a Facet carrying one serialised to XML that failed validation in every
-    # version. Each sat beside its valid counterpart — URI, GregorianYear,
-    # ReportingYear/Day — and none was used anywhere in the codebase.
+    # NOTE: no `URL`, `ReportingHour`, `Year` or `Attachment` (#224). None
+    # appears in the SDMX-ML 2.1 / 3.0 / 3.1 DataType enumerations, so a Facet
+    # carrying one would serialise to XML that fails validation in every
+    # version. Each has a valid counterpart here — URI, GregorianYear,
+    # ReportingYear/Day.
     URI = "URI"
     Count = "Count"
     InclusiveValueRange = "InclusiveValueRange"
@@ -109,26 +109,27 @@ class Facet:
     start_value: float | None = None
     end_value: float | None = None
     is_sequence: bool | None = None
+    # Defaults and minimal output: #503.
     #: Whether a text value may come in several languages. False unless stated:
     #: a reader fills in its format's default where that format has one, `true`
-    #: in SDMX-ML 2.1 and 3.0 and `false` in 3.1 (#503).
+    #: in SDMX-ML 2.1 and 3.0 and `false` in 3.1.
     is_multilingual: bool = False
-    #: A sequence's step, as `start_value` / `end_value` bound it (#422).
+    #: A sequence's step, as `start_value` / `end_value` bound it.
     interval: float | None = None
     #: A time sequence's step, an ``xs:duration`` (``P1D``), and its bounds,
-    #: SDMX standard time periods kept as written (#422). No level coding
+    #: SDMX standard time periods kept as written. No level coding
     #: format takes these.
     time_interval: str | None = None
     start_time: str | None = None
     end_time: str | None = None
-    #: Values with a special meaning in this format (SDMX 3.x, #422) — only on
+    #: Values with a special meaning in this format (SDMX 3.x) — only on
     #: a representation's text format: neither an enumeration format nor a
     #: level's coding format may carry one, and 2.1 has none at all.
     sentinel_values: tuple[SentinelValue, ...] = field(factory=tuple, converter=tuple)
 
 
 #: What a component's values are enumerated by: SDMX 3.x allows a `ValueList`
-#: wherever it allows a `Codelist` (``AnyCodelistReferenceType``, #422).
+#: wherever it allows a `Codelist` (``AnyCodelistReferenceType``).
 type Enumeration = Codelist | ValueList
 
 # Type alias — a component's representation is a reference to its enumeration
@@ -156,12 +157,13 @@ def to_representation(
 def to_text_representation(
     v: Ref[Enumeration] | SdmxUrn[Codelist] | SdmxUrn[ValueList] | Codelist | ValueList | Facet | None,
 ) -> Representation:
-    """`to_representation` for a component or concept, whose text format's type is `String` unless stated (#503).
+    """`to_representation` for a component or concept, whose text format's type is `String` unless stated.
 
     Every format gives a component's or concept's ``textType`` that default,
     so an unstated one is held as what it means, and a facet built in code
     compares equal to the same facet read back, its type written or not.
     """
+    # Defaults and minimal output: #503.
     representation = to_representation(v)
     if isinstance(representation, Facet):
         return to_text_format(representation)
@@ -169,19 +171,20 @@ def to_text_representation(
 
 
 def to_text_format(v: Facet | None) -> Facet | None:
-    """A text format whose type is `String` unless stated: a component's, a concept's or a map target's (#503)."""
+    """A text format whose type is `String` unless stated: a component's, a concept's or a map target's."""
     return v if v is None or v.type is not None else evolve(v, type=DataType.String)
 
 
 def to_time_format(v: Facet | None) -> Facet:
-    """A time dimension's format, whose type is `ObservationalTimePeriod` unless stated (#503).
+    """A time dimension's format, whose type is `ObservationalTimePeriod` unless stated.
 
     Never absent: every SDMX format requires a time dimension's format — the
     XSDs' `TimeDimensionType` has a mandatory `LocalRepresentation`, and
     SDMX-JSON a mandatory `localRepresentation.format` — and gives its type a
-    default. So none stated *is* that default, held as a value (#507), not a
-    `None` every writer turned into a document its schema rejects.
+    default. So none stated *is* that default, held as a value rather than a
+    `None` that would make a document its schema rejects.
     """
+    # Defaults and minimal output: #503. A time dimension written with no format: #507.
     if v is None:
         return Facet(type=DataType.ObservationalTimePeriod)
     return v if v.type is not None else evolve(v, type=DataType.ObservationalTimePeriod)

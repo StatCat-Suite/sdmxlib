@@ -1,4 +1,4 @@
-"""`sl.diff`: where two model objects for the same artefact disagree, as field paths (GH-401).
+"""`sl.diff`: where two model objects for the same artefact disagree, as field paths.
 
 The result maps each *normalised* path to its first example,
 ``"before → after"``. A path names fields, never an index or an id —

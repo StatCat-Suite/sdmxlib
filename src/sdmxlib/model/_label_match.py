@@ -1,4 +1,4 @@
-"""String-matching SQL shared by the two query compilers (#255).
+"""String-matching SQL shared by the two query compilers.
 
 Package-internal: plain names in a private module, per CLAUDE.md rule 4. It is
 deliberately *not* in `sdmxlib.sql`, which is the public cross-library seam —
@@ -18,12 +18,12 @@ three namespaces:
 ===============  ==============================  ===========================
 
 The rungs are totally ordered and each is a superset of the one above it, a
-property `tests/unit/test_properties_code_query.py` asserts directly. ``CASE``
+property `tests/unit/query/test_case_ladder.py` asserts directly. ``CASE``
 is available on every string ref; ``ACCENTS`` and ``FULL`` only on label refs,
-because an id is not prose (#255).
+because an id is not prose.
 
 ``NONE`` folds nothing: it compiles to ``LIKE``, so ``id == "cl_freq"`` and
-``id.contains("cl_freq")`` agree, and a fold is asked for by name (#222).
+``id.contains("cl_freq")`` agree, and a fold is asked for by name.
 Every comparable library defaults to case-sensitive and offers the fold by name — polars (``(?i)``), SQLAlchemy
 (``icontains`` / ``.collate("NOCASE")``), Django (``__icontains``), pandas
 (``case=``) — and none of them folds silently. The fold was also the expensive
@@ -38,15 +38,16 @@ punctuation and separators to one space, so "Trois Rivieres" finds
 ``FULL`` is materially more aggressive and that is why it has to be asked for
 by name. Measured against a small fixture: ``"REF_AREA"`` also matches
 ``REF AREA`` (``_`` is connector punctuation), ``"50%"`` also matches
-``50 cents``, and before the guard below a needle of ``"..."`` matched every
-row. Those are acceptable in an opt-in search affordance and were not
-acceptable as the silent default, which is what #255 changed.
+``50 cents``, and without the guard below a needle of ``"..."`` matches every
+row. Those are acceptable in an opt-in search affordance and not as the silent
+default.
 
 Punctuation-only folding is deliberately not offered. It carries every one of
 those surprises while failing to deliver its own motivating case — matching
 "Trois Rivieres" against "Trois-Rivières" needs the accent fold too — so no
 caller should ever select it.
 """
+# The fold strengths and their defaults are decided in #255; the case-sensitive default in #222.
 
 from enum import Enum
 
@@ -56,9 +57,10 @@ from enum import Enum
 #: character-class negation would destroy.
 _PUNCT_RUN = r"[\p{P}\p{Z}\s]+"
 
+# Regression: #222.
 #: Escape character for ``ILIKE``. SQL ``LIKE`` has no default one, so it must
-#: be stated or the backslashes `ilike_pattern` writes match literally — the
-#: #222 defect, where every filter containing ``_`` returned nothing.
+#: be stated or the backslashes `ilike_pattern` writes match literally, and
+#: every filter containing ``_`` returns nothing.
 ESCAPE = r"ESCAPE '\'"
 
 
@@ -107,10 +109,9 @@ def eq_sql(col_expr: str, fold: Fold, value: object, *, negate: bool) -> tuple[s
     """Build an equality fragment and its binds for one column and strength.
 
     Only `Fold.NONE` and `Fold.CASE` reach here: `FoldedOps` carries the string
-    ops alone, so ``.unaccented ==`` does not exist. That is #255's decision
-    left standing — an accent-insensitive *equality* on a label is a question
-    nobody has asked, whereas a case-insensitive id lookup is the complaint
-    #222 opens with.
+    ops alone, so ``.unaccented ==`` does not exist. An accent-insensitive
+    *equality* on a label is a question nobody has asked, whereas a
+    case-insensitive id lookup is a common request.
 
     Args:
         col_expr: The column, already qualified.
@@ -121,6 +122,7 @@ def eq_sql(col_expr: str, fold: Fold, value: object, *, negate: bool) -> tuple[s
     Returns:
         ``(fragment, params)``.
     """
+    # The decision is in #255; the case-insensitive id lookup is what #222 asks for.
     op = "!=" if negate else "="
     if fold is Fold.NONE:
         return f"{col_expr} {op} ?", [value]

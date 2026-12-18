@@ -64,8 +64,7 @@ class SupportsGet(Protocol):
 
         Both spellings are accepted because graph traversal hands out `Ref`s
         and a caller should not have to unwrap one to look it up. A `str` is
-        not accepted — see `target_urn` for why, and #370 for the divergence
-        that made it worth stating.
+        not accepted — see `target_urn` for why.
         """
         ...
 
@@ -76,8 +75,7 @@ class SupportsUnstorable(Protocol):
     """A sink that says, before an `add_all`, which artefacts it cannot hold.
 
     `formats.parse(registry=…)` asks, records each such artefact as refused,
-    and adds the rest, so one class a store lacks does not cost the read
-    (GH-23).
+    and adds the rest, so one class a store lacks does not cost the read.
     """
 
     def unstorable(self, artefact: SupportsUrn, /) -> str | None:
@@ -89,16 +87,15 @@ class SupportsAddAll(Protocol):
     """A sink that can intern a batch of artefacts.
 
     The narrowest write seam, and what `formats.parse(registry=…)` actually
-    needs — it calls `add_all` and nothing else. That parameter was declared
-    `InMemoryRegistry`, which a `LocalRegistry` is not, so passing one
-    type-checked nowhere while working everywhere (#347).
+    needs — it calls `add_all` and nothing else, so an `InMemoryRegistry` and
+    a `LocalRegistry` both satisfy it.
     """
 
     def add_all(self, artefacts: Iterable[SupportsUrn], /) -> object:
         """Intern every artefact, in order.
 
         Returns `object`: what a sink reports back is its own business, and
-        both registries return the versions they rewrote (#420).
+        both registries return the versions they rewrote.
         """
         ...
 
@@ -127,7 +124,7 @@ class RegistryReader(SupportsGet, Protocol):
 
         Takes an `SdmxUrn` or a `Ref`, matching `get`. `object` rather than
         that union because ``in`` must answer *no* for an unrelated value
-        instead of raising — the narrowing happens inside (#370).
+        instead of raising — the narrowing happens inside.
 
         Positional-only, like `get`: ``in`` never calls it by keyword, and
         without the marker every implementation has to agree on the parameter

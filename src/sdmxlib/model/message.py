@@ -67,7 +67,7 @@ def _to_artefact_list[T: Maintainable](v: ArtefactList[T] | list[T]) -> Artefact
 def _to_lost(
     value: Iterable[ReadGap] | Callable[[], tuple[ReadGap, ...]],
 ) -> tuple[ReadGap, ...] | Callable[[], tuple[ReadGap, ...]]:
-    """Losses as a tuple, or the function that finds them left as it is (#461)."""
+    """Losses as a tuple, or the function that finds them left as it is."""
     return value if callable(value) else tuple(value)
 
 
@@ -84,31 +84,31 @@ class StructureMessage:
         cl = msg.codelists["SDMX:CL_FREQ(1.0)"]
     """
 
-    #: Not hashable, declared rather than discovered (#290).
+    # Regression: #290.
+    #: Not hashable, declared rather than discovered.
     #:
-    #: `@frozen` makes attrs generate a `__hash__`, and it worked — for an
+    #: `@frozen` makes attrs generate a `__hash__`, which works only for an
     #: *empty* message. Every collection field holds attrs `@define` items,
     #: which are mutable and so unhashable, so any message carrying anything
-    #: raised. `unsafe_hash=False` stops attrs supplying one, and `None` says
-    #: so at the class rather than at the point of use.
+    #: would raise. `unsafe_hash=False` stops attrs supplying one, and `None`
+    #: says so at the class rather than at the point of use.
     #:
-    #: `@frozen` is here for immutability, which still holds; hashability was
-    #: only ever its side effect. A caller who asks to hash a message is now
-    #: told about the message, instead of about an `ArtefactList` they never
-    #: mentioned.
+    #: `@frozen` is here for immutability; hashability is no part of it. A
+    #: caller who asks to hash a message is told about the message, instead of
+    #: about an `ArtefactList` they never mentioned.
     # `__hash__ = None` is the documented Python idiom for "not hashable" —
     # CPython, `dataclasses` and `attrs` all use it — and it is the *only*
     # spelling that makes `isinstance(x, Hashable)` answer False. basedpyright
     # rejected every form of it, even a fully annotated
-    # `ClassVar[Callable[..., int] | None]`; pyrefly, the one checker here
-    # (#425), accepts it. The alternative — a `__hash__`
+    # `ClassVar[Callable[..., int] | None]`; pyrefly, the one checker here,
+    # accepts it. The alternative — a `__hash__`
     # that raises — passes the checker and lies at runtime:
     # `isinstance(x, Hashable)` becomes True, so code that feature-detects
     # hashability gets the wrong answer and fails later instead of earlier.
     __hash__: ClassVar[None] = None
 
     codelists: ArtefactList[Codelist] = field(factory=ArtefactList, converter=_to_artefact_list)
-    #: SDMX 3.x only — 2.1 has no ValueList, and leaves one out (#422).
+    #: SDMX 3.x only — 2.1 has no ValueList, and leaves one out.
     value_lists: ArtefactList[ValueList] = field(factory=ArtefactList, converter=_to_artefact_list)
     concept_schemes: ArtefactList[ConceptScheme] = field(factory=ArtefactList, converter=_to_artefact_list)
     data_structures: ArtefactList[DataStructure] = field(factory=ArtefactList, converter=_to_artefact_list)
@@ -119,7 +119,7 @@ class StructureMessage:
     provision_agreements: ArtefactList[ProvisionAgreement] = field(factory=ArtefactList, converter=_to_artefact_list)
     agency_schemes: ArtefactList[AgencyScheme] = field(factory=ArtefactList, converter=_to_artefact_list)
     data_provider_schemes: ArtefactList[DataProviderScheme] = field(factory=ArtefactList, converter=_to_artefact_list)
-    #: SDMX 3.0 only — 2.1 has no MetadataProviderScheme (#315).
+    #: SDMX 3.0 only — 2.1 has no MetadataProviderScheme.
     metadata_provider_schemes: ArtefactList[MetadataProviderScheme] = field(
         factory=ArtefactList, converter=_to_artefact_list
     )
@@ -131,9 +131,9 @@ class StructureMessage:
     attachment_constraints: ArtefactList[AttachmentConstraint] = field(
         factory=ArtefactList, converter=_to_artefact_list
     )
-    #: Constraints on reference metadata (GH-23).
+    #: Constraints on reference metadata.
     metadata_constraints: ArtefactList[MetadataConstraint] = field(factory=ArtefactList, converter=_to_artefact_list)
-    #: SDMX 3.1's availability statements (#421). Not artefacts — no id,
+    #: SDMX 3.1's availability statements. Not artefacts — no id,
     #: agency or version — so held here as plain values, in no artefact list,
     #: and absent from `all_artefacts`. Only SDMX-ML 3.1 writes them; every
     #: other target, the store included, leaves them out (`formats.gaps.dropped`).
@@ -153,7 +153,7 @@ class StructureMessage:
     #: model, and both are maintainables in their own right, so they are
     #: modelled rather than synthesised — see `StructureSet`. Written only to
     #: 2.1; the other targets have no such concept and `validation` refuses
-    #: them there (#239).
+    #: them there.
     structure_sets: ArtefactList[StructureSet] = field(factory=ArtefactList, converter=_to_artefact_list)
     hierarchical_codelists: ArtefactList[HierarchicalCodelist] = field(
         factory=ArtefactList, converter=_to_artefact_list
@@ -167,25 +167,26 @@ class StructureMessage:
     metadata_provision_agreements: ArtefactList[MetadataProvisionAgreement] = field(
         factory=ArtefactList, converter=_to_artefact_list
     )
-    #: The message's header (#480), read through `header` and set as
+    #: The message's header, read through `header` and set as
     #: ``header=``. Private for the reason `_refused` is: it is not an artefact.
     _header: Header | None = None
-    #: Artefacts the reader declined to build (#435), read through `refused`.
+    #: Artefacts the reader declined to build, read through `refused`.
     #: Private so the code that walks `attrs.fields(StructureMessage)` as the
     #: list of artefact slots — the coverage guards, the store round trip —
     #: keeps meaning that: a refusal is not an artefact, and no writer or
     #: store has anywhere to put one. attrs still accepts it as ``refused=``.
     _refused: tuple[Refusal, ...] = field(factory=tuple, converter=tuple)
-    #: Content a reader dropped from artefacts it did build (#422), read
+    # The 40% measurement is in #461.
+    #: Content a reader dropped from artefacts it did build, read
     #: through `lost`. Private for the reason `_refused` is. Either the losses
     #: or how to find them: the SDMX-JSON reader's search walks every key of
-    #: the document, 40% of its read, so it is left until `lost` is read
-    #: (#461). Not compared: a loss describes how a document was read, not
+    #: the document, 40% of its read, so it is left until `lost` is read.
+    #: Not compared: a loss describes how a document was read, not
     #: what the message holds.
     _lost: tuple[ReadGap, ...] | Callable[[], tuple[ReadGap, ...]] = field(factory=tuple, converter=_to_lost, eq=False)
 
-    #: Values a reader filled in for required content the document omitted
-    #: (#474), read through `assumed`. Private for the reason `_refused` is;
+    #: Values a reader filled in for required content the document omitted,
+    #: read through `assumed`. Private for the reason `_refused` is;
     #: not compared, for the reason `_lost` is not: it describes the read.
     _assumed: tuple[ReadAssumption, ...] = field(factory=tuple, converter=tuple, eq=False)
 
@@ -374,31 +375,31 @@ class MetadataMessage:
                 print(target.urn, ms.attributes.ids())
     """
 
-    #: Not hashable, declared rather than discovered (#290).
+    # Regression: #290.
+    #: Not hashable, declared rather than discovered.
     #:
-    #: `@frozen` makes attrs generate a `__hash__`, and it worked — for an
+    #: `@frozen` makes attrs generate a `__hash__`, which works only for an
     #: *empty* message. Every collection field holds attrs `@define` items,
     #: which are mutable and so unhashable, so any message carrying anything
-    #: raised. `unsafe_hash=False` stops attrs supplying one, and `None` says
-    #: so at the class rather than at the point of use.
+    #: would raise. `unsafe_hash=False` stops attrs supplying one, and `None`
+    #: says so at the class rather than at the point of use.
     #:
-    #: `@frozen` is here for immutability, which still holds; hashability was
-    #: only ever its side effect. A caller who asks to hash a message is now
-    #: told about the message, instead of about an `ArtefactList` they never
-    #: mentioned.
+    #: `@frozen` is here for immutability; hashability is no part of it. A
+    #: caller who asks to hash a message is told about the message, instead of
+    #: about an `ArtefactList` they never mentioned.
     # `__hash__ = None` is the documented Python idiom for "not hashable" —
     # CPython, `dataclasses` and `attrs` all use it — and it is the *only*
     # spelling that makes `isinstance(x, Hashable)` answer False. basedpyright
     # rejected every form of it, even a fully annotated
-    # `ClassVar[Callable[..., int] | None]`; pyrefly, the one checker here
-    # (#425), accepts it. The alternative — a `__hash__`
+    # `ClassVar[Callable[..., int] | None]`; pyrefly, the one checker here,
+    # accepts it. The alternative — a `__hash__`
     # that raises — passes the checker and lies at runtime:
     # `isinstance(x, Hashable)` becomes True, so code that feature-detects
     # hashability gets the wrong answer and fails later instead of earlier.
     __hash__: ClassVar[None] = None
 
     metadata_sets: ArtefactList[MetadataSet] = field(factory=ArtefactList, converter=_to_artefact_list)
-    #: The message's header (#480), read through `header` and set as ``header=``.
+    #: The message's header, read through `header` and set as ``header=``.
     _header: MetadataHeader | None = None
     #: Content the reader dropped, read through `lost`. Private and not
     #: compared, for `StructureMessage._lost`'s reasons.

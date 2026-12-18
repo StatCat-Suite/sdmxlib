@@ -1,4 +1,4 @@
-"""An artefact, with every `Ref` in it bound to a registry (#492).
+"""An artefact, with every `Ref` in it bound to a registry.
 
 A `Ref` is frozen and finds its target through the registry that bound it,
 so `Registry.add` stores a copy whose references are bound to its `Resolver`

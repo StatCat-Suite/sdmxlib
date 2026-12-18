@@ -3,7 +3,7 @@
 One value, in the model layer rather than beside the HTTP client, because it
 changes what an *artefact* means on the wire and not merely how a request is
 sent: `DataStructure.key_slot_ids` gives a different answer for each, and a key
-built for the wrong one is read with every value a slot out of place (#337).
+built for the wrong one is read with every value a slot out of place.
 
 Spelled as the two strings `RestRegistry` and `ProviderInfo` already use, so
 there is one vocabulary rather than a second enum to translate into.

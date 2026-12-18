@@ -62,9 +62,9 @@ def _collect_known_urns(artefacts: Iterable[MaintainableArtefact]) -> set[str]:
     **Item URNs are what this adds.** Every item class is expanded, so a
     `Code`, `Category`, `Dimension` or `MetadataAttribute` reference resolves
     against a message containing its target. `collect_refs`, on the other side
-    of the compare, walks into items the same way (#383, #392); the two halves
+    of the compare, walks into items the same way; the two halves
     must agree about what an item is, or the check reports references as broken
-    that are not (#404).
+    that are not.
 
     Which fields hold items comes from `item_fields`, which reads the
     `sdmx_package` / `sdmx_class` pair the item classes declare. A table of
@@ -90,6 +90,7 @@ def _collect_known_urns(artefacts: Iterable[MaintainableArtefact]) -> set[str]:
     string. Both were considered and the URN string won on being the thing a
     reference actually carries.
     """
+    # A table that missed every item class but concepts is the bug in #404.
     known: set[str] = set()
     for artefact in artefacts:
         if not isinstance(artefact, MaintainableArtefact):
@@ -104,7 +105,7 @@ def _collect_known_urns(artefacts: Iterable[MaintainableArtefact]) -> set[str]:
                 version=artefact.version,
             )
         except ValueError:
-            # A malformed agency or id — refused as it is built (#492), so only
+            # A malformed agency or id — refused as it is built, so only
             # reachable unchecked. Skipping the artefact skips its items with it.
             continue
         known.add(str(urn))
@@ -159,10 +160,11 @@ def _add_item_urns(
 
     A nested item is registered by its path alone — the item part SDMX gives
     its URN (``Category=AG:CS(1.0).PARENT.CHILD``). Its bare leaf id is not
-    registered: it may repeat in another branch and so names no single item
-    (#439), and SDMX's 2.1 ``<Ref>`` carries the path too (``@id`` is a
+    registered: it may repeat in another branch and so names no single item,
+    and SDMX's 2.1 ``<Ref>`` carries the path too (``@id`` is a
     ``NestedIDType``). Every real registry swept writes the path.
     """
+    # Registering by bare leaf id is the bug in #439.
     for name, item_cls in item_fields(type(owner)):
         value: object = getattr(owner, name, None)
         if value is None:
@@ -265,21 +267,22 @@ def _alternate_spellings(
 def collect_refs(artefact: object, prefix: str) -> list[tuple[str, Ref[object]]]:
     """Every `(path, ref)` this artefact reaches, however deeply nested.
 
-    **The descent comes from the class, not from a list here (#148).** It
+    **The descent comes from the class, not from a list here.** It
     reaches a `Ref` wherever the class holds one: nested in an item, a
     component or a `Hierarchy` code, or in a bare `list`/`tuple` of `Ref`
     such as `Metadataflow.targets`. `validate_references` documents itself as
     a *closed-world* check, so a ref this cannot see is a ref it silently passes.
 
     `walk_fields` is the same per-class shape `local._resolution.RefResolution._collect_refs`
-    and `in_memory_registry._walk_refs` resolve and intern by (#376). It is conservative where it cannot
+    and `in_memory_registry._walk_refs` resolve and intern by. It is conservative where it cannot
     read a declaration, which costs a wasted `getattr` and never a missed ref.
 
     The three walkers stay separate deliberately. They want different things
     at each ref — collect, intern, record a path — and two of them are the hot
-    path #376 cut from 52% of an eager read, so a shared path-building
+    path that once took 52% of an eager read, so a shared path-building
     generator would deoptimise them to spare this one its ten lines.
     """
+    # The 52% measurement is in #376.
     results: list[tuple[str, Ref[object]]] = []
     _walk_refs_into(artefact, prefix, results, set())
     return results
@@ -343,8 +346,8 @@ def _walk_elements(
     False — so each of 579,951 elements must cost a cached class lookup rather
     than an f-string and a `getattr`.
 
-    Three arms measured back to back on an idle machine, since this project
-    has been burned by wall-clock A/B under load before (#385):
+    Three arms measured back to back on an idle machine, since wall-clock A/B
+    under load has misled this project before:
 
     | | 10k codes | 100k codes | 50-dim DSD |
     | --- | --- | --- | --- |
@@ -357,6 +360,7 @@ def _walk_elements(
     baseline. The DSD column is a real ~30% on a shape it did cover, which
     buys correctness on every shape it did not.
     """
+    # The misleading A/B under load is recorded in #385.
     for index, item in enumerate(items):
         if isinstance(item, Ref):
             results.append((element_path(path, item, index), item))
@@ -398,7 +402,7 @@ def reference_issues(
     the raise. ``also`` holds artefacts whose references are checked without
     being targets themselves: an edition's metadata sets, which a
     `StructureMessage` has no slot for, but whose metadataflows and targets
-    must be in the store (GH-67).
+    must be in the store.
 
     Args:
         artefacts: What references may resolve to, each checked too.

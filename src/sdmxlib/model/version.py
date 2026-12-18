@@ -3,7 +3,7 @@ r"""Ordering SDMX version strings, which text ordering gets wrong.
 `artefact.version` is text, so every ordering over it is lexicographic and
 `1.9` sorts *after* `1.10` — meaning "the latest version", one of the most
 common catalogue questions, returns the wrong artefact for any codelist whose
-minor version reaches double digits (#311).
+minor version reaches double digits.
 
 The fix is a sortable key baked at write time, which is what
 `docs/design/caching.md` prescribes: the input is immutable within an artefact
@@ -25,7 +25,7 @@ rather than comparing text: *"a version of 1.3 and 1.03 would be equivalent,
 as both parse to an integer value of 3"*. 3.0 tightened the grammar and
 dropped the note; this module follows the 2.1 reading, since a key that mis-
 sorts a version some registry still publishes is worse than one that is
-generous. (The two grammars disagree in both directions, which is #319.)
+generous. The two grammars disagree in both directions.
 """
 
 import re
@@ -113,7 +113,7 @@ def version_key(version: str) -> str:
     return f"{padded}-{prerelease}" if prerelease else padded + _RELEASE
 
 
-# ── Finality is a property of the version (#420) ─────────────────────────
+# ── Finality is a property of the version ────────────────────────────────
 
 #: A final semantic version: three numeric parts, no prerelease, and a major
 #: of at least 1. The major bound is semver's own rule — "major version zero
@@ -129,8 +129,8 @@ def is_final(version: str) -> bool:
     the version (Section 6): a semantic version with no extension is final, one
     with an extension (`1.0.0-draft`) is a draft, and a legacy one- or two-part
     version (`1.0`) is "considered draft or unstable". So `1.0` is never final
-    here, whatever a 2.1 document said — that is what `legacy_is_final` keeps
-    (#424).
+    here, whatever a 2.1 document said — that is what `legacy_is_final`
+    keeps.
 
     Args:
         version: The artefact's version.
@@ -142,7 +142,7 @@ def is_final(version: str) -> bool:
     return bool(_FINAL.match(version))
 
 
-# ── Which grammar accepts a version (#319) ───────────────────────────────
+# ── Which grammar accepts a version ──────────────────────────────────────
 
 #: SDMX-ML 2.1's `VersionType`. Unlimited numeric parts, leading zeros
 #: permitted, no prerelease.
@@ -180,13 +180,14 @@ _GRAMMAR_30 = re.compile(f"{_LEGACY}|{_SEMANTIC}")
 #: error, so they are the SDMX-ML versions rather than internal labels.
 _GRAMMARS = {"2.1": _GRAMMAR_21, "3.0": _GRAMMAR_30}
 
+# The JSON description that contradicts its own patterns is recorded in #417.
 #: Target formats to the grammar each uses and the name a user sees.
 #: SDMX-ML 3.1 defines `VersionType` identically to 3.0. SDMX-JSON's
 #: *structure* schema (2.0 and 2.1 alike) defines it as the same two patterns
 #: as SDMX-ML 3.0 — its `description` still carries the 2.1 prose about
-#: unlimited parts and `1.03`, but the patterns forbid both (#417). The
+#: unlimited parts and `1.03`, but the patterns forbid both. The
 #: *metadata* schema is stricter again (semver only), and is checked in
-#: `validation`, #234.
+#: `validation`.
 _FORMATS = {
     "2.1": ("2.1", "SDMX-ML 2.1"),
     "3.0": ("3.0", "SDMX-ML 3.0"),
@@ -228,7 +229,7 @@ def unwritable(version: str, target: str) -> str | None:
     format-agnostic and holds anything either grammar accepts, and only
     writing picks a format. `validation.check_serialisable` asks it of every
     maintainable before any bytes are written, and the writers ask it again
-    for a caller that writes without `serialize` (#319).
+    for a caller that writes without `serialize`.
 
     Args:
         version: The artefact's version.
@@ -251,7 +252,7 @@ def unwritable(version: str, target: str) -> str | None:
     return f"cannot be written as {label}: version {version!r} is not valid there — {fix}"
 
 
-# ── Which formats can carry a reference's version (#429) ─────────────────
+# ── Which formats can carry a reference's version ────────────────────────
 
 #: SDMX 3.0's late binding: a semantic version with `+` on one part, "this or
 #: any later compatible". SDMX-ML 3.1 and SDMX-JSON allow exactly these three
@@ -317,11 +318,11 @@ def unreferenceable(version: str, target: str) -> str | None:
     A reference is not an artefact: besides any version an artefact may have,
     SDMX 3.0 lets it late-bind (`1.0+.0`, "1.0.0 or any later minor"), which
     SDMX-ML 2.1 cannot say, and 3.1 and SDMX-JSON say in fewer ways than 3.0.
-    Every writer copied the version through unchecked, so IMF's wildcards
-    became 20,983 schema-invalid 2.1 attributes (#429).
+    Copied through unchecked, IMF's wildcards make 20,983 schema-invalid 2.1
+    attributes.
 
     The `"latest"` sentinel is not a version and is not judged here: it is
-    `_check_latest_refs`' question (#233).
+    `_check_latest_refs`' question.
 
     Args:
         version: The version the reference names.
@@ -330,6 +331,7 @@ def unreferenceable(version: str, target: str) -> str | None:
     Returns:
         A reason naming the formats that can carry it, when any can.
     """
+    # The IMF count is measured in #429.
     if _referenceable(version, target):
         return None
     _rule, label = _FORMATS[target]

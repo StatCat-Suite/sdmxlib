@@ -53,18 +53,19 @@ class Annotation:
     id: str | None = None
     title: str | None = None
     type: str | None = None
-    #: Every ``AnnotationURL``, in order (#422). SDMX 3.x allows several, each
+    #: Every ``AnnotationURL``, in order. SDMX 3.x allows several, each
     #: optionally localised; SDMX-ML 2.1 allows one, unlocalised, so writing
     #: 2.1 keeps the first and drops the rest (declared in `formats/gaps.py`).
     urls: tuple[AnnotationURL, ...] = field(factory=tuple, converter=_to_urls)
     text: InternationalString = field(factory=InternationalString, converter=_to_istring)
+    # Reading .Stat's ``ORDER`` from `text` is #369.
     #: SDMX ``AnnotationValue`` — the **non-localised** body, as distinct from
     #: `text`, which is a language map. Added in SDMX-ML 3.0; SDMX-ML 2.1 has no
     #: such element, so writing 2.1 drops it (declared in `formats/gaps.py`).
     #:
     #: This is the right home for a machine-read payload — an ordinal, a flag, a
     #: numeric weight — where a language map is meaningless. `.Stat` puts its
-    #: ``ORDER`` number in `text` instead, which is why #369 has to read from
+    #: ``ORDER`` number in `text` instead, so its order is read from
     #: there: a convention predating the field, not a reason to avoid it.
     value: str | None = None
 
@@ -86,13 +87,13 @@ class Annotations(Sequence[Annotation]):
     #:
     #: Safe to share because the backing store is a `tuple` behind
     #: `__slots__`: every "mutation" here (`__getitem__` with a slice) already
-    #: returns a new `Annotations`. `tests/unit/test_istring_empty_is_shared.py`
+    #: returns a new `Annotations`. `tests/unit/model/test_shared_empty_values.py`
     #: holds that contract alongside the istring one.
     #:
-    #: The readers reached for `Annotations()` as a *default argument* —
-    #: `annotations_by_owner.get(urn, Annotations())` — which Python evaluates
-    #: eagerly, so it was built and discarded once per item at eight sites
-    #: (#376, #377).
+    #: The readers pass `EMPTY` as a *default argument* —
+    #: `annotations_by_owner.get(urn, Annotations.EMPTY)` — since Python
+    #: evaluates a default eagerly, and `Annotations()` there would be built and
+    #: discarded once per item.
     EMPTY: ClassVar[Annotations]
 
     def __init__(self, items: list[Annotation] | None = None) -> None:

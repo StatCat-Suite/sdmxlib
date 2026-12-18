@@ -263,6 +263,7 @@ class InternationalString(Mapping[str, LocalisedString]):
 
     __slots__ = ("_data",)
 
+    # The measurement is in #377.
     #: The empty string, shared. Assigned below the class body, since it is an
     #: instance of the class being defined.
     #:
@@ -277,7 +278,7 @@ class InternationalString(Mapping[str, LocalisedString]):
     #: Worth having because the empty case is not a corner: the 2021 Census Profile
     #: edition carries 585,675 annotations and 10,064 annotation-text rows, so
     #: ~98% of annotation texts are empty, and a read of one codelist built
-    #: 1,159,902 `InternationalString`s (#377).
+    #: 1,159,902 `InternationalString`s.
     EMPTY: ClassVar[InternationalString]
 
     def __init__(self, **kwargs: str) -> None:
@@ -402,7 +403,7 @@ class InternationalString(Mapping[str, LocalisedString]):
         return self._data.get(lang)
 
     def _text_or_any(self, lang: str) -> str | None:
-        """A label's text: the one held under `lang`, else the first held, else None (GH-499).
+        """A label's text: the one held under `lang`, else the first held, else None.
 
         `lang` is a tag already normalised, as for `_text`. The first held text
         is the first in insertion order, so a partly translated codelist labels
@@ -411,6 +412,7 @@ class InternationalString(Mapping[str, LocalisedString]):
         `column_labels`, the polars labels and the SDMX-JSON data writer — and
         the SQL projections state it as ``coalesce(name[?], map_values(name)[1])``.
         """
+        # The labelling rule is argued in GH-499.
         text = self._data.get(lang)
         if text is not None:
             return text
@@ -589,7 +591,7 @@ def _install_audit() -> None:
     `items` appends its caller's ``file:line`` and the method to the file
     ``SDMXLIB_ISTRING_AUDIT_OUT`` names, once per site and process, and runs
     as before. A test run under it lists the call sites a change to what
-    these return reaches (GH-309).
+    these return reaches.
 
     Raises:
         RuntimeError: If ``SDMXLIB_ISTRING_AUDIT`` is set and

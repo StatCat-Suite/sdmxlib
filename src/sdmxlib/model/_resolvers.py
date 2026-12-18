@@ -1,9 +1,9 @@
-"""A `Resolver` over a URN → artefact map, the kind a registry or a document holds (#492).
+"""A `Resolver` over a URN → artefact map, the kind a registry or a document holds.
 
 `InMemoryRegistry` resolves through its store; a structure reader through the
 index of the document it is reading, so a reference finds an artefact the
-document defines later as well as earlier. A refused artefact is never built
-(#492), so never in the index, and a reference to it finds nothing.
+document defines later as well as earlier. A refused artefact is never built,
+so never in the index, and a reference to it finds nothing.
 """
 
 from collections.abc import MutableMapping

@@ -84,9 +84,9 @@ class Level(NameableArtefact, ParsesUrn):
     coding_format: Facet | None = None
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
 
 
@@ -146,13 +146,13 @@ class HierarchicalCode(IdentifiableArtefact, ParsesUrn):
     valid_from: datetime | None = field(default=None, converter=as_utc)
     valid_to: datetime | None = field(default=None, converter=as_utc)
     #: SDMX-ML 2.1's ``@version`` on a hierarchical code, which the schema
-    #: calls informational only (#422). 3.x has no such attribute.
+    #: calls informational only. 3.x has no such attribute.
     version: str | None = None
     level: Level | None = None
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
 
 
@@ -209,26 +209,26 @@ class Hierarchy(MaintainableArtefact, PathNavigation[HierarchicalCode]):
     levels: ItemList[Level] = field(factory=ItemList, converter=_to_levels)
     tree: ItemList[HierarchicalCode] = field(factory=ItemList, converter=_to_tree)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
     #: SDMX ``@isExternalReference``, ``@serviceURL``, ``@structureURL`` — see
-    #: `MaintainableArtefact` (#422).
+    #: `MaintainableArtefact`.
     is_external_reference: bool = False
     service_url: str | None = None
     structure_url: str | None = None
     #: SDMX 3.1 ``@isPartialLanguage``: some text is missing a language the
-    #: rest carries (#422).
+    #: rest carries.
     is_partial_language: bool = False
     # Set by `__attrs_post_init__`, so no default: the index is a function of
     # the tree field and has no meaning before it.
     _tree: PathIndex[HierarchicalCode] = field(init=False, repr=False, eq=False, metadata=derived_view())
 
     def __attrs_post_init__(self) -> None:
-        # Construction, not mutation: the one write a frozen class makes to itself (#492).
+        # Construction, not mutation: the one write a frozen class makes to itself.
         object.__setattr__(self, "_tree", PathIndex(self.tree, lambda n: n.children))
-        # Its whole-artefact rules, once the index they read is built (#492).
+        # Its whole-artefact rules, once the index they read is built.
         enforce(self)
 
     @property
@@ -327,17 +327,17 @@ class HierarchyAssociation(MaintainableArtefact):
     #: dataflow" from a global binding.
     context_object: Ref[object] | None = field(converter=to_optional_ref, default=None, validator=refuse_urn_text)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
     #: SDMX ``@isExternalReference``, ``@serviceURL``, ``@structureURL`` — see
-    #: `MaintainableArtefact` (#422).
+    #: `MaintainableArtefact`.
     is_external_reference: bool = False
     service_url: str | None = None
     structure_url: str | None = None
     #: SDMX 3.1 ``@isPartialLanguage``: some text is missing a language the
-    #: rest carries (#422).
+    #: rest carries.
     is_partial_language: bool = False
 
 
@@ -475,13 +475,13 @@ class HierarchicalCodelist(MaintainableArtefact):
     valid_from: datetime | None = field(default=None, converter=as_utc)
     valid_to: datetime | None = field(default=None, converter=as_utc)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
     #: SDMX ``@isExternalReference``, ``@serviceURL``, ``@structureURL`` — see
-    #: `MaintainableArtefact` (#422).
+    #: `MaintainableArtefact`.
     is_external_reference: bool = False
     service_url: str | None = None
     structure_url: str | None = None
     #: SDMX 3.1 ``@isPartialLanguage``: some text is missing a language the
-    #: rest carries (#422).
+    #: rest carries.
     is_partial_language: bool = False

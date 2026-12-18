@@ -10,9 +10,9 @@ SDMX-JSON data writers use both.
 The bounds are zoneless because their consumer, .Stat's `refineTimePeriod`,
 adds the local UTC offset back to what it parses, which is right only for a
 zoneless value; the NSI web service writes them zoneless too. The SDMX-JSON
-schema asks for a zone, so this is a declared deviation
-([#496](https://github.com/StatCat-Suite/sdmxlib/blob/main/history/gitlab/issues/496.md)).
+schema asks for a zone, so this is a declared deviation.
 """
+# The deviation from the SDMX-JSON schema is recorded in #496.
 
 import calendar
 import re

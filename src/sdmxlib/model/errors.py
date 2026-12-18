@@ -1,6 +1,6 @@
 """The one exception a caller needs to handle a payload it cannot trust.
 
-Also `Refusal`, the record of one artefact a reader declined to build (#435):
+Also `Refusal`, the record of one artefact a reader declined to build:
 `StructureMessage` carries them and `SdmxConformanceError` raises with them, so
 it lives below both.
 
@@ -13,12 +13,12 @@ other import it backwards.
 `sdmxlib.model.validation` re-exports it, which is where the rest of the
 error hierarchy lives and where callers should expect to find it.
 
-`ValidationIssue` and `ValidationError` live here for the same reason (#492):
+`ValidationIssue` and `ValidationError` live here for the same reason:
 the model's own fields refuse a value no SDMX id, version or name can hold as
 the field is set (`sdmxlib.model._rules`), so the model raises them too, and
 `sdmxlib.model.validation` imports the model. `SdmxWarning` and `ImRuleWarning`
 sit beside them, for the rules an artefact is built under that warn rather
-than refuse (#481).
+than refuse.
 """
 
 from attrs import frozen

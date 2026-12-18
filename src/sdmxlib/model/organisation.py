@@ -37,7 +37,7 @@ class Contact:
     x400s: tuple[str, ...] = field(factory=tuple, converter=tuple)
     uris: tuple[str, ...] = field(factory=tuple, converter=tuple)
     emails: tuple[str, ...] = field(factory=tuple, converter=tuple)
-    #: SDMX ``@id``: a user id for the contact (#422).
+    #: SDMX ``@id``: a user id for the contact.
     id: str | None = None
 
 
@@ -57,9 +57,9 @@ class Agency(NameableArtefact, ParsesUrn):
     contacts: tuple[Contact, ...] = field(factory=tuple, converter=tuple)
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
 
 
@@ -103,9 +103,9 @@ class DataProvider(NameableArtefact, ParsesUrn):
     contacts: tuple[Contact, ...] = field(factory=tuple, converter=tuple)
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
 
     @classmethod
@@ -166,9 +166,9 @@ class MetadataProvider(NameableArtefact, ParsesUrn):
     contacts: tuple[Contact, ...] = field(factory=tuple, converter=tuple)
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
 
     @classmethod
@@ -224,9 +224,9 @@ class DataConsumer(NameableArtefact, ParsesUrn):
     contacts: tuple[Contact, ...] = field(factory=tuple, converter=tuple)
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
 
     @classmethod
@@ -279,9 +279,9 @@ class OrganisationUnit(NameableArtefact, ParsesUrn):
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
     parent_id: str | None = None
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
 
 
@@ -317,19 +317,19 @@ class AgencyScheme(OrganisationScheme, MaintainableArtefact):
     valid_from: datetime | None = field(default=None, converter=as_utc)
     valid_to: datetime | None = field(default=None, converter=as_utc)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
     #: SDMX ``@isExternalReference``, ``@serviceURL``, ``@structureURL`` — see
-    #: `MaintainableArtefact` (#422).
+    #: `MaintainableArtefact`.
     is_external_reference: bool = False
     service_url: str | None = None
     structure_url: str | None = None
     #: SDMX 3.1 ``@isPartialLanguage``: some text is missing a language the
-    #: rest carries (#422).
+    #: rest carries.
     is_partial_language: bool = False
-    #: SDMX ``@isPartial``: the scheme holds a subset of its items (#422).
+    #: SDMX ``@isPartial``: the scheme holds a subset of its items.
     is_partial: bool = False
 
     def ref_to(self, agency_id: str) -> Ref[Agency]:
@@ -370,7 +370,7 @@ class AgencyScheme(OrganisationScheme, MaintainableArtefact):
         return evolve(self, agencies=[a for a in self.agencies if a.id not in id_set])
 
     def __attrs_post_init__(self) -> None:
-        # Its whole-artefact rules, now that it is whole (#492).
+        # Its whole-artefact rules, now that it is whole.
         enforce(self)
 
 
@@ -392,19 +392,19 @@ class DataProviderScheme(OrganisationScheme, MaintainableArtefact):
     valid_from: datetime | None = field(default=None, converter=as_utc)
     valid_to: datetime | None = field(default=None, converter=as_utc)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
     #: SDMX ``@isExternalReference``, ``@serviceURL``, ``@structureURL`` — see
-    #: `MaintainableArtefact` (#422).
+    #: `MaintainableArtefact`.
     is_external_reference: bool = False
     service_url: str | None = None
     structure_url: str | None = None
     #: SDMX 3.1 ``@isPartialLanguage``: some text is missing a language the
-    #: rest carries (#422).
+    #: rest carries.
     is_partial_language: bool = False
-    #: SDMX ``@isPartial``: the scheme holds a subset of its items (#422).
+    #: SDMX ``@isPartial``: the scheme holds a subset of its items.
     is_partial: bool = False
 
     def ref_to(self, provider_id: str) -> Ref[DataProvider]:
@@ -445,7 +445,7 @@ class DataProviderScheme(OrganisationScheme, MaintainableArtefact):
         return evolve(self, providers=[p for p in self.providers if p.id not in id_set])
 
     def __attrs_post_init__(self) -> None:
-        # Its whole-artefact rules, now that it is whole (#492).
+        # Its whole-artefact rules, now that it is whole.
         enforce(self)
 
 
@@ -473,19 +473,19 @@ class MetadataProviderScheme(OrganisationScheme, MaintainableArtefact):
     valid_from: datetime | None = field(default=None, converter=as_utc)
     valid_to: datetime | None = field(default=None, converter=as_utc)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
     #: SDMX ``@isExternalReference``, ``@serviceURL``, ``@structureURL`` — see
-    #: `MaintainableArtefact` (#422).
+    #: `MaintainableArtefact`.
     is_external_reference: bool = False
     service_url: str | None = None
     structure_url: str | None = None
     #: SDMX 3.1 ``@isPartialLanguage``: some text is missing a language the
-    #: rest carries (#422).
+    #: rest carries.
     is_partial_language: bool = False
-    #: SDMX ``@isPartial``: the scheme holds a subset of its items (#422).
+    #: SDMX ``@isPartial``: the scheme holds a subset of its items.
     is_partial: bool = False
 
     def ref_to(self, provider_id: str) -> Ref[MetadataProvider]:
@@ -526,7 +526,7 @@ class MetadataProviderScheme(OrganisationScheme, MaintainableArtefact):
         return evolve(self, providers=[p for p in self.providers if p.id not in id_set])
 
     def __attrs_post_init__(self) -> None:
-        # Its whole-artefact rules, now that it is whole (#492).
+        # Its whole-artefact rules, now that it is whole.
         enforce(self)
 
 
@@ -548,19 +548,19 @@ class DataConsumerScheme(OrganisationScheme, MaintainableArtefact):
     valid_from: datetime | None = field(default=None, converter=as_utc)
     valid_to: datetime | None = field(default=None, converter=as_utc)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
     #: SDMX ``@isExternalReference``, ``@serviceURL``, ``@structureURL`` — see
-    #: `MaintainableArtefact` (#422).
+    #: `MaintainableArtefact`.
     is_external_reference: bool = False
     service_url: str | None = None
     structure_url: str | None = None
     #: SDMX 3.1 ``@isPartialLanguage``: some text is missing a language the
-    #: rest carries (#422).
+    #: rest carries.
     is_partial_language: bool = False
-    #: SDMX ``@isPartial``: the scheme holds a subset of its items (#422).
+    #: SDMX ``@isPartial``: the scheme holds a subset of its items.
     is_partial: bool = False
 
     def ref_to(self, consumer_id: str) -> Ref[DataConsumer]:
@@ -596,7 +596,7 @@ class DataConsumerScheme(OrganisationScheme, MaintainableArtefact):
         return evolve(self, consumers=[item for item in self.consumers if item.id not in id_set])
 
     def __attrs_post_init__(self) -> None:
-        # Its whole-artefact rules, now that it is whole (#492).
+        # Its whole-artefact rules, now that it is whole.
         enforce(self)
 
 
@@ -618,19 +618,19 @@ class OrganisationUnitScheme(OrganisationScheme, MaintainableArtefact):
     valid_from: datetime | None = field(default=None, converter=as_utc)
     valid_to: datetime | None = field(default=None, converter=as_utc)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
     #: SDMX ``@isExternalReference``, ``@serviceURL``, ``@structureURL`` — see
-    #: `MaintainableArtefact` (#422).
+    #: `MaintainableArtefact`.
     is_external_reference: bool = False
     service_url: str | None = None
     structure_url: str | None = None
     #: SDMX 3.1 ``@isPartialLanguage``: some text is missing a language the
-    #: rest carries (#422).
+    #: rest carries.
     is_partial_language: bool = False
-    #: SDMX ``@isPartial``: the scheme holds a subset of its items (#422).
+    #: SDMX ``@isPartial``: the scheme holds a subset of its items.
     is_partial: bool = False
 
     def ref_to(self, unit_id: str) -> Ref[OrganisationUnit]:
@@ -666,5 +666,5 @@ class OrganisationUnitScheme(OrganisationScheme, MaintainableArtefact):
         return evolve(self, organisation_units=[item for item in self.organisation_units if item.id not in id_set])
 
     def __attrs_post_init__(self) -> None:
-        # Its whole-artefact rules, now that it is whole (#492).
+        # Its whole-artefact rules, now that it is whole.
         enforce(self)

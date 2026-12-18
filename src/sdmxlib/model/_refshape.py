@@ -6,21 +6,21 @@ the same structure at runtime, per object:
 | walker | what it does with the refs |
 | --- | --- |
 | `local._resolution.RefResolution._collect_refs` | collects unresolved ones to batch-resolve |
-| `model._rebind.bind` | binds them to a registry (#492) |
+| `model._rebind.bind` | binds them to a registry |
 | `model._references.collect_refs` | records their paths for error messages |
 
 The structure they rediscover is a property of the *class*, not the object, so
 rediscovering it per object is pure waste. On the 2021 Census Profile's `CL_GEOGRAPHY`,
 `_collect_refs` is **3.29 s of a 6.36 s eager read — 52%** — and for a `Code`
 it is guaranteed to find nothing, because `Code` has no field that can hold a
-`Ref` and none that recurses anywhere that might (#376).
+`Ref` and none that recurses anywhere that might.
 
 This module computes that once per class and caches it.
 
 ## The assumption, stated rather than buried
 
 `can_reach_ref` reads **declared types**. Taking a declaration as a guarantee
-about a runtime value is an assumption, and #376 says so: a field annotated
+about a runtime value is an assumption: a field annotated
 `str | None` that somehow held a `Ref` would silently stop resolving. Three
 things bound it.
 
@@ -44,6 +44,8 @@ checked, which is why the test above exists rather than a comment saying it is
 fine.
 """
 
+# The measurements and the assumption are recorded in #376.
+
 import functools
 import types
 import typing
@@ -58,6 +60,7 @@ from sdmxlib.model.collections import ArtefactList, ItemList, SdmxItem
 from sdmxlib.model.link import Link
 from sdmxlib.model.ref import Ref
 
+# The measurement on `H_CP_GEO_FED` is in #383.
 #: Marks a field as a *derived view*: its contents are reachable through some
 #: other field of the same object, so a graph walk that visits both sees every
 #: object twice.
@@ -67,7 +70,7 @@ from sdmxlib.model.ref import Ref
 #: `HierarchicalCode` twice, once through `tree` and once through the index.
 #: The `walked` set made the second visit an immediate return, so this was
 #: never a correctness problem; it was 499,138 wasted calls on
-#: `H_CP_GEO_FED` (#383).
+#: `H_CP_GEO_FED`.
 #:
 #: The contract is *reachability*, not privacy: a marked field must contain
 #: nothing that an unmarked field does not already reach.
@@ -82,10 +85,11 @@ def derived_view() -> dict[str, bool]:
     return {DERIVED_VIEW: True}
 
 
+# FMR's ordering of related dimensions: GH-401.
 #: Marks a sequence field whose order the IM does not give: `sl.diff`
 #: compares it as a set. The field keeps the order it was read in, so writers
 #: still round-trip it. An attribute's relationship to dimensions is one: FMR
-#: serves the related dimensions in the DSD's order (GH-401).
+#: serves the related dimensions in the DSD's order.
 UNORDERED: Final = "sdmxlib.unordered"
 
 
@@ -210,7 +214,7 @@ def walk_fields(cls: type) -> tuple[str, ...]:
 def _may_hold_ref(mentioned: list[type | None]) -> bool:
     """Whether a field mentioning these classes is worth a `Ref`-hunting read.
 
-    One exclusion beyond scalars (#422): a plain ``tuple`` or ``list`` of attrs
+    One exclusion beyond scalars: a plain ``tuple`` or ``list`` of attrs
     objects none of which can reach a `Ref` holds nothing a walk wants. That is
     `links`, a `tuple[Link, ...]` beside nearly every `uri`, which would
     otherwise make every `Code` walkable and every hierarchy node read one
@@ -228,7 +232,7 @@ def _may_hold_ref(mentioned: list[type | None]) -> bool:
 
 @functools.cache
 def link_fields(cls: type) -> tuple[str, ...]:
-    """Field names a `Link`-hunting walk needs to read on *cls* (#422).
+    """Field names a `Link`-hunting walk needs to read on *cls*.
 
     `walk_fields` for `Link`: a field whose declared type mentions one, an
     attrs class that can reach one, or anything unreadable. Only SDMX-JSON's
@@ -243,7 +247,7 @@ def annotation_fields(cls: type) -> tuple[str, ...]:
     """Field names an `Annotations`-hunting walk needs to read on *cls*.
 
     `link_fields` for `Annotations`: `sl.rewrite` reads annotations only when
-    the caller names annotation types whose titles are references (GH-399).
+    the caller names annotation types whose titles are references.
     """
     return _fields_reaching(cls, Annotations)
 
@@ -308,8 +312,8 @@ def ref_container_fields(cls: type) -> frozenset[str]:
 
     Without it a walker must ask `isinstance(item, Ref)` of every element it
     iterates, which on `CL_GEOGRAPHY` is 579,951 questions to which the class
-    already knew the answer — measured as the entire cost of #392's fix before
-    this existed.
+    already knew the answer — measured as the entire cost of the fix that
+    resolved `Ref`s held in a plain list or tuple, before this existed.
 
     Four fields qualify today: `MetadataSet.targets`,
     `HierarchicalCodelist.hierarchies` and `.included_codelists`,
@@ -317,6 +321,7 @@ def ref_container_fields(cls: type) -> frozenset[str]:
     model holds *items* — `ItemList[Code]`, `ItemList[HierarchicalCode]` — which
     a walk descends into rather than resolves.
     """
+    # The measurement is in #392.
     if not attrs.has(cls):
         return frozenset()
     return frozenset(
@@ -387,7 +392,7 @@ def _is_item(cls: type) -> TypeGuard[type[SdmxItem]]:
     """Whether *cls* is an SDMX **item** — something with an item URN.
 
     The signal is the `sdmx_package` / `sdmx_class` pair every item class
-    declares (#240, #404), minus the maintainables, which declare the same
+    declares, minus the maintainables, which declare the same
     pair for their own scheme-level URN. Reading the class rather than a list
     here is the same choice `walk_fields` makes: a new item-bearing scheme
     then costs a declaration on the item, not an entry in a table somewhere

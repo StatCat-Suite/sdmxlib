@@ -70,7 +70,7 @@ class ItemMap(AnnotableArtefact):
     source_id: str
     target_id: str
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
-    #: SDMX 3.x ``@validFrom`` / ``@validTo``, ``xs:date`` as a value map's (#422).
+    #: SDMX 3.x ``@validFrom`` / ``@validTo``, ``xs:date`` as a value map's.
     valid_from: date | None = None
     valid_to: date | None = None
 
@@ -78,7 +78,7 @@ class ItemMap(AnnotableArtefact):
 # ── Representation mappings (SDMX 3.x ``RepresentationMapping``) ─────────────
 # The XSD's ``ValueMappingType`` holds one or more ``SourceValue``s
 # (``MappedValueType``) and zero or more ``TargetValue``s, so a mapping is
-# N:M (#422). Each source value says for itself how it matches: its optional
+# N:M. Each source value says for itself how it matches: its optional
 # ``isRegEx`` / ``startIndex`` / ``endIndex`` attributes make it a literal, a
 # regular expression (the targets may use ``\1`` style backreferences), or a
 # substring. The flags live on the `SourceValue`, then, not on the mapping:
@@ -89,8 +89,9 @@ def _to_texts[T](values: Iterable[T]) -> tuple[T, ...]:
     """Ids or values as a tuple, refusing one bare string.
 
     A `str` is itself an iterable of strings, so ``targets="A"`` would
-    otherwise be read as its characters (#261).
+    otherwise be read as its characters.
     """
+    # A bare string read as its characters is the bug in #261.
     if isinstance(values, str):
         msg = f"expected a tuple of strings, got the string {values!r}; write ({values!r},)"
         raise TypeError(msg)
@@ -143,7 +144,7 @@ class RepresentationMapping(AnnotableArtefact):
 class MapDataType:
     """A primitive data type endpoint for a ``RepresentationMap``.
 
-    Alternative to a codelist reference (#131). The endpoint is a
+    Alternative to a codelist reference. The endpoint is a
     primitive SDMX ``DataType`` literal — ``"String"``, ``"Integer"``,
     ``"Decimal"``, ``"Boolean"``, etc. — rather than a codelist of
     enumerated values.
@@ -167,7 +168,7 @@ class MapDataType:
 #: Discriminated union of a ``RepresentationMap`` source/target endpoint.
 #:
 #: Either a codelist ``Ref`` (the original 2.1 / 3.0 case) or a
-#: ``MapDataType`` literal (the 3.0 primitive-type case added in #131).
+#: ``MapDataType`` literal (the 3.0 primitive-type case).
 #: Callers pattern-match on the variant to decide how to interpret it:
 #:
 #: .. code-block:: python
@@ -181,7 +182,7 @@ MapEndpoint = Ref[object] | MapDataType
 
 
 def _to_map_sides(sides: Iterable[MapEndpoint | SdmxUrn[object]]) -> tuple[MapEndpoint, ...]:
-    """`to_refs` for a map's endpoints, each of which may also be a `MapDataType` (#418)."""
+    """`to_refs` for a map's endpoints, each of which may also be a `MapDataType`."""
     return tuple(Ref[object].unresolved(v) if isinstance(v, SdmxUrn) else v for v in sides)
 
 
@@ -206,8 +207,8 @@ class RepresentationMap(MaintainableArtefact):
     #: vocabulary. 3.0 and 3.1 spell it ``structuremapping`` (and the JSON
     #: schema's URN pattern enumerates it), 2.1 spells the package
     #: ``mapping``; the model carries the 3.0 grammar, as it does for the
-    #: renamed component classes (#404). The JSON writer's self-URN puts it
-    #: where a schema reads it (#406).
+    #: renamed component classes. The JSON writer's self-URN puts it
+    #: where a schema reads it.
     sdmx_package: ClassVar[str] = "structuremapping"
     sdmx_class: ClassVar[str] = "RepresentationMap"
     msg_field: ClassVar[str] = "representation_maps"
@@ -224,21 +225,21 @@ class RepresentationMap(MaintainableArtefact):
     valid_from: datetime | None = field(default=None, converter=as_utc)
     valid_to: datetime | None = field(default=None, converter=as_utc)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
     #: SDMX ``@isExternalReference``, ``@serviceURL``, ``@structureURL`` — see
-    #: `MaintainableArtefact` (#422).
+    #: `MaintainableArtefact`.
     is_external_reference: bool = False
     service_url: str | None = None
     structure_url: str | None = None
     #: SDMX 3.1 ``@isPartialLanguage``: some text is missing a language the
-    #: rest carries (#422).
+    #: rest carries.
     is_partial_language: bool = False
 
     def __attrs_post_init__(self) -> None:
-        # Its whole-artefact rules, now that it is whole (#492).
+        # Its whole-artefact rules, now that it is whole.
         enforce(self)
 
     def translate(self, source_value: str) -> str | None:
@@ -276,17 +277,17 @@ class ConceptSchemeMap(MaintainableArtefact):
     valid_from: datetime | None = field(default=None, converter=as_utc)
     valid_to: datetime | None = field(default=None, converter=as_utc)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
     #: SDMX ``@isExternalReference``, ``@serviceURL``, ``@structureURL`` — see
-    #: `MaintainableArtefact` (#422).
+    #: `MaintainableArtefact`.
     is_external_reference: bool = False
     service_url: str | None = None
     structure_url: str | None = None
     #: SDMX 3.1 ``@isPartialLanguage``: some text is missing a language the
-    #: rest carries (#422).
+    #: rest carries.
     is_partial_language: bool = False
 
 
@@ -310,17 +311,17 @@ class CategorySchemeMap(MaintainableArtefact):
     valid_from: datetime | None = field(default=None, converter=as_utc)
     valid_to: datetime | None = field(default=None, converter=as_utc)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
     #: SDMX ``@isExternalReference``, ``@serviceURL``, ``@structureURL`` — see
-    #: `MaintainableArtefact` (#422).
+    #: `MaintainableArtefact`.
     is_external_reference: bool = False
     service_url: str | None = None
     structure_url: str | None = None
     #: SDMX 3.1 ``@isPartialLanguage``: some text is missing a language the
-    #: rest carries (#422).
+    #: rest carries.
     is_partial_language: bool = False
 
 
@@ -348,17 +349,17 @@ class ReportingTaxonomyMap(MaintainableArtefact):
     valid_from: datetime | None = field(default=None, converter=as_utc)
     valid_to: datetime | None = field(default=None, converter=as_utc)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
     #: SDMX ``@isExternalReference``, ``@serviceURL``, ``@structureURL`` — see
-    #: `MaintainableArtefact` (#422).
+    #: `MaintainableArtefact`.
     is_external_reference: bool = False
     service_url: str | None = None
     structure_url: str | None = None
     #: SDMX 3.1 ``@isPartialLanguage``: some text is missing a language the
-    #: rest carries (#422).
+    #: rest carries.
     is_partial_language: bool = False
 
 
@@ -389,17 +390,17 @@ class OrganisationSchemeMap(MaintainableArtefact):
     valid_from: datetime | None = field(default=None, converter=as_utc)
     valid_to: datetime | None = field(default=None, converter=as_utc)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
     #: SDMX ``@isExternalReference``, ``@serviceURL``, ``@structureURL`` — see
-    #: `MaintainableArtefact` (#422).
+    #: `MaintainableArtefact`.
     is_external_reference: bool = False
     service_url: str | None = None
     structure_url: str | None = None
     #: SDMX 3.1 ``@isPartialLanguage``: some text is missing a language the
-    #: rest carries (#422).
+    #: rest carries.
     is_partial_language: bool = False
 
 
@@ -416,7 +417,7 @@ def _to_value_type(value: ToValueType | str | None) -> ToValueType | None:
 
 
 #: The ``<com:AnnotationType>`` on a `RepresentationMap` an SDMX-ML 2.1 reader
-#: built from a component map's inline ``<ValueMap>`` (#422). 3.x keeps value
+#: built from a component map's inline ``<ValueMap>``. 3.x keeps value
 #: pairs only in a maintainable map, so the reader gives the pairs one, named
 #: ``<structure map id>_VALUE_MAP_<n>`` after the component map's position; the
 #: mark is how a 2.1 write knows to put them back inline rather than refuse a
@@ -435,7 +436,7 @@ class ComponentMap(AnnotableArtefact):
     sources: tuple[str, ...] = field(converter=_to_texts)
     targets: tuple[str, ...] = field(converter=_to_texts)
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
-    #: How the values are mapped (SDMX 3.x ``<RepresentationMap>``, #422): a
+    #: How the values are mapped (SDMX 3.x ``<RepresentationMap>``): a
     #: `RepresentationMap`, or one of the structure map's own `EpochMap` /
     #: `DatePatternMap`s, by URN. None maps the values unchanged.
     #:
@@ -449,7 +450,7 @@ class ComponentMap(AnnotableArtefact):
     #: SDMX-ML 2.1's third ``<RepresentationMapping>``: the uncoded format the
     #: target takes (``<ToTextFormat>``), always with `to_value_type`. SDMX 3.x
     #: has no counterpart, so a 3.x or SDMX-JSON write drops it (declared in
-    #: `formats/gaps.py`, #422).
+    #: `formats/gaps.py`).
     to_text_format: Facet | None = field(default=None, converter=to_text_format)
     #: What of the source value the target takes, with `to_text_format`.
     to_value_type: ToValueType | None = field(default=None, converter=_to_value_type)
@@ -511,7 +512,7 @@ class EpochMap(IdentifiableArtefact, ParsesUrn):
     resolve_period: ResolvePeriod | None = field(default=None, converter=_to_resolve_period)
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
 
 
@@ -537,7 +538,7 @@ class DatePatternMap(IdentifiableArtefact, ParsesUrn):
     resolve_period: ResolvePeriod | None = field(default=None, converter=_to_resolve_period)
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
 
 
@@ -556,7 +557,7 @@ class FrequencyFormatMapping(IdentifiableArtefact, ParsesUrn):
     date_pattern: str = ""
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
 
 
@@ -686,33 +687,33 @@ class StructureMap(MaintainableArtefact):
     source: Ref[object] | None = field(converter=to_optional_ref, default=None, validator=refuse_urn_text)
     target: Ref[object] | None = field(converter=to_optional_ref, default=None, validator=refuse_urn_text)
     maps: tuple[ComponentMap, ...] = field(factory=tuple, converter=tuple)
-    #: SDMX 3.x's date and value maps (#422), each in the wire's own list.
+    #: SDMX 3.x's date and value maps, each in the wire's own list.
     epoch_maps: tuple[EpochMap, ...] = field(factory=tuple, converter=tuple)
     date_pattern_maps: tuple[DatePatternMap, ...] = field(factory=tuple, converter=tuple)
     frequency_format_mappings: tuple[FrequencyFormatMapping, ...] = field(factory=tuple, converter=tuple)
     fixed_value_maps: tuple[FixedValueMap, ...] = field(factory=tuple, converter=tuple)
-    #: SDMX-ML 2.1's ``@isExtension``: the target structure extends the source
-    #: (#422). 3.x has no such attribute.
+    #: SDMX-ML 2.1's ``@isExtension``: the target structure extends the source.
+    #: 3.x has no such attribute.
     is_extension: bool = False
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
     valid_from: datetime | None = field(default=None, converter=as_utc)
     valid_to: datetime | None = field(default=None, converter=as_utc)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
     #: SDMX ``@isExternalReference``, ``@serviceURL``, ``@structureURL`` — see
-    #: `MaintainableArtefact` (#422).
+    #: `MaintainableArtefact`.
     is_external_reference: bool = False
     service_url: str | None = None
     structure_url: str | None = None
     #: SDMX 3.1 ``@isPartialLanguage``: some text is missing a language the
-    #: rest carries (#422).
+    #: rest carries.
     is_partial_language: bool = False
 
     def __attrs_post_init__(self) -> None:
-        # Its whole-artefact rules, now that it is whole (#492).
+        # Its whole-artefact rules, now that it is whole.
         enforce(self)
 
 
@@ -775,20 +776,20 @@ class StructureSet(MaintainableArtefact):
     valid_from: datetime | None = field(default=None, converter=as_utc)
     valid_to: datetime | None = field(default=None, converter=as_utc)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
     #: SDMX ``@isExternalReference``, ``@serviceURL``, ``@structureURL`` — see
-    #: `MaintainableArtefact` (#422).
+    #: `MaintainableArtefact`.
     is_external_reference: bool = False
     service_url: str | None = None
     structure_url: str | None = None
     #: SDMX 3.1 ``@isPartialLanguage``: some text is missing a language the
-    #: rest carries (#422).
+    #: rest carries.
     is_partial_language: bool = False
 
 
 def is_built_value_map(m: object) -> bool:
-    """A `RepresentationMap` an SDMX-ML 2.1 reader built from an inline ``<ValueMap>`` (#422).
+    """A `RepresentationMap` an SDMX-ML 2.1 reader built from an inline ``<ValueMap>``.
 
     Marked `BUILT_VALUE_MAP_TYPE`, data type to data type, each mapping one
     literal value to one: what a 2.1 write can put back inline, and nothing

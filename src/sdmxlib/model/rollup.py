@@ -3,7 +3,7 @@
 The central query in hierarchical analysis: totalling observations by province
 needs each geography mapped to the province containing it. Applications were
 building it by hand — traverse the tree in Python, materialise a dict, register
-a view, join, unregister — with their own cache around it (#274).
+a view, join, unregister — with their own cache around it.
 
 Its own module because it survived §3. `HierarchyNodeQuery` was retired in
 favour of the path language, and this went with neither: it is a *mapping*

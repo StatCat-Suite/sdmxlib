@@ -60,7 +60,7 @@ def _to_key_pairs(v: Iterable[Sequence[str]]) -> tuple[tuple[str, str], ...]:
 
     A plain ``converter=tuple`` fixes the outer sequence and leaves the pairs
     as whatever was passed, so ``DataKey(values=[["FREQ", "A"]])`` would hold a
-    list inside a tuple and the annotation would be false one level down (#371).
+    list inside a tuple and the annotation would be false one level down.
     The only nested declaration in the model, which is why it is the only
     field needing more than the builtin.
     """
@@ -82,7 +82,7 @@ class TimeBound:
 
 
 def _bounded(time_range: TimeRange, _attribute: Attribute[TimeBound | None], end: TimeBound | None) -> None:
-    """Refuse a `TimeRange` with neither bound (#492).
+    """Refuse a `TimeRange` with neither bound.
 
     On `end`, since attrs runs a field's validator once every field is set, so
     `start` is there to read. A field validator and not `__attrs_post_init__`,
@@ -109,14 +109,15 @@ class TimeRange:
     start: TimeBound | None = None
     end: TimeBound | None = field(default=None, validator=_bounded)
     #: When the selection starts to apply, as written (`StandardTimePeriodType`)
-    #: — SDMX 3.x's ``TimeRange/@validFrom`` (#422). 2.1 has no such attribute.
+    #: — SDMX 3.x's ``TimeRange/@validFrom``. 2.1 has no such attribute.
     valid_from: str | None = None
     #: When the selection stops applying, likewise.
     valid_to: str | None = None
 
 
 def _cascade(value: CascadeSelection | None) -> CascadeSelection:
-    """An unstated cascade is the code alone, every format's default (#503)."""
+    """An unstated cascade is the code alone, every format's default."""
+    # Defaults and minimal output: #503.
     return CascadeSelection.SELF_ONLY if value is None else value
 
 
@@ -170,14 +171,14 @@ class KeyValue:
     time_range: TimeRange | None = None
     #: Whether the values (or the time range) are the dimension's part of the
     #: region, or excluded from it — SDMX's `@include` on the value set,
-    #: default true (#422). Not the region's own `CubeRegion.include`: an
+    #: default true. Not the region's own `CubeRegion.include`: an
     #: included region may still exclude some of one dimension's values.
     include: bool = True
     #: For a codelist extension: whether a value names the code without the
-    #: extension's prefix. SDMX 3.x only (#422).
+    #: extension's prefix. SDMX 3.x only.
     remove_prefix: bool = False
     #: When this value set applies, as written (`StandardTimePeriodType`).
-    #: SDMX 3.x only, and only on a dimension's set (#422).
+    #: SDMX 3.x only, and only on a dimension's set.
     valid_from: str | None = None
     valid_to: str | None = None
 
@@ -199,10 +200,10 @@ class ComponentValueSet:
     #: As `KeyValue.values`.
     values: frozenset[RegionValue] = field(factory=frozenset, converter=_to_region_values)
     time_range: TimeRange | None = None
-    #: As `KeyValue.include` (#422).
+    #: As `KeyValue.include`.
     include: bool = True
     #: As `KeyValue.remove_prefix`. A component's set has no validity of its
-    #: own: SDMX 3.x prohibits it here (#422).
+    #: own: SDMX 3.x prohibits it here.
     remove_prefix: bool = False
 
     def codes(self) -> frozenset[str]:
@@ -221,13 +222,13 @@ class DataKey(AnnotableArtefact):
 
     values: tuple[tuple[str, str], ...] = field(factory=tuple, converter=_to_key_pairs)
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
-    #: SDMX 3.x ``@validFrom`` / ``@validTo`` on a key (#422), standard time
+    #: SDMX 3.x ``@validFrom`` / ``@validTo`` on a key, standard time
     #: periods kept as written, as a `KeyValue`'s are.
     valid_from: str | None = None
     valid_to: str | None = None
     #: SDMX 3.x ``<Component>``: the attribute or measure values the key's
     #: data has, as a cube region's component value sets — the same schema
-    #: type (`DataComponentValueSetType`), so the same class (#422).
+    #: type (`DataComponentValueSetType`), so the same class.
     components: tuple[ComponentValueSet, ...] = field(factory=tuple, converter=tuple)
 
 
@@ -334,7 +335,8 @@ class ReleaseCalendar:
 
 
 def _to_urls(values: Iterable[str]) -> tuple[str, ...]:
-    """URLs as a tuple, refusing one bare string — its characters are not URLs (#261)."""
+    """URLs as a tuple, refusing one bare string — its characters are not URLs."""
+    # A bare string read as its characters is the bug in #261.
     if isinstance(values, str):
         msg = f"expected a tuple of URLs, got the string {values!r}; write ({values!r},)"
         raise TypeError(msg)
@@ -455,14 +457,15 @@ class DataConstraint(MaintainableArtefact):
     constraint_type: ConstraintType = field(default=ConstraintType.ALLOWED, converter=ConstraintType.parse)
     attachment: ConstraintAttachment = field(factory=ConstraintAttachment)
     regions: tuple[CubeRegion, ...] = field(factory=tuple, converter=tuple)
+    # Regressions: a key set dropped silently (#241), and an excluded set read
+    # as allowed once the sets were flattened into one tuple (#479).
     #: Explicit observation keys, as ``<str:DataKeySet>``. `DataConstraintType`
     #: is ``DataKeySet | CubeRegion`` in 3.0/3.1 and 2.1's ContentConstraint
     #: carries both, so a constraint may select by whole key as well as by
-    #: per-dimension region. Modelling only the region meant a document
-    #: carrying a key set lost it silently (#241) — and made the advice in the
-    #: 3.0 refusal of `AttachmentConstraint` ("use a DataConstraint")
-    #: impossible to follow. Each set says whether its keys are included or
-    #: excluded; flattened into one tuple, an excluded set read as allowed (#479).
+    #: per-dimension region, and the advice in the 3.0 refusal of
+    #: `AttachmentConstraint` ("use a DataConstraint") can be followed. Each set
+    #: says whether its keys are included or excluded, so an excluded set stays
+    #: excluded.
     data_key_sets: tuple[DataKeySet, ...] = field(factory=tuple, converter=tuple)
     reference_period: ReferencePeriod | None = None
     release_calendar: ReleaseCalendar | None = None
@@ -470,17 +473,17 @@ class DataConstraint(MaintainableArtefact):
     valid_from: datetime | None = field(default=None, converter=as_utc)
     valid_to: datetime | None = field(default=None, converter=as_utc)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
     #: SDMX ``@isExternalReference``, ``@serviceURL``, ``@structureURL`` — see
-    #: `MaintainableArtefact` (#422).
+    #: `MaintainableArtefact`.
     is_external_reference: bool = False
     service_url: str | None = None
     structure_url: str | None = None
     #: SDMX 3.1 ``@isPartialLanguage``: some text is missing a language the
-    #: rest carries (#422).
+    #: rest carries.
     is_partial_language: bool = False
 
     def allows(self, key: dict[str, str]) -> bool:
@@ -534,7 +537,7 @@ class DataConstraint(MaintainableArtefact):
         return AvailabilityConstraint(attachment=self.attachment, region=self.regions[0], annotations=self.annotations)
 
     def __attrs_post_init__(self) -> None:
-        # Its whole-artefact rules, now that it is whole (#492).
+        # Its whole-artefact rules, now that it is whole.
         enforce(self)
 
 
@@ -570,15 +573,15 @@ class AttachmentConstraint(MaintainableArtefact):
     valid_from: datetime | None = field(default=None, converter=as_utc)
     valid_to: datetime | None = field(default=None, converter=as_utc)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
     #: SDMX ``@isExternalReference``, ``@serviceURL``, ``@structureURL`` — see
-    #: `MaintainableArtefact` (#422).
+    #: `MaintainableArtefact`.
     is_external_reference: bool = False
     service_url: str | None = None
     structure_url: str | None = None
     #: SDMX 3.1 ``@isPartialLanguage``: some text is missing a language the
-    #: rest carries (#422).
+    #: rest carries.
     is_partial_language: bool = False
 
     def to_data_constraint(self) -> DataConstraint:
@@ -621,7 +624,7 @@ class AttachmentConstraint(MaintainableArtefact):
     #: The attachment alternatives SDMX 3.1's availability may name.
 
     def __attrs_post_init__(self) -> None:
-        # Its whole-artefact rules, now that it is whole (#492).
+        # Its whole-artefact rules, now that it is whole.
         enforce(self)
 
 
@@ -762,7 +765,7 @@ class MetadataConstraint(MaintainableArtefact):
     is_partial_language: bool = False
 
     def __attrs_post_init__(self) -> None:
-        # Its whole-artefact rules, now that it is whole (#492).
+        # Its whole-artefact rules, now that it is whole.
         enforce(self)
 
 

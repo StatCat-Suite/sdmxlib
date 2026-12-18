@@ -78,7 +78,7 @@ class SdmxUrn(Generic[T_co]):  # noqa: UP046 — a phantom needs its variance st
     id: str
     version: str = "latest"
     item_id: str | None = None
-    # Lazy cache for __str__ (issue #117). The URN is frozen so the string
+    # Lazy cache for __str__. The URN is frozen so the string
     # is invariant for the lifetime of the object. Skipped from eq/repr/init.
     _str_cache: str | None = field(init=False, default=None, eq=False, repr=False)
 
@@ -196,7 +196,7 @@ class SdmxUrn(Generic[T_co]):  # noqa: UP046 — a phantom needs its variance st
     # ── String representation ──────────────────────────────────────────────
 
     def __str__(self) -> str:
-        """Round-trip to full URN string. Cached on first call (#117)."""
+        """Round-trip to full URN string. Cached on first call."""
         cached = self._str_cache
         if cached is not None:
             return cached
@@ -278,13 +278,13 @@ def _from_fields[T](fields: _Fields) -> SdmxUrn[T]:
 
 
 class ParsesUrn:
-    """`<Class>.parse_urn(text)`: parse a URN string as naming *this* class (#399).
+    """`<Class>.parse_urn(text)`: parse a URN string as naming *this* class.
 
     The parsing half of `urn_for`, and typed the same way — the class is the
     witness, so `Concept.parse_urn(text)` is `SdmxUrn[Concept]` and
     `Ref.unresolved(Concept.parse_urn(text))` is a `Ref[Concept]`. That is what
     the readers need when they rebuild a typed reference from a stored string,
-    and what `SdmxUrn.parse` stopped supplying when it became `SdmxUrn[object]`.
+    and what `SdmxUrn.parse`, which returns `SdmxUrn[object]`, does not supply.
 
     A mixin rather than a parameter on `SdmxUrn.parse`: a `kind=` argument
     would be a type witness the function never reads, which ruff rightly calls
@@ -297,8 +297,10 @@ class ParsesUrn:
     to parse with from the URN where a slot admits two — an enumeration may be a
     `Codelist` or a `ValueList` (`representation.enumeration_ref`). Item URNs
     take `parse_item`'s fast path — the readers parse them by the hundred
-    thousand (#154).
+    thousand.
     """
+
+    # The parse volume is measured in #154.
 
     __slots__ = ()
 

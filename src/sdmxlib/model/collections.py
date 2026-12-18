@@ -39,7 +39,7 @@ class SupportsId(Protocol):
     without a runtime ``getattr``/``cast`` dance.
 
     A read-only property, not a bare attribute: a protocol attribute is
-    writable, and no frozen item's ``id`` is (#492).
+    writable, and no frozen item's ``id`` is.
     """
 
     @property
@@ -59,14 +59,14 @@ class SdmxItem(SupportsId, Protocol):
     property of the item class, and `_refshape.item_fields` uses exactly this
     declaration to find which fields of a scheme hold items — a table of
     (scheme, accessor) rows somewhere else would have to be kept in step by
-    hand, and `validate_references` shipped for four milestones with one that
-    listed a single class (#404).
+    hand.
 
     The maintainables declare the same pair for their own scheme-level URN, so
     carrying it is not by itself what makes something an item; not being a
     `MaintainableArtefact` is the other half.
     """
 
+    # A hand-kept table that listed a single class is the bug in #404.
     sdmx_package: ClassVar[str]
     sdmx_class: ClassVar[str]
 
@@ -77,7 +77,7 @@ class SupportsUri(Protocol):
 
     Every identifiable artefact does — maintainables, items and components
     alike — so the format layer takes this rather than a union of forty
-    concrete types when all it needs is the optional external link (#238).
+    concrete types when all it needs is the optional external link.
     """
 
     @property
@@ -247,8 +247,9 @@ class ItemList[T: SupportsId](Sequence[T]):
             return self._items == other._items
         return NotImplemented
 
+    # Regression: #290.
     #: Not hashable, and the declaration says so rather than a method failing
-    #: at the point of use (#290).
+    #: at the point of use.
     #:
     #: The items are frozen and deliberately unhashable —
     #: `@frozen(unsafe_hash=False)`, equal by value, keyed by `urn` — so the
@@ -259,8 +260,8 @@ class ItemList[T: SupportsId](Sequence[T]):
     # CPython, `dataclasses` and `attrs` all use it — and it is the *only*
     # spelling that makes `isinstance(x, Hashable)` answer False. basedpyright
     # rejected every form of it, even a fully annotated
-    # `ClassVar[Callable[..., int] | None]`; pyrefly, the one checker here
-    # (#425), accepts it. The alternative — a `__hash__`
+    # `ClassVar[Callable[..., int] | None]`; pyrefly, the one checker here,
+    # accepts it. The alternative — a `__hash__`
     # that raises — passes the checker and lies at runtime:
     # `isinstance(x, Hashable)` becomes True, so code that feature-detects
     # hashability gets the wrong answer and fails later instead of earlier.
@@ -481,8 +482,9 @@ class ArtefactList[T: Maintainable](Sequence[T]):
             return self._items == other._items
         return NotImplemented
 
+    # Regression: #290.
     #: Not hashable, and the declaration says so rather than a method failing
-    #: at the point of use (#290).
+    #: at the point of use.
     #:
     #: The items are frozen and deliberately unhashable —
     #: `@frozen(unsafe_hash=False)`, equal by value, keyed by `urn` — so the
@@ -493,8 +495,8 @@ class ArtefactList[T: Maintainable](Sequence[T]):
     # CPython, `dataclasses` and `attrs` all use it — and it is the *only*
     # spelling that makes `isinstance(x, Hashable)` answer False. basedpyright
     # rejected every form of it, even a fully annotated
-    # `ClassVar[Callable[..., int] | None]`; pyrefly, the one checker here
-    # (#425), accepts it. The alternative — a `__hash__`
+    # `ClassVar[Callable[..., int] | None]`; pyrefly, the one checker here,
+    # accepts it. The alternative — a `__hash__`
     # that raises — passes the checker and lies at runtime:
     # `isinstance(x, Hashable)` becomes True, so code that feature-detects
     # hashability gets the wrong answer and fails later instead of earlier.

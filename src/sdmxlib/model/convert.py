@@ -110,8 +110,7 @@ class AnnotationDict(TypedDict, total=False):
     Unlike the representation payload below, this shape is *written out* by
     hand in both directions, so a `TypedDict` binds the two halves together:
     a key renamed in `_annotation_to_dict` and not in `_parse_annotation` is
-    now a type error rather than a field that silently stops round-tripping
-    (#285).
+    a type error rather than a field that silently stops round-tripping.
     """
 
     id: str
@@ -128,8 +127,9 @@ def _representation_to_dict(rep: Ref[object] | Facet | None) -> dict[str, Any] |
     mirrors it with ``Facet(**kwargs)`` — both are generic over whatever fields
     the model declares. A `TypedDict` would have to restate all twelve and
     would go stale the moment `Facet` gains a thirteenth, trading a real
-    drift risk for type information neither side actually consumes (#285).
+    drift risk for type information neither side actually consumes.
     """
+    # The `TypedDict` alternative was weighed and declined in #285.
     if rep is None:
         return None
     if isinstance(rep, Ref):
@@ -243,7 +243,7 @@ def _parse_representation(data: dict[str, Any]) -> Ref[object] | Facet:
     """Rebuild a representation. `Any` for the same reason its twin is.
 
     ``Facet(**kwargs)`` is generic over whatever fields the model declares;
-    see `_representation_to_dict` (#285).
+    see `_representation_to_dict`.
     """
     kind = data.get("kind", "Facet")
     if kind == "Enumeration":

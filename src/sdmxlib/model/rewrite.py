@@ -3,12 +3,12 @@
 Two rewrites share one walk over the model's references:
 
 - `rewrite(msg, mapping)` changes chosen artefacts' URNs — version, id or
-  agency — as a 2.1 → 3.x migration does (GH-406), and moves every
+  agency — as a 2.1 → 3.x migration does, and moves every
   reference, item reference and `Link.urn` naming them.
 - `rewrite_versions` rewrites versions only SDMX 2.1 accepts, at ingest,
   described below.
 
-## Versions only SDMX 2.1 accepts (#420, #424)
+## Versions only SDMX 2.1 accepts
 
 They are refused at ingest, unless rewritten.
 
@@ -120,7 +120,7 @@ class RewrittenVersion:
 def check_ingestable(artefacts: Iterable[SupportsUrn]) -> None:
     """Refuse an artefact whose version 3.x cannot hold.
 
-    What no format can write is refused as the artefact is built (#492), so
+    What no format can write is refused as the artefact is built, so
     this asks only what depends on the store's model: a 2.1-only version.
 
     Accumulated across the batch, so one error names every problem.
@@ -283,7 +283,7 @@ def _rebuild[O](obj: O, follow: _Follow, *, links: bool = False, annotations: fr
 
     With *annotations*, an annotation of one of those types whose `title` is a
     URN *follow* changes is rebuilt too: a creator's convention for a
-    reference, such as .Stat's ``METADATA`` (GH-399).
+    reference, such as .Stat's ``METADATA``.
     """
     value = _rewrite_value(obj, follow, links=links, annotations=annotations)
     # `attrs.evolve` keeps the class, so this only narrows what is known.
@@ -410,7 +410,7 @@ def _fields(cls: type, *, links: bool, annotations: bool = False) -> tuple[str, 
     return tuple(names)
 
 
-# ── Identity rewrite (GH-406) ──────────────────────────────────────────────
+# ── Identity rewrite ──────────────────────────────────────────────────────
 
 #: An artefact's URN as it is, to its URN as it should be.
 type UrnMap = Mapping[SdmxUrn[object], SdmxUrn[object]]

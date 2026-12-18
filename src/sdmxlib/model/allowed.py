@@ -1,4 +1,4 @@
-"""The codes a structure's Allowed data constraints leave each component (GH-491).
+"""The codes a structure's Allowed data constraints leave each component.
 
 A data constraint narrows what a dataflow's data may hold. `allowed_codes`
 applies the Allowed ones to each enumerated component of a DSD, the way the
