@@ -22,9 +22,9 @@ The ratchets:
   annotation in `src/` and `cli/src/`; each binds an `Any`.
 - `type-ignore`: `# type: ignore` comments in `tests/`, which suppress the
   whole line whatever their bracket says.
-- `issue-refs-docstrings`: issue references (`#N`, `!N`, `%N`, `GH-N`) in
-  docstrings and `#:` doc comments, keyed by tree.
-- `issue-refs-comments`: issue references in plain comments, keyed by tree.
+- `issue-refs-comments`: issue references (`#N`, `!N`, `%N`, `GH-N`) in plain
+  comments, keyed by tree. A reference in a docstring or `#:` comment fails
+  `tools/check_docstrings.py`, which reads the same `ISSUE_REF`.
 
 The pyrefly rules marked TEMPORARY in `pyrefly.toml` are held by pyrefly's
 own baseline, `tools/baselines/pyrefly.json`, which `just typecheck` reads
@@ -96,24 +96,6 @@ def comments(text: str) -> Iterator[str]:
         return
 
 
-def docstrings(text: str) -> Iterator[str]:
-    """Each string statement in a module, class or function body of *text*."""
-    try:
-        tree = ast.parse(text)
-    except SyntaxError:
-        return
-    for node in ast.walk(tree):
-        if not isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
-            continue
-        for statement in node.body:
-            if (
-                isinstance(statement, ast.Expr)
-                and isinstance(statement.value, ast.Constant)
-                and isinstance(statement.value.value, str)
-            ):
-                yield statement.value.value
-
-
 def suppressions(text: str) -> Counter[str]:
     """Suppression comments in *text*, keyed `tool:code` (`tool` when it names no code)."""
     found: Counter[str] = Counter()
@@ -156,13 +138,6 @@ def casts(text: str) -> int:
 def type_ignores(text: str) -> int:
     """`# type: ignore` comments in *text*, with or without a bracket."""
     return sum(1 for comment in comments(text) if re.search(r"#\s*type:\s*ignore\b", comment))
-
-
-def doc_issue_refs(text: str) -> int:
-    """Issue references in the docstrings and `#:` doc comments of *text*."""
-    in_docstrings = sum(len(ISSUE_REF.findall(doc)) for doc in docstrings(text))
-    in_doc_comments = sum(len(ISSUE_REF.findall(c[2:])) for c in comments(text) if c.startswith("#:"))
-    return in_docstrings + in_doc_comments
 
 
 def comment_issue_refs(text: str) -> int:
@@ -260,11 +235,6 @@ RATCHETS = (
         lambda r: Counter({"total": _per_file(LIBRARY, unannotated_getattr, r)}),
     ),
     Ratchet("type-ignore", "`# type: ignore` comments in tests/", lambda r: _per_tree(("tests",), type_ignores, r)),
-    Ratchet(
-        "issue-refs-docstrings",
-        "Issue references in docstrings and `#:` comments, by tree",
-        lambda r: _per_tree(PYTHON_TREES, doc_issue_refs, r),
-    ),
     Ratchet(
         "issue-refs-comments",
         "Issue references in plain comments, by tree",

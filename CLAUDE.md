@@ -164,7 +164,8 @@ and the issue.
 `bench/` and `cli/src/`:
 
 - No docstring or `#:` doc comment carries an issue reference. A docstring
-  says what the code or test does.
+  says what the code or test does. `just check-docstrings` fails on one, in
+  `fuzz/` too.
 - A reference that explains a decision the code cannot explain sits in a
   plain comment beside the code: a surprising behaviour, an open limitation,
   a measurement, or a rejected alternative.
@@ -610,10 +611,12 @@ prose otherwise.
 does not.** That setting checks a docstring's *structure* (summary line, blank
 lines, punctuation) and never reads its markup or rejects a NumPy section.
 
-Three arms, all at zero here: a grep for roles and literal blocks, a match for
-a NumPy section *name followed by a rule*, and pydoclint's `DOC003` for a
+Four arms, all at zero here: a grep for roles and literal blocks, a match for
+a NumPy section *name followed by a rule*, pydoclint's `DOC003` for a
 docstring that is not Google-shaped without either — a `:param x:` field list
-carries no role and no underline, so only the third arm sees it.
+carries no role and no underline, so only the third arm sees it — and an issue
+reference in a docstring or `#:` comment, over every Python tree ("Where an
+issue reference may sit").
 
 The second arm keys on the section name, never a bare rule, because some
 module docstrings head **prose** with an RST rule (`formats/sdmx_json/_dto.py`,
@@ -775,8 +778,9 @@ moves off `tools/any_baseline.txt` in either direction. Rising means a new one
 slipped in; *falling* also fails, so a drop is recorded with `--write` and
 shows as a lowered baseline in the diff. `just check-quality` holds more
 counts the same way (`tools/quality_metrics.py`, baselines in
-`tools/baselines/`): suppression comments by rule, `cast` calls, `# type:
-ignore` in `tests/`, and issue references in docstrings and comments.
+`tools/baselines/`): suppression comments by rule, `cast` calls, unannotated
+three-argument `getattr` receivers, `# type: ignore` in `tests/`, and issue
+references in plain comments.
 `just quality` prints them with the counts that are only reported.
 
 **Ruff warnings fail the gate too** (`just lint`). Ruff exits 0 on a
