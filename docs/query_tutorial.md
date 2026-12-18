@@ -136,7 +136,7 @@ materialised lists. The declared type names them, so a type checker knows
 `codes` is a query.
 
 Roots that name a *part* of an artefact — `sl.q.component`, `sl.q.concept`,
-`sl.q.annotation` and eighteen others — build nothing, because a dimension has
+`sl.q.annotation` and twenty others — build nothing, because a dimension has
 no independent identity to return. `collect()` on one raises `TypeError`
 naming what to use instead, and their declared element type is `Never`, so any
 use of the result is also a type error.
@@ -159,7 +159,8 @@ So: reach for `collect()` when the next step is *navigation* — following
 scale. `count()` and `ids()` never leave the database at all.
 
 `collect(annotations=False)` skips the annotation read where you do not need
-it — half of `q.code`'s 2372 ms above. Annotations are read *by default*
+it, about a third of `q.code`'s 2372 ms above. Only `q.code` and `q.hcode`
+accept it; any other root raises `ValueError`. Annotations are read *by default*
 because a silently empty `.annotations` is wrong data; skipping them must be a
 choice the caller makes.
 
@@ -265,9 +266,9 @@ print(reg.query(q).filter(q.name["en"].str.caseless.contains("EUROPE")).ids())  
 ```
 
 !!! note "`==` stays case-sensitive"
-    `.caseless` applies to the `.str` operations. An id comparison is an
-    identity check, and folding case there would make `FR` and `fr` the same
-    artefact.
+    A plain `q.id == "cl_freq"` is an identity check and stays
+    case-sensitive. For a case-insensitive id lookup, write
+    `q.id.str.caseless == "cl_freq"`, which finds `CL_FREQ`.
 
 ## 7. Fan-outs — when a hop reaches many
 
@@ -369,8 +370,8 @@ rows = reg.query(q).group_by(q.codelist.id).agg(n=q.id.count()).having(q.id.coun
 print(rows.to_dicts())   # [{'id': 'CL_AREA', 'n': 6}, {'id': 'CL_FREQ', 'n': 3}]
 ```
 
-Besides `count()` there are `n_unique()`, `min()`, `max()`, `list()` and
-`unique()`.
+Besides `count()` there are `n_unique()`, `sum()`, `mean()`, `min()`, `max()`,
+`list()` and `unique()`. `sum` and `mean` need a numeric column.
 
 ## 11. Windows — ranking within a group
 
@@ -459,7 +460,8 @@ q = sl.q.dataflow
 print(reg.query(q).filter(q.agency == "ECB").to_sql().sql.splitlines()[0])   # 'SELECT s0.* FROM sdmx.artefact s0'
 ```
 
-`.explain()` gives the database's plan, and `.preview(n)` runs a limited
+`.explain()` shows the compiled SQL and its bound parameters without running
+anything, and `.preview(n)` runs a limited
 version and returns a frame — useful when you are building a long chain and
 want to see the shape before committing to it.
 

@@ -266,5 +266,7 @@ assert b"isMultiLingual" not in sl.to_xml(plain_text, version="3.1")
 ```
 
 Identity (an artefact's or reference's id, agency, version and class) and
-anything a format requires are always written. There is no option to spell
-defaults out.
+anything a format requires are always written. One default can be spelled
+out on request: `stated_defaults={"MetadataAttribute/@maxOccurs"}` on
+`sl.serialize` or `sl.to_xml` writes `maxOccurs="1"`, for a consumer that
+misreads its absence.

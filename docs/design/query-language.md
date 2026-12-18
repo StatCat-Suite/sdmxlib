@@ -2,7 +2,7 @@
 
 **Status: built.** This is the design of the path language as it ships in
 `src/sdmxlib/query/` — what it is, the rules it follows, and the reasons for
-them. The surface is `sl.q` (one accessor per stored relation, 48 of them),
+them. The surface is `sl.q` (one accessor per stored relation, 53 of them),
 `reg.query(root)`, and the `Query` / `Select` / `Grouped` / `Page` objects it
 returns. It compiles to one DuckDB statement, serves `RestRegistry` by fetching
 and then compiling, and reaches a dataflow's observations through
@@ -299,7 +299,7 @@ fan-out's aggregates for projections (§6).
 
 ### 3.1 Edges are declared once and read both ways
 
-`query/_edges.py` declares one `Edge` per storage foreign key — 110 of them.
+`storage/_edges.py` declares one `Edge` per storage foreign key — 148 of them.
 `dsd.components` (down) and `component.dsd` (up) are the same
 `dsd_component.dsd_urn`, declared once with an inverse name (SQLAlchemy's
 `back_populates`, Django's `related_name`), so the compiler keeps a single edge

@@ -274,7 +274,9 @@ paths agree on every two-character string. Measured on 2026-10-30 against
 | OECD 3.0 codelists, SDMX-ML, 78 MB | 361,808 | 2.39 s | 2.56 s | 2.44 s |
 | OECD 3.0 codelists, SDMX-JSON, 128 MB | 362,010 | 0.83 s | 0.98 s | 0.88 s |
 
-No memo was added.
+No memo was added in this measurement. `_SEEN_TAGS` (D7) came later: a set of
+accepted tags, cleared at `_SEEN_TAGS_MAX`, that skips the check for a tag
+already seen. It does not go through `SingleFlight`; `caching.md` lists it.
 
 ## Alternatives considered
 

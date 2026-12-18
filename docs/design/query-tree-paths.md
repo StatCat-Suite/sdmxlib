@@ -445,5 +445,5 @@ it flagged as wrong then are correct now, for the first time.
 
 The relations this list once named as having no accessor at all
 (`metadata_attribute`, `representation_map`, `hierarchy_association`,
-`agency`, ...) all have one now — `sl.q` has 48 — and the old per-relation
+`agency`, ...) all have one now — `sl.q` has 53 — and the old per-relation
 query classes, `ArtefactQuery` among them, are gone.

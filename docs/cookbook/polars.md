@@ -10,7 +10,8 @@ generation, validation, and label enrichment.
 `sdmxlib.polars.schema` returns a `dict[str, pl.DataType]` you can pass
 directly to `pl.read_csv` or `pl.scan_csv`. Enumerated dimensions become
 `pl.Enum` (which enforces valid codes and saves memory); time periods map to
-`pl.String`.
+`pl.String`, except a `GregorianDay` or `Date` time dimension, which becomes
+`pl.Date`.
 
 ```python
 import polars as pl

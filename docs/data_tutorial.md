@@ -22,8 +22,8 @@ import sdmxlib.polars as slpl
 sdmxlib represents a dataflow's observations as an `ObsQuery` — the same
 path language `reg.query(...)` speaks over structural metadata, rooted at one
 dataflow. It is **lazy**: building it, filtering it and selecting from it
-fetch nothing. Rows arrive only at a terminal — `frame`, `collect`, `stream`,
-`pivot`, `validate`, or one of the `sink_*` methods.
+fetch nothing. Rows arrive only at a terminal — `frame`, `select(...).collect()`,
+`stream`, `pivot`, `validate`, or one of the `sink_*` methods.
 
 The DSD is always present: it names the columns, types them, drives
 validation, and supplies the labels.
@@ -44,7 +44,7 @@ ObsQuery
 terminal:
 
 ```python
-reg = sl.RestRegistry(sl.Provider.ECB)  # closed in section 6; `with` works too
+reg = sl.RestRegistry(sl.Provider.ECB)  # closed in section 7; `with` works too
 
 obs = reg.obs(sl.Dataflow.urn_for(agency="ECB", id="EXR"))
 obs = obs.filter(
@@ -61,7 +61,8 @@ A predicate on a dimension becomes part of the SDMX REST key, so only the
 matching rows come over the wire; anything the server cannot express runs
 locally after the fetch. Unconstrained dimensions are wildcards. Calling
 `.filter()` again adds to the predicates rather than replacing them.
-`obs.explain()` says which side each predicate landed on.
+`obs.explain()` shows the SQL that runs over the fetched rows, and a line
+saying the query fetches first.
 
 The registry fetches the `Dataflow` with its structure resolved (codelists
 included), then fetches the data as SDMX-CSV the first time a terminal runs.

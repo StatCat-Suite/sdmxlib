@@ -22,7 +22,7 @@ seals through `seal(extensions=...)`.
   manifest last and refuses an edition that already has one.
 - `digests_of` (`_write.py`): sha256, md5 and crc32c
   (`google_crc32c`) of a file, from one chunked read.
-- `inventory`, `lake_files` and `tier_of` (`_write.py`): the edition's file
+- `list_files`, `lake_files` and `tier_of` (`_write.py`): the edition's file
   inventory, the data files DuckLake references, and each file's placement
   tier (by longest prefix match).
 - `settle_lake` (`_write.py`): flushes inlined data and rewrites delete files.
@@ -132,8 +132,8 @@ seals through `seal(extensions=...)`.
   (GH-335).
 - `list_files` and the `files` check skip `storage._manifest.unlisted`
   names: the manifest, its signature, and a staged manifest a crash left.
-- Data files are always tier 3. `metadata.duckdb` and `tables.ducklake` default to
-  tier 1, and other files to tier 2.
+- Data files are always `remote`. `metadata.duckdb` and `tables.ducklake` default
+  to `required`, and other files to `lazy`.
 - `copy_edition` and `check_edition` read and write no listed file for a
   manifest `decode_manifest` refuses: an unsafe `files` path or a
   `data_path` outside the product raises `ManifestError` first.

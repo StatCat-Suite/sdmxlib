@@ -11,7 +11,7 @@ behaviour behind each command; `tests/unit/edition/test_cli.py` tests the wrappi
 ## Interface
 
 - `app` — the root `typer.Typer`; the console script `sdmxlib = "sdmxlib_cli:app"`
-  in `cli/pyproject.toml`. It holds one sub-app, `bundle`.
+  in `cli/pyproject.toml`. It holds one sub-app, `edition`.
 - `sdmxlib edition check PATH --at {publish,receive,open} [--expect EARLIER]` —
   `check(path, *, at, expect)` calls `check_edition(path, at=..., expect=...)`,
   prints each finding and a summary line
@@ -19,14 +19,14 @@ behaviour behind each command; `tests/unit/edition/test_cli.py` tests the wrappi
   `ok`, 0 otherwise. `--at` is required.
 - `sdmxlib edition fetch SOURCE FLOW PATH [--key] [--start] [--end]
   [--structures-only] [--api 2.1] [--source-id]` — `fetch(...)` calls
-  `fetch_edition` and prints `<path>/<edition_id>: <product_id>, <counts>; edition id <edition_id>`.
+  `fetch_edition` and prints `<path>/<edition_id>: <product_id>, <counts>`.
   `PATH` must be absent or empty (`fetch_edition` raises `FileExistsError`
   otherwise); the edition lands in `<path>/<edition_id>/` and its data files in
   `<path>/data/`. `--api` and `--source-id` apply only to a URL `SOURCE`; a
   provider carries its own API version.
-- `sdmxlib edition copy SOURCE DESTINATION [--tiers 1,2,3]` — `copy(...)` calls
+- `sdmxlib edition copy SOURCE DESTINATION [--tiers required,lazy,remote]` — `copy(...)` calls
   `copy_edition` and prints the destination, product id, edition id and file count.
-- `sdmxlib edition files MANIFEST [--tiers 1,2,3] [--manifest]` — `files(...)`
+- `sdmxlib edition files MANIFEST [--tiers required,lazy,remote] [--manifest]` — `files(...)`
   reads the manifest with `read_manifest` and prints `edition_files(...)` one
   path per line, for `rclone --files-from -` or azcopy; `--manifest` prints
   only `<edition_id>/manifest.json`.
@@ -35,7 +35,7 @@ behaviour behind each command; `tests/unit/edition/test_cli.py` tests the wrappi
 - Private parsers: `_source(text)` (a `sl.Provider` by case-insensitive name,
   or the text itself when it contains `://`), `_flow(text)` (`AGENCY:ID(VERSION)`,
   `AGENCY:ID` meaning `latest`, or a `urn:` string, to `SdmxUrn[Dataflow]`),
-  `_tiers(text)` (comma-separated `1`/`2`/`3` to `list[Tier]`).
+  `_tiers(text)` (comma-separated `required`/`lazy`/`remote` to `list[Tier]`).
 
 ## Invariants
 

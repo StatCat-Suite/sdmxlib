@@ -57,8 +57,8 @@ them; `local` does not import `builders`.
 - Dimension sets and physical column names come from the dataflow's
   `DataflowBinding`. The column is quoted with `_duckdb.quote_identifier`
   (`local/_availability.py`); the table
-  name `<database_role>.<table_location>` is interpolated from the binding
-  unquoted.
+  is `located(database_role, table_location)`: the catalog quoted, the
+  location written as the binding gives it.
 - `build_component_availability` over a published `EditionRegistry` reads its
   stored availability: it drops a key constraint that covers every held value
   of its dimension, and takes an unconstrained dimension's held values without

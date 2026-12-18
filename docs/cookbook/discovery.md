@@ -409,7 +409,7 @@ reg.query(q.dataflow).group_by(q.dataflow.agency).len().collect()
 ┌────────┬─────┐
 │ agency ┆ len │
 ╞════════╪═════╡
-│ AG     ┆ 2   │
+│ ECB    ┆ 2   │
 │ ESTAT  ┆ 1   │
 └────────┴─────┘
 ```

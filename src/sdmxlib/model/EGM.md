@@ -2,14 +2,15 @@
 
 ## Overview
 
-`sdmxlib.model` is the SDMX information model: about 47 modules of attrs
+`sdmxlib.model` is the SDMX information model: about 60 modules of attrs
 `@frozen` artefacts (codelists, concepts, data structures, dataflows,
 constraints, mappings, hierarchies, categories, metadata structures and sets,
 and the messages that carry them). It also holds typed `SdmxUrn` identity,
 `Ref[T]` references that find their targets through a bound resolver, the
 in-memory registry, construction-time rule checks and dict conversion. It
-depends on the standard library, attrs, `typing_extensions` and
-`sdmxlib._time.as_utc` (16 modules), and imports
+depends on the standard library, attrs, `typing_extensions`, `msgspec`
+(`istring.py`), `lxml` (`_facets.py`) and `sdmxlib._time.as_utc` (17 modules),
+and imports
 nothing from `sdmxlib.formats`. One module is behavioural rather than data:
 `rollup.py`'s `AncestorMap` imports `duckdb`, `polars`, `sdmxlib.session` and
 `sdmxlib.sql`, holds a DuckDB connection and returns polars frames, for
@@ -37,9 +38,9 @@ hierarchical roll-ups.
   `MaintainableArtefact` (`base.py`): the IM's abstract classes, each a
   `__slots__ = ()` base declaring its fields as read-only properties the attrs
   subclasses override (GH-403). Annotable: `annotations`. Identifiable: + `id`,
-  `uri`; the 13 components. Nameable: + `name`, `description`; the 11 items.
+  `uri`; the 13 components. Nameable: + `name`, `description`; the 12 items.
   Maintainable: + `maintainer`, `version` and the external-reference fields;
-  the 30 artefacts, with the `sdmx_package`, `sdmx_class` and `msg_field`
+  the 33 artefacts, with the `sdmx_package`, `sdmx_class` and `msg_field`
   ClassVars and `urn_for(...)`. `OrganisationScheme` (`organisation.py`) is
   the base of the five organisation schemes.
 - `ItemList[T: SupportsId]` and `ArtefactList[T: Maintainable]`

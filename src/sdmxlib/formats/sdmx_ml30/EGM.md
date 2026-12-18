@@ -15,7 +15,7 @@ messages, which carry MetadataSets.
 - `write(msg, *, pretty_print=False, metadata_links=None, base_url=None) ->
   bytes` (`writer.py`): calls `_WRITER`, a `V3Writer` with
   `generation=V3_0`. `metadata_links` emits `<com:Link rel="metadata">`.
-- `write_kept(msg, *, pretty_print=False) -> bytes` (`writer.py`): writes a
+- `write_kept(msg, *, pretty_print=False, stated_defaults=frozenset()) -> bytes` (`writer.py`): writes a
   message that `without_dropped` has already narrowed.
 - `metadata.write(msg: MetadataMessage, *, pretty_print=False) -> bytes` and
   `metadata.read(data) -> MetadataMessage` (`metadata.py`): GenericMetadata.

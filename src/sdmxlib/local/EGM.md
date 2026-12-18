@@ -65,7 +65,6 @@ plane: it attaches the catalogs, serves observation reads and takes writes.
 - `EditionEngine` (`engine.py`): shared in-memory DuckDB engine. Provides
   refcounted `attach`/`release`, `cursor(prefix)`, `load_for_uri`, `close`,
   and the properties `connection` and `attached`.
-  The package imports it but leaves it out of `__all__`.
 - `spill_directory` (`engine.py`): the per-process spill directory under the
   system temp directory.
 - `DuckDBDataStore` (`data_store.py`): the data-plane store. Provides `open`,
@@ -105,8 +104,9 @@ plane: it attaches the catalogs, serves observation reads and takes writes.
   the registry's resolver cache, bounded in items; one read's memo over it,
   promoted into it when the read succeeds; and what a `Ref` that read builds
   looks its target up in.
-- Package exports (`__init__.py`): `EditionRegistry`, `LocalRegistry`,
-  `QueryPlan`, `SchemaInspector`, `LazyCodelist` and `LazyHierarchy`.
+- Package exports (`__init__.py`): `EditionEngine`, `EditionRegistry`,
+  `LocalRegistry`, `QueryPlan`, `SchemaInspector`, `LazyCodelist` and
+  `LazyHierarchy`.
 
 ## Invariants
 

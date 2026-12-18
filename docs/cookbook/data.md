@@ -60,14 +60,15 @@ with sl.RestRegistry(sl.Provider.ECB) as reg:
     # Equivalent chained form
     monthly = obs.filter(obs.col("FREQ") == "M").filter(obs.col("CURRENCY").is_in(["USD", "GBP"]))
 
-    monthly.explain()  # what is sent to the provider, and what runs locally
+    monthly.explain()  # the SQL over the fetched rows, and that it fetches first
     df = monthly.frame()
 ```
 
 What the provider can answer — a code per key position, a period bound — is
 **pushed down** into the REST key and `startPeriod`/`endPeriod`; anything else
-runs locally over what came back. `explain()` says which is which before
-anything is fetched.
+runs locally over what came back. If nothing the provider can answer narrows
+the request, a filter that runs locally raises `PushdownError` instead of
+downloading the whole dataflow.
 
 ---
 
@@ -323,9 +324,9 @@ obs.order_by(None)                     # no ORDER BY at all
     Order it — `order_by()` restores the tiebreak alone — or read it
     whole with `stream()`.
 
-    Terminals that reduce rather than page (`count`, `exists`, `one`,
-    `one_or_none`, `preview`) work unchanged. `first()` returns an arbitrary
-    match, since "first" in no order is undefined.
+    `count`, `exists` and `preview` work unchanged. `one`, `one_or_none`
+    and `first` build artefacts, so an observation query refuses them with
+    `TypeError` in any order.
 
 ---
 

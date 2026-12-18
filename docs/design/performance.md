@@ -149,7 +149,7 @@ while frontier:
 
 **Nothing is assigned.** Before #492 the third stage `setattr`-ed a resolved
 `Ref` back onto its owner. The model is now `@frozen`, and every `Ref` a store
-read builds is *bound* as it is built to a `_MemoResolver` over this call's
+read builds is *bound* as it is built to a `MemoResolver` (`local/_caches.py`) over this call's
 memo: the `Ref` finds its target by looking its URN up there on access. So
 filling the memo is what resolves the graph, and the third stage only decides
 what to walk next.
@@ -184,8 +184,9 @@ schemes + distinct top-level URNs)** in the call, not O(refs).
 
 ### Layer 3 — bounded resolver cache (#74, bound corrected in #386)
 
-**File**: `src/sdmxlib/local/registry.py`, classes `FIFOCache` and
-`CallScopedMemo`.
+**File**: `src/sdmxlib/local/_caches.py`, classes `FIFOCache` and
+`CallScopedMemo`; `EditionRegistry._resolve_cache` in `local/registry.py`
+holds the instance.
 
 Layer 2 collapses fan-out *within* a single `_resolve_refs` call. But
 across calls — `for u in urns: reg.get(u)` — each call had a fresh
@@ -415,9 +416,9 @@ MSD=45ms), that's ~2s instead of ~15s.
 |---|---|
 | `src/sdmxlib/storage/readers.py` | Layer 1: `_read_annotations_subtree` and the per-artefact readers that consume it. |
 | `src/sdmxlib/storage/resolve.py` (`annotation_rows`) | Layer 1: the two annotation statements, by `owner_artefact_urn`. |
-| `src/sdmxlib/local/registry.py` (`_resolve_refs`, `_collect_refs`, `_resolve_urns`, `_resolve_scheme_items`, `_frontier`, `_load_parent_scheme`, `_MemoResolver`) | Layer 2: collect / batch / transitive frontier; `Ref`s bound to the memo. |
+| `src/sdmxlib/local/_resolution.py` (`RefResolution.resolve_refs`, `_collect_refs`, `_resolve_urns`, `_resolve_scheme_items`, `_frontier`, `_load_parent_scheme`) and `local/_caches.py` (`MemoResolver`) | Layer 2: collect / batch / transitive frontier; `Ref`s bound to the memo. |
 | `src/sdmxlib/storage/resolve.py` (`codes_by_urn`, `hcodes_by_urn`) | Layer 2: the by-URN item reads (#378). |
-| `src/sdmxlib/local/registry.py` (`FIFOCache`, `CallScopedMemo`, `EditionRegistry._resolve_cache`) | Layer 3: bounded FIFO cache + per-call overlay + invalidation. |
+| `src/sdmxlib/local/_caches.py` (`FIFOCache`, `CallScopedMemo`) and `local/registry.py` (`EditionRegistry._resolve_cache`) | Layer 3: bounded FIFO cache + per-call overlay + invalidation. |
 | `tests/unit/storage/test_storage_query_bounds.py` | Regression bounds. Every fix is guarded by a test asserting *count* of SQL round-trips, not wall-clock time — so future N+1 regressions fail in CI. |
 
 ## Serialization

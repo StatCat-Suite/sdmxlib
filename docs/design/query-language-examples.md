@@ -40,7 +40,7 @@ relational sense. Every query language binds one:
 | here | `reg.query(q.component)` | `q.component.id` |
 
 Ours differs only in that the binding is implicit: the accessor is a module
-singleton rather than a variable the caller names. There are 48 —
+singleton rather than a variable the caller names. There are 53 —
 `q.artefact`, `q.dataflow`, `q.dsd`, `q.codelist`, `q.code`, `q.concept`,
 `q.component`, `q.hierarchy`, `q.hcode`, `q.category`, `q.annotation`,
 `q.metadata_set`, `q.reported_attribute`, the constraints, maps and
@@ -449,10 +449,11 @@ Two defects in one path: rows **multiplied** (one component twice) and rows
 error.
 
 **The lesson for the edge declaration.** Cardinality cannot be inferred from a
-name, and getting it wrong is silent. So it is not declared at all: `_edges.py`
-declares each foreign key once, and `tests/unit/query/test_query_edges.py` derives
-to-one / to-many from the live schema's key constraints — a mis-declared
-cardinality fails there rather than in someone's frame. The honest spellings:
+name, and getting it wrong is silent. So `storage/_edges.py` declares each
+foreign key once, a hop's cardinality follows its direction (a membership hop
+is to-many both ways), and `tests/unit/query/test_query_edges.py` checks that
+rule against the live schema's key constraints — a mis-declared edge fails
+there rather than in someone's frame. The honest spellings:
 
 ```python
 # one row per component, its flows nested
@@ -798,7 +799,7 @@ Kept because each changed the design before it shipped.
 
 1. **`list()` returns structs.** Two `list()` calls align only incidentally and
    diverge silently under `ORDER BY`. (§4)
-2. **Cardinality is derived from the schema, never declared** — the trap in §5
+2. **Cardinality follows the hop's direction, checked against the schema** — the trap in §5
    reached seven examples before real rows caught it.
 3. **Nullable edges** — the obvious rule ("positive filter `INNER`, projection
    `LEFT`") was incomplete until Django's `exclude` was run; the shipped

@@ -137,7 +137,7 @@ touch writers and readers for no gain. Likewise `spine`, the identity-split hop
 
 ## Deviations, in full
 
-`sl.q` has 48 accessors. 39 are the exact IM class name in snake case
+`sl.q` has 53 accessors. 44 are the exact IM class name in snake case
 (`component` for the abstract `Component` among them; `reported_attribute` is
 the 2.1 name, above). The deviations, roots and hops together:
 
