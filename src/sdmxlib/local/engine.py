@@ -28,6 +28,7 @@ from pathlib import Path
 import attrs
 import duckdb
 
+from sdmxlib._duckdb import quote_identifier
 from sdmxlib.local.object_store import SECRET_EXTENSIONS, StoreSecret, extension_for, load_for
 from sdmxlib.storage.schema import use_sdmx
 
@@ -40,10 +41,6 @@ _MEMORY = re.compile(r"^[0-9]+(\.[0-9]+)?\s*(B|KB|KiB|MB|MiB|GB|GiB|TB|TiB|%)\Z"
 def spill_directory() -> Path:
     """Where a read-only database spills: under the system temp, one directory per process."""
     return Path(tempfile.gettempdir()) / f"sdmxlib-spill-{os.getpid()}"
-
-
-def _identifier(value: str) -> str:
-    return '"' + value.replace('"', '""') + '"'
 
 
 @attrs.define
@@ -137,7 +134,9 @@ class EditionEngine:
                     raise ValueError(msg)
                 held.holders += 1
                 return prefix
-            self._conn.execute(f"ATTACH $path AS {_identifier(prefix + '__metadata')} (READ_ONLY)", {"path": str(meta)})
+            self._conn.execute(
+                f"ATTACH $path AS {quote_identifier(prefix + '__metadata')} (READ_ONLY)", {"path": str(meta)}
+            )
             self._attached[prefix] = _Attached(meta=meta, holders=1)
         return prefix
 
@@ -170,8 +169,8 @@ class EditionEngine:
             if held.holders > 0:
                 return
             del self._attached[prefix]
-            self._conn.execute(f"DETACH DATABASE IF EXISTS {_identifier(prefix + '__tables')}")
-            self._conn.execute(f"DETACH DATABASE IF EXISTS {_identifier(prefix + '__metadata')}")
+            self._conn.execute(f"DETACH DATABASE IF EXISTS {quote_identifier(prefix + '__tables')}")
+            self._conn.execute(f"DETACH DATABASE IF EXISTS {quote_identifier(prefix + '__metadata')}")
 
     def close(self) -> None:
         """Close the engine and every handle on it."""

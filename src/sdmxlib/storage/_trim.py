@@ -28,7 +28,7 @@ from pathlib import Path
 
 import duckdb
 
-from sdmxlib._duckdb import first
+from sdmxlib._duckdb import first, quote_identifier
 from sdmxlib.storage._files import fsync_directory, fsync_file
 from sdmxlib.storage.schema import create_schema
 
@@ -36,10 +36,6 @@ from sdmxlib.storage.schema import create_schema
 TRIMMED_TABLES = ("artefact_ref", "hierarchy_node")
 #: Explicit indexes a sealed store leaves out.
 TRIMMED_INDEXES = ("idx_ref_role", "idx_ref_target")
-
-
-def _identifier(name: str) -> str:
-    return '"' + name.replace('"', '""') + '"'
 
 
 @functools.cache
@@ -54,7 +50,7 @@ def _definitions() -> tuple[dict[str, str], dict[str, str], dict[str, tuple[str,
             conn.execute("SELECT sql FROM duckdb_tables() WHERE schema_name = 'sdmx' AND table_name = ?", [table])
         ) or ("",)
         full[table] = str(sql)
-        columns = conn.execute(
+        columns: list[tuple[str, str, str | None, bool]] = conn.execute(
             """
             SELECT column_name, data_type, column_default, is_nullable
             FROM duckdb_columns() WHERE schema_name = 'sdmx' AND table_name = ? ORDER BY column_index
@@ -63,13 +59,13 @@ def _definitions() -> tuple[dict[str, str], dict[str, str], dict[str, tuple[str,
         ).fetchall()
         parts = [
             " ".join(
-                [_identifier(name), str(kind)]
+                [quote_identifier(name), kind]
                 + ([f"DEFAULT {default}"] if default is not None else [])
                 + ([] if nullable else ["NOT NULL"])
             )
             for name, kind, default, nullable in columns
         ]
-        keyless[table] = f"CREATE TABLE sdmx.{_identifier(table)} ({', '.join(parts)})"
+        keyless[table] = f"CREATE TABLE sdmx.{quote_identifier(table)} ({', '.join(parts)})"
     kept: dict[str, tuple[str, ...]] = {}
     trimmed: dict[str, str] = {}
     for table, name, sql in conn.execute(
@@ -88,14 +84,14 @@ def _rebuild(conn: duckdb.DuckDBPyConnection, table: str, ddl: str) -> None:
     # The new table is built under another name and renamed once the old one
     # is dropped: a table with an index on it cannot be renamed.
     building = f"{table}__building"
-    named = next((f"sdmx.{n}" for n in (_identifier(table), table) if f"sdmx.{n}" in ddl), None)
+    named = next((f"sdmx.{n}" for n in (quote_identifier(table), table) if f"sdmx.{n}" in ddl), None)
     if named is None:
         msg = f"the DDL for {table} does not name sdmx.{table}: {ddl[:80]}"
         raise ValueError(msg)
-    conn.execute(ddl.replace(named, f"sdmx.{_identifier(building)}", 1))
-    conn.execute(f"INSERT INTO sdmx.{_identifier(building)} SELECT * FROM sdmx.{_identifier(table)}")
-    conn.execute(f"DROP TABLE sdmx.{_identifier(table)}")
-    conn.execute(f"ALTER TABLE sdmx.{_identifier(building)} RENAME TO {_identifier(table)}")
+    conn.execute(ddl.replace(named, f"sdmx.{quote_identifier(building)}", 1))
+    conn.execute(f"INSERT INTO sdmx.{quote_identifier(building)} SELECT * FROM sdmx.{quote_identifier(table)}")
+    conn.execute(f"DROP TABLE sdmx.{quote_identifier(table)}")
+    conn.execute(f"ALTER TABLE sdmx.{quote_identifier(building)} RENAME TO {quote_identifier(table)}")
     for index in _definitions()[2].get(table, ()):
         conn.execute(index)
 

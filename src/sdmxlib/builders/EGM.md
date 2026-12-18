@@ -55,7 +55,7 @@ them; `local` does not import `builders`.
 - `build_dsd_metadata_map` runs exactly `NUM_QUERIES` (3) SQL round trips,
   however many DSDs or targets there are. A unit test asserts the count.
 - Dimension sets and physical column names come from the dataflow's
-  `DataflowBinding`. The column is quoted with `_quote_identifier`
+  `DataflowBinding`. The column is quoted with `_duckdb.quote_identifier`
   (`local/_availability.py`); the table
   name `<database_role>.<table_location>` is interpolated from the binding
   unquoted.

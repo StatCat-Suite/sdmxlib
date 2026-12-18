@@ -15,6 +15,7 @@ sentinel value's struct holds a ``name`` and a ``description`` map.
 
 import duckdb
 
+from sdmxlib._duckdb import quote_identifier
 from sdmxlib.model.istring import normalize_tag
 
 #: The ``MAP(VARCHAR, VARCHAR)`` columns keyed by something other than a
@@ -31,10 +32,6 @@ _MAP = "MAP(VARCHAR, VARCHAR)"
 _SENTINELS = 'STRUCT("value" VARCHAR, "name" MAP(VARCHAR, VARCHAR), description MAP(VARCHAR, VARCHAR))[]'
 
 
-def _quoted(identifier: str) -> str:
-    return '"' + identifier.replace('"', '""') + '"'
-
-
 def stale_tags(conn: duckdb.DuckDBPyConnection) -> list[tuple[str, str]]:
     """Every stored tag `normalize_tag` would change or refuse, with the column holding it.
 
@@ -45,7 +42,7 @@ def stale_tags(conn: duckdb.DuckDBPyConnection) -> list[tuple[str, str]]:
         ``(table.column, tag)`` pairs, sorted; empty for a store that holds
         only normalised tags.
     """
-    columns = conn.execute(
+    columns: list[tuple[str, str, str]] = conn.execute(
         """
         SELECT table_name, column_name, data_type
         FROM information_schema.columns
@@ -57,8 +54,8 @@ def stale_tags(conn: duckdb.DuckDBPyConnection) -> list[tuple[str, str]]:
     selects: list[str] = []
     labels: list[str] = []
     for table, column, data_type in columns:
-        source = f"sdmx.{_quoted(table)}"
-        col = _quoted(column)
+        source = f"sdmx.{quote_identifier(table)}"
+        col = quote_identifier(column)
         if data_type == _MAP and (table, column) not in _NOT_LANGUAGE_MAPS:
             selects.append(f"SELECT ?, unnest(map_keys({col})) FROM {source}")
         elif data_type == "VARCHAR" and column in {"lang", "hreflang"}:
