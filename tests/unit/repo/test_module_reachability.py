@@ -26,10 +26,6 @@ _EXTRA_ROOTS = {
         "the availability and metadata builders, public by their path (docs/upgrading.md); "
         "a producer or server imports them, and nothing in sdmxlib does"
     ),
-    "sdmxlib.formats.sdmx_json_1_0": (
-        "the SDMX-JSON 1.0 ContentConstraint writer for the REST availability endpoint, "
-        "public by its path; nothing in sdmxlib, sdmxlib-rest or statcatlib imports it"
-    ),
 }
 
 

@@ -19,7 +19,6 @@ import pytest
 import sdmxlib as sl
 from sdmxlib.formats import parse, serialize
 from sdmxlib.formats.sdmx_json import reader as json_reader
-from sdmxlib.formats.sdmx_json_1_0.writer import write_contentconstraint
 from sdmxlib.model.constraint import ConstraintAttachment, DataConstraint, DataSetReference, QueryableDataSource
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.ref import Ref
@@ -233,35 +232,6 @@ def test_sdmx_json_2_0_data_sources_are_read() -> None:
     assert _attachment(back, "DC_Q") == _SEVERAL_FLOWS
     assert _attachment(back, "DC_S") == _SIMPLE
     assert back.lost == ()
-
-
-def test_sdmx_json_1_0_writes_every_alternative_it_has() -> None:
-    """1.0's attachment is 2.1's ContentConstraint's: a provider is `dataProvider`, singular.
-
-    It was written as `dataProviders`, a key 1.0 does not define; the schema
-    allows unknown keys, so nothing failed.
-    """
-    provider = json.loads(write_contentconstraint(_constraint(ConstraintAttachment(data_provider=_ref(_PROVIDER)))))
-    (cc,) = provider["data"]["contentConstraints"]
-    assert cc["constraintAttachment"] == {"dataProvider": _PROVIDER}
-    data_set = ConstraintAttachment(data_sets=(DataSetReference(_ref(_PROVIDER), "DS"),))
-    (cc,) = json.loads(write_contentconstraint(_constraint(data_set)))["data"]["contentConstraints"]
-    assert cc["constraintAttachment"] == {"dataSet": {"dataProvider": _PROVIDER, "id": "DS"}}
-    (cc,) = json.loads(write_contentconstraint(_constraint(_SEVERAL_FLOWS)))["data"]["contentConstraints"]
-    assert cc["constraintAttachment"]["queryableDataSources"] == [
-        {
-            "dataURL": "https://example.org/rest/data",
-            "isRESTDatasource": True,
-            "isWebServiceDatasource": False,
-            "wadlURL": "https://example.org/rest?wadl",
-        }
-    ]
-
-
-def test_sdmx_json_1_0_refuses_two_simple_sources() -> None:
-    with pytest.raises(ValidationError) as caught:
-        write_contentconstraint(_constraint(_SIMPLE))
-    assert [issue.path for issue in caught.value.issues] == ["DataConstraint:DC.attachment.simple_data_sources"]
 
 
 # ── storage ───────────────────────────────────────────────────────────────

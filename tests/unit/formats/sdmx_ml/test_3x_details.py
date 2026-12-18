@@ -21,7 +21,6 @@ import sdmxlib as sl
 from sdmxlib.formats.gaps import unrepresentable
 from sdmxlib.formats.sdmx_json import reader as json_reader
 from sdmxlib.formats.sdmx_json import writer as json_writer
-from sdmxlib.formats.sdmx_json_1_0.writer import write_contentconstraint
 from sdmxlib.formats.sdmx_ml21 import reader as ml21_reader
 from sdmxlib.formats.sdmx_ml21 import writer as ml21_writer
 from sdmxlib.formats.sdmx_ml30 import reader as ml30_reader
@@ -290,9 +289,6 @@ def test_sdmx_json_carries_a_time_ranges_validity() -> None:
     assert json_reader.read(written).constraints[0].regions == _constraint().regions
 
 
-def test_sdmx_ml_2_1_and_sdmx_json_1_0_cannot_say_it() -> None:
+def test_sdmx_ml_2_1_cannot_say_it() -> None:
     fields = [gap.field for gap in unrepresentable(_constraint(), "2.1")]
     assert {"regions[].keys[].time_range.valid_from", "regions[].keys[].time_range.valid_to"} <= set(fields)
-    with pytest.raises(sl.ValidationError) as caught:
-        write_contentconstraint(_constraint())
-    assert [issue.path.rsplit(".", 1)[1] for issue in caught.value.issues] == ["time_range"]

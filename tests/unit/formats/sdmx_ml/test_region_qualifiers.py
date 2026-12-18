@@ -18,7 +18,6 @@ from lxml import etree
 import sdmxlib as sl
 from sdmxlib.formats.sdmx_json import reader as json_reader
 from sdmxlib.formats.sdmx_json import writer as json_writer
-from sdmxlib.formats.sdmx_json_1_0.writer import write_contentconstraint
 from sdmxlib.formats.sdmx_ml30 import reader as ml30_reader
 from sdmxlib.formats.sdmx_ml30 import writer as ml30_writer
 from sdmxlib.formats.sdmx_ml31 import reader as ml31_reader
@@ -169,12 +168,6 @@ def test_sdmx_json_reads_a_boolean_cascade() -> None:
     ]
     (key,) = json_reader.read(json.dumps(body).encode()).constraints[0].regions[0].keys
     assert key.values == {RegionValue("EU", cascade=CascadeSelection.INCLUDE_DESCENDANTS)}
-
-
-def test_sdmx_json_1_0_refuses_any_qualifier() -> None:
-    with pytest.raises(sl.ValidationError) as caught:
-        write_contentconstraint(_constraint())
-    assert {issue.path.rsplit(".", 1)[1] for issue in caught.value.issues} == {"remove_prefix", "values"}
 
 
 # ── what each position may carry ──────────────────────────────────────────

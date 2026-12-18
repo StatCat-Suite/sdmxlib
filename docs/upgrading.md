@@ -19,6 +19,26 @@ Names that left the public API entirely: `Registry`, `FederatedCatalog`,
 
 ---
 
+## `sdmxlib.formats.sdmx_json_1_0` is removed
+
+From 0.99.0, sdmxlib no longer writes SDMX-JSON 1.0 structure messages, and
+the `sdmxlib.formats.sdmx_json_1_0` module, with its
+`write_contentconstraint`, is gone
+([GH-631](https://github.com/StatCat-Suite/sdmxlib/issues/631)). Write an
+availability constraint as SDMX-JSON 2.0 or SDMX-ML:
+
+```python
+from sdmxlib.builders.contentconstraint import build_dataflow_constraint
+
+cc = build_dataflow_constraint(local, flow_urn, name={"en": "Availability"})
+body = sl.to_json(sl.StructureMessage(constraints=[cc]))
+```
+
+`render_version` no longer has an entry for
+`application/vnd.sdmx.structure+json;version=1.0.0`, and raises `KeyError`
+for it. sdmxlib still reads SDMX-JSON 1.0, and still writes SDMX-JSON 1.0
+data.
+
 ## A spine overwrite warns with `SdmxWarning`
 
 From 0.99.0, a `LocalRegistry` write that overwrites an artefact stored under

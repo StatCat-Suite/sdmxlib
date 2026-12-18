@@ -40,7 +40,7 @@ def test_every_written_format_has_a_render_version_and_a_golden_file() -> None:
 
 def test_the_versions_differ_between_formats() -> None:
     """Discrimination: a mapping of one repeated value would pass the digest test only by coincidence."""
-    assert len(set(RENDER_VERSION.values())) == len(RENDER_VERSION) == 10
+    assert len(set(RENDER_VERSION.values())) == len(RENDER_VERSION) == 9
 
 
 def test_a_data_format_member_is_its_media_type() -> None:

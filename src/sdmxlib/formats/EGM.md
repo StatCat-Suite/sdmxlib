@@ -96,8 +96,6 @@ target format cannot carry.
   - [`sdmx_ml31/`](./sdmx_ml31/EGM.md): the SDMX-ML 3.1 bindings.
   - [`sdmx_json/`](./sdmx_json/EGM.md): SDMX-JSON 2.0 structure, metadata and
     data, on msgspec.
-  - [`sdmx_json_1_0/`](./sdmx_json_1_0/EGM.md): the SDMX-JSON 1.0
-    `contentConstraint` writer behind `/availability`.
   - [`sdmx_csv/`](./sdmx_csv/EGM.md): the SDMX-CSV 2.0.0 writer, and helpers
     that find a CSV file's structure.
 

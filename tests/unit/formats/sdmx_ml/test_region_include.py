@@ -14,13 +14,11 @@ import json
 from collections.abc import Callable, Iterator
 
 import pytest
-from attrs import evolve
 from lxml import etree
 
 import sdmxlib as sl
 from sdmxlib.formats.sdmx_json import reader as json_reader
 from sdmxlib.formats.sdmx_json import writer as json_writer
-from sdmxlib.formats.sdmx_json_1_0.writer import write_contentconstraint
 from sdmxlib.formats.sdmx_ml21 import reader as ml21_reader
 from sdmxlib.formats.sdmx_ml21 import writer as ml21_writer
 from sdmxlib.formats.sdmx_ml30 import reader as ml30_reader
@@ -128,14 +126,6 @@ def test_sdmx_json_writes_include_false_and_reads_it_back() -> None:
     assert [kv.get("include") for kv in region["keyValues"]] == [False, None]
     assert [c.get("include") for c in region["components"]] == [False]
     assert json_reader.read(body).constraints[0].regions == _constraint().regions
-
-
-def test_sdmx_json_1_0_refuses_what_it_cannot_say() -> None:
-    """1.0's `CubeRegionKeyType` has no `include`: written, it would read as included."""
-    with pytest.raises(sl.ValidationError, match=r"regions\[0\]\.keys\[REF_AREA\]\.include"):
-        write_contentconstraint(_constraint())
-    included = evolve(_constraint(), regions=[CubeRegion(keys=(KeyValue(dimension_id="FREQ", values={"A"}),))])
-    assert write_contentconstraint(included)
 
 
 # ── the store, and the query column ───────────────────────────────────────
