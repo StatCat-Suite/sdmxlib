@@ -253,10 +253,9 @@ def test_urns_reads_the_roots_own_urn_column(reg: sl.LocalRegistry) -> None:
 
 def test_codes_resolve_to_code_objects(reg: sl.LocalRegistry) -> None:
     """`q.code` has its own resolver, so `collect()` builds whole `Code`s —
-    labels, parent and annotations — rather than refusing.
-
-    Until #306 this returned `[]`: the resolver read the artefact spine, where
-    a code URN finds nothing.
+    labels, parent and annotations — rather than refusing. A resolver that
+    read the artefact spine would return `[]`, since a code URN finds nothing
+    there.
     """
     found = reg.query(q.code).filter(q.code.codelist.id == "CL_AREA").order_by(q.code.id).collect()
     assert [type(c).__name__ for c in found] == ["Code", "Code"]

@@ -1,4 +1,4 @@
-"""Occurrence bounds on a component or concept with no representation (GH-453).
+"""Occurrence bounds on a component or concept with no representation.
 
 SDMX-ML 3.x and SDMX-JSON 2.0 write ``minOccurs`` and ``maxOccurs`` on the
 representation, which must hold a text format or an enumeration. A component

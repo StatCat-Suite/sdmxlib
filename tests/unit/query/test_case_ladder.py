@@ -1,4 +1,4 @@
-"""Case is a rung on the fold ladder, not the floor of it (#222).
+"""Case is a rung on the fold ladder, not the floor of it.
 
 `==` compiled to `=` and `contains` to `ILIKE`, so within one accessor they
 disagreed about case and neither was documented:
@@ -10,13 +10,13 @@ Both readings are defensible; having both, silently, is not. SDMX `IDType`
 treats `F` and `f` as distinct codes that can legitimately coexist, so
 `contains("F")` returning both was a wrong answer rather than a convenience.
 
-## Why this is #255's rung rather than a new axis
+## Why case is a rung of the fold ladder rather than a new axis
 
-#255 built a ladder — `NONE` / `ACCENTS` / `FULL`, spelled as the plain ops
-plus `.unaccented` / `.folded` — and made the accent and punctuation folds
-opt-in. It left case folded at *every* strength, including `NONE`, so the floor
-of the ladder was not a floor and its name was a lie. #222 inserts `CASE`
-where it belongs and the floor becomes exact.
+The fold ladder — `NONE` / `ACCENTS` / `FULL`, spelled as the plain ops plus
+`.unaccented` / `.folded` — makes the accent and punctuation folds opt-in. A
+ladder that folded case at *every* strength, including `NONE`, would have no
+exact floor. `CASE` sits between `NONE` and the accent rungs, so the floor is
+exact.
 
 Measured before choosing, because every peer had already answered it and the
 answers agree: polars `str.contains` is case-sensitive with an inline `(?i)`
@@ -32,6 +32,8 @@ Django, so equality-under-a-collation is precedented. An accent-insensitive
 *equality* is neither precedented nor asked for, so `FoldedOps` still stops at
 the string ops and only `CaselessOps` adds `==`.
 """
+
+# The ladder is #255; the case rung, its peer survey and its measurement are #222.
 
 import duckdb
 import pytest
@@ -100,9 +102,8 @@ def test_two_codes_differing_only_in_case_stay_distinct(codes) -> None:
 def test_labels_get_the_same_ladder_as_ids(codes) -> None:
     """Not an id-field quirk.
 
-    The issue's "Not affected: label fields" was already stale when it was
-    read: #255 had removed the implicit label folds, leaving labels exactly as
-    case-insensitive as ids and for the same reason.
+    Labels carry no implicit fold, so the case rung applies to them exactly
+    as it does to ids.
     """
     assert codes.filter(q.code.name["en"].str.contains("Freq")).ids() == ["F", "CL_FREQ"]
     assert codes.filter(q.code.name["en"].str.contains("freq")).ids() == ["f", "cl_freq"]
@@ -126,12 +127,13 @@ def test_the_rungs_are_ordered_and_the_floor_folds_nothing(codes) -> None:
 
 
 def test_the_accent_rungs_still_refuse_equality(codes) -> None:
-    """#255's decision, left standing rather than swept along.
+    """The accent rungs keep refusing equality.
 
     `.caseless` gained `==` because there is a real question behind it. There
     is no equivalent question for accents, so `FoldedOps` is unchanged and the
     asymmetry is deliberate.
     """
+    # The decision is #255.
     assert hasattr(q.code.name["en"].str.caseless, "contains")
     assert (q.code.name["en"].str.caseless == "x") is not None
     from sdmxlib.query import _expr
@@ -143,7 +145,7 @@ def test_the_accent_rungs_still_refuse_equality(codes) -> None:
 
 
 def test_caseless_ops_hash_by_identity_like_every_other_expression(codes) -> None:
-    """The answer reversed with #306, and it reversed for consistency.
+    """Hashing by identity, chosen for consistency.
 
     `FieldRef` refused to hash at all: an `__eq__` that returns a predicate
     makes an object useless as a dict key, and a silently-hashable one
@@ -213,9 +215,9 @@ def test_is_in_stays_exact(codes) -> None:
 
     polars `is_in`, SQLAlchemy `in_` and Django `__in` are all exact, and a
     caseless one would need either a collation on every element or a fold on
-    both sides of a join. Left out on purpose rather than overlooked; #222's
-    resolution names it.
+    both sides of a join. Left out on purpose.
     """
+    # #222's resolution records the omission.
     assert codes.filter(q.code.id.is_in(["cl_freq"])).ids() == ["cl_freq"]
     assert codes.filter(q.code.id.is_in(["CL_FREQ", "cl_freq"])).ids() == ["CL_FREQ", "cl_freq"]
 
@@ -223,7 +225,7 @@ def test_is_in_stays_exact(codes) -> None:
 def test_caseless_is_on_every_string_ref_not_only_labels() -> None:
     """Unlike `.unaccented` / `.folded`, which stay label-only.
 
-    #255 withheld the accent rungs from ids deliberately — an id is not prose,
+    The accent rungs are withheld from ids deliberately — an id is not prose,
     and folding `REF_AREA` into `REF AREA` helps nobody. Case is different:
     the id fields are where the complaint came from.
     """
@@ -246,10 +248,9 @@ def test_sql_case_folding_is_not_python_case_folding() -> None:
     exactly the "argument-shape errors belong in a static test" rule applied to
     a data question.
 
-    The row that matters most is the first: the oracles used `str.casefold`
-    until #222, which claims `Straße` matches `STRASSE`. DuckDB says it does
-    not, by all three of its mechanisms. That was a latent oracle bug the whole
-    time.
+    The row that matters most is the first: `str.casefold`, which the oracles
+    once used, claims `Straße` matches `STRASSE`. DuckDB says it does not, by
+    all three of its mechanisms.
     """
     con = duckdb.connect()
     # (a, b, does SQL consider them case-equal?)
@@ -272,12 +273,12 @@ def test_sql_case_folding_is_not_python_case_folding() -> None:
     # combining dot. Unreachable from `sdmx_ids`, so recorded rather than
     # modelled — smoothing it into the oracle would hide it.
     assert "İ".lower() != "i"
-    # `casefold`, the pre-#222 model, is wrong on three of the five.
+    # `casefold`, the oracles' earlier model, is wrong on three of the five.
     assert [a.casefold() == b.casefold() for a, b, _ in cases] == [True, True, True, True, False]
 
 
 def test_the_accent_rungs_fold_case_as_sql_does_too() -> None:
-    """The rungs above `.caseless` kept `str.casefold` in both oracles after #222.
+    """The rungs above `.caseless` fold case in both oracles as SQL does.
 
     The deep profile found it, not the default one: a German name `Sß`, a
     fragment `S`, and `ends_with`. `Sß` casefolds to `sss`, so the oracles said

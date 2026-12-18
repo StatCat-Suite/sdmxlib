@@ -53,10 +53,11 @@ def _one_duckdb_thread(request: pytest.FixtureRequest) -> Iterator[None]:
     is the unit tier's alone.
 
     The `serial` tests keep the default too. They race threads over one
-    registry to reproduce #75, and with one DuckDB thread the race they exist
+    registry to reproduce a cross-thread cursor race, and with one DuckDB thread the race they exist
     to catch stopped showing: their sabotage check failed. They run alone, so
     the default costs nothing there.
     """
+    # The race the `serial` tests reproduce is #75.
     if "serial" in request.keywords:
         yield
         return
@@ -249,7 +250,7 @@ def dataflow(make_dataflow: Callable[..., Dataflow]) -> Dataflow:
 
 
 def _geo_code(code_id: str) -> Ref[Code]:
-    """A hierarchical code places a code (#492: the store refuses one that does not)."""
+    """A hierarchical code places a code (the store refuses one that does not)."""
     return Ref[Code].unresolved(Code.parse_urn(f"urn:sdmx:org.sdmx.infomodel.codelist.Code=SDMX:CL_GEO(1.0).{code_id}"))
 
 

@@ -1,9 +1,11 @@
-"""Regression tests for the serializer round-trip audit (#159).
+"""Regression tests for the serializer round-trip audit.
 
 Each test pins one previously-asymmetric field drop: a model field that
 one side of a reader/writer (or storage writer/reader) pair handled while
-the other silently dropped it. Grouped by the fix in issue #159's Table A.
+the other silently dropped it. Grouped by the fix in the audit's Table A.
 """
+
+# The audit and its Table A are in #159.
 
 import functools
 from datetime import UTC, datetime
@@ -54,9 +56,9 @@ def _schema_21() -> etree.XMLSchema:
 
 
 def test_json_never_emits_is_final() -> None:
-    """Reversed by #358, and the reversal is the interesting part.
+    """The SDMX-JSON writer never emits `isFinal`, and the reason is the interesting part.
 
-    #159 added `isFinal` to the SDMX-JSON writer and reader on the reasoning
+    The audit once added `isFinal` to the SDMX-JSON writer and reader on the reasoning
     that the model carried it and the format could hold it. The format cannot:
     SDMX-JSON encodes the SDMX 3.0 information model, which removed `isFinal`
     from every maintainable, and `isFinal` appears **nowhere** in the official
@@ -74,6 +76,7 @@ def test_json_never_emits_is_final() -> None:
     what it breaks now — a key the standard never defined, written for no
     reader but this one.
     """
+    # The audit's fix is #159; its reversal is #358.
     import msgspec
 
     cl = Codelist(

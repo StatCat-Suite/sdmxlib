@@ -1,4 +1,4 @@
-"""Which SDMX-ML grammar accepts a version, and where that is enforced (#319).
+"""Which SDMX-ML grammar accepts a version, and where that is enforced.
 
 **Neither grammar contains the other**, which is the fact everything here
 turns on. 3.0 tightened the numeric form — one or two legacy parts, or exactly
@@ -156,7 +156,7 @@ def _write(module_name: str, version: str) -> None:
 def test_a_3_0_only_version_is_left_out_of_2_1(version: str) -> None:
     """Previously this emitted XML that failed XSD validation — caught by a
     round-trip test, never by a user — and then raised. A 3.0-only version
-    is a draft, and 2.1 now leaves the artefact out (#424): stripping the
+    is a draft, and 2.1 leaves the artefact out: stripping the
     extension would make a draft look final. `test_drafts_out_of_2_1` has
     the rest."""
     from sdmxlib.formats.sdmx_ml21 import reader, writer
@@ -258,7 +258,7 @@ def test_what_the_json_writer_accepts_is_schema_valid(version: str) -> None:
 
 def test_the_refusal_names_the_other_format_as_the_fix() -> None:
     """ "Re-version, or write the other format" is the whole set of fixes, so
-    the message states both rather than only the problem (#233, #305)."""
+    the message states both rather than only the problem."""
     with pytest.raises(ValidationError) as caught:
         _write("sdmx_ml30", "1.03")
     message = str(caught.value)
@@ -269,14 +269,14 @@ def test_the_refusal_names_the_other_format_as_the_fix() -> None:
 
 def test_a_version_refusal_is_a_validation_error_naming_the_field() -> None:
     """A refusal is a refusal: one `except ValidationError` covers "cannot
-    write this", and `.issues` names the field, like every other (#420).
+    write this", and `.issues` names the field, like every other.
 
-    It was a separate `ValidationError(ValueError)` until then, on the
-    reasoning that a version unconvertible to one format is no defect in the
-    artefact. True, and no different from a multi-measure DSD refused for
-    2.1 — which was always a `ValidationError`. The two rules met in the wire
-    gate over populated artefacts, which had to accept both.
+    A version unconvertible to one format is no defect in the artefact, which
+    argued for a separate error class. That holds equally for a multi-measure
+    DSD refused for 2.1, which is a `ValidationError`, and the two rules meet
+    in the wire gate over populated artefacts.
     """
+    # The separate error class was dropped in #420.
     with pytest.raises(ValidationError) as caught:
         _write("sdmx_ml30", "1.03")
     assert [issue.path for issue in caught.value.issues] == ["Codelist:CL.version"]

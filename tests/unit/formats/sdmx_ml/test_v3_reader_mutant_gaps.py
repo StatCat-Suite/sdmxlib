@@ -1,11 +1,11 @@
-"""What mutation found the SDMX-ML 3.x reader's tests could not see (#458).
+"""What mutation found the SDMX-ML 3.x reader's tests could not see.
 
 The triage of the rest — equivalent, and why — is in
 `docs/design/evidence/mutation-runs.md`.
 
 The reader took 2.1's shapes inside a 3.x document: a ``<Ref>`` child where
 3.x has text, a draft's ``@dimensionRef``, the unified ``OrganisationSchemes``
-container. The closed-world check (#435) refuses each of them first, so the
+container. The closed-world check refuses each of them first, so the
 branches reading them never ran, except one: a refused container was still
 read, and under ``strict=False`` its schemes came back refused *and* present.
 The branches are gone; the refusals are pinned here.
@@ -129,7 +129,7 @@ def _maintainables(root: etree._Element) -> list[etree._Element]:
 
 
 #: Fixed at ``1.0``, and refused at anything else: 3.x prohibits the version on
-#: every organisation scheme, the unit scheme included (#469).
+#: every organisation scheme, the unit scheme included.
 _FIXED = {
     "AgencyScheme",
     "DataProviderScheme",
@@ -154,7 +154,8 @@ def test_every_maintainable_reads_its_own_version() -> None:
 
 
 def test_every_maintainable_without_a_version_is_assumed_1_0() -> None:
-    """3.x calls it un-versioned; the model cannot hold that, so ``1.0`` (#474)."""
+    """3.x calls it un-versioned; the model cannot hold that, so ``1.0``."""
+    # The open limitation is #474.
     root = etree.fromstring(_written().encode())
     for el in _maintainables(root):
         el.attrib.pop("version", None)
@@ -235,7 +236,8 @@ def test_a_metadata_attribute_without_max_occurs_is_bounded_at_one() -> None:
 
 
 def test_a_usage_without_a_relationship_is_reported_per_data_set() -> None:
-    """Every schema requires the relationship; FMR omits it (#421)."""
+    """Every schema requires the relationship; FMR omits it."""
+    # The FMR document is in #421.
     text = _swap(
         r"(<str:MetadataAttributeUsage[^>]*>(?:(?!</str:MetadataAttributeUsage>).)*?)"
         r"<str:AttributeRelationship>(?:(?!</str:AttributeRelationship>).)*</str:AttributeRelationship>",
@@ -278,11 +280,12 @@ def test_an_empty_source_value_is_the_empty_string() -> None:
 
 
 def test_a_node_naming_a_level_its_hierarchy_lacks_is_read_with_no_level_and_the_loss_recorded() -> None:
-    """A reference to nothing: the node keeps its place, and the read says what it dropped (#501).
+    """A reference to nothing: the node keeps its place, and the read says what it dropped.
 
-    #458 refused the hierarchy, which cost IMF all 99 of theirs for a bare
-    number on each node. Before that, the reference vanished without a word.
+    Refusing the hierarchy would cost IMF all 99 of theirs for a bare number
+    on each node.
     """
+    # Regression: #501.
     text = _written()
     assert text.count("<str:Level>L2</str:Level>") == 1, "the case lost its subject"
     back = _parse(text.replace("<str:Level>L2</str:Level>", "<str:Level>NOPE</str:Level>"), strict=False)
@@ -297,7 +300,8 @@ def test_a_node_naming_a_level_its_hierarchy_lacks_is_read_with_no_level_and_the
 
 
 def test_a_time_dimension_without_a_representation_reads_as_the_default() -> None:
-    """The schema requires the format; its absence reads as the default type (#507)."""
+    """The schema requires the format; its absence reads as the default type."""
+    # Regression: #507.
     text = _swap(
         r"(<str:TimeDimension\b(?:(?!</str:TimeDimension>).)*?)<str:LocalRepresentation>"
         r"(?:(?!</str:LocalRepresentation>).)*</str:LocalRepresentation>",

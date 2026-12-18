@@ -3,8 +3,10 @@
 FMR 12.5.0 answers a 2.1 REST path with SDMX-ML 3.0 for some artefacts. The
 client passed its API version to `parse` as a hint, and the 2.1 reader, keyed
 on its own namespace, found nothing in a 3.0 document: the artefact came back
-as None with nothing refused (found by `SubmissionReport.verify`, GH-400).
+as None with nothing refused.
 """
+
+# Regression: GH-400, found by `SubmissionReport.verify`.
 
 import httpx2
 import pytest

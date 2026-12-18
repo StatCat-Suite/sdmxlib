@@ -361,12 +361,12 @@ def test_code_map(cursor, make_codelist):
 
 
 def test_code_map_missing_lang(cursor, make_codelist):
-    """A code with no label in `lang` is labelled in the language it has, not dropped (GH-499).
+    """A code with no label in `lang` is labelled in the language it has, not dropped.
 
-    This asserted `{}` until #398. The eager `Codelist.code_map` had always
-    fallen back to the id — as did `polars._component_label_map`'s in-memory
-    branch — so the same call meant two things depending on which class the
-    caller held, which is the family of bug #398 is about.
+    The eager `Codelist.code_map` falls back to the id — as does
+    `polars._component_label_map`'s in-memory branch — so a lazy map that
+    dropped the code would make the same call mean two things depending on
+    which class the caller held.
 
     The fallback is the direction that had to win: `Dataset.label` builds a
     `replace_strict` from this map, so a dropped code became a **null column
@@ -374,6 +374,7 @@ def test_code_map_missing_lang(cursor, make_codelist):
     codelist carries labels in a language is asking a different question and
     should get its own answer, not infer it from a map that quietly shrank.
     """
+    # Regression: GH-499; the eager/lazy family of bugs is #398.
     cur = cursor
     put_codelist(cur, make_codelist())
     cm = code_map(cur, _CL_URN, lang="fr")
@@ -427,7 +428,7 @@ def test_materialize_agrees_with_the_proxy_on_every_field(cursor, kind):
     proxy holds, so `lazy.uri` returned the stored value and
     `lazy.materialize().uri` returned `None` — materialising for an unrelated
     reason silently changed the answer, and `Hierarchy.has_formal_levels` was
-    filed as a storage gap on the strength of it (#322, #323).
+    filed as a storage gap on the strength of it.
 
     Two things make this able to fail. The field list is derived from
     `attrs.fields()`, so a field added tomorrow is covered the day it lands.
@@ -508,7 +509,7 @@ def test_every_reader_builds_its_spine_from_the_shared_helper():
 
     Nineteen readers each wrote the same seven kwargs by hand and seven of them
     omitted `is_final` and `uri` — stored correctly, read back as the default,
-    on six types plus HierarchyAssociation (#320). Fixing the seven would have
+    on six types plus HierarchyAssociation. Fixing the seven would have
     left the twentieth reader free to be written the same way.
 
     So this checks the *shape*, not the symptom: the round-trip guard in
@@ -517,6 +518,7 @@ def test_every_reader_builds_its_spine_from_the_shared_helper():
     can do that — a reader added tomorrow with six of seven kwargs is caught
     here immediately, and there only once someone sets that field in a fixture.
     """
+    # Regression: #320.
     import ast
     import inspect
 
@@ -556,9 +558,10 @@ def test_a_reader_reads_the_2_1_flag_back_exactly_where_the_class_has_one():
     The wrong choice fails only one way loudly: a class without the field
     given it raises `TypeError`. The other way — a 2.1 class built from
     `_spine_kwargs` — reads the flag back as `None` and says nothing, which is
-    the #320 failure again for one field (#420). The store's field census
+    the hand-written-spine failure again for one field. The store's field census
     catches it for the classes `maximal` carries; this catches the rest.
     """
+    # Regression: #420, a case of #320.
     import ast
     import inspect
 

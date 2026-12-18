@@ -1,4 +1,4 @@
-"""What a write costs as a message grows, guarded by counts rather than clocks (%22).
+"""What a write costs as a message grows, guarded by counts rather than clocks.
 
 A cost that is linear in the artefact count has a constant step: writing
 30 codelists costs as much more than 20 as 20 costs more than 10. A
@@ -54,12 +54,13 @@ def _steps(monkeypatch: pytest.MonkeyPatch, target: object, name: str, *, valida
 
 @pytest.mark.parametrize("validate", [False, True])
 def test_a_json_write_looks_up_codelists_linearly(monkeypatch: pytest.MonkeyPatch, validate: bool) -> None:
-    """Indexing the message's codelists by URN happens per wildcard, not per codelist (#462).
+    """Indexing the message's codelists by URN happens per wildcard, not per codelist.
 
-    `wildcard_misfits` built the index of every codelist for every codelist,
-    so writing BIS's 105 codelists built 11,000 URNs before writing one.
-    Counted as URNs formatted, which every index entry costs.
+    Building the index of every codelist for every codelist made writing BIS's
+    105 codelists build 11,000 URNs before writing one. Counted as URNs
+    formatted, which every index entry costs.
     """
+    # The measurement is in #462.
     first, second = _steps(monkeypatch, SdmxUrn, "__str__", validate=validate)
     assert first == second, f"URN lookups grow faster than the codelist count: +{first} then +{second}"
 
@@ -112,10 +113,11 @@ def _paths_built(monkeypatch: pytest.MonkeyPatch, message: StructureMessage) -> 
 
 
 def test_the_json_link_check_passes_items_without_links(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A code with no link gets no path built, so the check costs nothing per such code (#462).
+    """A code with no link gets no path built, so the check costs nothing per such code.
 
     Descending into each one cost 16 ms of the 87 ms UNSD CL_COMMODITY write.
     """
+    # The measurement is in #462.
     one = _paths_built(monkeypatch, _linked_message(1, linked=False))
     many = _paths_built(monkeypatch, _linked_message(200, linked=False))
     assert many == one, f"paths built grow with link-less codes: {one} for 1, {many} for 200"

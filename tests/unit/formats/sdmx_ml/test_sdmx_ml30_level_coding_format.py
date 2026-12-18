@@ -1,4 +1,4 @@
-"""SDMX-ML 3.0 Hierarchy Level ``CodingFormat`` round-trip (#159 Table B).
+"""SDMX-ML 3.0 Hierarchy Level ``CodingFormat`` round-trip.
 
 The 3.0 writer emitted Level id/name/description but dropped
 ``coding_format``; the reader never parsed ``<str:CodingFormat>``. Both

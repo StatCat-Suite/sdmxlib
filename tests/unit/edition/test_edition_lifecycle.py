@@ -1,4 +1,4 @@
-"""A product's unsealed edition, its listing, discarding and seal journal (GH-253 to GH-259).
+"""A product's unsealed edition, its listing, discarding and seal journal.
 
 The behaviour statcatlib's WorkingCopy rests on (statcatlib RFC §11 item 5),
 each with its refusal.

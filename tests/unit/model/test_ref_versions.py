@@ -1,16 +1,16 @@
-"""The version a *reference* names, per target format (#429).
+"""The version a *reference* names, per target format.
 
 `model/version.py` answers two questions. `unwritable` asks whether an
 artefact's own version fits a format's grammar; `unreferenceable` asks the
 same of a version a reference names, which may also late-bind (`1.0+.0`).
-Nothing asked the second until #429, and every writer copied reference
-versions through: IMF's wildcards became 20,983 schema-invalid 2.1
-attributes.
+A writer that copies reference versions through turns IMF's wildcards into
+20,983 schema-invalid 2.1 attributes.
 
 The grammar is checked differentially, against the vendored schemas rather
 than against `compliance`, which `unreferenceable` calls — comparing the two
 would compare the code with itself.
 """
+# Regression: #429.
 
 import functools
 import json
@@ -138,8 +138,8 @@ def test_a_version_no_format_accepts_says_so() -> None:
 
 def test_a_latest_item_reference_omits_its_version_in_2_1() -> None:
     """2.1 wrote `maintainableParentVersion="1.0"` for `"latest"`: a literal the
-    caller never gave, schema-valid, so only this sees it. `serialize` now
-    refuses the reference (#233); the writer, for a caller writing directly,
+    caller never gave, schema-valid, so only this sees it. `serialize`
+    refuses the reference; the writer, for a caller writing directly,
     omits the attribute as a maintainable reference always omitted `version`."""
     urn = SdmxUrn.make(
         Concept, package="conceptscheme", artefact_class="Concept", agency="AG", id="CS", version="latest", item_id="C"
@@ -158,7 +158,7 @@ def test_a_latest_item_reference_omits_its_version_in_2_1() -> None:
 
 
 def test_an_omitted_2_1_reference_version_names_1_0() -> None:
-    """Every concrete 2.1 ref type defaults ``version`` and ``maintainableParentVersion`` to 1.0 (#476).
+    """Every concrete 2.1 ref type defaults ``version`` and ``maintainableParentVersion`` to 1.0.
 
     The reader took the omission for "latest": a reference the document pins
     to 1.0 resolved to whatever was newest. Written at 2.0 and stripped, so a

@@ -1,4 +1,4 @@
-"""What mutation found the 2.1 writer's tests could not see (#458).
+"""What mutation found the 2.1 writer's tests could not see.
 
 The triage of the rest — equivalent, and why — is in
 `docs/design/evidence/mutation-runs.md`.
@@ -94,7 +94,7 @@ def test_structure_sets_follow_data_structures_with_no_constraint_after() -> Non
 
 
 def test_structure_sets_precede_constraints_with_no_data_structure() -> None:
-    """With no `DataStructures` to follow, the sets go in ahead of the first section after them (GH-24)."""
+    """With no `DataStructures` to follow, the sets go in ahead of the first section after them."""
     msg = attrs.evolve(_maximal(), data_structures=sl.ArtefactList([]))
     assert _sections(msg)[-4:] == ["StructureSets", "ReportingTaxonomies", "Constraints", "ProvisionAgreements"]
 

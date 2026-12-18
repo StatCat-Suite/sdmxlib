@@ -20,7 +20,7 @@ def _make_items(ids: list[str]) -> list[_Item]:
 
 
 def test_the_retired_collection_query_is_gone() -> None:
-    """`reg.query(T)` and its `Query[T]`, retired in #312.
+    """`reg.query(T)` and its `Query[T]` are retired.
 
     `query-language.md` argued this before it was executed: the class's only
     distinguishing feature was `filter(lambda)` evaluated in Python over
@@ -30,7 +30,7 @@ def test_the_retired_collection_query_is_gone() -> None:
 
     An earlier version of this test asserted the class had lost `filter` /
     `sort_by` / `limit`. That guarantee is now subsumed: there is no class.
-    The module itself went with `reg.data()` and `DataQuery` (#516), which
+    The module itself went with `reg.data()` and `DataQuery`, which
     makes the absence total.
     """
     assert importlib.util.find_spec("sdmxlib.api.query") is None

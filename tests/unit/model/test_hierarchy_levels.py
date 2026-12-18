@@ -1,12 +1,13 @@
-"""A hierarchy's levels are a chain, and a node sits at its level's depth or below it (#455).
+"""A hierarchy's levels are a chain, and a node sits at its level's depth or below it.
 
 SDMX-ML gives a hierarchy one ``Level``, which holds the next one down, and so
 on: "this structure is recursive to indicate the hierarchy of the levels".
-The 3.x writer once wrote them as siblings, which the schema refuses past one
-level (fixed in #422; pinned here). A node naming a level reads at that level
+Written as siblings, they are refused by the schema past one level; this
+pins the chain. A node naming a level reads at that level
 only to skip *down* from its depth; naming one above it, the chain cannot
 hold.
 """
+# Regression: the 3.x writer wrote sibling levels until #422.
 
 from collections.abc import Callable
 

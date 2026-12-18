@@ -1,14 +1,15 @@
-"""The Python calls one `InternationalString.get` makes (GH-309, GH-432).
+"""The Python calls one `InternationalString.get` makes.
 
 `get` builds the `LocalisedString` it returns, so it does more than the
 `dict.get` it replaced. Its cost is guarded by counting the Python-level calls
 it makes rather than by timing it: a call count is the same on every machine
 and interpreter release, where a timed ratio against the old lookup moved with
-both (GH-432 measured it at its 1.5x budget on CPython 3.14.10).
+both: it measured at its 1.5x budget on CPython 3.14.10.
 
 The calls are recorded with `sys.setprofile`, whose ``call`` event fires for
 each Python frame and for no C function.
 """
+# The timed measurement is in GH-432.
 
 import sys
 from collections.abc import Callable

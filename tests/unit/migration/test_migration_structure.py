@@ -1,4 +1,4 @@
-"""`sl.migration`'s structure rules: what the 3.x format cannot carry (GH-399)."""
+"""`sl.migration`'s structure rules: what the 3.x format cannot carry."""
 
 import collections
 

@@ -1,9 +1,9 @@
-"""The three mapping artefacts #395 added storage kinds for.
+"""The storage kinds for three mapping artefacts.
 
 `RepresentationMap` was the only map that persisted; `ConceptSchemeMap`,
 `CategorySchemeMap` and `StructureMap` were refused by `Registry.add` while
 every wire format read and wrote them happily. That asymmetry is what this
-closes — see #394 for why "not stored" had become "cannot read the document".
+closes, because "not stored" had become "cannot read the document".
 
 Two storage decisions are worth knowing before reading the assertions, both
 taken from precedent already in `schema.py`:
@@ -18,10 +18,12 @@ taken from precedent already in `schema.py`:
 
 `test_the_refusal_table_matches_the_dispatch` is the guard that would have
 caught the two stale `_NOT_PERSISTED` entries this pass found: `StructureSet`
-and `HierarchicalCodelist` became storable in #395's first step and stayed
+and `HierarchicalCodelist` became storable before the maps and stayed
 listed as refused, which nothing noticed because the dispatch finds a writer
 first and never consults the table.
 """
+
+# The storage kinds are #395; #394 says why "not stored" broke a document read.
 
 from __future__ import annotations
 
@@ -103,7 +105,7 @@ def _read_back(reg: sl.LocalRegistry, original: AnyMap) -> AnyMap:
     """The stored artefact, narrowed to the three this file is about.
 
     `get(SdmxUrn.parse(...))` answers `object | None`: a parsed URN names no
-    particular type (#399). The narrowing is what these tests already assert.
+    particular type. The narrowing is what these tests already assert.
     """
     back = reg.get(sl.SdmxUrn.parse(str(artefact_urn(original))))
     assert back is not None, f"{type(original).__name__} did not come back"
@@ -195,7 +197,7 @@ def test_the_refusal_table_matches_the_dispatch() -> None:
     """Every `_NOT_PERSISTED` entry names a type that really is refused.
 
     Two entries had gone stale — `StructureSet` and `HierarchicalCodelist`
-    became storable in #395's first step and stayed listed as refused. Nothing
+    became storable before the maps and stayed listed as refused. Nothing
     noticed because `put_artefact` finds a writer first and never reaches the
     table, so the wrong reason was only ever one dispatch change away from
     being printed.
@@ -220,7 +222,8 @@ def test_attachment_constraint_is_still_refused_by_name() -> None:
     3.0 folded `AttachmentConstraint` into `DataConstraint`, so storing it is
     a modelling decision — its own kind, or a `DataConstraint` with a role —
     rather than a table. Until that is decided it refuses *by name*, which is
-    the acceptance criterion #395 states for anything still deferred.
+    the acceptance criterion for anything still deferred.
     """
+    # The acceptance criterion is in #395.
     assert "AttachmentConstraint" in _NOT_PERSISTED
     assert "DataConstraint" in _NOT_PERSISTED["AttachmentConstraint"], "the reason names the 3.0 form"

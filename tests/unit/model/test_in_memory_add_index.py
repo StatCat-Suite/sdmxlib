@@ -1,6 +1,6 @@
-"""`_by_type` is keyed by URN, like `_store` (#138).
+"""`_by_type` is keyed by URN, like `_store`.
 
-#138 asked for a benchmark of `applicable_hierarchies` at 10^2 / 10^3 / 10^4
+An issue asked for a benchmark of `applicable_hierarchies` at 10^2 / 10^3 / 10^4
 artefacts, to decide whether an inbound-Ref index was worth building. The
 benchmark found the cost somewhere else: `add` held a list per Python type and
 guarded it with
@@ -24,12 +24,13 @@ Two tests, because the two would not fail together: a dict keyed by anything
 unique fixes the complexity, and only a dict keyed by *the URN* fixes the
 staleness.
 
-The inbound index #138 proposes is deliberately not here. The scan it would
+The proposed inbound index is deliberately not here. The scan it would
 replace measures 419 us at 10,000 associations with two matches, 8 us at 100,
 and the largest bundle we have holds 11 — no caller is slow, which is the
 precondition the issue set for itself and `docs/design/caching.md` requires.
 The DuckDB half is already in `schema.py` as `idx_ha_linked_item`.
 """
+# The benchmark and the inbound-index proposal are in #138.
 
 from __future__ import annotations
 
@@ -91,8 +92,7 @@ def test_a_replacement_keeps_its_original_position() -> None:
 )
 def test_a_replacement_of_another_class_leaves_the_old_class(first_geographic: bool) -> None:
     """A `GeographicCodelist` and a `Codelist` share one URN, so either can
-    replace the other; the replaced one must leave its class's `get_all`
-    (GH-263)."""
+    replace the other; the replaced one must leave its class's `get_all`."""
 
     def geographic(name: str) -> sl.GeographicCodelist:
         return sl.GeographicCodelist(id="CL", maintainer="AG", version="1.0", name={"en": name})

@@ -1,7 +1,7 @@
-"""Intersecting two subtrees without either operand's ids reaching Python (#375).
+"""Intersecting two subtrees without either operand's ids reaching Python.
 
-#348 filed this at ~40 s and it is 108 ms since the #349 peephole, so the
-argument that survives is not latency. It is that
+The intersection takes 108 ms, so the argument for pushing it down is not
+latency. It is that
 
     set(a.narrower_transitive(x).ids()) & set(b.narrower_transitive(y).ids())
 
@@ -17,12 +17,15 @@ caps the engine and not the interpreter. On the census bundle's
 
 Same answer, 265,939 rows.
 
-**No new API was needed**, which is the outcome #375 hoped for: `is_in` already
+**No new API was needed**: `is_in` already
 takes an `sdmxlib.sql.SqlRelation`, and a `select()` projection already is one.
 These tests are that claim, asserted on **rows fetched** rather than wall time —
 the timing is fine either way, so a timing assertion would pass whether or not
 the work stayed in the engine.
 """
+
+# The report (~40 s) is #348, the peephole that brought it to 108 ms #349, and
+# this design #375.
 
 from __future__ import annotations
 
@@ -43,7 +46,7 @@ class _RowCounter:
     """Connection proxy counting the rows that cross into Python.
 
     Executes are not the measure here — both forms run one or two statements.
-    What separates them is how much comes *back*, which is the whole of #375.
+    What separates them is how much comes *back*, which is the whole of the claim.
     """
 
     def __init__(self, inner: Any) -> None:
@@ -91,10 +94,11 @@ class _CountingResult:
         return getattr(self._inner, name)
 
 
+# The country-scale pair is in #348.
 #: Two hierarchies over one codelist, overlapping in a known, non-empty way.
 #:
 #: The overlap has to be non-empty or the whole file is vacuous: the
-#: country-scale pair in #348 intersects to **zero** rows, and a test built on
+#: country-scale pair from the original report intersects to **zero** rows, and a test built on
 #: it would pass against an implementation that returned nothing at all.
 #: The census bundle's `H_CP_GEO_ADMINISTRATIVE` x `H_CP_GEO_POPCTR` share exactly
 #: their root, which is why the measurements above use `H_CP_GEO_FED` instead.
@@ -153,7 +157,7 @@ def two_subtrees(monkeypatch: pytest.MonkeyPatch):
 
 
 def _workaround(a, b) -> set[str]:
-    """What a caller writes without this — #348's own line."""
+    """What a caller writes without this."""
     return set(a.narrower_transitive("ROOT").ids()) & set(b.narrower_transitive("ROOT").ids())
 
 
@@ -162,8 +166,9 @@ def _pushed(a, b):
 
     `order_by(None)` because a relation used for *membership* has no use for
     an order, and the projection would otherwise carry the root-key tiebreak
-    into the subquery — measured at ~12% on the real bundle (#389).
+    into the subquery — measured at ~12% on the real bundle.
     """
+    # The measurement is in #389.
     other = b.narrower_transitive("ROOT").order_by(None).select(q.hcode.id)
     return a.narrower_transitive("ROOT").filter(q.hcode.id.is_in(other))
 

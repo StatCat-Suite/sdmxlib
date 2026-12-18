@@ -1,8 +1,8 @@
-"""What `_Scope._agg_body_from` emits, and the defect its survivors found (#324, installment 3).
+"""What `_Scope._agg_body_from` emits, and the defect its survivors found.
 
 `version` is the one column that sorts on something other than itself
-(`version_sort`, #311), so its `min`/`max` are `arg_min`/`arg_max` over the sort
-key (#351). Both callers handed `_agg_body_from` their own references, but the
+(`version_sort`), so its `min`/`max` are `arg_min`/`arg_max` over the sort
+key. Both callers handed `_agg_body_from` their own references, but the
 key was resolved from the query root. Through a fan-out, `dsd.dataflows.version`
 read `dataflows.spine` as crossing that fan-out and refused:
 `q.dsd.dataflows.version.max()` raised, while `.list()`, `.n_unique()`,
@@ -14,6 +14,8 @@ The rest pin what nothing pinned: an ordered list of several columns, the
 `avg` a `mean` compiles to, and a localised label's language bind through an
 aggregate.
 """
+
+# The mutation triage is #324.
 
 from collections.abc import Iterator
 

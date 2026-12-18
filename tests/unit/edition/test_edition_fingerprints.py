@@ -1,4 +1,4 @@
-"""Table, artefact, structure and bundle fingerprints in the manifest (GH-127).
+"""Table, artefact, structure and bundle fingerprints in the manifest.
 
 A fingerprint names content: equal content, equal fingerprint, whatever the
 token, file bytes or row order; any change to the content, a different one.
@@ -187,7 +187,7 @@ def test_a_constraint_on_the_dataflow_moves_its_structure_fingerprint(tmp_path: 
 
 
 def test_a_sibling_dataflow_does_not_move_the_structure_fingerprint(tmp_path: Path) -> None:
-    """Another dataflow of the same data structure refers to it, and is left out of the closure (GH-228)."""
+    """Another dataflow of the same data structure refers to it, and is left out of the closure."""
     sibling = sl.Dataflow(id="G", maintainer="SDMX", version="1.0", name={"en": "G"}, structure=Ref.to(DSD))
     renamed = attrs.evolve(sibling, name={"en": "G, renamed"})
     without = _published(tmp_path / "without")
@@ -228,9 +228,13 @@ def test_the_fingerprints_read_back_from_the_manifest(tmp_path: Path) -> None:
 
 
 def test_a_codelist_only_a_concept_names_is_in_the_structure_fingerprint(tmp_path: Path) -> None:
-    """GH-152: a concept's core representation was missing from ``artefact_ref``,
-    so the closure, which reads it, left such a codelist out, and changing it
-    left the binding's structure fingerprint as it was."""
+    """A codelist only a concept's core representation names is in the closure.
+
+    With that reference missing from ``artefact_ref``, the closure, which reads
+    it, left such a codelist out, and changing it left the binding's structure
+    fingerprint as it was.
+    """
+    # Regression: GH-152.
 
     def published(name: str, codes: tuple[str, ...]) -> Manifest:
         geo = sl.Codelist(

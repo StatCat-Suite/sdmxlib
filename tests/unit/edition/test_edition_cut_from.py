@@ -1,4 +1,4 @@
-"""A partial's `partial_of`, recorded by `seal` and checked against its full artefact (GH-224).
+"""A partial's `partial_of`, recorded by `seal` and checked against its full artefact.
 
 A product bundle vendors a partial codelist; a structures bundle holds the
 full one. The partial's manifest entry records the full one's fingerprint, so a

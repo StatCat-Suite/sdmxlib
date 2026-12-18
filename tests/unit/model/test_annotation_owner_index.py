@@ -1,4 +1,4 @@
-"""The delete cascade finds annotations by an indexed column, not a LIKE (#145).
+"""The delete cascade finds annotations by an indexed column, not a LIKE.
 
 `annotation.owner_urn` is usually an *item* URN — a code, a concept, a DSD
 component — and an item URN is not a prefix of its artefact's: the class
@@ -17,7 +17,7 @@ is an equality on `idx_ann_artefact`. Measured interleaved against `main`:
 | indexed (here) | 121.1 s | 1.15 s — **25x** |
 
 Fresh writes are the control and do not move (29.6 s / 30.0 s), the cascade
-being skipped entirely for an artefact that is not stored yet (#143).
+being skipped entirely for an artefact that is not stored yet.
 
 `localized_text` needed no column. It holds only *maintainables'* labels — an
 item's live inline in a `MAP` column, which `SideLabel` documents on the read
@@ -34,6 +34,7 @@ cannot see that either, since it excludes the universal tables from its
 growth comparison by construction. So the re-ingest count is checked here
 directly.
 """
+# The slowdown is #140's and the fix #145's; the skipped cascade on fresh writes is #143.
 
 from __future__ import annotations
 
@@ -183,7 +184,7 @@ def test_the_cascade_issues_no_like() -> None:
 
     A LIKE with a leading wildcard cannot use an index whatever the row count,
     so its cost is the table's size — which is exactly the growth-rate
-    slowdown #140 observed and #145 was filed to remove. Asserting the
+    slowdown the index removes. Asserting the
     statements rather than the clock keeps that true on a machine of any speed
     and at a table of any size.
     """

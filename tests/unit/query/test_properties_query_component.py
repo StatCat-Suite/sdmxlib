@@ -1,4 +1,4 @@
-"""Differential properties for `q.component`, against the in-memory DSD (#280).
+"""Differential properties for `q.component`, against the in-memory DSD.
 
 The oracle here is not a hand-written evaluator like `tests/support/oracle.py`
 — it is **`DataStructure` itself**. A resolved DSD already answers every
@@ -7,7 +7,7 @@ question this relation answers: `dsd.dimensions`, `dsd.attributes`,
 persisting a DSD and querying it back agrees with the object it was persisted
 from.
 
-That is the same choice #276 made with `get_all`, and it is a good oracle for
+That is the same oracle choice as `get_all`'s, and it is a good oracle for
 the same reason: it is a *shipped* code path with its own users, so it cannot
 quietly drift to match the thing it checks. What it costs is that both sides
 share the writer — a field the writer drops is absent from both, and the
@@ -42,7 +42,7 @@ from tests.support.narrow import present
 from tests.support.strategies import data_structures
 
 #: The strategies draw every facet combination the formats carry, the
-#: IM-discouraged ones too, which warn as they are built (#481); the query
+#: IM-discouraged ones too, which warn as they are built; the query
 #: properties are about what the store holds, not the warning.
 pytestmark = [pytest.mark.unit, pytest.mark.filterwarnings("ignore::sdmxlib.ImRuleWarning")]
 

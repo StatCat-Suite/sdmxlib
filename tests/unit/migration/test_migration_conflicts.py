@@ -1,4 +1,4 @@
-"""`sl.migration.conflicts`: final versions the target holds with other content (GH-399)."""
+"""`sl.migration.conflicts`: final versions the target holds with other content."""
 
 import attrs
 import pytest

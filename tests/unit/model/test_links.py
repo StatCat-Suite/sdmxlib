@@ -1,4 +1,4 @@
-"""SDMX 3.x's ``<com:Link>``, held on every identifiable that may carry one (#422).
+"""SDMX 3.x's ``<com:Link>``, held on every identifiable that may carry one.
 
 ``IdentifiableType`` allows any number of links in SDMX-ML 3.x, and every
 reader dropped them, reported as one `LOSSES` row. They are `links` now, beside
@@ -69,7 +69,7 @@ def test_a_bare_string_or_link_is_not_links(value: object) -> None:
 
 
 def test_a_code_is_still_never_walked_for_refs() -> None:
-    """`links` is a tuple of attrs objects that hold no `Ref`, so #376's guarantee stands."""
+    """`links` is a tuple of attrs objects that hold no `Ref`, so the static ref-shape guarantee stands."""
     assert walk_fields(sl.Code) == ()
     assert link_fields(sl.Code) == ("links",)
 
@@ -110,7 +110,7 @@ def _json_links(codelist: sl.Codelist) -> list[dict[str, object]]:
 
 
 def test_sdmx_json_holds_the_uri_link_s_urn_as_a_link_too() -> None:
-    """A uri's link that says more than its ``href`` is a `Link` as well, written once (#422)."""
+    """A uri's link that says more than its ``href`` is a `Link` as well, written once."""
     described = sl.Link(rel="describedby", url=_URI, urn=_OTHER, type="PDF", hreflang="en")
     codelist = _codelist(links=(_ALTERNATE, described), uri=_URI)
     assert _json_links(codelist) == [
@@ -296,7 +296,7 @@ def test_a_metadata_set_keeps_its_links(
 
 
 def test_the_store_keeps_what_only_sdmx_json_says() -> None:
-    """A link's language, and an annotation URL's URN and type (#422)."""
+    """A link's language, and an annotation URL's URN and type."""
     localised = sl.Link(rel="alternate", url="https://example.org/fr", hreflang="fr")
     code = sl.Code(
         id="A",
@@ -350,7 +350,8 @@ def _concept_scheme(*, own: tuple[sl.Link, ...], item: tuple[sl.Link, ...]) -> s
 
 
 def test_a_get_pays_for_item_links_only_when_there_are_some() -> None:
-    """The spine row carries the artefact's own links and a count of its items' (#426's budget)."""
+    """The spine row carries the artefact's own links and a count of its items'."""
+    # The read budget is #426's.
     counts: dict[str, int] = {}
     for label, scheme in (
         ("none", _concept_scheme(own=(), item=())),

@@ -78,7 +78,7 @@ def test_a_predicate_reached_by_a_declared_hop_is_still_fine(registry) -> None:
 
 def test_a_sibling_root_over_the_same_table_is_refused(registry) -> None:
     """`q.dataflow` and `q.codelist` both root at `artefact`, so a table check
-    passed a predicate from one into a query over the other (#510).
+    passed a predicate from one into a query over the other.
 
     For a direct column that answered for the wrong relation without saying
     so; through a hop it was worse — `q.dsd.dimensions.id` on a query over
@@ -86,6 +86,7 @@ def test_a_sibling_root_over_the_same_table_is_refused(registry) -> None:
     predicate now belongs to the root it was read from, which is what its row
     kind already says statically.
     """
+    # Regression: #510.
     with pytest.raises(TypeError, match=r"q\.codelist.*q\.dataflow"):
         registry.query(q.dataflow).filter(q.codelist.agency == "AG")
     with pytest.raises(TypeError, match=r"q\.dsd.*q\.dataflow"):
@@ -192,7 +193,7 @@ def _with_validity(**kwargs) -> sl.Codelist:
 def test_a_projected_timestamp_agrees_with_the_one_on_the_artefact() -> None:
     """The same field, read two ways, must be the same value.
 
-    The store is UTC-*naive* by convention (#321) and `readers` re-attach the
+    The store is UTC-*naive* by convention and `readers` re-attach the
     zone, so `reg.get(urn).valid_from` is tz-aware. A projected frame handed
     back the raw column, so the two neither compared nor subtracted — the
     trap being that both look like the right answer.
@@ -213,7 +214,7 @@ def test_the_wall_time_is_labelled_not_shifted() -> None:
     The stored value is already UTC, so moving it would be wrong by the local
     offset — which is what `AT TIME ZONE 'UTC'` in SQL does, since DuckDB
     renders the resulting TIMESTAMPTZ in the *session's* zone. That is the
-    machine-dependence #321 exists to remove, so the labelling happens in
+    machine-dependence the UTC-naive convention removes, so the labelling happens in
     polars instead.
     """
     cl = _with_validity(valid_from=dt.datetime(2020, 6, 1, 12, 30, tzinfo=dt.UTC))

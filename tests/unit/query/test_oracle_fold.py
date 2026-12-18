@@ -1,4 +1,4 @@
-"""The oracles' accent fold, checked against the function it models (#353).
+"""The oracles' accent fold, checked against the function it models.
 
 `oracle._label_norm` exists to restate DuckDB's `strip_accents` in Python so a
 property can compare the compiler's SQL against an independent implementation.
@@ -27,10 +27,11 @@ from tests.support import hierarchy_oracle, oracle
 
 pytestmark = pytest.mark.unit
 
-#: Every printable code point, all of Unicode (#494). It stopped at U+2FFF:
-#: wide enough for the marks #353 found, and so never reached the 11,172 Hangul
-#: syllables at U+AC00, which the oracles decomposed and DuckDB keeps whole. A
-#: sweep is only total if it is total; this one costs about a second.
+# The Hangul regression is #494.
+#: Every printable code point, all of Unicode. A sweep that stopped at U+2FFF
+#: would miss the 11,172 Hangul syllables at U+AC00, which the oracles
+#: decomposed and DuckDB keeps whole. A sweep is only total if it is total;
+#: this one costs about a second.
 _SWEEP = [chr(i) for i in range(0x20, 0x110000) if chr(i).isprintable()]
 
 

@@ -1,14 +1,16 @@
-"""What `just bench-compete` says about sdmxlib's output, and what each library keeps (#500).
+"""What `just bench-compete` says about sdmxlib's output, and what each library keeps.
 
-The report writes with validation off so the writer alone is timed. Before
-#500 it then called a file sdmxlib's default `serialize` refuses `INVALID`,
-as though sdmxlib wrote it: BIS's `_T` parents in SDMX-ML 3.0 read as a bug
-that #432 had already handled. The label must say "refused by default", and
+The report writes with validation off so the writer alone is timed. It once
+called a file sdmxlib's default `serialize` refuses `INVALID`, as though
+sdmxlib wrote it: BIS's `_T` parents in SDMX-ML 3.0 read as a bug that the
+default writer already refuses. The label must say "refused by default", and
 `INVALID` must stay reachable for a real writer bug.
 
 The fidelity counts are measured against the document's own text, not any
 library's read, so a loss shows as a loss rather than as a disagreement.
 """
+
+# Regression: #500. The `_T` refusal is #432.
 
 import re
 
@@ -33,7 +35,7 @@ refused_by_default, source_fidelity = _libs.refused_by_default, _libs.source_fid
 
 
 def _with_total() -> StructureMessage:
-    """BIS's shape: `_T`, SDMX's total, as a parent. A valid IDType that 3.0.0 cannot name as one (#432)."""
+    """BIS's shape: `_T`, SDMX's total, as a parent. A valid IDType that 3.0.0 cannot name as one."""
     codes = [Code(id="_T", name={"en": "Total"}), Code(id="A", name={"en": "A"}, parent_id="_T")]
     return StructureMessage(codelists=[Codelist(id="CL", maintainer="AG", name={"en": "c"}, codes=codes)])
 

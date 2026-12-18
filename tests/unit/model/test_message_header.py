@@ -1,4 +1,4 @@
-"""A message's header is read and written in every format (#480).
+"""A message's header is read and written in every format.
 
 A structure message's header holds the seven elements `StructureHeaderType`
 allows, and a reference-metadata message's four more. Each round-trips

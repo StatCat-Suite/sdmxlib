@@ -1,4 +1,4 @@
-"""Reading a document and writing it back must not lose information (#237).
+"""Reading a document and writing it back must not lose information.
 
 The generative round-trip properties start from a *model artefact* and check
 ``model -> D -> model``. That direction is structurally blind to a whole class
@@ -40,26 +40,25 @@ _FIXTURES = ROOT / "tests" / "fixtures"
 #: Namespace marker -> the `serialize` version that reproduces it.
 _VERSION_OF = {b"schemas/v2_1/": "2.1", b"schemas/v3_0/": "3.0", b"schemas/v3_1/": "3.1"}
 
-#: Documents that do not yet round-trip, with the reason. The burn-down for
-#: #237, in the same shape as the conformance gate's `KNOWN_INVALID`: entries
+#: Documents that do not yet round-trip, with the reason. The burn-down, in
+#: the same shape as the conformance gate's `KNOWN_INVALID`: entries
 #: are asserted *still* lossy, so fixing one fails here until it is removed.
 #: Documents the library reads but declines to write back, with the reason.
 #:
-#: This is the *acceptable* failure under #237's rule: a refusal names what
+#: This is the *acceptable* failure under this module's rule: a refusal names what
 #: cannot be represented, where a silent drop does not. It is not a free pass —
 #: an entry here is a standing admission that the model cannot hold something
 #: the format carries, and each names the issue tracking that.
 _REFUSED_ON_WRITE: dict[str, str] = {
-    # Empty since #245 modelled the 2.1 reporting layer. Kept because the
+    # Empty: the model holds the 2.1 reporting layer. Kept because the
     # next construct SDMX cannot carry both ways will want somewhere to be
     # recorded, and the guards below assert the table stays honest.
 }
 
 _KNOWN_LOSSY: dict[str, str] = {
-    # Empty since #238 carried `uri` through every identifiable artefact. The
-    # two entries here were the ECB fixtures, whose DSD links to the bank's
-    # statistics vocabulary — the last non-structural difference in the corpus.
-    # Kept because the next such loss wants somewhere to be recorded, and the
+    # Empty: `uri` is carried through every identifiable artefact, including
+    # the ECB fixtures' DSD link to the bank's statistics vocabulary. Kept
+    # because the next such loss wants somewhere to be recorded, and the
     # guards below assert the table stays honest.
 }
 
@@ -145,16 +144,11 @@ def contact_concept(msd: MetadataStructure) -> object:
 
 
 def test_reading_a_2_1_metadata_structure_recovers_its_attributes():
-    """A 2.1 MSD must survive `parse`, flattened but intact (#236).
+    """A 2.1 MSD must survive `parse`, flattened but intact.
 
-    Before this the 2.1 reader had no `<str:MetadataStructures>` handling at
-    all: a schema-valid document containing one parsed "successfully" and
-    yielded zero metadata structures — id, name and attribute tree gone, no
-    exception, no warning.
-
-    That was the only unread 2.1 section whose artefact sdmxlib models. The
-    other eight are types with no model counterpart, where ignoring the
-    section is defensible because there is nowhere to put the result.
+    A reader without `<str:MetadataStructures>` handling parses a schema-valid
+    document containing one "successfully" and yields zero metadata structures
+    — id, name and attribute tree gone, no exception, no warning.
 
     What is *not* recovered is the reporting layer: 2.1 groups attributes into
     `ReportStructure`s that name the `MetadataTarget`s they describe, and this
@@ -163,6 +157,7 @@ def test_reading_a_2_1_metadata_structure_recovers_its_attributes():
     refuses rather than inventing the layer — asserted above via
     `_REFUSED_ON_WRITE`.
     """
+    # Regression: #236.
     blob = (_FIXTURES / "sdmx_ml21/with_metadata_structure.xml").read_bytes()
     msg = as_structure(parse(blob))
 

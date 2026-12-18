@@ -1,10 +1,11 @@
-"""A metadata message records what its reader dropped, and `lossless=True` refuses it (GH-288).
+"""A metadata message records what its reader dropped, and `lossless=True` refuses it.
 
 Both metadata readers read a header they cannot build as none. They used to
 discard the `ReadGap` that said so, and the SDMX-JSON reader skipped a metadata
 set's undeclared keys without counting them, so `parse(..., lossless=True)`
 returned a smaller message than its document and raised nothing.
 """
+# Regression: GH-288.
 
 import re
 from datetime import UTC, datetime

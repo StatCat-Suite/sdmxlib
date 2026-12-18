@@ -1,10 +1,10 @@
-"""A data structure's metadata structure is flat and defines each attribute the data structure uses (GH-299).
+"""A data structure's metadata structure is flat and defines each attribute the data structure uses.
 
 SDMX-ML 3.0 and 3.1 document on `DataStructure/Metadata` that "the referenced
 metadata set cannot contain nested metadata attributes, as these are not
 supported in the data", and a `MetadataAttributeUsage` names one of that
 structure's attributes by id. The rule relates two artefacts and no schema
-constraint states it, so `validate` warns (#481) where the message holds both.
+constraint states it, so `validate` warns where the message holds both.
 """
 
 import warnings

@@ -1,4 +1,4 @@
-"""SDMX-ML 2.1's own DSD constructs, held (#422).
+"""SDMX-ML 2.1's own DSD constructs, held.
 
 Four things a 2.1 DSD can say that the reader dropped, each a `LOSSES` row:
 
@@ -117,7 +117,7 @@ def test_sdmx_ml_2_1_refuses_a_reporting_year_start_day_it_cannot_write(
 
 @pytest.mark.parametrize("version", ["3.0", "3.1", "json"])
 def test_3x_refuses_constraint_groups(version: str) -> None:
-    """Attachment groups were refused here too until #421; they are a declared gap now."""
+    """3.x refuses a DSD with attachment groups, a declared gap."""
     with pytest.raises(ValidationError) as caught:
         serialize(_alone(_dsd()), version=version)
     # A set: the reference-class check refuses the constraint reference too.

@@ -1,4 +1,4 @@
-"""A 2.1 metadataflow given the targets SDMX 3.x requires (#421).
+"""A 2.1 metadataflow given the targets SDMX 3.x requires.
 
 2.1 declares what metadata may describe in the metadata structure, as
 MetadataTargets; 3.x moved it to the metadataflow and requires at least one.

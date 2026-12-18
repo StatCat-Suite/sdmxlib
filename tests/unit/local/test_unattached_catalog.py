@@ -6,7 +6,7 @@
 must *raise*, which §2 says only a type can prevent."
 
 **Measured, the premise does not hold.** `write_observations` refuses on a
-registry without a lake, naming `LocalRegistry.build` (GH-198). `browse()`
+registry without a lake, naming `LocalRegistry.build`. `browse()`
 answers on a plain registry, with an empty list. And `obs()` answers perfectly well
 on a plain registry whose binding points at a local table, which
 `test_registry_data_plane.py` has relied on all along. None of the three needs a
@@ -90,7 +90,7 @@ def test_browse_answers_on_a_plain_registry(reg) -> None:
 
 
 def test_write_observations_without_a_lake_says_where_one_comes_from(reg) -> None:
-    """A builder writes through the registry (GH-198); one with no lake refuses, naming `build`."""
+    """A builder writes through the registry; one with no lake refuses, naming `build`."""
     with pytest.raises(KeyError) as caught:
         reg.write_observations(schema="data", table="obs", source=pl.DataFrame({"REF_AREA": ["CA"]}))
     message = str(caught.value)

@@ -1,4 +1,4 @@
-"""A codelist extension's `%` member value, written to SDMX-JSON (#451).
+"""A codelist extension's `%` member value, written to SDMX-JSON.
 
 SDMX-ML 3.x types a member value as `WildcardedMemberValueType`, which may hold
 `%`; SDMX-JSON's `MemberValueType` is a plain id. The JSON writer wrote the

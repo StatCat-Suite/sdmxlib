@@ -75,7 +75,7 @@ def test_urn_classmethod():
 
 
 def test_a_binding_is_frozen():
-    """Frozen like every artefact (#492): a changed binding is an ``attrs.evolve`` copy."""
+    """Frozen like every artefact: a changed binding is an ``attrs.evolve`` copy."""
     b = _binding()
     field = "table_location"  # by name: the checker already refuses the assignment statically
     with pytest.raises(attrs.exceptions.FrozenInstanceError):

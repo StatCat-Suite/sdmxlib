@@ -1,4 +1,4 @@
-"""Annotation overlays and the effective token (GH-70).
+"""Annotation overlays and the effective token.
 
 An overlay changes display annotations, and nothing else, without a rebuild.
 These pin what a server and a cache rely on: which entry wins, what each

@@ -1,4 +1,4 @@
-"""Finality is read from the version; 2.1's `isFinal` is kept beside it (#420, #424).
+"""Finality is read from the version; 2.1's `isFinal` is kept beside it.
 
 SDMX 3.0 removed `isFinal` from every maintainable: a semantic version with no
 extension is final, and anything else — a `-draft`, a legacy `1.0` — is not.

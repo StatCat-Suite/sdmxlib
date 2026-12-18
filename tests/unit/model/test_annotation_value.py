@@ -1,4 +1,4 @@
-"""`AnnotationValue` survives every format that has it — #368.
+"""`AnnotationValue` survives every format that has it.
 
 SDMX 3.0 added a fifth child to `AnnotationType`: `AnnotationValue`, the
 **non-localised** body, distinct from `AnnotationText`'s language map. It is the
@@ -6,7 +6,7 @@ right home for a machine-read payload — an ordinal, a flag, a numeric weight �
 where a language map means nothing.
 
 The model had no field for it, so it was read off the wire and dropped with no
-error. That is the #355 class of silent loss, and it was invisible to the field
+error. That is a silent loss, and it was invisible to the field
 census for the most basic reason available: **the census diffs fields the model
 has**, and this one did not exist. A field nobody modelled cannot be observed
 missing.
@@ -16,6 +16,7 @@ that direction is a declared limit in `formats/gaps.py`, not a defect. This file
 pins the asymmetry: three formats must keep it and one must declare dropping
 it.
 """
+# Regression: #368, one of the #355 class of silent losses.
 
 from __future__ import annotations
 

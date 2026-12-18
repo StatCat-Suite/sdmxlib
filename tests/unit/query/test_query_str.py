@@ -1,7 +1,7 @@
 """The `.str` folding ladder, and localised labels.
 
-A **must-keep**: `caseless` / `unaccented` / `folded` exist on the current DSLs
-and were paid for by #222 and #255. The SQL is not reimplemented here — it
+A **must-keep**: `caseless` / `unaccented` / `folded` exist on the current DSLs.
+The SQL is not reimplemented here — it
 comes from `model._label_match`, so both compilers fold identically and the
 differential oracles cover this too.
 
@@ -9,10 +9,12 @@ Two rules are checked directly because losing either would be silent:
 
 * `caseless` carries `==`; `unaccented` and `folded` carry only the string ops.
   An accent-insensitive *equality* is a question nobody has asked, whereas a
-  case-insensitive id lookup is the complaint #222 opens with.
+  case-insensitive id lookup is a common complaint.
 * `unaccented` and `folded` are **label-only**. An id is not prose, and folding
   punctuation out of `CL_FREQ` is not a question anyone means to ask.
 """
+
+# The case rung is #222 and the accent rungs #255.
 
 from __future__ import annotations
 
@@ -73,8 +75,7 @@ def _codes(reg: sl.LocalRegistry, predicate: Pred[CodeRow]) -> list[str]:
 
 
 def test_plain_matching_is_case_sensitive(reg: sl.LocalRegistry) -> None:
-    """`NONE` folded case until #222 — the floor of the ladder was not a floor
-    and its name was a lie."""
+    """`NONE` is the exact floor of the ladder: it folds nothing, case included."""
     assert _codes(reg, q.code.id.str.contains("MTL")) == ["MTL"]
     assert _codes(reg, q.code.id.str.contains("mtl")) == []
 
@@ -85,7 +86,8 @@ def test_plain_equality_is_case_sensitive(reg: sl.LocalRegistry) -> None:
 
 
 def test_like_metacharacters_are_escaped(reg: sl.LocalRegistry) -> None:
-    """#222: an unescaped `_` or `%` in a needle silently matches anything."""
+    """An unescaped `_` or `%` in a needle would silently match anything."""
+    # Regression: #222.
     assert _codes(reg, q.code.id.str.contains("M_L")) == []
 
 
@@ -97,7 +99,7 @@ def test_caseless_matches_ignoring_case(reg: sl.LocalRegistry) -> None:
 
 
 def test_caseless_carries_equality(reg: sl.LocalRegistry) -> None:
-    """The case #222 opens with: a caller who typed an id in the wrong case."""
+    """A caller who typed an id in the wrong case."""
     assert _codes(reg, q.code.id.str.caseless == "mtl") == ["MTL"]
     assert set(_codes(reg, q.code.id.str.caseless != "mtl")) == {"TR", "SJ", "PLAIN", "A"}
 
@@ -113,7 +115,7 @@ def test_caseless_applies_to_ids_not_only_labels(reg: sl.LocalRegistry) -> None:
 
 
 def test_unaccented_and_folded_are_absent_on_an_id() -> None:
-    """An id is not prose (#255)."""
+    """An id is not prose."""
     assert not hasattr(q.code.id.str, "unaccented")
     assert not hasattr(q.code.id.str, "folded")
 

@@ -1,4 +1,4 @@
-"""`sl.migration`'s version rules: plan, decide, apply a 2.1 → 3.x move (GH-399)."""
+"""`sl.migration`'s version rules: plan, decide, apply a 2.1 → 3.x move."""
 
 import collections
 

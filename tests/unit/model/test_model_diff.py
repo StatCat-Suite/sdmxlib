@@ -1,4 +1,4 @@
-"""`sl.diff`: normalised field paths where two model objects disagree (GH-401).
+"""`sl.diff`: normalised field paths where two model objects disagree.
 
 Each test is one rule from `sdmxlib.model.diff`'s docstring.
 """
@@ -95,7 +95,8 @@ def test_the_unordered_fields_are_the_two_attribute_relationships():
 
 
 def test_fmr_serving_related_dimensions_in_dsd_order_is_no_difference():
-    """GH-401's case: FMR 12.5.0's read-back of a DSD whose attribute listed D2 before D1."""
+    """The reported case: FMR 12.5.0's read-back of a DSD whose attribute listed D2 before D1."""
+    # Regression: GH-401.
     case = repo.ROOT / "tests" / "integration" / "fmr" / "12.5.0" / "registry-rules"
     sent = sl.parse((case / "base.xml").read_bytes())
     served = sl.parse((case / "back" / "AG-ml30.xml").read_bytes())

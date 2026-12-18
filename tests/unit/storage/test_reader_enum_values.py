@@ -1,4 +1,4 @@
-"""A value outside an SDMX enumeration is a parse error naming the attribute (GH-241).
+"""A value outside an SDMX enumeration is a parse error naming the attribute.
 
 Fuzzing found ``resolvePeriod="enGOfPeriod"`` escaping `sl.parse` as a bare
 ``ValueError`` from the 3.1 reader. Each reader site that turns document text
@@ -6,6 +6,8 @@ into an enum goes through `formats._coerce.to_enum`; these cover the date-map
 attributes in every format that carries them, and the header's
 ``DataSetAction``.
 """
+
+# Regression: the fuzz finding in GH-241.
 
 import pytest
 

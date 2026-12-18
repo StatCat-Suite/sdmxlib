@@ -1,4 +1,4 @@
-"""The SDMX-JSON schema checks check formats, not only structure (#496).
+"""The SDMX-JSON schema checks check formats, not only structure.
 
 `jsonschema` passes any `format` it has no library for: without
 `rfc3339-validator`, `"format": "date-time"` accepted a timestamp with no zone.
@@ -12,7 +12,7 @@ The rest is what checking formats found, and what was done about each: map
 validity dates written as midnight UTC, a zoneless validity refused, `prepared`
 taken as an aware `datetime`, and the two declared deviations, a time
 dimension value's bounds and a constraint time range's bounds, which stay
-zoneless for .Stat (GH-392).
+zoneless for .Stat.
 """
 
 import json

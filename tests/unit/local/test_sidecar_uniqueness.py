@@ -1,10 +1,10 @@
-"""A sidecar that is not unique on its join keys is refused, not joined (#412).
+"""A sidecar that is not unique on its join keys is refused, not joined.
 
 A series-attributes sidecar is joined as `LEFT JOIN … USING (<keys>)`, and the
 keys are *derived* — whatever columns the two tables share — not declared. If
 the sidecar holds more than one row per key, every query that reaches a sidecar
 column multiplies its rows by that factor: `count()`, `collect()` and every
-aggregate come back wrong, and nothing errors. #412 measured a filter on a
+aggregate come back wrong, and nothing errors. A measured filter on a
 sidecar column counting 6 rows out of 3.
 
 So `SchemaInspector.plan` refuses such a sidecar, naming the table, the keys and
@@ -16,6 +16,8 @@ geography table), so it runs once per table and key set and is cached beside
 the inspector's `DESCRIBE` cache, with the same lifecycle: `invalidate(table)`
 clears both. The count of checks run is asserted, not the time they take.
 """
+
+# The measurement is in #412.
 
 from __future__ import annotations
 
@@ -68,7 +70,7 @@ def _tables(conn: duckdb.DuckDBPyConnection, sidecar_rows: str) -> None:
 
 UNIQUE = "('A', 'CA', 'Country', 'v1'), ('A', 'US', 'Country', 'v1'), ('A', 'MX', 'Country', 'v1')"
 
-#: #412's shape: two vintages per series, and `VINTAGE` is not on the fact
+#: The measured shape: two vintages per series, and `VINTAGE` is not on the fact
 #: table, so the derived keys are `(FREQ, GEO)` and each matches two rows.
 TWO_PER_SERIES = UNIQUE + ", ('A', 'CA', 'Country', 'v2'), ('A', 'US', 'Country', 'v2'), ('A', 'MX', 'Country', 'v2')"
 
@@ -147,7 +149,7 @@ class _CountingHandle:
 
 
 class _CountingCursors:
-    """Stands in for `cursor_for` where the inspector calls it — the handle it runs on (#75)."""
+    """Stands in for `cursor_for` where the inspector calls it — the handle it runs on."""
 
     def __init__(self) -> None:
         self.checks = 0

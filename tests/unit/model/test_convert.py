@@ -20,7 +20,7 @@ pytestmark = pytest.mark.unit
 
 
 def _concept(concept_id: str) -> str:
-    """A component's concept as `to_dict` writes one: its URN (every component needs one, #492)."""
+    """A component's concept as `to_dict` writes one: its URN (every component needs one)."""
     return str(concept_ref(concept_id).urn)
 
 
@@ -48,7 +48,7 @@ def test_to_dict_istring_name():
 
 
 def test_to_dict_empty_istring_omitted():
-    """A description is optional, so it can be empty; a name cannot (#492)."""
+    """A description is optional, so it can be empty; a name cannot."""
     cl = Codelist(name={"en": "CL_FREQ"}, id="CL_FREQ", maintainer="SDMX")
     d = to_dict(cl)
     assert "description" not in d or d.get("description") is None or d["description"] == {}

@@ -1,4 +1,4 @@
-"""Every item class declares the URN pair, and the pairs are SDMX's (#404).
+"""Every item class declares the URN pair, and the pairs are SDMX's.
 
 `validate_references` builds an item URN from the `sdmx_package` /
 `sdmx_class` pair the item class declares, and `_refshape.item_fields` finds
@@ -118,10 +118,11 @@ def test_every_item_class_declares_its_urn_pair() -> None:
 
     Which means every reference to one of its items reports as broken — for
     that class only, so the suite stays green and the symptom shows up in a
-    user's message. #404 is what that looks like: `Code`, `Category`,
+    user's message. That happened: `Code`, `Category`,
     `Dimension` and `MetadataAttribute` were all in this position, and a real
     3.0 message produced 1,388 issues of which none were real.
     """
+    # Regression: #404.
     missing = [
         name
         for name, cls in _candidate_items().items()
@@ -185,7 +186,7 @@ def test_every_maintainable_pair_is_in_the_sdmx_vocabulary() -> None:
     SDMX vocabulary: 2.1 spells the package ``mapping``, 3.0 and 3.1 spell it
     ``structuremapping``. Nothing caught it because nothing put a map's URN
     anywhere a schema could read it until the SDMX-JSON writer emitted a
-    self-URN (#406) — at which point it invalidated every document containing
+    self-URN — at which point it invalidated every document containing
     one.
 
     This checks the maintainables the way `test_declared_pairs_are_the_ones_sdmx_gives`

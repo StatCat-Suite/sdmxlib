@@ -1,4 +1,4 @@
-"""The shipped JSON Schemas of the Inventory 1.2 history formats (GH-361; sharded catalog spec §6.1-§6.3, §6.9).
+"""The shipped JSON Schemas of the Inventory 1.2 history formats (sharded catalog spec §6.1-§6.3, §6.9).
 
 Each schema has a valid example, and each invalid example differs from it by
 one change, so a refusal names the rule that change breaks.

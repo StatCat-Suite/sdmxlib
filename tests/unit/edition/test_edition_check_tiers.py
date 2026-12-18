@@ -1,4 +1,4 @@
-"""`check_edition` and `check_on_open` on a server holding some placement tiers (GH-384).
+"""`check_edition` and `check_on_open` on a server holding some placement tiers.
 
 A pod pulls the required tier, checks it with ``tiers=("required",)`` and
 reports ready, then pulls the lazy tier and checks again. The edition here has

@@ -1,4 +1,4 @@
-"""Item URNs are built once per artefact, not once per item (#139).
+"""Item URNs are built once per artefact, not once per item.
 
 `_make_item_urn` parsed the owner's URN and constructed an `SdmxUrn` for every
 item written. Both are constant across one artefact's items — only `item_id`
@@ -17,6 +17,8 @@ The component writer is the one caller left on the per-item path: its
 `comp_type` varies per iteration, so there is no single prefix, and a DSD has
 tens of components rather than hundreds of thousands.
 """
+
+# The A/B/A measurement is in #139.
 
 from __future__ import annotations
 

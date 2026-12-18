@@ -1,13 +1,13 @@
-"""Differential properties for the data plane (#258).
+"""Differential properties for the data plane.
 
-#248/#249 gave the two *structural* query DSLs oracle-backed differential
-properties. The builder that turns SDMX query parameters into
-``SELECT … WHERE col IN (?)`` over an observation table had none —
-despite being *more* differential-testable than they are, since "which
+The two *structural* query DSLs have oracle-backed differential properties.
+This file gives the same to the builder that turns SDMX query parameters into
+``SELECT … WHERE col IN (?)`` over an observation table, which is *more*
+differential-testable than they are, since "which
 observations match this filter" is a one-line Polars expression over the same
 frame the fixture built.
 
-`rest.py` was at **100% line coverage** while the empty-``IN ()`` bug (#256)
+`rest.py` was at **100% line coverage** while the empty-``IN ()`` bug
 sat in it untouched. That is the `code_query` lesson again, on a module nobody
 had pointed a generative test at: line coverage records that a line ran, not
 that anyone checked what it did.
@@ -246,7 +246,8 @@ def test_placeholders_and_params_stay_aligned(cf: ComponentFilter, plane) -> Non
 @settings(max_examples=_EXAMPLES, deadline=None)
 @given(cf=component_filters(allow_relations=True))
 def test_every_generated_filter_executes(cf: ComponentFilter, plane) -> None:
-    """No filter shape may raise. The general form of #256's empty-``IN ()``."""
+    """No filter shape may raise. The general form of the empty-``IN ()`` bug."""
+    # Regression: #256.
     reg, _, store, binding = plane
     store.obs(binding).filter_components(_bind_relations(cf, reg)).frame()
 
@@ -254,7 +255,8 @@ def test_every_generated_filter_executes(cf: ComponentFilter, plane) -> None:
 @settings(max_examples=_EXAMPLES, deadline=None)
 @given(cf=component_filters())
 def test_emitted_sql_satisfies_the_structural_invariants(cf: ComponentFilter, plane) -> None:
-    """#257's invariants, applied to the data plane it named but did not cover."""
+    """The structural SQL invariants, applied to the data plane."""
+    # The invariants are stated in #257.
     from tests.support import sql_ast
 
     _reg, _, store, binding = plane
@@ -335,7 +337,7 @@ def test_limit_returns_a_prefix_of_the_ordered_result(cf: ComponentFilter, n: in
 
 
 def test_an_attribute_filter_does_not_match_null_rows(plane) -> None:
-    """Three-valued logic, measured rather than assumed (#258).
+    """Three-valued logic, measured rather than assumed.
 
     ``NULL IN ('FED','PROV')`` is NULL, not false, so a row with no
     ``GEO_LEVEL`` is not selected by *any* attribute filter — including one

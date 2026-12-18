@@ -1,4 +1,4 @@
-"""The hierarchy rule: each hierarchy an HCL carried is bound by a HierarchyAssociation (GH-428)."""
+"""The hierarchy rule: each hierarchy an HCL carried is bound by a HierarchyAssociation."""
 
 import attrs
 import pytest

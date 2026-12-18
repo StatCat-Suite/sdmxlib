@@ -1,4 +1,4 @@
-"""An observation query's natural order follows each dimension's codelist (GH-213).
+"""An observation query's natural order follows each dimension's codelist.
 
 The root-key tiebreak sorts a dimension enumerated by a codelist or a value
 list by its code's position, then by the code id. `TIME_PERIOD`, and a

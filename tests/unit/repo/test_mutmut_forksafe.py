@@ -1,4 +1,4 @@
-"""The premise `tools/mutmut_forksafe.py` rests on, asserted (#314).
+"""The premise `tools/mutmut_forksafe.py` rests on, asserted.
 
 Since mutmut 3.8 the workaround is mutmut's own `process_isolation =
 "forkserver"`, which the tool requires; it is only needed while three facts
@@ -21,10 +21,10 @@ part of. A hang is therefore a result, not a stall: the probe times its own
 forked child, kills it if it hangs, and reports "hung"; each case says which
 outcome it expects.
 
-**The probe cleans up after itself** (GH-34). It used to time the whole
-subprocess and kill only that on timeout, so the poisoning case's hung child
-was re-parented to init and lived on: one orphan per suite run, 485 of them on
-one machine. Timing from the fork also keeps Python's start-up and the polars
+**The probe cleans up after itself.** It times and kills its own forked
+child; timing the whole subprocess and killing only that on timeout left the
+poisoning case's hung child re-parented to init: one orphan per suite run, 485
+of them on one machine. Timing from the fork also keeps Python's start-up and the polars
 import out of the measurement, which under load had taken long enough to fail
 the clean case once.
 """
@@ -140,13 +140,13 @@ def test_importing_polars_leaves_the_fork_clean() -> None:
 def test_one_polars_operation_poisons_the_fork(poisoned: Probe) -> None:
     """Fact (1): and *one row* is enough.
 
-    #314 recorded this as needing "real work first", which sent the diagnosis
-    towards `Select.collect()`. It does not: two elements and a regex do it, and
-    that is why the real source turned out to be `validate()` on the write
-    path rather than anything in the query path.
+    No "real work first" is needed: two elements and a regex do it, and that
+    is why the real source turned out to be `validate()` on the write path
+    rather than anything in the query path.
 
     If this ever passes, polars has become fork-safe and the tool is dead code.
     """
+    # #314 recorded this as needing "real work first", which sent the diagnosis towards `Select.collect()`.
     assert poisoned.outcome != "clean", (
         "a polars operation no longer poisons fork() — re-check whether "
         "tools/mutmut_forksafe.py is still needed, and delete it if not"
@@ -175,11 +175,12 @@ def test_delegating_the_work_to_a_child_keeps_the_parent_forkable() -> None:
 
 
 def test_a_hung_child_does_not_outlive_its_probe(poisoned: Probe) -> None:
-    """GH-34: the poisoning case's child must be gone once the probe returns.
+    """The poisoning case's child must be gone once the probe returns.
 
-    Before, a timeout killed only the probe, and the hung child it had forked
-    was re-parented to init: one orphan per suite run, in every worktree.
+    A timeout that killed only the probe left the hung child it had forked
+    re-parented to init: one orphan per suite run, in every worktree.
     """
+    # Regression: GH-34.
     assert poisoned.child is not None, f"the probe never forked (the child {poisoned.outcome})"
     with pytest.raises(ProcessLookupError):
         os.kill(poisoned.child, 0)

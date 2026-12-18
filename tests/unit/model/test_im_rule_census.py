@@ -1,4 +1,4 @@
-"""Every normative sentence of the information model has an owner, and every check an IM rule (#456).
+"""Every normative sentence of the information model has an owner, and every check an IM rule.
 
 `tests.support.im_rules` holds the census; this checks it both ways against
 its two sources:

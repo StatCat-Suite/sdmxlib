@@ -1,4 +1,4 @@
-"""What a constraint loses on its way to 3.x, said rather than refused (#421).
+"""What a constraint loses on its way to 3.x, said rather than refused.
 
 3.1 removed ``<ReleaseCalendar>`` from DataConstraint: leaving it out asserts
 nothing false, so it is a declared gap, as it always was for SDMX-JSON. The

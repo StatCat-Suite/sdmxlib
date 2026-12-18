@@ -1,4 +1,4 @@
-"""A MetadataSet's reported attributes read back from the store in the order they were written (GH-197).
+"""A MetadataSet's reported attributes read back from the store in the order they were written.
 
 The store keyed a value by its path and its index among repeats of one id, and
 rebuilt the tree sorting paths as text. Attributes of different ids came back
@@ -6,6 +6,7 @@ sorted by id, and a repeated container came back as ``[0]``, ``[1]``,
 ``[10]``, ``[11]``, ..., ``[2]``. Each value now carries its position in the
 set, in document order.
 """
+# Regression: GH-197.
 
 import pytest
 

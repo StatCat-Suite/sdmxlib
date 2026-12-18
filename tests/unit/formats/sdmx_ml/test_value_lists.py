@@ -1,4 +1,4 @@
-"""SDMX 3.x's ValueList is modelled, not refused (#422).
+"""SDMX 3.x's ValueList is modelled, not refused.
 
 A `ValueList` is a maintainable of plain values — a codelist without hierarchy
 or item identity — and a component's representation may enumerate by one

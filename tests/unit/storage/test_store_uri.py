@@ -1,4 +1,4 @@
-"""A store's constructor takes a path, and refuses a connection by name (#505).
+"""A store's constructor takes a path, and refuses a connection by name.
 
 `LocalRegistry(conn)` and `DuckDBDataStore(conn)` passed a `DuckDBPyConnection`
 through to `duckdb.connect` as its own `repr`, which opened a new database
@@ -6,6 +6,8 @@ file named ``<_duckdb.DuckDBPyConnection object at 0x…>`` in the working
 directory. Everything the caller added went there, and nothing said so; the
 local registry tutorial used the form, and its doc test passed.
 """
+
+# Regression: #505.
 
 from collections.abc import Callable
 from pathlib import Path

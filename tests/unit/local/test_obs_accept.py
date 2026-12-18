@@ -1,4 +1,4 @@
-"""An observation fetch asks each provider for CSV the way it answers (GH-50).
+"""An observation fetch asks each provider for CSV the way it answers.
 
 Both fetches sent a bare ``Accept: text/csv``, which Eurostat refuses with
 406. Checked live on 2026-10-22, no one header serves every provider:
@@ -15,6 +15,8 @@ SDMX-CSV the API version defines. And a 200 that is not CSV, as BIS sends for
 These drive the real `httpx2.Client` through a `MockTransport`, as
 `test_rest_download.py` does: the header and the check are the feature.
 """
+
+# Regression: GH-50.
 
 from collections.abc import Callable
 from pathlib import Path

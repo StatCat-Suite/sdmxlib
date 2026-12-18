@@ -215,8 +215,9 @@ def _plan(*predicates: Pred[CodelistRow]) -> Plan[CodelistRow]:
 
 
 def test_a_stub_answers_a_query_over_identity_and_labels() -> None:
-    """The listing case the retired `browse()` served, and the reason #318
-    exists: a query naming ids should not download every code."""
+    """The listing case the retired `browse()` served: a query naming ids
+    should not download every code."""
+    # The `detail=` design is #318.
     plan = _plan(q.codelist.agency == "ECB")
     assert detail_for(reached_columns(plan), closure(plan)) == "allstubs"
 

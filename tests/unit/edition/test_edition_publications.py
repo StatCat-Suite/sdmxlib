@@ -1,4 +1,4 @@
-"""Publications in token directories over a shared ``data/``, and copying one (GH-123).
+"""Publications in token directories over a shared ``data/``, and copying one.
 
 A bundle is ``<bundle>/data/`` plus one ``<bundle>/<token>/`` per publication.
 A publication is written once: the next one copies its catalog and extends it,
@@ -205,7 +205,8 @@ def test_copying_the_next_publication_copies_only_its_new_data_files(
 def test_a_copy_fsyncs_every_file_and_directory_it_wrote_before_the_manifest_exists(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """After a power loss, a sealed copy never lists a file whose bytes were not on disk (GH-344)."""
+    """After a power loss, a sealed copy never lists a file whose bytes were not on disk."""
+    # Regression: GH-344.
     first = publish(make_bundle(tmp_path / "src" / "b", 200_000))
     (first / SIGNATURE_NAME).write_text("a detached signature")
     destination = tmp_path / "dst" / "b" / first.name

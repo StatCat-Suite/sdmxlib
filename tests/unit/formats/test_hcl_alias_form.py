@@ -1,4 +1,4 @@
-"""A 2.1 HierarchicalCodelist written in the alias form reads whole (#434).
+"""A 2.1 HierarchicalCodelist written in the alias form reads whole.
 
 2.1's `HierarchicalCodeType` names its code either with a full `<Code><Ref>`,
 or with `<CodelistAliasRef>` + `<CodeID><Ref id=…/>`: the code's id alone,
@@ -98,8 +98,7 @@ def test_the_store_keeps_the_included_codelists() -> None:
 
 
 def test_a_node_without_a_code_is_refused_as_it_is_built() -> None:
-    """Every format requires the code, so it was refused at the write, then at
-    `add` (#419), and now as the hierarchy is built (#492)."""
+    """Every format requires the code, so a node without one is refused as the hierarchy is built."""
     codelist = Codelist(id="CL", maintainer="AG", name={"en": "c"}, codes=[Code(id="A", name={"en": "a"})])
     with pytest.raises(ValidationError, match=r"codes\[ORPHAN\]\.code"):
         Hierarchy(

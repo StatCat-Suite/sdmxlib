@@ -1,4 +1,4 @@
-"""Regression tests for the v0.16.0 perf bugs (#53, #54).
+"""Regression tests for the v0.16.0 perf bugs.
 
 These tests assert *behaviour*, not timing. The behaviours that caused
 the regressions:
@@ -7,15 +7,15 @@ the regressions:
   per row to construct an id→label dict. For CL_GEOGRAPHY (78k codes)
   that took 15.8s. The fix uses ``LazyCodelist.code_map(lang=)`` —
   direct SQL projection — and caches the result per codelist instance.
-- ``CodeQuery.collect()`` always issued a second SQL round-trip to
-  load every annotation and built ``Annotation`` per row, regardless
-  of whether the caller wanted them. For 7716 codes that took 1.79s
-  vs 10ms in raw SQL. The fix makes annotation hydration opt-in via
-  ``.with_annotations(*types)``.
+- ``CodeQuery.collect()`` issued a second SQL round-trip per call to
+  load every annotation: 1.79s for 7716 codes vs 10ms in raw SQL.
+  ``collect()`` now resolves keys in one batch, annotations included.
 
 The tests inspect cache state and result shape rather than asserting
 wall-clock times — perf-asserts are too flaky on shared CI.
 """
+
+# Regression: #53 (the label map) and #54 (annotations).
 
 from datetime import UTC, datetime
 
@@ -150,13 +150,14 @@ def test_label_caches_per_lang():
 
 
 def test_code_map_single_flight_builds_once_under_concurrency(monkeypatch):
-    """N concurrent first-time callers share one SQL build (#155 herd).
+    """N concurrent first-time callers share one SQL build.
 
     The single-flight lock in ``LazyCodelist.code_map`` must collapse the
     thundering herd: five threads asking the same instance for the same
     lang at once run the projection SQL exactly once, and all receive the
     same cached dict.
     """
+    # Regression: the thundering herd in #155.
     import threading
 
     from sdmxlib.storage import _projections
@@ -230,7 +231,7 @@ def test_label_works_with_in_memory_codelist_fallback():
 def test_collect_returns_whole_codes_including_annotations():
     """The opt-in is gone, and the round-trip it was avoiding is gone with it.
 
-    #54's fix was `.with_annotations(*types)`: `CodeQuery.collect()` issued a
+    The first fix was `.with_annotations(*types)`: `CodeQuery.collect()` issued a
     second SQL round-trip per call and built an `Annotation` per row whether or
     not the caller wanted them — 1.79 s for 7716 codes — so hydration became
     opt-in. The cost was a `Code` that was *not* a `Code`: `collect()` returned
@@ -238,7 +239,7 @@ def test_collect_returns_whole_codes_including_annotations():
     half-populated object a caller cannot tell from a genuinely unannotated
     one.
 
-    #306 removed the trade rather than the feature. `collect()` resolves keys
+    The trade is gone and the feature stays. `collect()` resolves keys
     in one batch through `storage.resolve`, annotations included, so there is
     one round-trip whether or not anything is annotated and nothing to opt
     into. That the batch really is one round-trip is asserted in

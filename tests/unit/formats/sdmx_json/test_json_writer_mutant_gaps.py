@@ -1,4 +1,4 @@
-"""What mutation found the SDMX-JSON writer's tests could not see (#458).
+"""What mutation found the SDMX-JSON writer's tests could not see.
 
 The triage of the rest — equivalent, and why — is in
 `docs/design/evidence/mutation-runs.md`.
@@ -35,7 +35,7 @@ def _message() -> StructureMessage:
 
 
 def test_the_envelope_is_the_one_sdmxlib_writes() -> None:
-    """With no header, the placeholders SDMX-ML writes (#480): fixed, so a write is reproducible.
+    """With no header, the placeholders SDMX-ML writes: fixed, so a write is reproducible.
 
     `prepared` carries its zone: both schemas require one.
     """

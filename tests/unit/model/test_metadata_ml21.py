@@ -1,4 +1,4 @@
-"""SDMX-ML 2.1 GenericMetadata, read and written (GH-25).
+"""SDMX-ML 2.1 GenericMetadata, read and written.
 
 2.1 reports reference metadata in a `Report` layer SDMX 3.0 removed. Each
 report reads as one `MetadataSet`, and each set writes as one report, with
@@ -290,7 +290,7 @@ def test_reports_saying_the_same_thing_read_as_one_set_with_each_target():
 
 
 def test_the_3_0_reader_records_the_set_attributes_the_model_drops():
-    """GH-25: SDMX-ML 3.0 has the same set attributes, which the 3.0 reader dropped unrecorded."""
+    """SDMX-ML 3.0 has the same set attributes, and the 3.0 reader records each one the model drops."""
     written = serialize(MetadataMessage(metadata_sets=[_set(_flow(_msd(layered=False)))]), version="3.0")
     marked = written.replace(b"<mes:MetadataSet ", b'<mes:MetadataSet action="Replace" publicationYear="2020" ', 1)
     assert_valid_sdmx_ml(marked, compile_structure_schema("3.0"))

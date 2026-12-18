@@ -1,4 +1,4 @@
-"""`build_component_availability` over a published store's stored availability (GH-210).
+"""`build_component_availability` over a published store's stored availability.
 
 A dimension whose selection covers every value it holds excludes no row, so
 the stored availability answers it without a scan. These tests compare that

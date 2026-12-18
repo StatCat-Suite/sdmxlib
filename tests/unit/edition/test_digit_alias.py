@@ -1,4 +1,4 @@
-"""An edition whose catalog alias starts with a digit attaches, checks and reads (GH-356).
+"""An edition whose catalog alias starts with a digit attaches, checks and reads.
 
 An edition in an `EditionEngine` attaches its lake as
 ``<product_id>__<edition_id>__tables``. statcatlib names a product after its

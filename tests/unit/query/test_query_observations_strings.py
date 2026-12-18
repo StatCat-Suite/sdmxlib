@@ -1,9 +1,9 @@
-"""SDMX-REST's string component filters, through the observation DSL (#413).
+"""SDMX-REST's string component filters, through the observation DSL.
 
 SDMX-REST 2.2.2 lets `c[GEO]=co:Census` constrain a component by substring,
 alongside `nc:` (does not contain), `sw:` (starts with) and `ew:` (ends with).
 Every service built on sdmxlib must answer them on `/data` and `/availability`,
-and #413 was filed because the DSL appeared to have no form for them.
+and the DSL appeared to have no form for them.
 
 It had: `obs.col(...)` returns `Untyped`, whose `.str` namespace carries
 `contains` / `starts_with` / `ends_with`, compiled by `_label_match` to

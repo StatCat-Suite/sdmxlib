@@ -1,4 +1,4 @@
-"""`RestRegistry` under threads — the contract #336 asked to be stated (§5.15).
+"""`RestRegistry` under threads, and the contract it states (§5.15).
 
 The defect was not a violated contract but an **unstated** one: the local
 `Registry` documents its thread-safety and meets it, while `RestRegistry` said
@@ -16,6 +16,8 @@ The seams stubbed are the two HTTP entry points (`fetch_into`'s client work via
 `_fetch_for`, and `stream_data_at`); everything between them is real, including
 the DuckDB store the threads share.
 """
+
+# The contract was asked for in #336.
 
 from __future__ import annotations
 
@@ -162,7 +164,7 @@ def test_different_questions_each_fetch(monkeypatch) -> None:
 
 
 def test_the_fetch_cache_is_bounded(monkeypatch) -> None:
-    """Unbounded growth was the half of #336 that held regardless of threads.
+    """The fetch cache is bounded; unbounded growth harms one thread as much as many.
 
     With a cache of 2, the third distinct question evicts the first — so
     re-asking it fetches again. That re-fetch is the observable proof the
@@ -256,10 +258,10 @@ def test_the_catalog_probe_uses_a_per_thread_handle() -> None:
 
     `_current_catalog` ran ``SELECT current_database()`` on the store's *base*
     connection. `DuckDBPyConnection` is not thread-safe — two threads sharing
-    it overwrite each other's row buffer (#75) — so `fetchone()` returned
+    it overwrite each other's row buffer — so `fetchone()` returned
     `None` and the branch commented "DuckDB always answers this" raised. It
-    was the last place in `src/` still executing on `.connection`, which #300
-    had already ruled out for exactly this reason.
+    was the last place in `src/` still executing on `.connection`, which the
+    rest of `src/` had already moved off for exactly this reason.
 
     Amplified with an inner loop, the way `test_concurrent_reads.py` does,
     and the count was **measured rather than guessed**: at one call per thread

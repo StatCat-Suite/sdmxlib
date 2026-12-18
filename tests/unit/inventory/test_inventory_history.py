@@ -1,4 +1,4 @@
-"""Inventory 1.2's history: documents, writer rules and the reader fallback (GH-361; spec §6.1-§6.3, §6.6, §6.9)."""
+"""Inventory 1.2's history: documents, writer rules and the reader fallback (spec §6.1-§6.3, §6.6, §6.9)."""
 
 import json
 from collections.abc import Callable

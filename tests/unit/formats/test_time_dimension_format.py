@@ -1,4 +1,4 @@
-"""A time dimension always has a format, so every writer can write it (#507).
+"""A time dimension always has a format, so every writer can write it.
 
 Every SDMX format requires one: SDMX-ML's `TimeDimensionType` has a mandatory
 `LocalRepresentation`, and SDMX-JSON 2.0 a mandatory
@@ -11,6 +11,8 @@ The model now holds the default as a value, and a document that omits the
 format reads as it, with the assumption recorded (`test_read_assumptions.py`,
 `test_json_read_assumptions.py`).
 """
+
+# Regression: #507.
 
 import pytest
 

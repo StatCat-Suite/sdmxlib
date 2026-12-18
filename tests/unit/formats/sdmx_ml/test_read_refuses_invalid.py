@@ -1,4 +1,4 @@
-"""A reader refuses what `Registry.add` would, and reads on (#419).
+"""A reader refuses what `Registry.add` would, and reads on.
 
 `add` refuses an artefact no SDMX format can write. A reader used to build it
 anyway, so one such DSD in a registry's bulk document reached `add_all` and
@@ -37,7 +37,7 @@ _DSD_URN = sl.DataStructure.urn_for(agency="T", id="DSD", version="1.0")
 
 
 def _concept(id_: str) -> sl.Concept:
-    """Built unchecked: the model refuses a bad id as it is set (#492), and the document needs one."""
+    """Built unchecked: the model refuses a bad id as it is set, and the document needs one."""
     with unchecked():
         return sl.Concept(id=id_, name={"en": "n"})
 
@@ -57,7 +57,7 @@ def _concepts(*, valid: bool = True) -> sl.ConceptScheme:
 
 
 def _dsd(*, concept: bool = True) -> sl.DataStructure:
-    """`T:DSD(1.0)`; without a concept on `FREQ`, built unchecked for a document to hold (#492)."""
+    """`T:DSD(1.0)`; without a concept on `FREQ`, built unchecked for a document to hold."""
     if not concept:
         with unchecked():
             return _dsd_built(concept=False)
@@ -185,7 +185,7 @@ def test_getting_a_refused_artefact_raises_with_its_reason():
 
 
 def test_a_metadata_set_the_model_refuses_fails_the_parse_as_a_parse_error():
-    """The model refuses an empty id as it is set (#492); `parse` still raises only its own error.
+    """The model refuses an empty id as it is set; `parse` still raises only its own error.
 
     The metadata readers do not refuse per set, so the refusal reaches
     `parse`, which converts it as it converts lxml's and msgspec's.
@@ -215,7 +215,7 @@ def _dsd_with_facet(max_length: int) -> sl.DataStructure:
 
 @pytest.mark.parametrize("write", [write21, write30], ids=["2.1", "3.0"])
 def test_a_zero_facet_bound_refuses_its_artefact_and_the_rest_read(write):
-    """`Facet` refuses `maxLength="0"` as it is built (#492); the reader refuses the DSD alone."""
+    """`Facet` refuses `maxLength="0"` as it is built; the reader refuses the DSD alone."""
     msg = as_structure(
         parse(write(sl.StructureMessage(data_structures=[_dsd_with_facet(0)], dataflows=[_flow()])), strict=False)
     )

@@ -1,4 +1,4 @@
-"""How the bundle benchmarks find a bundle — and refuse to skip quietly (#379).
+"""How the bundle benchmarks find a bundle — and refuse to skip quietly.
 
 These are unit tests, not benchmarks, and they run in `just ci` on purpose.
 The tier they guard cannot run here (it needs a 2.0 GB published bundle
@@ -11,6 +11,8 @@ where it will actually be exercised. Without this file the tier's own skip
 logic would only ever be checked by a machine that has the bundle — that is,
 never on the path where it matters.
 """
+
+# Regression: #379.
 
 import pytest
 

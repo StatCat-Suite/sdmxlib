@@ -1,4 +1,4 @@
-"""A constraint's attachment, held whole (#422).
+"""A constraint's attachment, held whole.
 
 SDMX makes `ConstraintAttachment` a choice in every format: one data provider,
 or data sets, or simple data sources, or one or more artefacts of a single
@@ -75,7 +75,8 @@ def test_the_alternatives_name_what_is_set() -> None:
 
 
 def test_a_bare_string_is_not_a_tuple_of_urls() -> None:
-    """A `str` is an iterable of one-character strings — the #261 defect."""
+    """A `str` is an iterable of one-character strings."""
+    # Regression: #261.
     untyped = cast("object", "https://example.org/a.xml")
     with pytest.raises(TypeError, match="tuple of URLs"):
         ConstraintAttachment(simple_data_sources=cast("tuple[str, ...]", untyped))
@@ -238,7 +239,7 @@ def test_sdmx_json_1_0_writes_every_alternative_it_has() -> None:
     """1.0's attachment is 2.1's ContentConstraint's: a provider is `dataProvider`, singular.
 
     It was written as `dataProviders`, a key 1.0 does not define; the schema
-    allows unknown keys, so nothing failed (#422).
+    allows unknown keys, so nothing failed.
     """
     provider = json.loads(write_contentconstraint(_constraint(ConstraintAttachment(data_provider=_ref(_PROVIDER)))))
     (cc,) = provider["data"]["contentConstraints"]

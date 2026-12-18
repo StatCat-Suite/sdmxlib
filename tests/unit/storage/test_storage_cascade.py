@@ -1,7 +1,7 @@
 """`_delete_artefact_cascade` — the re-add contract, and the skip that rests on it.
 
-The cascade clears an artefact's child rows before it is rewritten. #317 made
-it return immediately when the artefact is not stored, which on a fresh
+The cascade clears an artefact's child rows before it is rewritten. It
+returns immediately when the artefact is not stored, which on a fresh
 materialisation is every artefact and took the write from 8.5 ms to 3.1 ms per
 artefact.
 
@@ -13,11 +13,13 @@ writer added later with the two calls transposed makes the skip silently wrong,
 and the symptom is stale rows nobody looks for.
 
 The rest of this file is the re-add contract itself, which the skip must not
-weaken. #309 is why it is written per artefact kind: contacts were deleted
+weaken. It is written per artefact kind because contacts were once deleted
 *after* the agencies that reached them, so the subquery found nothing, and a
 re-added scheme accumulated one duplicate contact set per add — silently,
 because nothing counted them.
 """
+
+# The skip and its measurement are #317; the duplicate contacts are #309.
 
 from __future__ import annotations
 
@@ -134,7 +136,7 @@ def _counts(registry: sl.LocalRegistry) -> dict[str, int]:
 def test_re_adding_an_artefact_leaves_the_row_counts_unchanged(reg: sl.LocalRegistry, kind: str) -> None:
     """Add, add again, add a third time — nothing accumulates.
 
-    Three rather than two: #309 grew by one set per add, so a single re-add
+    Three rather than two: the contact bug grew by one set per add, so a single re-add
     already shows it, but a *third* distinguishes "duplicates once" from
     "duplicates every time", and only the second is the real bug.
     """
@@ -151,7 +153,7 @@ def test_re_adding_an_artefact_leaves_the_row_counts_unchanged(reg: sl.LocalRegi
 def test_replacing_an_artefact_removes_the_rows_it_no_longer_has(reg: sl.LocalRegistry) -> None:
     """The cascade's actual job: a narrower artefact must not keep its old children.
 
-    The complement of the test above. #317's skip returns early when the
+    The complement of the test above. The skip returns early when the
     artefact is *absent*; here it is present, the deletes must run, and
     without them the dropped code survives and every query over it is wrong.
     """
@@ -202,7 +204,7 @@ def test_the_cascade_precondition_holds_for_every_writer() -> None:
 
 
 def test_the_cascade_is_skipped_for_an_artefact_that_is_not_stored(reg: sl.LocalRegistry) -> None:
-    """The #317 saving, asserted as a statement count rather than a duration.
+    """The skip's saving, asserted as a statement count rather than a duration.
 
     Wall-clock would make this a flaky benchmark; the count is the thing that
     actually changed, and `caching.md` asks for exactly this shape of guard.

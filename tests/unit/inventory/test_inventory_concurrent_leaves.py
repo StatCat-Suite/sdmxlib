@@ -1,4 +1,4 @@
-"""A read of every product fetches its leaves on a pool (GH-375; sharded catalog spec §6.5, §7.3)."""
+"""A read of every product fetches its leaves on a pool (sharded catalog spec §6.5, §7.3)."""
 
 import threading
 from collections import Counter

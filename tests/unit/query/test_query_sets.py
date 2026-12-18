@@ -224,13 +224,14 @@ def test_unique_is_ordered_without_being_asked(reg: sl.LocalRegistry) -> None:
 
 
 def test_unique_drops_its_tiebreak_when_the_order_is_declined(reg: sl.LocalRegistry) -> None:
-    """`order_by(None)` reaches the `DISTINCT` tiebreak too (#389).
+    """`order_by(None)` reaches the `DISTINCT` tiebreak too.
 
     The clause above exists so a collapsed result is stable rather than merely
     unspecified; this is the caller saying they do not need that, and a
-    stability clause nobody asked for is exactly what #389 measured the cost
-    of. The rows are the same set either way.
+    stability clause nobody asked for is exactly the cost the key-order
+    measurement found. The rows are the same set either way.
     """
+    # The measurement is in #389.
     frame = reg.query(q.codelist).order_by(None).select(q.codelist.agency).unique()
     assert "ORDER BY" not in frame.to_sql().sql
     assert set(frame.collect()["agency"].to_list()) == {"ESTAT", "OECD"}
@@ -336,8 +337,8 @@ def test_the_compiled_pair_is_both_a_tuple_and_a_record(reg: sl.LocalRegistry) -
 def test_a_whole_query_is_a_relation_but_not_a_single_column_one(reg: sl.LocalRegistry) -> None:
     """`to_sql()` with no argument selects every root column, so a bare query
     is a multi-column relation. `is_in` says so by name rather than letting the
-    database emit a column-count error (#274) — and before this it raised
-    `AttributeError: no attribute 'columns'`, which named nothing.
+    database emit a column-count error or an
+    `AttributeError: no attribute 'columns'`, which names nothing.
     """
     whole = reg.query(q.codelist)
     assert isinstance(whole, SqlRelation)

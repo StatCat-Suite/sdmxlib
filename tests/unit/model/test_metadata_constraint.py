@@ -1,4 +1,4 @@
-"""`MetadataConstraint`: SDMX 3.x's constraint on reference metadata, and 2.1's content constraint on it (GH-23).
+"""`MetadataConstraint`: SDMX 3.x's constraint on reference metadata, and 2.1's content constraint on it.
 
 The maximal fixture carries one of each attachment the SDMX-ML versions share,
 so the censuses and round trips cover the fields. These tests cover the rules

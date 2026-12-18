@@ -1,4 +1,4 @@
-"""`~col.is_in(subquery)` — the anti-join, and the NULL that emptied it (#350).
+"""`~col.is_in(subquery)` — the anti-join, and the NULL that emptied it.
 
 `NOT IN` over a set containing one NULL is UNKNOWN for *every* row, so the
 predicate selected nothing. Not wrong by a few rows: empty. And silently — the
@@ -14,6 +14,8 @@ keys by nature, so the trap is not an edge case here, it is the common case.
 they are each other's oracle, and a fix to one that misses the other is a fix
 that has not converged.
 """
+
+# Regression: #350.
 
 from __future__ import annotations
 

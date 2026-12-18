@@ -1,12 +1,9 @@
-"""The composition laws every query DSL obeys, asserted across three of them (#293).
+"""The composition laws every query DSL obeys, asserted across three of them.
 
-Each DSL had a law per clause and no stated principle, so every new clause was
-a fresh argument and the answers drifted. #264's design review found the laws
-were already consistent — they just were not written down, and nothing enforced
-them. `narrow_limit` has a unit test; the invariant it is an instance of had
-nothing, so a new clause could violate it silently. That is not hypothetical:
-#264's first implementation *did* violate it, and only a hand-written test
-caught it.
+The laws below are the principle each clause follows. `narrow_limit` has a unit
+test; this file asserts the invariant it is an instance of, so a new clause
+cannot violate it silently. The first `offset` implementation did violate it,
+and only a hand-written test caught it.
 
 ## The principle
 
@@ -18,7 +15,7 @@ generates them.
 
 **Monotonicity.** `rows(c(q))` is a subset of `rows(q)`. This is the one that
 matters: it is what makes a helper's constraint survive a caller, and it is
-what #264's `(start, length)` window broke — `base.offset(8)` returned rows
+what a `(start, length)` window breaks — `base.offset(8)` returned rows
 `base` had excluded.
 
 **Idempotence.** `c(c(q))` is `c(q)` for the same argument. Applying a
@@ -28,7 +25,7 @@ constraint twice states it twice; it does not apply it twice.
 
 ## The carve-out, which is load-bearing rather than an excuse
 
-`limit` and `offset` do **not** commute, deliberately (#264). Narrowing,
+`limit` and `offset` do **not** commute, deliberately. Narrowing,
 idempotence and commutativity are not simultaneously available for that pair:
 SQL's `LIMIT n OFFSET m` buys commutativity by making `n` a length measured
 from `m`, which is exactly what lets a later `offset` slide the window past
@@ -43,18 +40,17 @@ becomes a place to hide a bug.
 ## What is not a row-set composition
 
 `order_by` changes the order, not the membership — applying the refinement
-principle to it by symmetry was the category error behind #294. It is
-asserted here to be row-set *preserving*, which is a stronger and more useful
-claim than monotonicity. (`with_annotations` was the other such clause until
-#306 removed it: `collect()` now hydrates whole artefacts.)
+principle to it by symmetry is a category error. It is asserted here to be
+row-set *preserving*, which is a stronger and more useful claim than
+monotonicity.
 
-`MetadataValueQuery` is gone (#306) — `reg.reported_attributes()` is now the
-generic `Query`, whose laws are asserted in `test_query_object.py`. It was
-absent from these properties before that anyway: it had no generative strategy,
-and inventing
-one here to reach a fourth DSL would test the strategy rather than the laws.
-Its clauses are the same shared code paths, covered by the three below.
+`reg.reported_attributes()` is the generic `Query`, whose laws are asserted in
+`test_query_object.py`. Its clauses are the same shared code paths, covered by
+the three below.
 """
+
+# The laws' design review and the limit/offset trade are in #264; the
+# `order_by` category error is #294.
 
 from __future__ import annotations
 
@@ -102,15 +98,16 @@ def _bounded(data: st.DataObject, n: int) -> int:
 def test_row_set_compositions_only_narrow(cl: Codelist, data: st.DataObject):
     """Monotonicity, over every row-set clause the codelist DSL has.
 
-    The law #264's first implementation broke. Asserted as containment rather
+    The law the first `offset` implementation broke. Asserted as containment rather
     than on specific ids, because containment *is* the claim: a later caller
     cannot recover a row an earlier one excluded.
 
     Two starting points, because the interesting failures are second calls, not
     first ones — a fresh query narrows trivially. From an *unsliced* start every
     clause is legal; from a sliced one only `limit` and `offset` are, since
-    #296's guard refuses the rest.
+    the slice guard refuses the rest.
     """
+    # Regression: #264.
     ids = [c.id for c in cl.codes]
     target = data.draw(st.sampled_from(ids), label="target")
 
@@ -121,7 +118,7 @@ def test_row_set_compositions_only_narrow(cl: Codelist, data: st.DataObject):
         unsliced = base.filter(q.code.id != target) if len(ids) > 1 else base
         before = set(unsliced.ids())
         # `qualify`, `intersect`, `difference` and `after` joined the surface
-        # with the path language (#306) and narrow like the rest. Included
+        # with the path language and narrow like the rest. Included
         # here rather than left to `test_every_composition_method_is_classified`
         # alone, so the classification is a claim this property backs.
         other = base.filter(q.code.depth == 0)
@@ -168,7 +165,7 @@ def test_every_ordering_either_commutes_or_is_refused(cl: Codelist, data: st.Dat
 
     Either both orders of a pair give the same rows, or one of them raises.
     That is a stronger claim than "these pairs commute", and it is the one the
-    DSL can actually make once #296's guard is in place — it leaves no third
+    DSL can actually make once the slice guard is in place — it leaves no third
     category where order changes the answer without saying so.
 
     The first version of this property asserted plain commutativity for
@@ -176,12 +173,12 @@ def test_every_ordering_either_commutes_or_is_refused(cl: Codelist, data: st.Dat
     the ``WHERE`` it runs before the ``LIMIT``, so ``q.limit(1)`` was ``['0']``
     while ``q.limit(1).filter(id != '0')`` was ``['1']`` — a row the query
     being refined did not contain. The guard is what makes the principle true
-    rather than aspirational, which is why #296 landed with #293 instead of
-    after it.
+    rather than aspirational.
 
     `limit`/`offset` is the one pair that is legal both ways and does not
     commute; it has its own property below.
     """
+    # The failing first version is recorded in #293; the guard is #296.
     ids = [c.id for c in cl.codes]
     target = data.draw(st.sampled_from(ids), label="target")
     n = _bounded(data, len(ids))
@@ -267,12 +264,7 @@ def test_sort_by_preserves_the_row_set(cl: Codelist, data: st.DataObject):
     monotonicity and be badly wrong.
 
     Treating `order_by` as a refinement by symmetry with `limit` is the category
-    error behind #294, where appending keys makes a caller's sort a silent
-    no-op.
-
-    `with_annotations` was the second preserving clause and went with
-    `CodeQuery` (#306): `collect()` hydrates whole artefacts, so what is
-    loaded is no longer a query clause and there is nothing left to preserve.
+    error: appending keys would make a caller's sort a silent no-op.
     """
     _ = data
 
@@ -292,9 +284,8 @@ def test_sort_by_preserves_the_row_set(cl: Codelist, data: st.DataObject):
 def test_the_hierarchy_dsl_obeys_the_same_laws(h: Hierarchy, data: st.DataObject):
     """The laws over `q.hcode`, a root with its own tables and joins.
 
-    There was a separate `HierarchyNodeQuery` with its own compile path until
-    #306 folded the four DSLs into one `Query`; the laws are still checked over
-    a second root, because a root's own constraint and join plan are where a
+    Every root shares one `Query`; the laws are still checked over a second
+    root, because a root's own constraint and join plan are where a
     narrowing clause could be lost.
     """
     conn = create_schema(duckdb.connect(":memory:"))
@@ -372,11 +363,10 @@ def test_every_composition_method_is_classified() -> None:
 
     The part that guards the *class*. Without it the properties above only
     cover the clauses someone remembered to add, and the next `limit`-shaped
-    method arrives untested — which is exactly how #264's window defect would
-    have shipped.
+    method arrives untested — which is how the first `offset` window defect
+    would have shipped.
 
-    One class since #306, where four DSLs became `Query[R]`. That makes the
-    guard stronger rather than weaker: the composition surface is declared in
+    Every root is one class, `Query[R]`. That makes the guard stronger: the composition surface is declared in
     one place, so "found" is the whole of it, and a `Self`-returning method
     added for one root is added for every root at once.
     """

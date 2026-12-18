@@ -1,4 +1,4 @@
-"""Opening a store whose scans lose rows refuses, rather than reading it (#400).
+"""Opening a store whose scans lose rows refuses, rather than reading it.
 
 A `metadata.duckdb` in the wild answered `WHERE artefact_type = 'Codelist'` with
 **1 of its 19 codelists**, and `WHERE scheme_urn = …` with **0 of 349
@@ -28,6 +28,8 @@ difficulty of the defect — so they check the two halves that are reachable:
 the probe passes on every store we write, and the refusal fires and says what
 to do when the count disagrees.
 """
+
+# The defect, with its measurements, is #400.
 
 from __future__ import annotations
 
@@ -116,7 +118,7 @@ def test_the_refusal_names_the_repair() -> None:
 
     Driven through the check directly against a hand-built table, because a
     store whose statistics lie cannot be constructed on demand — if it could,
-    #400 would have a minimal repro and be an upstream bug report instead.
+    the defect would have a minimal repro and be an upstream bug report instead.
     """
     conn = duckdb.connect(":memory:")
     conn.execute("CREATE TABLE artefact (urn TEXT, artefact_type TEXT NOT NULL)")

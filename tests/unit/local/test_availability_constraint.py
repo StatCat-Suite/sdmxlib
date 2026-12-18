@@ -1,4 +1,4 @@
-"""SDMX 3.1's AvailabilityConstraint, and the Actual role converted to it (#421).
+"""SDMX 3.1's AvailabilityConstraint, and the Actual role converted to it.
 
 3.1 removed the role from DataConstraint and gave Actual content a type of its
 own that has no identity — one attachment, one included cube region, optional
@@ -50,7 +50,7 @@ _ACTUAL = DataConstraint(
 
 
 def _with_key_set() -> DataConstraint:
-    """`_ACTUAL` with a key set beside its region, which the IM warns of (#491) and 3.1 cannot convert."""
+    """`_ACTUAL` with a key set beside its region, which the IM warns of and 3.1 cannot convert."""
     with pytest.warns(ImRuleWarning, match="both cube regions and data key sets"):
         return attrs.evolve(_ACTUAL, data_key_sets=(DataKeySet(keys=(DataKey(values=(("FREQ", "A"),)),)),))
 

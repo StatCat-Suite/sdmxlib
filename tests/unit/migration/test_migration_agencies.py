@@ -1,4 +1,4 @@
-"""The agency rule: every sub-agency a message's maintainers name is declared by its parent's scheme (GH-399)."""
+"""The agency rule: every sub-agency a message's maintainers name is declared by its parent's scheme."""
 
 from collections.abc import Callable
 
@@ -96,7 +96,8 @@ def _root(*agencies: str) -> sl.AgencyScheme:
 
 
 def test_a_top_level_agency_the_held_root_scheme_lacks_is_blocked_without_a_name():
-    """fdi-design's SDMX:AGENCIES declares 29 agencies, and not UNICEF, which maintains 19 artefacts (GH-440)."""
+    """fdi-design's SDMX:AGENCIES declares 29 agencies, and not UNICEF, which maintains 19 artefacts."""
+    # Regression: GH-440.
     codelist = _codelist("UNICEF")
     msg = sl.StructureMessage(codelists=[codelist], agency_schemes=[_root("ESTAT")])
     blocked = _unnamed(sl.migration.plan(msg, target=_TARGET))
@@ -143,7 +144,8 @@ _FMR = Target.fmr("12.5.0")
 
 
 def test_on_fmr_a_top_level_agency_it_does_not_declare_is_blocked_without_a_name():
-    """design-dev serves no SDMX:AGENCIES, and an empty FMR refuses `STC`'s artefacts (GH-464)."""
+    """design-dev serves no SDMX:AGENCIES, and an empty FMR refuses `STC`'s artefacts."""
+    # Regression: GH-464.
     plan = sl.migration.plan(sl.StructureMessage(codelists=[_codelist("STC")]), target=_FMR)
     blocked = _unnamed(plan)
     assert set(blocked) == {"SDMX:AGENCIES(1.0).STC"}
@@ -169,7 +171,8 @@ def test_on_fmr_an_agency_it_declares_asks_nothing():
 
 
 def test_on_fmr_a_sub_agency_needs_its_top_level_agency_declared_too():
-    """`CA1:AGENCIES` is refused while FMR cannot resolve its maintainer `CA1` (GH-464)."""
+    """`CA1:AGENCIES` is refused while FMR cannot resolve its maintainer `CA1`."""
+    # Regression: GH-464.
     plan = sl.migration.plan(sl.StructureMessage(codelists=[_codelist("CA1.QOL")]), target=_FMR)
     # FMR's own SDMX:AGENCIES has a name, so only CA1's scheme needs one.
     assert set(_unnamed(plan)) == {"CA1:AGENCIES(1.0).QOL", "CA1:AGENCIES(1.0)", "SDMX:AGENCIES(1.0).CA1"}

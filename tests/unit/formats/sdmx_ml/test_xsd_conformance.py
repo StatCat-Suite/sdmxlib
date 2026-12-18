@@ -85,8 +85,8 @@ def test_enum_members_are_all_accepted_by_the_schema(enum_name: str):
     """No enum member may be outside the XSD enumeration it serialises into.
 
     `DataType` carried four such members — `URL`, `Year`, `ReportingHour`,
-    `Attachment` — each producing XML that failed validation in every version
-    (#224). This states the rule for every mapped enum, so the next one cannot
+    `Attachment` — each producing XML that failed validation in every version.
+    This states the rule for every mapped enum, so the next one cannot
     be added unnoticed.
     """
     members = {member.value for member in _sdmxlib_enums()[enum_name]}
@@ -111,7 +111,7 @@ def test_every_enum_is_classified():
 
 
 #: sdmxlib validation pattern -> the XSD simple type it implements. The pattern
-#: mismatch here is exactly what #221 fixed: `validate` applied `IDType`
+#: mismatch here was once a defect: `validate` applied `IDType`
 #: everywhere, including positions the schema restricts to `NCNameIDType`.
 _PATTERN_TO_XSD_TYPE = {
     "_ID_PATTERN": "IDType",
@@ -143,11 +143,12 @@ def test_validation_patterns_accept_the_same_ids_as_the_schema(attribute_name: s
     comparison fails on differences that mean nothing. Asking whether they
     accept the same strings is the question that actually matters.
 
-    This is the check that would have caught #221 directly: `validate` used
+    This check catches a past defect directly: `validate` once used
     `IDType` at positions the schema restricts to `NCNameIDType`. The
     candidates are readable examples; `test_schema_pattern_equality.py`
     decides the languages equal over every string.
     """
+    # Regression: #221.
     xsd_type = _PATTERN_TO_XSD_TYPE[attribute_name]
     expected = xsd_facts.patterns(version).get(xsd_type)
     if expected is None:
@@ -168,7 +169,7 @@ def test_fixed_id_attributes_are_enforced_where_a_caller_can_set_them(version: S
     The schemas pin a good many ids, but most are container element ids the
     writer generates itself — `DIMENSION_DESCRIPTOR`, `MEASURE_DESCRIPTOR`.
     The ones that matter are the maintainables a caller names, and those are
-    enforced in `validation._FIXED_SCHEME_IDS` (#223).
+    enforced in `validation._FIXED_SCHEME_IDS`.
 
     Enumerating them from the schemas is what turned fourteen possible
     investigations into one.
@@ -210,7 +211,7 @@ def test_the_extractor_finds_a_plausible_number_of_constraints():
 #: getting that wrong is silent: it produces a plausible table that is wrong in
 #: one direction or the other. Under-reporting loses coverage;
 #: **over-reporting is worse**, because acting on it means refusing documents
-#: that are valid — the mistake made once already in !231, where a grep-built
+#: that are valid — the mistake made once already, where a grep-built
 #: table rejected four map types the 2.1 writer had always emitted correctly.
 #:
 #: Each entry exercises a different part of the walk.
@@ -304,7 +305,7 @@ def test_required_content_rules_agree_with_the_schemas():
 
     It replaced a cross-check against the conformance gate's `KNOWN_INVALID`,
     which was the right anchor while that table had entries in it and became
-    vacuous the moment #229 emptied it. A test that passes because its input is
+    vacuous the moment that table emptied. A test that passes because its input is
     empty is worse than no test, so it was swapped for one whose input is the
     rules themselves — which cannot be empty without the rules disappearing.
     """
@@ -433,7 +434,7 @@ _CHILD_TO_FIELD: dict[str, str | None] = {
     "CubeRegion": "region",
     # SDMX-ML 2.1 wraps reported metadata in a <Report> layer that SDMX 3.0
     # removed; sdmxlib follows 3.0 and does not model it. The 2.1 metadata
-    # reader and writer map each report to a MetadataSet (GH-25), so there is
+    # reader and writer map each report to a MetadataSet, so there is
     # no model field for a write-boundary rule to require.
     "Report": None,
 }
@@ -487,7 +488,7 @@ def test_every_required_child_maps_to_a_model_field(version: str, class_name: st
 
     2.1's `<Report>` layer is the one live example, and it is mapped rather
     than missing: SDMX 3.0 removed it, sdmxlib follows 3.0, and the 2.1
-    metadata reader and writer turn each report into a `MetadataSet` (GH-25).
+    metadata reader and writer turn each report into a `MetadataSet`.
     """
     import sdmxlib as sl
 
@@ -652,7 +653,7 @@ def test_prohibited_attributes_that_map_to_a_field_are_handled():
 
     - **organisation schemes** cannot carry a non-default version in *any*
       format — SDMX-JSON makes it a `const` too — so `validate` refuses it
-      whatever the target (#416). Nothing is lost because nothing is written.
+      whatever the target. Nothing is lost because nothing is written.
     - **Categorisation** carries its version fine in 2.1 and 3.0 and loses it
       only in 3.1, so refusing would break every 3.1 downgrade rather than an
       unusual one. Recorded in `KNOWN_GAPS` instead.
@@ -686,10 +687,9 @@ def test_attribute_extractions_find_a_plausible_number_of_constraints(version: S
 def test_a_coding_format_keeps_what_its_type_permits_and_refuses_the_rest():
     """`CodingTextFormatType` restricts a Level's ``<CodingFormat>`` in every format.
 
-    It permits the length and pattern facets and has no `decimals`. That was
-    a declared loss, every writer dropping it, until #419 refused it at
-    `Registry.add` and `serialize` instead: no format can carry it, so holding
-    it only deferred the loss. Both halves are asserted — the refusal *and*
+    It permits the length and pattern facets and has no `decimals`, so
+    `Registry.add` and `serialize` refuse one: no format can carry it, so
+    holding it would only defer the loss. Both halves are asserted — the refusal *and*
     what survives without it — because a refusal alone would pass just as well
     if every coding format were refused.
     """
@@ -811,7 +811,7 @@ def test_ncname_id_maintainables_match_the_schemas(version: SchemaVersion):
     Recomputed here from the schemas rather than restated, so a refresh that
     changes an id's type reports the difference instead of silently making
     the model wrong in one direction or the other. The model's side is read
-    off each class's `id` field, whose validator refuses as the id is set (#492).
+    off each class's `id` field, whose validator refuses as the id is set.
     """
     from_schema = {
         name for name in _MAINTAINABLE_CLASSES if xsd_facts.id_attribute_type(version, f"{name}Type") == "NCNameIDType"

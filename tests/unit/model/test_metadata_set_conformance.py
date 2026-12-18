@@ -1,11 +1,11 @@
-"""A metadata set conforms to its metadataflow and MSD, checked as a registry adds it (GH-29).
+"""A metadata set conforms to its metadataflow and MSD, checked as a registry adds it.
 
 SDMX 3.1 Section 2, §7.4.2.1: "the MetadataSet must conform to the
 MetadataStructureDefinition associated to the Metadataflow or
 MetadataProvisionAgreement" (p. 101), and its targets "must be part of those
 specified in the relevant Metadataflow or MetadataProvisionAgreement" (p. 102).
 A set and its structures arrive in different messages, so a registry, which
-holds both, checks a set as it is added, and warns (#481). A set added before
+holds both, checks a set as it is added, and warns. A set added before
 its metadataflow is not checked.
 """
 

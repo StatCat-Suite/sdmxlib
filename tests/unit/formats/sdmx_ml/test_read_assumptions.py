@@ -1,4 +1,4 @@
-"""What an SDMX-ML read fills in is recorded, and what it cannot fill in refuses (#474).
+"""What an SDMX-ML read fills in is recorded, and what it cannot fill in refuses.
 
 The schema requires some constructs that documents in the wild omit. For each
 one a reader either assumes a value or refuses the artefact:
@@ -87,7 +87,8 @@ def _drop_attribute(xpath: str, name: str) -> Callable[[etree._Element, str], No
 
 
 def _recase_relationship(doc: etree._Element, v: str) -> None:
-    """Spell one series attribute's first related dimension in lower case, as Eurostat's 3.0 DSDs do (#454)."""
+    """Spell one series attribute's first related dimension in lower case, as Eurostat's 3.0 DSDs do."""
+    # The Eurostat case is in #454.
     reference = _first(doc, "//str:AttributeList/str:Attribute/str:AttributeRelationship/str:Dimension", v)
     ref = reference.find("Ref")
     if ref is not None:
@@ -97,7 +98,8 @@ def _recase_relationship(doc: etree._Element, v: str) -> None:
 
 
 def _drop_time_format(doc: etree._Element, v: str) -> None:
-    """Remove the time dimension's LocalRepresentation, which every version requires (#507)."""
+    """Remove the time dimension's LocalRepresentation, which every version requires."""
+    # Regression: #507.
     time_dimension = _first(doc, "//str:DimensionList/str:TimeDimension[str:LocalRepresentation]", v)
     time_dimension.remove(_first(time_dimension, "str:LocalRepresentation", v))
 
@@ -271,7 +273,7 @@ _FIXED_ID = frozenset(
     }
 )
 
-#: A component's ``@id`` is optional too, and defaults to its concept's (#477):
+#: A component's ``@id`` is optional too, and defaults to its concept's:
 #: removed, the component is read under that id, which the maximal message's
 #: components never share, so the read renames it.
 _COMPONENT = frozenset(
@@ -404,7 +406,8 @@ def test_a_2_1_metadata_provision_agreement_is_refused_once(attribute: str) -> N
 
 
 def test_a_component_with_neither_id_nor_concept_refuses_its_artefact() -> None:
-    """Nothing to take the id from: the DSD is refused, as any other missing required id (#477)."""
+    """Nothing to take the id from: the DSD is refused, as any other missing required id."""
+    # Regression: #477.
     doc = _maximal("3.0")
     dimension = _first(doc, "//str:DimensionList/str:Dimension[@id]", "3.0")
     del dimension.attrib["id"]

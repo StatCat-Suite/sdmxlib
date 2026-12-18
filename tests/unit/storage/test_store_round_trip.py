@@ -3,8 +3,8 @@
 `test_field_coverage.py` walks the maximal fixture through the four wire
 formats and fails on any field that changes without being registered. The
 store was never one of its targets, so a field the store dropped had nothing
-watching it: a constraint's data keys (#437) and component
-`enumeration_format` (#438) were both set by the fixture, and both lost, for
+watching it: a constraint's data keys and component
+`enumeration_format` were both set by the fixture, and both lost, for
 as long as the store has existed. The registry sweep found them on live data.
 
 This is the same census with the store as the target. Every field survives,
@@ -33,8 +33,8 @@ from tests.support.field_census import census
 
 pytestmark = pytest.mark.unit
 
-#: Census path (indices generalised) → the issue that fixes it. Empty since
-#: #442 stored the last of them; kept, because a loss the census finds has to
+#: Census path (indices generalised) → the issue that fixes it. Empty, and
+#: kept, because a loss the census finds has to
 #: land somewhere, and an entry here is what makes it an acknowledged one.
 KNOWN_LOSSES: dict[str, str] = {}
 
@@ -85,7 +85,7 @@ def test_the_census_sees_a_store_loss() -> None:
 
 
 def test_data_keys_keep_their_order_set_and_an_empty_key() -> None:
-    """The fixture's single-pair keys cannot show order, a key with no values, or sets of one kind (#479)."""
+    """The fixture's single-pair keys cannot show order, a key with no values, or sets of one kind."""
     key_sets = (
         DataKeySet(
             is_included=True,
@@ -106,7 +106,7 @@ def test_data_keys_keep_their_order_set_and_an_empty_key() -> None:
 
 
 def test_a_facet_representation_does_not_come_back_with_an_enumeration_format() -> None:
-    """The enumeration row's facet columns hold `enumeration_format` (#438);
+    """The enumeration row's facet columns hold `enumeration_format`;
     a facet row's hold the facet, and must not read back as both."""
     codelist = Ref[Codelist].unresolved(Codelist.urn_for(agency="AG", id="CL_FREQ", version="1.0"))
     dsd = DataStructure(
@@ -139,8 +139,9 @@ def test_a_facet_representation_does_not_come_back_with_an_enumeration_format() 
 def test_a_lazy_read_materialises_to_what_an_eager_read_returns() -> None:
     """The census reads eagerly, so a lazy proxy could lose what eager kept and
     nothing would see it — which is what `LazyHierarchy.materialize()` did to
-    every node's annotations (#443). Every proxy `get()` returns must
+    every node's annotations. Every proxy `get()` returns must
     materialise to the eager artefact, field by field."""
+    # Regression: #443.
     message = maximal.message()
     checked: list[str] = []
     with LocalRegistry(":memory:") as registry:

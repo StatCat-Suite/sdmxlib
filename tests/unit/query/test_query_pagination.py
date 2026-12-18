@@ -1,4 +1,4 @@
-"""`offset` and its composition with `limit`, on all four query DSLs (#264).
+"""`offset` and its composition with `limit`, on all four query DSLs.
 
 `limit` existed; `offset` did not, so there was no way to ask for the second
 page of anything and the documented answer was to drop to raw SQL.
@@ -99,12 +99,13 @@ def test_limit_and_offset_do_not_commute_and_that_is_the_trade(codes) -> None:
     simultaneously available: SQL's ``LIMIT n OFFSET m`` gets commutativity by
     making ``n`` a length from ``m``, which lets a later `offset` slide the
     window past rows an earlier `limit` had excluded — measured, and the reason
-    the first implementation of #264 was reworked. `advance_window` has the
+    the first `offset` implementation was reworked. `advance_window` has the
     argument.
 
-    Every other composition in the DSL commutes, and #296 proposes making the
+    Every other composition in the DSL commutes, and the slice guard makes the
     remaining ambiguous sequences errors, so the exposure is this pair alone.
     """
+    # The measurement and the rework are in #264.
     assert codes.offset(3).limit(2).ids() == codes.ids()[3:5]
     assert codes.limit(2).offset(3).ids() == []
     assert codes.limit(10).offset(5).ids() == codes.ids()[5:10]
@@ -164,7 +165,7 @@ def test_composition_never_widens(codes) -> None:
 
 def test_offset_rejects_non_ints(codes) -> None:
     """Same guard as `limit`, for the same reason: ``limit("5")`` once reached
-    DuckDB and *worked*, which is worse than failing (#266).
+    DuckDB and *worked*, which is worse than failing.
     """
     with pytest.raises(TypeError, match="takes an int"):
         codes.offset("3")
@@ -195,7 +196,7 @@ def test_a_sliced_subquery_keeps_its_order(codes: Query[CodeRow, Code]) -> None:
     latent under `limit` before this, and it would have made a paged subquery
     actively wrong.
 
-    Asserted through `intersect` since #306, which is where the rule now lives:
+    Asserted through `intersect`, which is where the rule lives:
     a bare `to_sql()` always orders, so that `ids()` is stable across calls,
     and it is the *relation* form — `Query._to_relation_sql`, reached by
     `intersect`, `difference` and `after` — that decides whether the nested
@@ -282,8 +283,7 @@ def test_the_hierarchy_dsl_pages() -> None:
         assert nodes.limit(4).count() == 4
 
 
-# `test_the_artefact_spine_pages` went with `ArtefactQuery` (#306); the
-# path language's keyset paging is `tests/unit/query/test_query_paging.py`.
+# The path language's keyset paging is `tests/unit/query/test_query_paging.py`.
 def test_the_frame_path_pages(codes) -> None:
     """`select` and `group_by` carry the slice too, not just the row path."""
     frame = codes.offset(3).limit(2).select(q.code.id).collect()

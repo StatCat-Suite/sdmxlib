@@ -1,4 +1,4 @@
-"""Every way an artefact comes to exist refuses an invalid one (#492).
+"""Every way an artefact comes to exist refuses an invalid one.
 
 `validate()` bound only where something called it. The store reader did not,
 so a bundle written past `add` held 498,786 blank names that no read ever saw.

@@ -1,4 +1,4 @@
-"""`build_edition`: a dataflow's closure and its observations into a new bundle, codelists cut (GH-223).
+"""`build_edition`: a dataflow's closure and its observations into a new bundle, codelists cut.
 
 The source is a published bundle holding a dataflow `F` over a data structure
 whose `GEO` dimension a hierarchical codelist enumerates, an allowed
@@ -227,9 +227,10 @@ def test_a_path_that_is_not_empty_is_refused(tmp_path: Path) -> None:
 
 
 def test_folding_an_overlay_keeps_each_partials_cut_from(tmp_path: Path) -> None:
-    """GH-272: a fold republishes the store, and a partial's record of the
+    """A fold republishes the store, and a partial's record of the
     full artefact it was cut from must survive it, or the partials check has
     nothing to compare against."""
+    # Regression: GH-272.
     source = _source(tmp_path / "s")
     publication = _build(source, tmp_path / "p", ["A1", "A2", "B3"])
     partial_of = _entry(publication, GEO_URN).partial_of

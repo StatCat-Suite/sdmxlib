@@ -1,4 +1,4 @@
-"""Generative round-trip properties across every serializer (#216).
+"""Generative round-trip properties across every serializer.
 
 `test_roundtrip_property_guard` states the same property over *hand-built*
 artefacts, one field at a time, and owns the `KNOWN_GAPS` table recording which
@@ -9,15 +9,17 @@ somebody already understood.
 
 Why generate at all, when fixtures exist: the suppression-audit milestone found
 five defects in exactly this territory, and every one needed an input the
-fixtures did not contain. Most recently #220 (a codelist whose *name* mentioned
-"GenericMetadata" was parsed as an empty MetadataMessage) and #221 (text no XML
-can represent). Neither is the sort of thing a fixture author writes on purpose.
+fixtures did not contain: a codelist whose *name* mentioned "GenericMetadata"
+was parsed as an empty MetadataMessage, and text no XML could represent was
+written. Neither is the sort of thing a fixture author writes on purpose.
 
 **Round-trip is not equality.** The comparison below is field-by-field with the
 asymmetries named, not a blanket ``==``. A too-generous comparison silently
 weakens every property here, so each exception is justified where it is made
 rather than folded into a helper nobody re-reads.
 """
+
+# The two defects named above are #220 and #221.
 
 from collections.abc import Callable, Iterable, Sequence
 from typing import Any
@@ -93,7 +95,7 @@ from tests.unit.formats.test_roundtrip_property_guard import KNOWN_GAPS
 
 #: The strategies draw every facet and constraint combination the formats carry,
 #: the IM-discouraged ones too: those must round-trip, and warn as they are
-#: built (#481), which is not what these properties test.
+#: built, which is not what these properties test.
 pytestmark = [pytest.mark.unit, pytest.mark.filterwarnings("ignore::sdmxlib.ImRuleWarning")]
 
 #: These properties validate every generated document against the official XSD
@@ -103,7 +105,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.filterwarnings("ignore::sdmxlib.ImRu
 _EXAMPLES = max(5, present(settings.default).max_examples // 10)
 
 #: (writer, schema-validator) per SDMX-ML version. Reading goes through the
-#: auto-detecting `parse`, so the detection path (#220) is exercised too.
+#: auto-detecting `parse`, so the detection path is exercised too.
 _XML_FORMATS = {
     "ml21": ("2.1", ml21_writer.write),
     "ml30": ("3.0", ml30_writer.write),
@@ -316,10 +318,9 @@ def test_enumeration_format_round_trips(fmt: str, dsd: DataStructure):
     """A facet constraining an enumerated component's codes must survive.
 
     `RepresentationType` allows a codelist reference *and* a format together —
-    "a code from CL_FREQ, and that code is one character". sdmxlib modelled
-    only one or the other until #237, then carried the new field in the 2.1
-    reader and writer alone, so it was silently dropped by 3.0, 3.1 and
-    SDMX-JSON (#243).
+    "a code from CL_FREQ, and that code is one character". When only the 2.1
+    reader and writer carried the field, 3.0, 3.1 and SDMX-JSON silently
+    dropped it.
 
     Stated as its own property rather than folded into the facet one above,
     because the two ask different questions: that one is about a component
@@ -331,6 +332,7 @@ def test_enumeration_format_round_trips(fmt: str, dsd: DataStructure):
     schema-valid, so validation cannot see it and only an explicit comparison
     can.
     """
+    # Regression: #243.
     back = _round_trip(fmt, StructureMessage(data_structures=[dsd])).data_structures[0]
     for original, returned in zip(dsd.dimensions, back.dimensions, strict=True):
         want = original.enumeration_format
@@ -368,16 +370,16 @@ def test_dataflow_round_trips(fmt: str, df: Dataflow):
 def test_validate_passing_implies_schema_valid(fmt: str, cl: Codelist):
     """If `validate` accepts an artefact, its serialisation must validate.
 
-    This is the invariant #221 was really about. `validate` applied the
-    permissive `IDType` to every id, so it accepted maintainable and agency ids
-    the XSD rejects — and `serialize(validate=True)`, the default, reads as a
-    promise that the output is valid.
+    `validate` once applied the permissive `IDType` to every id, so it accepted
+    maintainable and agency ids the XSD rejects — and `serialize(validate=True)`,
+    the default, reads as a promise that the output is valid.
 
     Stated over generated artefacts because the strategies now model all three
     id types (`IDType` for items, `NCNameIDType` for maintainables and
     concepts, `NestedNCNameIDType` for agencies); a disagreement means either
     the strategy or `validate` has drifted from the schemas.
     """
+    # Regression: #221.
     _round_trip(fmt, StructureMessage(codelists=[cl]))
 
 
@@ -404,7 +406,7 @@ def test_agency_contacts_round_trip(fmt: str, scheme: AgencyScheme):
 
     `emails` / `telephones` / `faxes` / `uris` each carry `minItems: 1` in the
     SDMX-JSON schema, so an empty one has to be omitted rather than emitted —
-    the class of bug #216 found for `concepts` and `categories`. Drawing them
+    the class of bug once found for `concepts` and `categories`. Drawing them
     empty-or-not exercises both sides.
     """
     back = _round_trip(fmt, StructureMessage(agency_schemes=[scheme])).agency_schemes[0]
@@ -473,8 +475,8 @@ _REGISTRY: dict[str, tuple[Callable[[], st.SearchStrategy[object]], str]] = {
 #: (wire version, message field) pairs the writer *converts* rather than
 #: carrying as-is. SDMX 3.0 folded 2.1's two constraint artefacts into one, so
 #: an AttachmentConstraint is emitted as the DataConstraint it equals — which
-#: is what the old refusal advised and could not be done until DataConstraint
-#: gained a key set (#241, #244).
+#: is what the old refusal advised, and DataConstraint's key set makes
+#: possible.
 _CONVERTED_ON_WRITE = {
     ("3.0", "attachment_constraints"),
     ("3.1", "attachment_constraints"),
@@ -485,15 +487,15 @@ _CONVERTED_ON_WRITE = {
 #: message supplies the context the format needs. 2.1 names a mapped component
 #: by class and component-list id as well as by id, and both are read off the
 #: mapped structure — so a StructureMap alone in a message has no 2.1 form
-#: while the same map beside its structures does (#242). The lone-artefact
+#: while the same map beside its structures does. The lone-artefact
 #: draw below is therefore a refusal, and
 #: `test_structure_map_round_trips_in_21_beside_its_structures` covers the
 #: case that converts.
 _NEEDS_MESSAGE_CONTEXT = {("2.1", "structure_maps")}
 
 #: (wire version, message field) pairs the target has no class for, so leaves
-#: the artefact out whole and writes the rest (#421). Refused until then, which
-#: blocked the whole message over one artefact the format cannot hold.
+#: the artefact out whole and writes the rest, so one artefact the format
+#: cannot hold does not block the whole message.
 _LEFT_OUT = {("2.1", "hierarchy_associations")}
 
 
@@ -511,7 +513,7 @@ def _message_with(message_field: str, artefact: object) -> StructureMessage:
 
 
 def _written_as_availability(wire: str, artefact: object) -> bool:
-    """Whether `wire` writes `artefact` as an identity-less AvailabilityConstraint (#421)."""
+    """Whether `wire` writes `artefact` as an identity-less AvailabilityConstraint."""
     return (
         wire == "3.1"
         and isinstance(artefact, DataConstraint)
@@ -597,8 +599,8 @@ def test_registered_artefacts_round_trip(fmt: str, artefact_name: str, data: st.
     assert returned.name == artefact.name
     if not _gap(fmt, artefact_name.lower(), "version"):
         assert returned.version == artefact.version
-    # A DataConstraint may select by whole key as well as by region; the field
-    # existed nowhere until #241, so a key set was dropped by every format.
+    # A DataConstraint may select by whole key as well as by region; a key set
+    # was once dropped by every format.
     if hasattr(artefact, "data_key_sets"):
         assert returned.data_key_sets == artefact.data_key_sets, f"{artefact_name}: data_key_sets"
 
@@ -614,9 +616,10 @@ _COVERED_BY_BESPOKE_PROPERTY = {
     "hierarchies",
 }
 
+# The missing strategies are tracked in #223.
 #: Fields with no generative coverage, and what a strategy for each would have
 #: to build. Each needs a non-trivial sub-structure and the yield per class has
-#: been falling, so they are listed rather than done. Tracked in #223.
+#: been falling, so they are listed rather than done.
 _NO_GENERATIVE_COVERAGE: dict[str, str] = {
     # SDMX-ML 2.1 containers, covered by the document-fidelity harness rather
     # than generatively: the interesting property is that a *2.1 document's*
@@ -624,7 +627,7 @@ _NO_GENERATIVE_COVERAGE: dict[str, str] = {
     # express — the containers exist only on that one target (#239).
     "structure_sets": "2.1-only container; exercised by the document-fidelity fixtures",
     "hierarchical_codelists": "2.1-only container; exercised by the document-fidelity fixtures",
-    # Gained a StructureMessage slot in #362. Every one of its fields is
+    # Every one of its fields is
     # compared across all four targets by the maximal-fixture census in
     # `test_field_coverage.py`, which is stronger than a generated round-trip
     # for this artefact — it has three fields and two of them are references,
@@ -632,30 +635,28 @@ _NO_GENERATIVE_COVERAGE: dict[str, str] = {
     "metadata_provision_agreements": "every field covered by the #354 census in test_field_coverage.py",
     "metadata_constraints": "every field covered by the #354 census in test_field_coverage.py (GH-23)",
     "reporting_taxonomies": "every field covered by the #354 census in test_field_coverage.py (GH-24)",
-    # Gained a slot in #315. Same reasoning: the maximal-fixture census
+    # Same reasoning: the maximal-fixture census
     # compares every field across all four targets, and it caught this
     # artefact's `is_final` the moment the fixture carried one — which a
     # generated round-trip over a two-field scheme would not have.
     "metadata_provider_schemes": "every field covered by the #354 census in test_field_coverage.py",
-    # Gained slots in #469, on the same ground: the maximal fixture carries a
+    # Same reasoning: the maximal fixture carries a
     # populated scheme of each, and the census compares every field across all
     # four targets and the store.
     "data_consumer_schemes": "every field covered by the #354 census in test_field_coverage.py",
     "organisation_unit_schemes": "every field covered by the #354 census in test_field_coverage.py",
-    # Gained a slot in #422. The census compares every field across the 3.x and
+    # The census compares every field across the 3.x and
     # JSON targets and the store; 2.1 leaves the artefact out, which
     # `test_value_lists.py` pins rather than a generated round-trip could.
     "value_lists": "every field covered by the #354 census in test_field_coverage.py",
-    # Gained a slot in #421: SDMX 3.1's availability, which has no identity, so
+    # SDMX 3.1's availability has no identity, so
     # no registry strategy or URN-keyed comparison applies. Its 3.1 round trip
     # is the shapes census's, and its conversions are `test_availability_constraint.py`'s.
     "availability_constraints": "3.1-only and identity-less; covered by the shapes census and its own tests",
 }
 # `MetadataSet` is deliberately absent: it is not a `StructureMessage` field at
 # all but rides in a `MetadataMessage`, a different envelope with its own
-# reader and writer. `MetadataProvisionAgreement` was in the same sentence
-# until #362 gave it a slot — the stale-entry half of the check below is what
-# caught them both.
+# reader and writer.
 
 
 def test_every_serialisable_field_is_covered_or_excused():
@@ -722,7 +723,7 @@ _CARRIED_BY = {
 }
 
 
-#: Each target and the artefact class it lacks, so leaves out whole (#421).
+#: Each target and the artefact class it lacks, so leaves out whole.
 _LEFT_OUT_PAIRS = sorted(
     [
         ("2.1", "hierarchy_associations"),
@@ -733,12 +734,13 @@ _LEFT_OUT_PAIRS = sorted(
 
 @pytest.mark.parametrize(("wire", "message_field"), _LEFT_OUT_PAIRS)
 def test_a_class_the_target_lacks_is_left_out_and_named(wire: str, message_field: str):
-    """Left out, not refused: `dropped` names it, and the rest is written (#421).
+    """Left out, not refused: `dropped` names it, and the rest is written.
 
-    The other half of the refusal guard above. These were refusals until #421,
-    which blocked every message holding one — every 2.1 hierarchy a registry
-    served could not reach 3.x. A carrier proves the target is what lacks it.
+    The other half of the refusal guard above. A refusal would block every
+    message holding one, and no 2.1 hierarchy a registry serves could reach
+    3.x. A carrier proves the target is what lacks it.
     """
+    # The decision to leave these out is in #421.
     artefact = _one_of_each_left_out_kind()[message_field]
     assert isinstance(artefact, MaintainableArtefact)
     msg = _message_with(message_field, artefact)
@@ -751,7 +753,7 @@ def test_a_class_the_target_lacks_is_left_out_and_named(wire: str, message_field
 
 @pytest.mark.parametrize("fmt", ["ml30", "ml31", "json"])
 def test_artefact_level_structure_map_round_trips(fmt: str):
-    """A StructureMap with no component maps survives the 3.x formats (#226).
+    """A StructureMap with no component maps survives the 3.x formats.
 
     Needed because the generative property always draws component maps, so the
     empty case — a map between two structures with no component pairs — is
@@ -795,7 +797,7 @@ def test_structure_map_with_no_component_maps_is_refused_by_21():
 @settings(max_examples=_EXAMPLES, deadline=None)
 @given(source=data_structures(), target=data_structures())
 def test_structure_map_round_trips_in_21_beside_its_structures(source: DataStructure, target: DataStructure):
-    """2.1 carries a StructureMap when the message carries what it maps (#242).
+    """2.1 carries a StructureMap when the message carries what it maps.
 
     The generative property draws each artefact alone, which for a structure
     map is exactly the case 2.1 cannot write — it references a component by
@@ -899,7 +901,7 @@ def test_uri_survives_on_items(fmt: str, cl: Codelist, cs: ConceptScheme, cats: 
     """Items carry a uri too — `IdentifiableType`, not `MaintainableType`.
 
     The maintainable case above would pass with the item paths untouched,
-    which is precisely the partial fix #238 warned about.
+    which is precisely the partial fix this test guards against.
     """
     if not cl.codes or not cs.concepts or not cats.categories:
         pytest.skip("nothing drawn to carry a uri")
@@ -1013,7 +1015,7 @@ def test_metadata_set_round_trips(fmt: str, ms: MetadataSet):
     StructureUsage / Structure and an MPA URN matches none of their patterns. It
     writes fine as JSON, which is why this is a per-format branch rather than a
     strategy exclusion — excluding it would drop the MPA arm from JSON coverage
-    too (#232).
+    too.
     """
     if fmt == "ml30" and ms.structure.urn.artefact_class == "MetadataProvisionAgreement":
         with pytest.raises(ValidationError):
@@ -1065,8 +1067,9 @@ def test_metadata_message_is_validated_before_writing():
     It returned early for the metadata envelope, so a set with no targets —
     which neither SDMX-ML 3.0 nor SDMX-JSON accepts — serialised silently to
     an invalid document. Every other finding on the metadata side was reachable
-    only because this check did not exist (#234).
+    only because this check did not exist.
     """
+    # Regression: #234.
     ms = MetadataSet(
         id="MS",
         maintainer="AG",
@@ -1089,7 +1092,7 @@ def test_json_metadata_requires_a_semantic_version():
     So the model's default ``"1.0"`` is valid XML and invalid JSON, and a
     default-constructed MetadataSet had no valid SDMX-JSON form at all. The
     asymmetry is real and version-specific, which is why the check is scoped to
-    the JSON target rather than applied to the model (#234).
+    the JSON target rather than applied to the model.
     """
     ms = MetadataSet(
         id="MS",
@@ -1118,7 +1121,7 @@ def test_every_metadata_message_field_is_covered():
 
 
 def test_metadataflow_round_trips_through_2_1_without_its_targets():
-    """2.1 carries a metadataflow but not its targets (#225).
+    """2.1 carries a metadataflow but not its targets.
 
     `MetadataflowType` is a plain StructureUsage in 2.1 — Annotations?, Name,
     Description?, Structure? — with no ``<Target>`` element at all. SDMX 3.0

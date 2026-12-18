@@ -6,9 +6,11 @@ nothing is dropped — which is the property most of this file asserts, because 
 predicate that vanished would return *more* rows with no error.
 
 The two API versions produce different URLs from the same query, and that is
-#337 arriving in the data plane: the key has one fewer slot on 2.1, and `c[…]`
+the 2.1 key shape arriving in the data plane: the key has one fewer slot on 2.1, and `c[…]`
 does not exist there at all.
 """
+
+# The 2.1 key shape is #337.
 
 from __future__ import annotations
 
@@ -104,7 +106,7 @@ def test_an_unconstrained_query_asks_for_all_rather_than_dots(obs, binding, dsd)
 
 
 def test_the_key_is_one_slot_shorter_on_2_1(obs, binding, dsd) -> None:
-    """#337, arriving in the data plane.
+    """The 2.1 key shape, arriving in the data plane.
 
     The same query, two URLs. On 3.0 the time dimension has a slot — empty
     here, because a *range* cannot go in a slot and belongs in the periods.

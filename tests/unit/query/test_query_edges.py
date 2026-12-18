@@ -248,11 +248,12 @@ def test_optionality_matches_the_schema(edge: Edge) -> None:
       `data_provider`, so either join may find nothing. Declared
       `optional=False` these become INNER joins: each hop silently drops every
       contact of the other kind, and selecting both at once returns nothing at
-      all. Measured, before they were marked optional (#309).
+      all. Measured, before they were marked optional.
 
     Nothing in the schema records either (it declares no foreign keys), so both
     are derived here.
     """
+    # The measurement is in #309.
     not_null = all(_schema()[edge.source][src] for src, _ in edge.columns)
     if _is_polymorphic(edge):
         mine = tuple(src for src, _ in edge.columns)
@@ -345,7 +346,7 @@ def test_a_membership_edge_is_to_many_in_both_directions(edge: Edge) -> None:
         f"{edge.source}.{member} is matched by membership but is not a list column"
     )
     if edge.member_ids is not None:
-        # The parallel list of the members' own ids (#439): a list on the
+        # The parallel list of the members' own ids: a list on the
         # source, an existing column on the target.
         id_list, id_column = edge.member_ids
         assert _column_type(edge.source, id_list).endswith("[]"), f"{edge.source}.{id_list} is not a list column"
@@ -482,10 +483,7 @@ def test_facets_do_not_collide_with_edge_names() -> None:
 #: This exists because `hierarchy_node.level_id` sat here unnoticed: a level
 #: could be named in a filter but its label and index were unreachable, and
 #: nothing said whether that was a decision or an oversight. It was an
-#: oversight. `concept.parent_id` was here too, described as dead — the
-#: writer stored a constant NULL and the model had no parent field. That
-#: was a defect rather than a decision, fixed in #307, and the entry is
-#: gone because the edge exists now.
+#: oversight.
 NOT_EDGES: dict[tuple[str, str], str] = {
     ("annotation_url", "link_urn"): (
         "a pointer, not a graph edge: SDMX-JSON's urn on the link spelling an annotation URL, held as text "
@@ -547,11 +545,9 @@ NOT_EDGES: dict[tuple[str, str], str] = {
         "and under-determined for exactly the reason above."
     ),
     ("data_provider", "provider_id"): "the provider's own identifier within its scheme",
-    # `metadata_provision_agreement.metadata_provider_urn` was here, with the
-    # reason "points at a relation that does not exist". #315 built the
-    # relation — `MetadataProvider`, `MetadataProviderScheme`, the
-    # `metadata_provider` table and its writer — so the column is now a
-    # declared `Edge` and the entry is gone rather than reworded.
+    # `metadata_provision_agreement.metadata_provider_urn` is a declared `Edge`:
+    # `MetadataProvider`, `MetadataProviderScheme`, the `metadata_provider`
+    # table and its writer give it a relation to point at.
     ("metadata_provider", "provider_id"): "the provider's own identifier within its scheme",
     ("data_consumer", "consumer_id"): "the consumer's own identifier within its scheme",
     ("organisation_unit", "unit_id"): "the unit's own identifier within its scheme; `parent_id` is the edge",
@@ -560,7 +556,7 @@ NOT_EDGES: dict[tuple[str, str], str] = {
     # it. The traversal a caller wants is `concept_scheme_map.source` to the
     # scheme and then its concepts; an edge here would need the endpoint's urn
     # to resolve against and does not have it (#395). A component map's ids are
-    # the same, and lists since #422, so no `_id` column is left to list.
+    # the same, and lists, so no `_id` column is left to list.
     ("item_map", "source_id"): "an item id within the map's source scheme, not a urn",
     ("item_map", "target_id"): "an item id within the map's target scheme, not a urn",
 }
@@ -613,7 +609,7 @@ def test_a_hub_column_is_declared_once_per_target() -> None:
     assert all(e.inverse == "annotations" for e in hub)
 
 
-# ── edge targets are declared, not inherited from file order (#352) ──────────
+# ── edge targets are declared, not inherited from file order ─────────────────
 
 
 def _declared_edges() -> list[tuple[str, str, type]]:
@@ -655,13 +651,14 @@ def test_no_edge_falls_back_to_maintainable_by_accident() -> None:
     """`_Maintainable` must be a *choice*, not what an edge got because its
     target was defined further down the file.
 
-    Before #352 seventeen edges landed here and the set was decided by class
-    order: `q.dsd.components.concept` continued because `_Concept` precedes
-    `_Component`, while `q.dsd.components.codelist` stopped because `_Codelist`
-    follows it. Same relation, one hop, opposite outcomes, and no test could
-    have told you — which also meant reordering the file for readability
-    silently changed the public language.
+    Inherited from file order, the set would be decided by class order:
+    `q.dsd.components.concept` would continue because `_Concept` precedes
+    `_Component`, while `q.dsd.components.codelist` would stop because
+    `_Codelist` follows it. Same relation, one hop, opposite outcomes — and
+    reordering the file for readability would silently change the public
+    language.
     """
+    # Regression: #352, where seventeen edges landed here by file order.
     from sdmxlib.query.accessors import _Maintainable
 
     fell_back = {

@@ -1,4 +1,4 @@
-"""An SDMX-CSV file names its structure however wide its header is (GH-303).
+"""An SDMX-CSV file names its structure however wide its header is.
 
 The readers peeked a fixed 4096-character prefix for the header and the first
 data row. A header wider than that ended inside the prefix, no data row was

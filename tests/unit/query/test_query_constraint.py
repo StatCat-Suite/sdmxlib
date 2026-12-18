@@ -1,7 +1,7 @@
 """`q.data_constraint`, `q.cube_region`, `q.key_value` — what a flow contains.
 
-This cluster is why #308 existed, and the answer turned out to be a **layout**
-change rather than a new edge mechanism.
+This cluster is reached through a **layout** change rather than a new edge
+mechanism.
 
 An attachment was stored only as `artefact_ref` rows discriminated by `role`,
 which made `constraint.dataflow` a to-one hop through a junction with a
@@ -18,7 +18,7 @@ working. `data_constraint` did the same for its four attachment slots.
 Cardinality went back to being derived, and the query language gained nothing
 it has to maintain.
 
-Then #422 found that SDMX attaches a constraint to *several* dataflows, data
+SDMX attaches a constraint to *several* dataflows, data
 structures or provision agreements, and a column holds one. Each kind became a
 table of its own, keyed by position — still an ordinary foreign key, now
 read from the other end, so `constraint.dataflows` is a fan-out and
@@ -27,6 +27,8 @@ read from the other end, so `constraint.dataflows` is a fan-out and
 `test_each_kind_is_a_table_not_a_role_filtered_ref` is what stops that being
 quietly undone.
 """
+
+# The layout decision is #308; the several-flows attachment is #422.
 
 from __future__ import annotations
 
@@ -117,7 +119,7 @@ def reg() -> Iterator[sl.LocalRegistry]:
         yield registry
 
 
-# ── the layout decision #308 turned on ────────────────────────────────────
+# ── the layout decision ───────────────────────────────────────────────────
 
 
 def test_each_kind_is_a_table_not_a_role_filtered_ref(reg: sl.LocalRegistry) -> None:
@@ -206,7 +208,7 @@ def test_an_unset_kind_is_empty_not_a_dropped_row(reg: sl.LocalRegistry) -> None
 
 
 def test_a_constraint_on_several_flows_reaches_each(reg: sl.LocalRegistry) -> None:
-    """Several of a kind is the case a column could not hold (#422)."""
+    """Several of a kind is the case a column could not hold."""
     reg.add(
         DataConstraint(
             id="DC_BOTH",

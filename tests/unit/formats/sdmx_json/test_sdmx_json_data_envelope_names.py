@@ -224,9 +224,9 @@ def test_envelope_falls_back_to_dsd_when_dataflow_unresolved() -> None:
 
 def test_envelope_names_in_another_language_when_none_in_lang() -> None:
     """Neither the dataflow nor the DSD has a name in ``lang``: the envelope
-    names the flow in the language it has (GH-499), and keeps ``names``.
+    names the flow in the language it has, and keeps ``names``.
 
-    Both have *a* name: neither can lack one (#492)."""
+    Both have *a* name: neither can lack one."""
     cl = Codelist(
         id="CL", maintainer="T", version="1.0", name=InternationalString(en="F"), codes=[Code(name={"en": "A"}, id="A")]
     )
@@ -306,11 +306,12 @@ def test_envelope_with_names_still_schema_valid_v1() -> None:
 
 
 def test_a_value_with_no_name_in_lang_is_named_in_the_language_it_has() -> None:
-    """GH-499: a French message over an English-only codelist named every value by its id.
+    """A value with no name in ``lang`` is named in the language it has, never by its id.
 
     The value is named in English, its own code id never standing in while a
     name exists; `column_labels` applies the same rule to the concepts.
     """
+    # Regression: GH-499, where a French message over an English-only codelist named every value by its id.
     concept = Concept(id="FREQ", name={"en": "Frequency"})
     cl = Codelist(id="CL", maintainer="T", version="1.0", name={"en": "F"}, codes=[Code(id="A", name={"en": "Annual"})])
     dsd = DataStructure(

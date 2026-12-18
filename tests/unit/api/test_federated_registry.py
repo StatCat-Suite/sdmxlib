@@ -366,12 +366,12 @@ def test_resolve_reaches_the_routed_rest_source():
 
 def test_partial_false_reaches_the_wire_through_a_federation():
     """`partial=False` means "untrimmed", and being handed the trimmed
-    codelist silently is the #338 defect. Checked by the *request* — that a
+    codelist silently is a defect. Checked by the *request* — that a
     `detail=full` went out — because an identity map fills the earlier
     object in, so comparing before against after measures nothing (see
     `test_rest_partial.test_a_fuller_fetch_upgrades_the_interned_codelist`).
 
-    Pinned URNs go through the same path since #344 — `test_rest_partial`
+    Pinned URNs go through the same path — `test_rest_partial`
     covers both there; this one is about the federation not losing the
     keyword on the way.
     """
@@ -390,7 +390,7 @@ def test_partial_false_reaches_the_wire_through_a_federation():
 
 
 def test_resolve_is_dropped_for_a_local_source_rather_than_refused():
-    """#340 refuses `resolve=` on `LocalRegistry` because a store has already
+    """`LocalRegistry` refuses `resolve=` because a store has already
     paid for every hop. Through a federation the caller cannot know which
     source will answer, so refusing there would make one keyword's legality
     depend on routing. Dropped instead — and the result still satisfies the

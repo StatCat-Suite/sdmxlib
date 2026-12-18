@@ -1,4 +1,4 @@
-"""No XML-incompatible character may enter the domain model (#221).
+"""No XML-incompatible character may enter the domain model.
 
 SDMX string types *are* XSD types, so a value XML cannot represent has no valid
 SDMX-ML form in any version. JSON carries such characters happily, which is how
@@ -15,6 +15,7 @@ cannot drift apart. It also caught a real mistake while this was written —
 DEL (U+007F) and NEL (U+0085) are *legal* in XML, and a "not printable" rule
 would have rejected valid documents.
 """
+# Regression: #221.
 
 import json
 
@@ -146,7 +147,7 @@ def test_such_an_artefact_cannot_be_written_as_json_and_read_back(bad: str):
 
     Writing still works — the writer is not the boundary — but reading the
     result back now fails loudly instead of yielding an artefact with no valid
-    SDMX-ML form. Such a codelist is refused as its name is set (#492), so it is
+    SDMX-ML form. Such a codelist is refused as its name is set, so it is
     built unchecked: this is about what the reader does with what got past.
     """
     with unchecked():

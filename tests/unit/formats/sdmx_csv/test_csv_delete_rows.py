@@ -1,4 +1,4 @@
-"""SDMX-CSV data holding a delete row, an unknown action or a second structure is refused (GH-284).
+"""SDMX-CSV data holding a delete row, an unknown action or a second structure is refused.
 
 SDMX-CSV 2.0 carries each row's action in `ACTION`: `I`, `A`, `R` or `D`, and
 2.1 adds `M`. A `D` row says what to remove. Read as an observation it reported

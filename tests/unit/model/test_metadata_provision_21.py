@@ -1,4 +1,4 @@
-"""3.x metadata providers and provision agreements, written as SDMX-ML 2.1 provisions metadata (#421).
+"""3.x metadata providers and provision agreements, written as SDMX-ML 2.1 provisions metadata.
 
 2.1 has neither class. It provisioned reference metadata with a plain
 ProvisionAgreement over a metadataflow, naming a data provider, so that is

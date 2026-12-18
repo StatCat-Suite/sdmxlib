@@ -1,10 +1,12 @@
-"""An SDMX-JSON read finds its losses when they are asked for (#461).
+"""An SDMX-JSON read finds its losses when they are asked for.
 
 Finding them walks every key of every artefact beside the struct that
 decoded it, which was 40% of the read (22 of 54 ms on BIS's codelists). So
 the walk runs on the first read of `StructureMessage.lost`, and not at all
 for a caller who never asks. The guards count walks rather than time them.
 """
+
+# The measurement is in #461.
 
 import json
 
@@ -90,7 +92,8 @@ def _clean() -> bytes:
 
 
 def test_reading_lost_releases_the_document() -> None:
-    """Until `lost` is read the message holds what finds the losses, and the document with it (#473)."""
+    """Until `lost` is read the message holds what finds the losses, and the document with it."""
+    # The retained document is measured in #473.
     message = _parse(_with_an_undeclared_key())
     assert callable(message._lost), "the premise: losses are still to find"
     _ = message.lost
@@ -98,7 +101,8 @@ def test_reading_lost_releases_the_document() -> None:
 
 
 def test_a_lossless_parse_keeps_nothing_to_release() -> None:
-    """`parse(..., lossless=True)` finds the losses during the read, so nothing is held after it (#473)."""
+    """`parse(..., lossless=True)` finds the losses during the read, so nothing is held after it."""
+    # The retained document is measured in #473.
     message = formats.parse(_clean(), lossless=True)
     assert isinstance(message, StructureMessage)
     assert not callable(message._lost)

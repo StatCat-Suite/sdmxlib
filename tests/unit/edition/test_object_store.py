@@ -1,4 +1,4 @@
-"""A bundle whose data files are read from object storage (GH-180).
+"""A bundle whose data files are read from object storage.
 
 `file://` stands in for a store: DuckDB reads it as it reads ``s3://`` or
 ``az://``, through the same `remote=` path, so these run without one. The

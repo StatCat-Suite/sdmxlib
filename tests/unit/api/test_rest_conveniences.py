@@ -1,4 +1,4 @@
-"""Tests for parse_rest_ref + StructureMessage.containing (issue #60)."""
+"""Tests for parse_rest_ref + StructureMessage.containing."""
 
 from __future__ import annotations
 

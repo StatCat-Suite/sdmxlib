@@ -121,7 +121,7 @@ def test_add_non_haurn_raises():
 
 
 def test_refs_for_one_urn_are_equal_and_find_one_artefact():
-    """`ref` builds a fresh bound `Ref` each time; equal and hash-equal by URN (#492)."""
+    """`ref` builds a fresh bound `Ref` each time; equal and hash-equal by URN."""
     reg = InMemoryRegistry()
     cl = _make_cl()
     reg.add(cl)
@@ -167,7 +167,7 @@ def test_ref_resolves_when_target_added_later():
 
 
 def test_add_binds_the_stored_copy_and_leaves_the_callers_own():
-    """`add` stores a copy whose references this registry binds; the caller's object is as built (#492)."""
+    """`add` stores a copy whose references this registry binds; the caller's object is as built."""
     reg = InMemoryRegistry()
     cl_urn = Codelist.urn_for(agency="SDMX", id="CL_FREQ", version="1.0")
 
@@ -203,7 +203,7 @@ def test_walk_resolves_dimension_ref_when_codelist_present():
 
 
 def test_walk_keeps_a_pre_resolved_refs_target():
-    """A Ref built with its target keeps it; the registry's copy wins once added (#492)."""
+    """A Ref built with its target keeps it; the registry's copy wins once added."""
     reg = InMemoryRegistry()
     cl = _make_cl()
     cl_urn = Codelist.urn_for(agency="SDMX", id="CL_FREQ", version="1.0")
@@ -281,7 +281,7 @@ def test_artefact_urn_for_dataflow_and_dsd():
     assert str(artefact_urn(flow)) == "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=SDMX:DF_TEST(1.0)"
 
 
-# ── A Ref is frozen (#492) ──────────────────────────────────────────────────
+# ── A Ref is frozen ──────────────────────────────────────────────────
 #
 # `Ref` publishes a read API and no write at all: it finds its target through
 # the registry that bound it. The `_interning` seam that wrote one is gone.
@@ -296,7 +296,7 @@ def test_a_ref_cannot_be_written():
 
 
 def test_resolution_reaches_a_ref_taken_before_the_artefact():
-    """A Ref a caller took before the artefact was added finds it afterwards (#492)."""
+    """A Ref a caller took before the artefact was added finds it afterwards."""
     reg = InMemoryRegistry()
     urn = Codelist.urn_for(agency="SDMX", id="CL_FREQ", version="1.0")
 

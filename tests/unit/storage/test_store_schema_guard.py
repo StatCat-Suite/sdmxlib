@@ -1,4 +1,4 @@
-"""Opening a store on another schema version never empties it unasked (GH-57).
+"""Opening a store on another schema version never empties it unasked.
 
 Migration is drop and rebuild. sdmxlib 0.68 to 0.70 ran it on any store whose
 ``schema_version`` differed, so a bundle built by 0.67 lost every artefact the
@@ -45,8 +45,9 @@ def _artefacts(path: Path) -> int:
 
 @pytest.mark.parametrize("stamped", ["2.19", "9.99"], ids=["older", "newer"])
 def test_a_populated_store_on_another_schema_is_refused_and_kept(tmp_path: Path, stamped: str) -> None:
-    """Older is #57 itself. Newer is the same harm the other way: an older
+    """Older is the original harm. Newer is the same harm the other way: an older
     sdmxlib would have emptied a store a newer one wrote."""
+    # Regression: GH-57.
     path = _store(tmp_path / "store.duckdb", stamped=stamped)
     with pytest.raises(sl.StoreSchemaError, match=rf"schema {stamped}.*schema {SCHEMA_VERSION}.*rebuild=True"):
         sl.LocalRegistry(path).open()

@@ -1,10 +1,12 @@
-"""One bundle open twice in one process (found by GH-69's bundle tier).
+"""One bundle open twice in one process.
 
 Each bundle attaches under a prefix of its own in its engine, so two
 registries over one publication in one engine share its attachment, and a
 catalog of another publication under an alias already taken is refused
 rather than read in place of the registry's own.
 """
+
+# Found by GH-69's bundle tier.
 
 from pathlib import Path
 

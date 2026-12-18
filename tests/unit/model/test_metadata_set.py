@@ -39,9 +39,10 @@ def _make_mpa(mdf: Metadataflow) -> MetadataProvisionAgreement:
 
 
 _SET_URN = "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataSet=STATCAN:FOOTNOTE_A(1.0)"
+# The schema's VersionType pin is discussed in #234.
 #: For sets built without an explicit version. `MetadataSet.version` defaults
 #: to semver — SDMX-JSON's metadata schema pins VersionType to x.y.z, unlike
-#: every other maintainable (#234) — so the lookup URN differs from `_SET_URN`.
+#: every other maintainable — so the lookup URN differs from `_SET_URN`.
 _DEFAULTED_SET_URN = "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataSet=STATCAN:FOOTNOTE_A(1.0.0)"
 
 

@@ -169,8 +169,8 @@ def test_a_rebased_label_keeps_its_language() -> None:
     """The failure `copy.copy` exists to prevent, and the differential misses.
 
     A per-class rebase calling `Label.__init__(path, table, column)` drops the
-    language, which #306 already found keying `name["en"]` and `name["fr"]`
-    identically in `canonical_key`. Both spellings still compile, and a
+    language, which keys `name["en"]` and `name["fr"]` identically in
+    `canonical_key`. Both spellings still compile, and a
     fixture with one language cannot tell them apart.
     """
     label = q.dsd.name["fr"]

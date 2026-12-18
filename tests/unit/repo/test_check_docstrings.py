@@ -1,4 +1,4 @@
-"""Tests for `tools/check_docstrings.py` — the docstring convention gate (#374).
+"""Tests for `tools/check_docstrings.py` — the docstring convention gate.
 
 A gate tool needs tests for the reason `test_count_any.py` gives: when it
 breaks, it breaks **open**. A check that finds nothing reports the same green
@@ -11,10 +11,12 @@ clean tree on a file it had just flagged. It was caught by sabotaging the arm,
 and the cases below are the standing version of that sabotage.
 
 Two things get equal weight: that each arm **catches** its own violation, and
-that the NumPy arm does **not** fire on a prose heading. #374 predicted the
+that the NumPy arm does **not** fire on a prose heading. The issue predicted the
 second by name, because `_dto.py` and `metadata_annotation.py` head prose with
 an RST rule and a naive `^-{3,}$` grep calls all three NumPy sections.
 """
+
+# The issue is #374.
 
 from __future__ import annotations
 
@@ -145,7 +147,7 @@ def test_a_numpy_section_is_found(tmp_path: Path, section: str) -> None:
     ["Conventions for wire Structs — read before adding one", "Why a *projection*, not persisted DSD content"],
 )
 def test_a_prose_heading_is_not_a_numpy_section(tmp_path: Path, heading: str) -> None:
-    """The false positive #374 named, taken verbatim from the two files it named.
+    """The false positive the issue named, taken verbatim from the two files it named.
 
     `_dto.py` and `metadata_annotation.py` head prose with an RST rule. Matching
     a bare rule calls those NumPy sections and fails a clean tree, which is the

@@ -230,11 +230,10 @@ def test_it_binds_its_value(reg: sl.LocalRegistry) -> None:
 def test_ancestor_ids_are_referentially_intact(reg: sl.LocalRegistry) -> None:
     """Every id in a baked list is a live key *in the same scope*.
 
-    The invariant the #349 peephole rests on, and it was load-bearing before
-    that rewrite existed without anything asserting it. `? = ANY(ancestor_ids)`
-    drops two things the correlated `EXISTS` checked — that the ancestor row
-    exists, and that it shares the scope column — and both come back as this
-    one property of the writer.
+    The invariant the `ANY(ancestor_ids)` peephole rests on.
+    `? = ANY(ancestor_ids)` drops two things the correlated `EXISTS` checked —
+    that the ancestor row exists, and that it shares the scope column — and
+    both come back as this one property of the writer.
 
     Derived from `EDGES` rather than hand-listed, so a membership edge added
     later is covered here on the day it is declared rather than the day
@@ -327,7 +326,7 @@ def test_ancestor_ids_are_referentially_intact(reg: sl.LocalRegistry) -> None:
 
 
 def test_an_equality_on_the_joined_key_emits_no_subquery(reg: sl.LocalRegistry) -> None:
-    """The #349 peephole. `ancestors.id == X` asks the far side for nothing
+    """The `ANY(ancestor_ids)` peephole. `ancestors.id == X` asks the far side for nothing
     but the key it was joined on, so the correlated `EXISTS` joins a table
     solely to assert that a constant appears in a list the outer row already
     carries. Measured on the census bundle, dropping it is 6.8x on `.ids()`.
@@ -336,6 +335,7 @@ def test_an_equality_on_the_joined_key_emits_no_subquery(reg: sl.LocalRegistry) 
     caching rule: the guard is *which shape we emit*, and a timing assertion
     would go flaky without ever saying that.
     """
+    # The measurement is in #349.
     compiled = reg.query(q.code).filter(q.code.ancestors.id == "W").to_sql()
     assert "EXISTS" not in compiled.sql
     assert "? = ANY(s0.ancestor_ids)" in compiled.sql

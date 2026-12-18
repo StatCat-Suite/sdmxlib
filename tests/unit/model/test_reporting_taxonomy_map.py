@@ -1,4 +1,4 @@
-"""`ReportingTaxonomyMap`: read and written in every format, stored and queried (GH-24).
+"""`ReportingTaxonomyMap`: read and written in every format, stored and queried.
 
 SDMX-ML 2.1 holds one inside a StructureSet, SDMX-ML 3.0 and 3.1 in a
 `ReportingTaxonomyMaps` container, and SDMX-JSON in `reportingTaxonomyMaps`;

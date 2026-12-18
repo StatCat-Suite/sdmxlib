@@ -1,4 +1,4 @@
-"""A time dimension's textType must be a time type (#431).
+"""A time dimension's textType must be a time type.
 
 Every SDMX-ML version types the time dimension's format `TimeTextFormatType`,
 whose `textType` is the `TimeDataType` enumeration. The model's

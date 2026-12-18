@@ -1,4 +1,4 @@
-"""A reader refuses the artefact that contradicts the schema, not the document (#435).
+"""A reader refuses the artefact that contradicts the schema, not the document.
 
 registry.sdmx.org's 3.0 ``datastructure`` document carries 23 DSDs, three of
 which enumerate a dimension with a ConceptScheme. The reader raised on the

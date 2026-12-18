@@ -1,4 +1,4 @@
-"""A binding from a DSD maps the 2.1 measure dimension (#516).
+"""A binding from a DSD maps the 2.1 measure dimension.
 
 `DataflowBinding.from_dsd` mapped `dimensions` and the time dimension, and
 `dimensions` does not hold a `MeasureDimension` — so a cross-sectional 2.1
@@ -7,6 +7,7 @@ absent from every frame, from the key, and so from paging's tiebreak, with
 one row per measure per series reading as duplicates. `RestRegistry.obs`
 binds the table it fetches this way, so every such flow read over REST did.
 """
+# Regression: #516.
 
 import pytest
 

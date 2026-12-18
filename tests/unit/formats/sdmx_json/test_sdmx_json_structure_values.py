@@ -2,7 +2,7 @@
 
 Covers ``sdmxlib.formats.sdmx_json.structure_values``: the canonical
 per-Code and per-Concept dict shape that external producers (cache
-pre-bakers) and consumers (response hydrators) share. Issue #150.
+pre-bakers) and consumers (response hydrators) share.
 """
 
 import msgspec
@@ -29,7 +29,7 @@ pytestmark = pytest.mark.unit
 
 
 def test_serialize_code_least() -> None:
-    """A code's least: its id and its name, which it cannot lack (#492)."""
+    """A code's least: its id and its name, which it cannot lack."""
     assert serialize_code(Code(name={"en": "A"}, id="A")) == {"id": "A", "name": "A", "names": {"en": "A"}}
 
 
@@ -88,7 +88,7 @@ def test_serialize_codes_preserves_order() -> None:
 
 
 def test_serialize_concept_least() -> None:
-    """A concept's least: its id and its name, which it cannot lack (#492)."""
+    """A concept's least: its id and its name, which it cannot lack."""
     assert serialize_concept(Concept(name={"en": "FREQ"}, id="FREQ")) == {
         "id": "FREQ",
         "name": "FREQ",

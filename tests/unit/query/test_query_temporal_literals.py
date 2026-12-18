@@ -1,6 +1,6 @@
-"""A time column compares instants, whatever zone the literal or the session is in (#415).
+"""A time column compares instants, whatever zone the literal or the session is in.
 
-The store keeps every `TIMESTAMP` UTC-naive (#321, `sdmxlib/_time.py`): DuckDB's
+The store keeps every `TIMESTAMP` UTC-naive (`sdmxlib/_time.py`): DuckDB's
 `TIMESTAMP` has no zone, and handing it a tz-aware value converts it to the
 *session's* local time first. Writers and readers honoured that; query
 literals did not. `q.codelist.valid_from.is_in([aware])` matched nothing, and

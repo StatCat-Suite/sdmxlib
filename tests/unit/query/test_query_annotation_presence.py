@@ -1,10 +1,10 @@
-"""Annotation presence, and the question each annotation predicate answers (#292).
+"""Annotation presence, and the question each annotation predicate answers.
 
 Every annotation predicate compiles to ``EXISTS(… annotation_type = ? AND
 <condition>)``, so all of them mean "an annotation of this type exists **and**
-its value …". That is deliberate and stays. What was missing is the predicate
-that carries no condition — and without it, "has no annotation of this type"
-was unreachable by any spelling.
+its value …". That is deliberate. `exists()` is the predicate that carries no
+condition, and without it "has no annotation of this type" is unreachable by
+any spelling.
 
 The name that misleads is `is_null`. On `annotations["note"]` it asks whether a
 note exists whose *title* is missing, which is a legal SDMX annotation: the
@@ -22,7 +22,7 @@ cannot tell the two readings apart:
 | `C`  | no annotation at all |
 | `D`  | note, no title, French text |
 
-`C` is the row every pre-#292 spelling missed.
+`C` is the row every spelling without `exists()` misses.
 """
 
 import pytest
@@ -105,7 +105,7 @@ def test_exists_and_its_negation_partition_the_rows(codes) -> None:
     """`NOT EXISTS` is total, so this is a real complement.
 
     Worth its own test because it is the exception in this DSL. `~` over a
-    nullable *column* leaves the NULL row in neither branch (#262) — the
+    nullable *column* leaves the NULL row in neither branch — the
     reason "negation is not set complement" is documented on `__invert__`.
     An existence test has no third value, so the law is recovered, and that is
     what makes `~exists()` the supported spelling of absence rather than a
@@ -140,9 +140,7 @@ def test_exists_on_a_language_asks_about_that_language(codes) -> None:
 def test_missing_translations_of_an_annotation_that_exists(codes) -> None:
     """The data-quality question the two combine to answer.
 
-    "Has a note but no French text on it" needs both halves and a `&`, which
-    is why #292 waited on #262 — before the combinators there was no way to
-    write the conjunction even with both predicates in hand.
+    "Has a note but no French text on it" needs both halves and a `&`.
     """
     query = (q.code.annotations.type == "note") & ~q.code.annotations.any(
         q.annotation.type == "note", q.annotation.text["fr"].is_not_null()
@@ -193,8 +191,8 @@ def test_the_predicate_works_on_the_hierarchy_and_artefact_relations() -> None:
         assert _ids(nodes, ~(q.hcode.annotations.type == "tier")) == ["N2"]
 
         # `H` is on the spine too — a hierarchy is a maintainable artefact, so
-        # a cross-type sweep sees it alongside the DSD and the codelist. Since
-        # #306 retired `ArtefactQuery` that sweep is the path language, where
+        # a cross-type sweep sees it alongside the DSD and the codelist. That
+        # sweep is the path language, where
         # presence is a fan-out reach rather than a bespoke predicate.
         spine = reg.query(q.artefact)
         assert spine.filter(q.artefact.annotations.type == "tier").ids() == ["DSD"]

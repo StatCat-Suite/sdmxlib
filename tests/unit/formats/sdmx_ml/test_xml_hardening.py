@@ -1,4 +1,4 @@
-"""The SDMX-ML readers resolve no external entity and refuse entity expansion (GH-241).
+"""The SDMX-ML readers resolve no external entity and refuse entity expansion.
 
 Both come from lxml's defaults, which every reader uses: lxml 5 and later
 resolves internal entities only, and libxml2 caps how far entities may

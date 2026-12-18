@@ -1,4 +1,4 @@
-"""The gate: no artefact may serialise to an invalid document (#227).
+"""The gate: no artefact may serialise to an invalid document.
 
 For every artefact kind sdmxlib models and every wire target, `serialize` must
 either produce a document that validates against the official schema, **or**
@@ -144,17 +144,13 @@ _BARE_ARTEFACTS: dict[str, Callable[[], object]] = {
 
 #: (message field, wire version) -> the schema's own complaint.
 #:
-#: The burn-down for milestone 11 — **now empty** (#229). It opened with
-#: twenty-four entries across eleven artefact kinds, all the same shape: the
-#: model makes a field optional so a partially-assembled artefact stays
-#: *storable*, and nothing re-asked the question at the write boundary.
-#:
-#: Six turned out to be writer bugs rather than missing rules — an element or
-#: JSON key that is itself optional, emitted empty instead of omitted — and
-#: eighteen became rules in `_serialisable._REQUIRED_CONTENT`. Keeping the table
-#: rather than deleting it: the next artefact kind, or the next schema
-#: refresh, will want somewhere to record a gap that is understood but not yet
-#: fixed.
+#: Empty. A gap here is a field the model makes optional, so a
+#: partially-assembled artefact stays *storable*, while the schema requires
+#: it, so the write boundary has to ask again. `_serialisable._REQUIRED_CONTENT`
+#: holds those rules, and a writer omits an optional element or JSON key rather
+#: than emitting it empty. The table stays so the next artefact kind, or the
+#: next schema refresh, has somewhere to record a gap that is understood but
+#: not yet fixed.
 #:
 #: Reasons name the element and the child the schema wanted, trimmed from its
 #: own message — enough to act on without re-running the validator. Two forms,
@@ -346,11 +342,11 @@ def test_metadata_message_is_valid_or_refused(binding: str, wire: str):
 def test_metadata_refusals_are_validation_errors(binding: str, wire: str):
     """A metadata refusal must also be a `ValidationError`, not any exception.
 
-    Before #232 an unresolved MetadataProvisionAgreement did not refuse at all;
-    it was written into `<com:Structure>`, whose facet demands a
-    MetadataStructure URN, so the failure surfaced as a schema rejection at the
-    consumer rather than as an error here.
+    An unresolved MetadataProvisionAgreement written into `<com:Structure>`,
+    whose facet demands a MetadataStructure URN, would surface as a schema
+    rejection at the consumer rather than as an error here.
     """
+    # Regression: #232.
     msg = MetadataMessage(metadata_sets=[_bare_metadata_set(binding)])
     try:
         serialize(msg, version=wire)
@@ -367,10 +363,10 @@ _MSD_URN = MetadataStructure.urn_for(agency="AG", id="MSD", version="1.0")
 def test_metadata_structure_binding_is_refused(wire: str):
     """An MSD is not one of the two bindings either wire form offers.
 
-    It used to serialise: the 3.0 writer emitted `<md:Metadataflow>` holding an
-    MSD URN, which the pattern facet rejects, and SDMX-JSON rejected it too.
-    Both now refuse before any bytes are produced (#232).
+    A 3.0 `<md:Metadataflow>` holding an MSD URN fails the pattern facet, and
+    SDMX-JSON rejects it too. Both refuse before any bytes are produced.
     """
+    # Regression: #232.
     msg = MetadataMessage(
         metadata_sets=[
             MetadataSet(

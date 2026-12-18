@@ -562,12 +562,13 @@ def test_a_bad_constraint_type_is_a_conformance_error(bad: str):
 
 
 def test_a_constraint_without_type_is_actual_as_the_schema_defaults():
-    """2.1's ``@type`` is optional with ``default="Actual"``; it was read as Allowed (#475).
+    """2.1's ``@type`` is optional with ``default="Actual"``, and is read as Actual.
 
-    The two mean opposite things, what data may be reported and what data
-    exists, so the misreading was silent and wrong. No swept registry omits the
-    attribute, which is why nothing caught it.
+    Allowed and Actual mean opposite things, what data may be reported and what
+    data exists, so reading Allowed would be silent and wrong. No swept registry
+    omits the attribute, so only this test covers it.
     """
+    # Regression: #475.
     payload = _minimal().replace(b' type="Allowed"', b"")
     assert payload != _minimal(), "fixture no longer carries the attribute this test removes"
     assert read(payload).constraints["CC_TEST"].constraint_type is sl.ConstraintType.ACTUAL
@@ -767,7 +768,7 @@ def test_hierarchy_roundtrip():
     assert rt_to.code.urn.item_id == orig_to.code.urn.item_id
 
 
-# ── New 3.1-shaped Hierarchy fields (close #105, #106, #110) ──────────────────
+# ── New 3.1-shaped Hierarchy fields ───────────────────────────────────────────
 
 
 def test_hierarchy_has_formal_levels_parsed():
@@ -821,7 +822,7 @@ def test_hierarchy_3_1_fields_roundtrip():
     assert rt_h["H_CA.H_ON.H_TO"].valid_from is None
 
 
-# ── ReferencePeriod + ReleaseCalendar (close #101) ────────────────────────────
+# ── ReferencePeriod + ReleaseCalendar ─────────────────────────────────────────
 
 
 def test_content_constraint_release_calendar_parsed():

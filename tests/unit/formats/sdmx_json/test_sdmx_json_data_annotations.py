@@ -1,4 +1,4 @@
-"""Annotations reach the data message, pooled and referenced by index — #366.
+"""Annotations reach the data message, pooled and referenced by index.
 
 The SDMX-JSON data writers emitted no annotations at all: not on a value, not
 on a component. That is a whole channel missing rather than one field, and it

@@ -1,4 +1,4 @@
-"""`Applied.expected`: what the target registry is expected to do with each migrated artefact (GH-479)."""
+"""`Applied.expected`: what the target registry is expected to do with each migrated artefact."""
 
 import attrs
 import pytest

@@ -1,4 +1,4 @@
-"""Availability stored at publish, and coded columns holding only codes (GH-194).
+"""Availability stored at publish, and coded columns holding only codes.
 
 `seal` scans each binding once: the values each dimension holds
 become the stored SDMX 3.1 `AvailabilityConstraint`, and a coded column's
@@ -155,7 +155,7 @@ def test_the_availability_check_runs_only_at_publish(tmp_path: Path) -> None:
 
 
 def test_a_publication_extending_another_holds_only_its_own_availability(tmp_path: Path) -> None:
-    """`build(previous=)` copies the store, availability included; `availability=False` stores none (GH-203)."""
+    """`build(previous=)` copies the store, availability included; `availability=False` stores none."""
     first = _publication(tmp_path / "b", note="NULL")
     _publish(first)
     with sl.LocalRegistry.build(first.parent, previous=first.name) as builder:

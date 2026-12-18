@@ -1,10 +1,10 @@
-"""The IM's structure map rules (GH-26): one refused, three warned.
+"""The IM's structure map rules: one refused, three warned.
 
 SDMX 3.1 Section 2, chapters 9 and 10. A date map names a frequency dimension
 or a target frequency, one of them (§9.1.4.2): the 3.0 and 3.1 XSDs make the
 two a required choice and SDMX-JSON a `oneOf`, so breaking it is refused. The
 other three no wire schema enforces, so breaking one builds the map with an
-`ImRuleWarning` (#481): a structure map maps two structures or two structure
+`ImRuleWarning`: a structure map maps two structures or two structure
 usages (§9.1.2.1), a component map of many sources or targets names a
 representation map (§9.1.2.1), and a mapping's values match its map's sources
 and targets (§10.1.2.1). The census cites each test here by name.

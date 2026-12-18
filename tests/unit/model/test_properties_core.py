@@ -1,14 +1,15 @@
-"""Property-based tests for the core value types (#215).
+"""Property-based tests for the core value types.
 
 A deliberately small first set. The point of this file is to prove the setup —
 strategies, profiles, shrinking — on types where the properties are obvious and
 the failures would be unambiguous. The valuable targets (serializer round-trips,
-query-DSL differential testing) are #216 and #217 and depend on this landing.
+query-DSL differential testing) build on this setup.
 
-Where a property overlaps a module the mutation pilot measured (#213), the
+Where a property overlaps a module the mutation pilot measured, the
 docstring says what the pilot found, so the follow-up re-run has something to
 compare against.
 """
+# The mutation pilot's measurements are in #213.
 
 import pytest
 from hypothesis import given
@@ -38,7 +39,7 @@ def test_urn_parse_is_inverse_of_str(agency: str, artefact_id: str, version: str
     """``parse(str(urn)) == urn`` for every generated URN.
 
     `model/urn.py` is at 100% line coverage *and* produced zero surviving
-    mutants in the #213 pilot, so this is not expected to find a bug — it is
+    mutants in the mutation pilot, so this is not expected to find a bug — it is
     expected to keep being true as the URN grammar grows.
     """
     from sdmxlib.model.codelist import Codelist
@@ -73,7 +74,7 @@ def test_item_urn_round_trips(agency: str, artefact_id: str, version: str, item_
 def test_istring__emit_pair_round_trips(istr: InternationalString):
     """``_emit_pair`` splits into (primary, map); the map reconstructs the value.
 
-    This is the split every SDMX-JSON writer relies on. The #213 pilot left
+    This is the split every SDMX-JSON writer relies on. The mutation pilot left
     three survivors in `istring.py`, all in `__repr__` / `__hash__` /
     `as_dict` — none in this path.
     """
@@ -100,12 +101,8 @@ def test_istring_get_agrees_with_mapping(istr: InternationalString):
 def test_version_key_is_antisymmetric(a: str, b: str):
     """A total order: at most one of a<b, b<a holds, and equal keys tie.
 
-    These two properties used to run against `api.session._version_key`, a
-    second, cruder version parser that existed only to pick a winner for the
-    `latest` cache index. #338 removed that index, and with it the parser —
-    so they now run against `model.version.version_key` (#311), which is the one
-    the storage layer bakes and the query language orders by. Same properties,
-    pointed at the implementation that is actually load-bearing.
+    They run against `model.version.version_key`, the key the storage layer
+    bakes and the query language orders by.
     """
     ka, kb = version_key(a), version_key(b)
     assert not (ka < kb < ka)
@@ -129,7 +126,7 @@ def test_version_key_is_transitive(a: str, b: str, c: str):
 def test_itemlist_indexing_agrees_with_iteration(cl):
     """Every code reachable by id is the same object iteration yields.
 
-    `collections.py` carried 27 surviving mutants in the #213 pilot, 11 of them
+    `collections.py` carried 27 surviving mutants in the mutation pilot, 11 of them
     in `ArtefactList._lookup_str` — the id-lookup path this exercises.
     """
     for code in cl.codes:

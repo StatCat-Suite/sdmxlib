@@ -80,7 +80,7 @@ def reg() -> Iterator[sl.LocalRegistry]:
 
 
 def test_contacts_are_a_root(reg: sl.LocalRegistry) -> None:
-    """Three: two on the agency, one on the data provider (#309)."""
+    """Three: two on the agency, one on the data provider."""
     assert reg.query(q.contact).count() == 3
 
 
@@ -162,7 +162,7 @@ def test_an_empty_list_matches_nothing(reg: sl.LocalRegistry) -> None:
 
 
 def test_a_data_providers_contacts_are_persisted_too(reg: sl.LocalRegistry) -> None:
-    """The inverse of what this asserted until #309.
+    """A data provider's contacts are stored, as an agency's are.
 
     `agency_contact` was keyed by `agency_urn` and there was no
     `data_provider_contact` table, so `put_data_provider_scheme` dropped the
@@ -175,6 +175,7 @@ def test_a_data_providers_contacts_are_persisted_too(reg: sl.LocalRegistry) -> N
     contacts and found the provider's missing, so counting is still what
     proves the fix.
     """
+    # Regression: #309.
     assert reg.query(q.contact).count() == 3, "two agency contacts and the provider's"
     assert hasattr(q.data_provider, "contacts")
 

@@ -1,4 +1,4 @@
-"""`InternationalString.EMPTY` / `Annotations.EMPTY` — and why sharing is safe (#377).
+"""`InternationalString.EMPTY` / `Annotations.EMPTY` — and why sharing is safe.
 
 Both classes are documented immutable, and the storage readers now hand out a
 single instance of each rather than building one per row. On the census bundle
@@ -13,6 +13,7 @@ local one. `InternationalString` has two deliberate escapes —
 caller and both on serialiser hot paths. So the contract is now load-bearing,
 and the tests below are where it is stated.
 """
+# The measurement is in #377.
 
 import pytest
 

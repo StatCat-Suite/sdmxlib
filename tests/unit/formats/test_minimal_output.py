@@ -1,4 +1,4 @@
-"""Writers state no attribute at its schema default, except identity (#503).
+"""Writers state no attribute at its schema default, except identity.
 
 Output has one spelling per meaning, the minimal one: an optional attribute
 at the default its format and type declare is left out. Two exceptions are
@@ -11,6 +11,8 @@ element's type in context (`tests.support.xsd_defaults`). SDMX-JSON's
 defaults are context-free but for ``usage``, so they are a table, which
 `test_the_json_table_is_the_schemas` holds to the schema.
 """
+
+# The decision is #503.
 
 import json
 from collections.abc import Iterator

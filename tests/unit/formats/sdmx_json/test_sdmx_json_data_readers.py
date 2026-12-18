@@ -48,7 +48,7 @@ def _build_dsd(*, with_attribute: bool = False) -> tuple[DataStructure, Dataflow
     """The shared FREQ x REF_AREA data shape, with this module's codes.
 
     Codes carry no names here, so label lookup falls back to the code
-    id — a different path from the two writer modules. See #211.
+    id — a different path from the two writer modules.
     """
     return data_dsd(
         freq_codes=FREQ_CODES_BARE,
@@ -293,9 +293,9 @@ _V2_BAD_ATTR_SLOT = (
 
 def test_a_non_positional_attribute_slot_is_a_parse_error_not_a_typeerror() -> None:
     """The slot is an index into the declaration's ``values``. When it is an
-    array instead, `int(raw)` used to raise a bare `TypeError` straight out of
+    array instead, `int(raw)` would raise a bare `TypeError` straight out of
     the reader — uncatchable as a parse failure, which is exactly what
-    `formats/_coerce` exists to prevent (#247).
+    `formats/_coerce` exists to prevent.
 
     Surfaced by typing the observation arrays `list[object]` instead of
     `list[Any]`: the checker refused `int(raw)` and the narrowing that fixed it

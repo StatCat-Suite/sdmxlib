@@ -1,4 +1,4 @@
-"""`where=` on an aggregate — collect some of the fan-out, not all of it (#373).
+"""`where=` on an aggregate — collect some of the fan-out, not all of it.
 
 Before this every aggregate was unconditional: `list()` collected the whole
 fan-out or nothing, and "the dimensions of each DSD" had no spelling. `filter`

@@ -1,4 +1,4 @@
-"""2.1's HierarchicalCodelist and 3.x's Hierarchy, converted both ways (#421).
+"""2.1's HierarchicalCodelist and 3.x's Hierarchy, converted both ways.
 
 SDMX 3.0 made `Hierarchy` maintainable and removed the HierarchicalCodelist
 around it. Read from 2.1, each hierarchy takes the id FMR gives it,
@@ -172,7 +172,7 @@ def _standalone() -> Hierarchy:
 
 
 def test_a_standalone_hierarchy_comes_back_from_2_1_as_itself() -> None:
-    """Its wrapper is read away again, with the validity it carried (#421)."""
+    """Its wrapper is read away again, with the validity it carried."""
     written = serialize(StructureMessage(hierarchies=[_standalone()]), version="2.1")
     back = as_structure(parse(written))
     assert (list(back.hierarchies), list(back.hierarchical_codelists)) == ([_standalone()], [])

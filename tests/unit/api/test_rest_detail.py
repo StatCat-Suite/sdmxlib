@@ -1,8 +1,8 @@
 """`detail=allstubs` reaches the wire, and cannot starve a later query (§5.14).
 
-#318 derived when a stub answers a query and when it does not, and tested the
-derivation — but `requests_for`'s `projection` argument defaulted to `None` and
-the only production caller supplied none, so **`allstubs` never once fired**.
+The rule for when a stub answers a query was derived and tested — but
+`requests_for`'s `projection` argument defaulted to `None` and the only
+production caller supplied none, so **`allstubs` never once fired**.
 The derivation was tested and unreachable: coverage of a thing nobody ran.
 
 The rule wired through is the one `request_for` already stated in a comment:
@@ -19,6 +19,8 @@ query`. The fetch cache keys on `canonical_key(plan)`, and the projection is
 its own fetch and hand back hollow artefacts. Silent, and the worst shape
 available.
 """
+
+# The derivation is #318's.
 
 from __future__ import annotations
 

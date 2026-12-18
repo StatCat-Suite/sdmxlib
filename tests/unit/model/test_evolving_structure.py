@@ -1,11 +1,11 @@
-"""A dataflow late-bound to an evolving DSD names its dimensions (GH-27).
+"""A dataflow late-bound to an evolving DSD names its dimensions.
 
 SDMX 3.1 Section 2, §5.3.2.1 p. 75: a DimensionConstraint is "a mandatory
 requirement if the DataStructureDefinition sets its' evolvingStructure property
 to 'true' and is sematically referenced by the Dataflow", which §5.3.2.2 and
 its footnote spell as a reference "on the latest minor version", such as
 `2.0+.0`. The 3.1 XSD's `DataflowType` says the same. No wire schema can
-enforce a rule between two artefacts, so `validate` warns (#481).
+enforce a rule between two artefacts, so `validate` warns.
 
 `validate_references` used to report such a reference broken although its
 DSD was in the message, so `validate` raised before it could ask:

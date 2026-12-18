@@ -1,7 +1,7 @@
-"""What `_window` emits that nothing pinned (#324, installment 4).
+"""What `_window` emits that nothing pinned.
 
 Two of `_window`'s fifteen survivors were gaps, and six were dead code: windowed
-`n_unique` returns early as two windowed aggregates (#326), so its entries in
+`n_unique` returns early as two windowed aggregates, so its entries in
 the `DISTINCT` set and the name map were never read. They are gone. These pin
 the gaps:
 - `mean` compiles to `avg`, which is what a second backend reads (§4);

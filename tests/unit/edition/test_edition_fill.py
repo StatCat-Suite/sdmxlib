@@ -1,4 +1,4 @@
-"""`fill_edition`, `fill_structures` and `check_edition` over several structure editions (GH-347).
+"""`fill_edition`, `fill_structures` and `check_edition` over several structure editions.
 
 A caller opens the builder and seals it: statcatlib's `WorkingCopy` does both
 around its ingest. The source is `test_edition_build`'s: a dataflow `F` and a
@@ -409,7 +409,7 @@ def test_an_empty_list_of_structure_editions_is_refused(tmp_path: Path) -> None:
         check_edition(data, at="publish", structures=[])
 
 
-# ── references into another structure product (GH-351) ───────────────────
+# ── references into another structure product ────────────────────────────
 
 
 NAICS_CONCEPTS = sl.ConceptScheme(

@@ -1,4 +1,4 @@
-"""An observation result is typed from the DSD, as a `Dataset` is (#516).
+"""An observation result is typed from the DSD, as a `Dataset` is.
 
 The query compiler is structure-agnostic, so `ObsQuery.frame()` returned
 whatever DuckDB held — `VARCHAR` codes where a `Dataset` of the same data had

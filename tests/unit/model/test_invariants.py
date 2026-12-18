@@ -1,4 +1,4 @@
-"""Every class with whole-artefact rules runs them as it is built (#492).
+"""Every class with whole-artefact rules runs them as it is built.
 
 The rules are registered with `_invariants` by `validation`, and a class runs
 them only if its `__attrs_post_init__` calls `enforce` — a class that forgot

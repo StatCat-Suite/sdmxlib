@@ -1,5 +1,5 @@
 """SDMX-JSON writer coverage for artefact types not exercised by the
-existing fixture-driven round-trip tests. Closes #123.
+existing fixture-driven round-trip tests.
 
 The two contiguous uncovered ranges in ``formats/sdmx_json/writer.py``
 were ``_write_provision_agreement`` / ``_write_constraint_attachment``
@@ -263,7 +263,8 @@ def test_data_provider_scheme_all_optional_fields_json_round_trip() -> None:
 
 def test_two_hierarchies_over_one_codelist_json_round_trip() -> None:
     """Two distinct Hierarchy artefacts referencing codes from the same Codelist
-    survive a JSON round-trip with their distinct parent graphs intact (#135)."""
+    survive a JSON round-trip with their distinct parent graphs intact."""
+    # Regression: #135.
     from sdmxlib.model.codelist import Code
 
     def _code_urn(cid: str) -> SdmxUrn[Code]:
@@ -309,7 +310,8 @@ def test_two_hierarchies_over_one_codelist_json_round_trip() -> None:
 
 def test_hierarchy_association_json_round_trip() -> None:
     """HierarchyAssociation with all three URN-text refs survives a JSON
-    round-trip and resolves linkedHierarchy in the same message (#135)."""
+    round-trip and resolves linkedHierarchy in the same message."""
+    # Regression: #135.
     h = Hierarchy(id="H_GEO", maintainer="TEST", version="1.0", name={"en": "Geo"})
     linked_h_urn = SdmxUrn(package="codelist", artefact_class="Hierarchy", agency="TEST", id="H_GEO", version="1.0")
     dim_urn = SdmxUrn(
@@ -400,7 +402,7 @@ def test_hierarchical_code_with_code_ref_json_round_trip() -> None:
     assert node.code.urn.item_id == "FR"
 
 
-# ── CodelistExtension (the last dict island, now typed — #186) ────────────────
+# ── CodelistExtension ─────────────────────────────────────────────────────────
 
 
 def _extending_codelist(selection: CodeSelection | None, *, prefix: str | None = None) -> Codelist:

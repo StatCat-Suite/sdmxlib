@@ -20,7 +20,7 @@ def _table_names(cursor: duckdb.DuckDBPyConnection) -> set[str]:
     """The stored relations — `BASE TABLE` only.
 
     `information_schema.tables` lists views too, so an unfiltered read made
-    `hierarchy_applicability` (#372) look like a missing table. Filtering here
+    `hierarchy_applicability` look like a missing table. Filtering here
     rather than subtracting `ALL_VIEWS` at each call site keeps "table" meaning
     one thing.
     """

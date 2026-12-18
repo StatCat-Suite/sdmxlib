@@ -1,14 +1,13 @@
-"""Boolean combinators on the query DSLs (#262).
+"""Boolean combinators on the query DSLs.
 
-Until now the DSLs had conjunction only, and only implicitly: ``filter()`` ANDs
-its arguments and chained ``filter()`` calls AND together. There was no route to
-a disjunction at all — "FREQ or TIME_PERIOD" could not be written, and callers
-dropped to raw SQL for it. `&`, `|` and `~` on `Predicate` close that.
+``filter()`` ANDs its arguments and chained ``filter()`` calls AND together.
+`&`, `|` and `~` on `Predicate` add disjunction and negation, so "FREQ or
+TIME_PERIOD" can be written without raw SQL.
 
-The nodes are shared. #267 unified the four DSLs onto one `Predicate` hierarchy
-and one `CompileContext`, so `And` / `Or` / `Not` are defined once in
-`_query_common` and each compiler registers three emitters that recurse through
-*its own* dispatch table. That is what the cross-DSL test below is checking: not
+The nodes are shared. The four DSLs share one `Predicate` hierarchy and one
+`CompileContext`, so `And` / `Or` / `Not` are defined once in `_query_common`
+and each compiler registers three emitters that recurse through *its own*
+dispatch table. That is what the cross-DSL test below is checking: not
 that boolean logic works, but that all four are actually wired, because the two
 that declare `_EMITTERS` after `_emit_predicate` and the two that declare it
 before need the wiring in different places and a missed one would only fail at
@@ -110,11 +109,11 @@ def test_or_composes_across_different_fields(codes) -> None:
 
 
 def test_or_composes_with_an_annotation_predicate(codes) -> None:
-    """Only true because #254 made annotations a correlated ``EXISTS``.
+    """Only true because annotations compile to a correlated ``EXISTS``.
 
-    While they compiled to an inner JOIN, a code with no annotation was gone
-    before the ``WHERE`` clause ran, so it could not satisfy the *other* branch
-    either and the disjunction returned too few rows. ``C`` has no annotation
+    Through an inner JOIN, a code with no annotation would be gone before the
+    ``WHERE`` clause ran, so it could not satisfy the *other* branch either and
+    the disjunction would return too few rows. ``C`` has no annotation
     and must still come back on the strength of the right-hand side.
     """
     assert _ids(codes, (_note_titled_x) | (q.code.id == "C")) == ["A", "C"]
@@ -160,7 +159,7 @@ def test_negation_is_not_set_complement_over_a_nullable_field(codes) -> None:
 def test_negation_of_an_annotation_predicate_does_complement(codes) -> None:
     """The contrast that makes the rule precise: it is NULL, not ``~``, that leaks.
 
-    An annotation predicate compiles to a correlated ``EXISTS`` (#254), and
+    An annotation predicate compiles to a correlated ``EXISTS``, and
     ``NOT EXISTS`` is *total* — there is no third value for an existence test,
     so every row lands in exactly one of the two branches. So ``~`` does
     complement here while it does not over ``parent_id``, and the difference is
@@ -196,7 +195,7 @@ def test_double_negation_folds_rather_than_nesting(codes) -> None:
     because a fold that changed which rows came back would be a bug, not an
     optimisation.
 
-    Asserted through `canonical_key` since #306: `==` on a predicate raises,
+    Asserted through `canonical_key`: `==` on a predicate raises,
     because attrs' generated equality never worked on these nodes and
     `canonical_key` is what query identity means here.
     """
@@ -274,7 +273,7 @@ def test_the_precedence_guard_covers_every_dsl(build) -> None:
 
 # `test_a_foreign_predicate_composes` and
 # `test_a_foreign_predicate_asking_for_a_join_fails_loudly` went with the
-# `Predicate` protocol (#306). Both were about a *duck-typed* operand — an
+# `Predicate` protocol. Both were about a *duck-typed* operand — an
 # object exposing `to_sql(ctx)` that the DSL had never seen — and the path
 # language has no such seam: `filter()` takes `Pred[R]`, checked statically by
 # row kind and at runtime by `isinstance`, so a foreign predicate is a checker
@@ -309,18 +308,18 @@ def test_aggregate_comparisons_compose_like_any_other_predicate(codes) -> None:
 
 
 def test_the_combinators_nest_inside_an_any_subquery(codes) -> None:
-    """``.any(a | b)`` — broken on `main` when #262 shipped, fixed in #292.
+    """``.any(a | b)`` compiles its sub-predicate through the combinators.
 
     `.any(...)` compiled its sub-predicate through the module's `_EMITTERS`
-    table rather than through ``pred.to_sql(ctx)``. That is the same seam
-    mistake #262 fixed in `_where` and did not look for one level in, so the
-    combinators worked in a top-level ``filter()`` and raised
+    table rather than through ``pred.to_sql(ctx)``. That is the seam mistake
+    already fixed in `_where`, one level in, so the combinators worked in a top-level ``filter()`` and raised
     `NotImplementedError` inside a subquery — as did any predicate from a
     downstream library, which had never worked there.
 
     Nothing caught it because every existing `.any(...)` property draws a
     single leaf predicate. Found by hand, trying to nest `exists()`.
     """
+    # Regression: #292.
     ancestors = q.code.ancestors
     assert _ids(codes, ancestors.any((q.code.id == "A") | (q.code.id == "ZZ"))) == ["B", "C"]
     assert _ids(codes, ancestors.any(~(q.code.id == "ZZ"))) == ["B", "C"]
@@ -379,7 +378,7 @@ def test_the_metadata_dsl_is_wired() -> None:
     with LocalRegistry(":memory:") as reg:
         for a in (described, msd, mdf, mds):
             reg.add(a)
-        # `reg.reported_attributes()` is the generic query since #306, so `|` and
+        # `reg.reported_attributes()` is the generic query, so `|` and
         # `~` here are the new language's — same laws, different implementation,
         # which is exactly what this file exists to check across DSLs.
         path = q.reported_attribute.attribute_path

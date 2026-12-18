@@ -1,4 +1,4 @@
-"""`fmr.constraint-content`: when a constraint can be rewritten in a form FMR keeps, and to what (GH-452)."""
+"""`fmr.constraint-content`: when a constraint can be rewritten in a form FMR keeps, and to what."""
 
 import attrs
 import pytest

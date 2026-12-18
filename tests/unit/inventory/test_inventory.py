@@ -1,4 +1,4 @@
-"""The Inventory's documents, rules and reader (GH-251; sharded catalog spec §6)."""
+"""The Inventory's documents, rules and reader (sharded catalog spec §6)."""
 
 import json
 from datetime import timedelta
@@ -193,7 +193,8 @@ def test_a_new_schemas_first_edition_may_build_on_the_old_schemas_live_one() -> 
 
 
 def test_a_new_schemas_first_edition_is_recorded_embargoed_and_released_on_the_old_schemas_live_one() -> None:
-    """GH-514: the fast-forward check at release accepts a ``previous`` live at another schema."""
+    """The fast-forward check at release accepts a ``previous`` live at another schema."""
+    # Regression: GH-514.
     leaf = _sealed(_sealed(None, _A, None), _B, _A, schema_version="2.53", embargo=True)
     assert _states(leaf) == {_A: "live", _B: "embargoed"}
     changed, refused = release_due({"14100287": leaf}, NOW)
@@ -448,7 +449,7 @@ def test_a_describe_root_validates_and_both_readers_take_it(tmp_path: Path) -> N
 
 
 def test_a_root_with_an_unknown_event_kind_is_read_by_both_readers(tmp_path: Path) -> None:
-    """A kind added in a later 1.x format is audit data: a reader takes the root (GH-338)."""
+    """A kind added in a later 1.x format is audit data: a reader takes the root."""
     root = _catalog(tmp_path, 1)
     write_version(root, {}, update_current=False)
     document = json.loads((root / root_path(2)).read_bytes())
@@ -466,7 +467,7 @@ def test_a_root_with_an_unknown_event_kind_is_read_by_both_readers(tmp_path: Pat
 
 
 def test_a_writer_records_only_a_known_event_kind(tmp_path: Path) -> None:
-    """`next_root` and `validate_root` keep the closed set a reader no longer enforces (GH-338)."""
+    """`next_root` and `validate_root` keep the closed set a reader no longer enforces."""
     root = _catalog(tmp_path, 1)
     held = FullInventory(local_fetch(root)).refresh().root
     unknown = Event(actor="tests", reason="test", kind="relabel")

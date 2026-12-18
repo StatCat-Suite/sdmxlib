@@ -1,4 +1,4 @@
-"""The references check in SQL agrees with the loading check (GH-129).
+"""The references check in SQL agrees with the loading check.
 
 The loading check (`sdmxlib.model.validation`'s resolution, over every
 artefact built from the store) is the oracle. It shares no code with
@@ -336,9 +336,10 @@ def test_each_spelling_the_loading_check_accepts_resolves_in_sql(
 
 
 def test_a_concepts_core_representation_is_checked(tmp_path: Path) -> None:
-    """Stored as an ``artefact_ref`` row, role ``core_representation`` (GH-152),
-    and in ``concept.codelist_urn``, which a store written before GH-152 holds
+    """Stored as an ``artefact_ref`` row, role ``core_representation``,
+    and in ``concept.codelist_urn``, which an older store holds
     alone; the pair is one reference."""
+    # The older store is one written before GH-152.
     missing = Codelist.urn_for(agency="AG", id="CL_GONE", version="1.0")
     scheme = ConceptScheme(
         id="CS",
@@ -458,7 +459,7 @@ def _unmirrored(conn: duckdb.DuckDBPyConnection, table: str, owner: str, column:
 @pytest.mark.parametrize("name", list(_corpus()))
 def test_every_reference_column_has_its_artefact_ref_row(stored: Callable[[str], Path], name: str) -> None:
     """Per row: a reference held in a column is also an ``artefact_ref`` row from
-    the artefact that owns the row (GH-152). The fingerprint closure and the
+    the artefact that owns the row. The fingerprint closure and the
     version-rewrite check read ``artefact_ref`` alone, so a column the writer
     does not mirror is a reference both miss."""
     with sl.LocalRegistry(stored(name)) as reg:

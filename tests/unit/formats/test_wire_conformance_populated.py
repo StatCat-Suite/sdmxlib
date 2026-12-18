@@ -2,15 +2,14 @@
 
 `test_wire_conformance_gate.py` asks the gate's question of *bare* artefacts,
 and its own docstring says what that leaves out: constraints that only bite
-on a populated artefact. Milestone 11 closed with that table empty, and #416
-and #417 then shipped anyway — a non-default organisation-scheme version, a
-2.1-only version written to JSON — because both are *values*, and a bare
-artefact carries none (#423).
+on a populated artefact. A non-default organisation-scheme version and a
+2.1-only version written to JSON pass the bare gate, because both are
+*values*, and a bare artefact carries none.
 
 This module asks the same question of artefacts carrying the values the
 model accepts and some format cannot. Each case is one state, applied to an
-artefact that is otherwise valid in every format, and named for the row of
-#423 or the registry sweep (`bench/sweep/`) it comes from:
+artefact that is otherwise valid in every format, and named for the issue
+row or the registry sweep (`bench/sweep/`) it comes from:
 
 - **valid** — the document validates against the official schema;
 - **refused** — `serialize` raises `ValidationError` before writing;
@@ -24,6 +23,8 @@ invalid is so because of the state it sets and nothing else. And a case may
 not reproduce its base (`test_every_case_changes_its_base`), or it would
 test the base twice.
 """
+
+# Regression: #416 and #417; the table of populated states is #423.
 
 from collections.abc import Callable
 from typing import Any
@@ -123,7 +124,7 @@ class Case:
     Attributes:
         base: Key into `_BASES`.
         build: The base, with the state applied.
-        source: The #423 row, issue, or sweep finding the state comes from.
+        source: The issue row or sweep finding the state comes from.
     """
 
     base: str
@@ -147,7 +148,7 @@ def _measure_variants() -> dict[str, Case]:
             dsd = _data_structure()
             kept = measures(dsd)
             ids = {m.id for m in kept}
-            # An attribute may relate only to the DSD's own measures (#492), so
+            # An attribute may relate only to the DSD's own measures, so
             # it keeps those still there: the case changes the measures alone.
             attributes = [a if a.related_measures is None else _relating(a, ids) for a in dsd.attributes]
             return evolve(dsd, measures=kept, attributes=attributes)
@@ -181,7 +182,7 @@ def _structure_ref(version: str) -> Callable[[], object]:
 def _latest_concept_ref() -> object:
     """A DSD whose dimension's concept is an *item* reference with no version.
 
-    Refused in every format (#233). What the 2.1 writer emits for a caller
+    Refused in every format. What the 2.1 writer emits for a caller
     writing directly is `test_ref_versions.py`'s to check.
     """
     dsd = _data_structure()
@@ -215,10 +216,10 @@ def _region(*keys: KeyValue, regions: int = 1) -> Callable[[], object]:
 
 CASES: dict[str, Case] = {
     # ── B1: format-independent ────────────────────────────────────────────
-    # An organisation scheme off version 1.0 cannot be built (#416, #492), so
+    # An organisation scheme off version 1.0 cannot be built (#416), so
     # it has no case here — see test_serialisation_conformance.
     # A version in neither grammar cannot be built: `version` refuses it as it
-    # is set (#492), so it has no case here — see test_validation's version tests.
+    # is set, so it has no case here — see test_validation's version tests.
     # ── B2: versions, one grammar at a time ───────────────────────────────
     "version_2_1_only_four_part": Case("codelist", _version("1.2.3.4"), "#420"),
     "version_2_1_only_leading_zero": Case("codelist", _version("1.03"), "#420"),
@@ -241,7 +242,7 @@ CASES: dict[str, Case] = {
         "codelist", lambda: evolve(_codelist(), annotations=Annotations([Annotation(id="A", value="v")])), "#423 B2"
     ),
     # ── found by the registry sweep ───────────────────────────────────────
-    # A time dimension typed String cannot be built (#431, #492), so it has no
+    # A time dimension typed String cannot be built (#431), so it has no
     # case here — see test_time_text_type.
     "code_parent_leading_underscore": Case(
         "codelist",
@@ -259,8 +260,8 @@ CASES: dict[str, Case] = {
     "constraint_time_range_after": Case("constraint", _region(_time_key(start="2000-01-01")), "#433"),
     "constraint_time_range_before": Case("constraint", _region(_time_key(end="2010-12-31")), "#433"),
     # A time range with neither bound cannot be built: `TimeRange` refuses it
-    # (#492), so it has no case here — see test_cube_region_time_range.
-    # A selection with values and a time range cannot be built (#433, #492),
+    # so it has no case here — see test_cube_region_time_range.
+    # A selection with values and a time range cannot be built (#433),
     # so it has no case here — see test_cube_region_time_range.
     "constraint_component_values": Case(
         "constraint",

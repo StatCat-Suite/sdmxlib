@@ -1,4 +1,4 @@
-"""A REST query answers from its own fetch, not from the store (§5.13, #340).
+"""A REST query answers from its own fetch, not from the store (§5.13).
 
 The compiled SQL scans the materialisation store, so before this an earlier
 question's rows — or a previous session's, with a persistent `store=` —
@@ -127,10 +127,10 @@ def test_a_local_registry_is_not_scoped() -> None:
 
 
 def test_a_second_terminal_over_one_query_still_answers() -> None:
-    """The trap #340 named. The fetch cache makes the second terminal skip the
-    fetch, so a scope derived from "rows written just now" would filter to
-    nothing and return empty. Keyed by the plan, the membership outlives the
-    fetch that wrote it."""
+    """The fetch cache makes the second terminal skip the fetch, so a scope
+    derived from "rows written just now" would filter to nothing and return
+    empty. Keyed by the plan, the membership outlives the fetch that wrote it."""
+    # Regression: #340.
     with sl.LocalRegistry(":memory:") as store, _rest(store, _serving(("CL_LIVE", "1.0"))) as reg:
         query = reg.query(sl.q.codelist)
         assert query.count() == 1

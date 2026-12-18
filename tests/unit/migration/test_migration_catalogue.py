@@ -1,4 +1,4 @@
-"""The catalogue of migration rules, `sl.migration.rules` (GH-477)."""
+"""The catalogue of migration rules, `sl.migration.rules`."""
 
 import ast
 import re

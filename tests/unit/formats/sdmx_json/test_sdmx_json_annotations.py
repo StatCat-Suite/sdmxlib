@@ -1,4 +1,4 @@
-"""SDMX-JSON 2.0 annotation serialisation coverage. Closes #157.
+"""SDMX-JSON 2.0 annotation serialisation coverage.
 
 The structure writer historically dropped ``annotations`` on every
 artefact — a Dataflow loaded from a bundle carried its annotations in the
@@ -167,7 +167,7 @@ def _bare_text(content_languages: list[str] | None) -> bytes:
 
 
 def test_a_bare_text_takes_the_one_language_the_message_declares() -> None:
-    """A scalar ``text`` states no language; ``contentLanguages`` naming one gives it (GH-280)."""
+    """A scalar ``text`` states no language; ``contentLanguages`` naming one gives it."""
     rt = read_json(_bare_text(["en"]))
     ann = rt.dataflows["DF"].annotations.first("X")
     assert ann is not None

@@ -1,4 +1,4 @@
-"""The last of #422's read-side register, modelled: annotation URLs, sentinels, time range validity.
+"""The last of the read-side register, modelled: annotation URLs, sentinels, time range validity.
 
 - An annotation holds several `AnnotationURL`s, each optionally localised.
 - A text format holds `SentinelValue`s — never an enumeration or coding format.
@@ -200,11 +200,11 @@ def test_sdmx_ml_2_1_declares_the_sentinels_it_cannot_write() -> None:
 
 
 def test_a_sentinel_is_refused_on_an_enumeration_or_coding_format() -> None:
-    """Refused as the artefact is built, since no format can write it (#508).
+    """Refused as the artefact is built, since no format can write it.
 
-    It was a write-time check until #508; a store could hold what no format
-    writes, which #419 had set out to stop.
+    As a write-time check, it let a store hold what no format writes.
     """
+    # Regression: #508.
     codelist = sl.Codelist(id="CL", maintainer="AG", name={"en": "c"}, codes=[sl.Code(id="A", name={"en": "a"})])
     with pytest.raises(sl.ValidationError) as caught:
         sl.DataStructure(
@@ -231,7 +231,7 @@ def test_a_sentinel_is_refused_on_an_enumeration_or_coding_format() -> None:
             name={"en": "h"},
             has_formal_levels=True,
             # Numeric: a level's coding format is a code type, refused otherwise as
-            # it is built (#492) — the sentinels are this test's subject.
+            # it is built — the sentinels are this test's subject.
             levels=[sl.Level(id="L", name={"en": "l"}, coding_format=attrs.evolve(_with_sentinels(), type="Numeric"))],
         )
     assert [issue.path for issue in caught.value.issues if "sentinel" in issue.message] == [

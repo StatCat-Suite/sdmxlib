@@ -1,4 +1,4 @@
-"""SDMX-ML 2.1's ``<RepresentationMapping>``, held (#422).
+"""SDMX-ML 2.1's ``<RepresentationMapping>``, held.
 
 A 2.1 component map says how its values map in one of three ways. A
 ``<CodelistMap>`` names a codelist map of the same structure set, and is that
@@ -113,7 +113,7 @@ def test_a_built_value_map_is_a_data_type_map_in_3x_and_inline_again_in_2_1(vers
 
 
 def test_a_data_type_map_without_the_mark_is_still_refused_in_2_1() -> None:
-    """Only a map the 2.1 reader built goes inline; any other still has no 2.1 form (#242)."""
+    """Only a map the 2.1 reader built goes inline; any other still has no 2.1 form."""
     msg = maximal.message()
     unmarked = attrs.evolve(msg.representation_maps[1], annotations=sl.Annotations())
     issues = _issues(attrs.evolve(msg, representation_maps=[msg.representation_maps[0], unmarked]))
@@ -138,11 +138,7 @@ def _ours(paths: list[str]) -> list[str]:
 
 
 def test_the_maximal_structure_map_is_writable_in_2_1() -> None:
-    """Discrimination for the refusals below: the maximal message writes, structure map and all.
-
-    It used to be refused for other artefacts, so this filtered the refusals
-    for the structure map's own; since #421 nothing in it is refused.
-    """
+    """Discrimination for the refusals below: the maximal message writes, structure map and all."""
     serialize(maximal.message(), version="2.1")
 
 

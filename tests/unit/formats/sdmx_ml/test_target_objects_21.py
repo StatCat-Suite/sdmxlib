@@ -1,4 +1,4 @@
-"""A 2.1 metadata target holds every target object it names (#422).
+"""A 2.1 metadata target holds every target object it names.
 
 ``MetadataTargetType`` is a choice of five target elements, ``maxOccurs``
 unbounded, and the model kept the first. `MetadataTarget.target_objects` holds
@@ -67,8 +67,7 @@ def test_sdmx_ml_2_1_refuses_a_target_with_no_target_object() -> None:
 def test_the_maximal_msd_is_writable_in_2_1() -> None:
     """Discrimination for the refusals here: every kind's own text type is accepted — a report period's a time type.
 
-    The maximal message writes whole since #421; it used to be refused for
-    other artefacts, so this filtered for the MSD's refusals.
+    The maximal message writes whole, the MSD included.
     """
     serialize(maximal.message(), version="2.1")
 

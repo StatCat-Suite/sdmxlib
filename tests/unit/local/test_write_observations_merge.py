@@ -1,4 +1,4 @@
-"""`write_observations(mode="merge")`: a revision delta applied by key (GH-393)."""
+"""`write_observations(mode="merge")`: a revision delta applied by key."""
 
 from collections.abc import Iterator
 from pathlib import Path

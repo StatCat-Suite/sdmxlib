@@ -1,8 +1,7 @@
-"""How long a `latest` pointer may go un-re-asked (#339).
+"""How long a `latest` pointer may go un-re-asked.
 
-#338 settled the rule — a pinned URN caches forever, `latest` is a pointer and
-never a cache key — and left the window to this. The window is the provider's
-call, with a caller override.
+A pinned URN caches forever; `latest` is a pointer and never a cache key. The
+window is the provider's call, with a caller override.
 
 Every provider shape here is one recorded in `tests/integration/cassettes`, so
 the cases are what real services actually send rather than what the RFC allows:
@@ -17,6 +16,8 @@ The override is a **floor**: it can rescue a provider whose `no-store` is
 appliance boilerplate — ECB sends it on *codelists* — and can never shorten
 what a generous one offered.
 """
+
+# The pointer rule is settled in #338; the window is #339.
 
 from __future__ import annotations
 
@@ -79,7 +80,7 @@ def _registry(provider: _Provider, **kwargs):
 
 
 def test_a_provider_that_says_nothing_is_re_asked_every_time() -> None:
-    """#338's rule, unchanged where no header moves it. The library has no
+    """The pointer rule, unchanged where no header moves it. The library has no
     basis for inventing a window, so it does not."""
     provider = _Provider({})
     with _registry(provider) as reg:
@@ -172,8 +173,8 @@ def test_a_pinned_urn_never_takes_the_freshness_path() -> None:
 
 def test_a_moved_pointer_is_seen_once_the_window_expires() -> None:
     """The freshness window bounds staleness; it does not remove it. With no
-    window granted, a new version is visible immediately — which is #338's
-    guarantee, still holding."""
+    window granted, a new version is visible immediately, as the pointer
+    rule guarantees."""
     served = ["1.0", "2.0"]
     calls = {"n": 0}
 
@@ -193,7 +194,7 @@ def test_a_moved_pointer_is_seen_once_the_window_expires() -> None:
 
 def test_a_query_fetch_is_never_conditional() -> None:
     """The query path must not take this route. A `NOT_MODIFIED` there would
-    write no artefacts, leaving #340's scope membership empty and the query
+    write no artefacts, leaving the query's scope membership empty and the query
     answering nothing — so `get_artefact` stays unconditional and only the
     `get` path opts in."""
     provider = _Provider({"cache-control": "public, max-age=86400"})

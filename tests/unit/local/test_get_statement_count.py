@@ -1,7 +1,7 @@
-"""How many SQL statements one `LocalRegistry.get()` costs, per artefact kind (#426).
+"""How many SQL statements one `LocalRegistry.get()` costs, per artefact kind.
 
 In DuckDB a statement has a fixed cost of roughly 0.4 ms however little it
-returns, so a structural read is priced in statements. #426 measured a
+returns, so a structural read is priced in statements. A measurement put a
 service's per-request `obs()` at 13-19 ms and found it was 16 point
 lookups, two of them repeated on every artefact: the spine row was read once
 for its type and again by the reader, and name and description were two
@@ -12,6 +12,8 @@ knowable"): a refactor that adds a statement to every `get()` is the
 regression, and `<= n` would wave it through. Each count is measured with the
 resolver cache warm, so it is the steady state a service sees per request.
 """
+
+# The measurement is in #426.
 
 from __future__ import annotations
 
@@ -98,7 +100,7 @@ def _statements(reg: sl.LocalRegistry, urn: SdmxUrn[object]) -> list[str]:
     def counting(
         self: duckdb.DuckDBPyConnection, query: duckdb.Statement | str, parameters: object = None
     ) -> duckdb.DuckDBPyConnection:
-        # A cached store read arrives parsed (GH-39); its text is `.query`.
+        # A cached store read arrives parsed; its text is `.query`.
         text = query.query if isinstance(query, duckdb.Statement) else query
         seen.append(" ".join(text.split()))
         return real(self, query, parameters)
@@ -123,7 +125,7 @@ def test_a_get_costs_exactly_its_statements(reg: sl.LocalRegistry, kind: str) ->
 
 
 def test_the_spine_is_read_once_per_get(reg: sl.LocalRegistry) -> None:
-    """The specific regression #426 removed: the type lookup, then the same row again."""
+    """The specific regression removed: the type lookup, then the same row again."""
     for kind, (urn, _) in _EXPECTED.items():
         spine = [s for s in _statements(reg, urn) if _SPINE.search(s)]
         assert len(spine) == 1, f"get({kind}) read the spine {len(spine)} times: {spine}"

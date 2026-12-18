@@ -180,7 +180,7 @@ def test_the_binder_works_past_the_dsd(reg: sl.LocalRegistry) -> None:
 
 
 def test_a_component_reaches_back_to_its_dsd(reg: sl.LocalRegistry) -> None:
-    """The cycle that used to be the one ordering could not break (#352).
+    """The `_Dsd` / `_Component` cycle, which naming the target breaks.
 
     This test previously asserted the opposite, and its reasoning was sound
     for the mechanism it was written against: `_Dsd.components` needs

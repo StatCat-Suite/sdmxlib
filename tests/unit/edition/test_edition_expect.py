@@ -1,4 +1,4 @@
-"""`check_edition(expect=...)`: a republish that is to change no content, guarded (GH-183).
+"""`check_edition(expect=...)`: a republish that is to change no content, guarded.
 
 Design §9.2 rebuilds every serving bundle at a new store schema and stops if
 any content moved. The guard compares the new manifest's fingerprints with

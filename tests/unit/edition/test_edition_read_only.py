@@ -1,4 +1,4 @@
-"""A published bundle opens read-only, as a `EditionRegistry` (GH-122).
+"""A published bundle opens read-only, as a `EditionRegistry`.
 
 `LocalRegistry.edition(path)` opened `metadata.duckdb` read-write, so a second
 process opening the same bundle failed with DuckDB's "Conflicting lock", and a

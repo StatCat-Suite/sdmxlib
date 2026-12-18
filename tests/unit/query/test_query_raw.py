@@ -154,7 +154,7 @@ def test_a_compiled_query_still_composes_lazily(reg: sl.LocalRegistry) -> None:
 
 def test_a_multi_column_relation_is_refused(reg: sl.LocalRegistry) -> None:
     """`IN` needs exactly one column. A column-count error at the database
-    names neither the call site nor the fix (#274). Still reachable through a
+    names neither the call site nor the fix. Still reachable through a
     `Query`, which is now the only thing that splices."""
     two = reg.query(q.codelist).select(urn=q.codelist.urn, agency=q.codelist.agency)
     with pytest.raises(TypeError, match="one-column relation, got 2"):
@@ -167,7 +167,8 @@ def test_a_list_still_works(reg: sl.LocalRegistry) -> None:
 
 
 def test_a_bare_string_is_still_refused(reg: sl.LocalRegistry) -> None:
-    """#261. Adding a second accepted shape must not reopen it."""
+    """Adding a second accepted shape must not reopen the bare-string hazard."""
+    # Regression: #261.
     with pytest.raises(TypeError, match="iterable of values"):
         q.codelist.id.is_in("CL_A")
 

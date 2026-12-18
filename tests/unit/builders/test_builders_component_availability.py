@@ -218,7 +218,7 @@ def test_missing_binding_raises_keyerror():
 
 
 def test_an_attribute_target_is_a_component_value_set_not_a_key():
-    """An attribute is not a dimension, so it does not belong in `keys` (#433).
+    """An attribute is not a dimension, so it does not belong in `keys`.
 
     The bound table has no attribute column of its own here, so the attribute
     is bound to the `REF_AREA` column: what is under test is where the values

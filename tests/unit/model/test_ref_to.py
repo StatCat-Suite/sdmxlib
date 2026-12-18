@@ -1,6 +1,6 @@
-"""`ref_to` on every item-bearing scheme — #404's constructive half (#407).
+"""`ref_to` on every item-bearing scheme, the constructive half of item references.
 
-#404 and #405 made the library *read* item references: `validate_references`
+The library *reads* item references: `validate_references`
 resolves them and the readers index every item kind. Producing one had no
 equivalent. `ConceptScheme.ref_to` was the only builder in `src/`, so anyone
 authoring a 3.0 `Hierarchy` — where `HierarchicalCode.code` **must** name a
@@ -8,12 +8,13 @@ authoring a 3.0 `Hierarchy` — where `HierarchicalCode.code` **must** name a
 assembled the URN from six keyword arguments, three of which restate the parent.
 
 The failure that invites is specific: pass the wrong parent's agency or version
-and you get a URN naming an artefact that does not exist. Since #404 that is
+and you get a URN naming an artefact that does not exist. That is
 correctly reported as a broken reference, which is a better failure than the
 silence before it and still a failure a builder makes unreachable. So the last
 test here is the one that matters most: every URN `ref_to` builds resolves under
 `validate_references`.
 """
+# Item references: #404 and #405 read them, #407 builds them.
 
 from __future__ import annotations
 
@@ -194,7 +195,7 @@ def test_the_dsd_finds_a_component_in_any_list(
 ) -> None:
     """One call site, four lists — including `time_dimension`, which is a
     *single* component rather than a list and which an accessor table could not
-    have named (#404's lesson, applied here)."""
+    have named."""
     ref = dsd.ref_to(component_id)
     assert isinstance(ref(), expected)
     assert str(ref.urn) == f"urn:sdmx:org.sdmx.infomodel.datastructure.{urn_class}=AGENCY:DSD(1.0.0).{component_id}"
@@ -255,7 +256,7 @@ def test_a_stored_codelist_builds_the_same_ref_without_materialising() -> None:
 def test_every_ref_to_urn_resolves_under_validate_references(
     codelist: Codelist, dsd: sl.DataStructure, concepts: sl.ConceptScheme
 ) -> None:
-    """The check #404 added.
+    """The closed-world check over item references.
 
     A hand-built URN that names the wrong parent is reported broken. Every URN
     `ref_to` builds must survive the closed-world check — which is what says the

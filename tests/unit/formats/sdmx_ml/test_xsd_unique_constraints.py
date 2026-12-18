@@ -1,4 +1,4 @@
-"""Every `xs:unique` in the schemas is enforced, mapped, or explained (#231).
+"""Every `xs:unique` in the schemas is enforced, mapped, or explained.
 
 The last unextracted constraint kind. `xsd_facts` already reads pattern facets,
 enumerations, fixed attributes and required children out of the vendored XSDs;
@@ -19,7 +19,7 @@ with the same `include` flag.
      2  (@TYPE,)                     registry types  not modelled
      1  (@xml:lang,)                 Attribute text  structurally impossible
      1  (@alias,)                    VTL             not modelled
-     1  (@type,)  2.1 only           MeasureDimension  unreachable (#305)
+     1  (@type,)  2.1 only           MeasureDimension  unreachable
 
 So one real gap, spread across 36 constraints: **nothing stopped a message
 carrying two artefacts of the same class with the same id, agency and
@@ -29,11 +29,11 @@ The seventh shape is 2.1-only and was missed on the first pass — it is exactly
 what `test_every_constraint_is_accounted_for` exists to catch, and it caught it
 while this file was being written. Chasing it down turned up a separate defect:
 a DSD containing a `MeasureDimension` raises `AttributeError` from validation
-and cannot be serialised in any version (#305). So `SingleMeasureDimension` is
+and cannot be serialised in any version. So `SingleMeasureDimension` is
 recorded as *unreachable* rather than enforced — there is nothing to enforce it
 against until that is fixed.
 
-That is roughly the yield #231 predicted — "do not open this expecting 42
+That is roughly the yield the audit's issue predicted — "do not open this expecting 42
 fixes; open it expecting a complete list where today there is none, and some
 number of real gaps in the residue". The prediction was right about the
 residue's *size* and wrong about where it sat: the issue spot-checked item-id
@@ -49,6 +49,8 @@ rule where one exists. That is what makes the next schema refresh cheap: a new
 tag changes the extracted facts, and `test_every_constraint_is_accounted_for`
 reports precisely which constraints are new or gone.
 """
+
+# The audit is #231; the MeasureDimension defect is #305.
 
 import pytest
 
@@ -219,8 +221,7 @@ def test_differing_in_any_one_field_is_fine() -> None:
 def test_item_id_uniqueness_is_the_other_rule_and_still_holds() -> None:
     """The `(@id,)` shape, checked so the mapping above is not taken on trust.
 
-    Refused at construction (#492); #231 described it as refused by `validate`,
-    which was where the rule ran until then.
+    Refused at construction.
     """
     with pytest.raises(ValidationError, match="duplicate code id"):
         Codelist(

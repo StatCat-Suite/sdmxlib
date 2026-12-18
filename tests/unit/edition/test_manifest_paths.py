@@ -1,4 +1,4 @@
-"""A manifest whose paths could reach outside its product is refused on decode (GH-380).
+"""A manifest whose paths could reach outside its product is refused on decode.
 
 `copy_edition` and `check_edition` join each listed path to an edition or
 data directory, so a `files` entry such as ``../../x`` or a `data_path` such

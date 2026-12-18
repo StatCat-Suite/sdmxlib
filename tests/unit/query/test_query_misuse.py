@@ -1,4 +1,4 @@
-"""Misuse tests for the query DSLs — wrong calls must fail, loudly (#266).
+"""Misuse tests for the query DSLs — wrong calls must fail, loudly.
 
 Every test here asserts that something *invalid* raises. That is a category the
 suite did not have, and its absence let a real defect ship.
@@ -35,6 +35,8 @@ Not merely that an exception is raised — that the message **names the fix**. A
 failure and practically useless; it names a private attribute and leaves the
 caller to guess.
 """
+
+# The `is_in("CA")` defect is #261; this suite is #266.
 
 import pathlib
 from collections.abc import Callable
@@ -96,7 +98,8 @@ def nodes():
     ],
 )
 def test_is_in_rejects_a_bare_string_or_bytes(codes, match: str, value: bytes | str) -> None:
-    """The #261 defect. `is_in("CA")` must not mean `is_in(["C", "A"])`, and bytes iterate the same way."""
+    """`is_in("CA")` must not mean `is_in(["C", "A"])`, and bytes iterate the same way."""
+    # Regression: #261.
     with pytest.raises(TypeError, match=match):
         codes.filter(q.code.id.is_in(value))
 
@@ -125,8 +128,7 @@ def test_is_in_still_accepts_the_legitimate_shapes(codes) -> None:
     assert codes.filter(q.code.id.is_in([])).ids() == []
 
 
-# `test_aggregate_is_in_has_the_same_guards` went with the aggregate `is_in`
-# (#306). `count().is_in([...])` had no counterpart in the path language and no
+# The aggregate `is_in` is gone. `count().is_in([...])` had no counterpart in the path language and no
 # caller: an aggregate is compared (`count() == 0`), and set membership over a
 # scalar aggregate was a spelling nothing used. `Agg` exposes no `is_in` at
 # all now, so there is no guard to have — `test_query_expression_surface.py`
@@ -227,7 +229,7 @@ def test_limit_zero_is_allowed(codes) -> None:
     assert codes.limit(0).ids() == []
 
 
-# ── Mistyped literals (#272) ─────────────────────────────────────────────────
+# ── Mistyped literals ────────────────────────────────────────────────────────
 
 
 def test_an_int_against_a_varchar_column_is_rejected(codes) -> None:
@@ -277,7 +279,6 @@ def test_bool_is_not_an_int_here(codes) -> None:
         codes.filter(q.code.depth == True)  # noqa: E712
 
 
-# `test_a_bool_column_rejects_an_int` went with `ArtefactQuery` (#306).
 # `artefact.is_final` was the only bool column any of these DSLs had, so the
 # converse half of the int/bool exclusion is no longer reachable — the check
 # itself lived in the deleted module. The path language declares `is_final` as
@@ -300,11 +301,12 @@ def test_is_in_checks_the_first_member_only(codes) -> None:
     """O(1) by design, and the limit is stated rather than hidden.
 
     Checking every member costs ~110 us on a 5000-element set — measured —
-    which roughly doubles the compile on the path #271 flags as hot. What it
+    which roughly doubles the compile on a hot path. What it
     misses is a *mixed* set; every realistic version of this mistake is
     homogeneous (an int literal list, a ``range``, a dataframe column that came
     back int64).
     """
+    # #271 flags the compile path as hot.
     with pytest.raises(TypeError, match="holds str, got int"):
         codes.filter(q.code.id.is_in([1, 2, 3]))
     with pytest.raises(TypeError, match="holds str, got int"):
@@ -392,7 +394,7 @@ _REVIEWED_COLLECTION_PARAMS = {
     # The original defect. Guarded in `Col.is_in` and `Str.is_in`; the cases
     # above cover the bare `str`, the `bytes`, the `Mapping` and the `RawSql`.
     "is_in(values)",
-    # `where=` on every aggregate (#373) is `AnyPred | None` / `Pred[C] | None`
+    # `where=` on every aggregate is `AnyPred | None` / `Pred[C] | None`
     # — not collection-typed, so it does not appear in `found` — but the
     # *runtime* normaliser used to accept a sequence, which is the same defect
     # one layer down. Refused now, and pinned by the two tests at the end.
@@ -424,8 +426,8 @@ _REVIEWED_COLLECTION_PARAMS = {
 def test_no_unreviewed_collection_parameter():
     """A new `Iterable[...]` parameter must be reviewed for the bare-str hazard.
 
-    `is_in` was the only one when #266 was written, and it had just shipped a
-    silent-wrong-answer bug because of it. This is the part that guards the
+    `is_in` was the first, and it shipped a silent-wrong-answer bug because of
+    it. This is the part that guards the
     *class* rather than the instance: the next such parameter fails here on the
     day it lands, and the fix is to add a guard, a misuse test, and this name.
 
@@ -447,7 +449,7 @@ def test_no_unreviewed_collection_parameter():
 def test_a_bare_language_is_one_language_not_two_characters():
     """`labels="en"` means English, not `["e", "n"]`.
 
-    The #261 shape exactly: a `str` satisfies `Sequence[str]`, so iterating it
+    The `is_in("CA")` shape exactly: a `str` satisfies `Sequence[str]`, so iterating it
     is silently *valid* and produces per-character nonsense. `is_in("CA")`
     shipped that way. Here the bare string is the spelling a caller will reach
     for first, so it is handled rather than refused — and pinned, because the
@@ -477,7 +479,7 @@ def test_a_bare_language_is_one_language_not_two_characters():
     assert "X_label_e" not in columns
 
 
-# ── where= on an aggregate takes one predicate (#373) ─────────────────────
+# ── where= on an aggregate takes one predicate ────────────────────────────
 
 
 def test_where_rejects_a_collection_of_predicates(codes) -> None:
@@ -509,7 +511,7 @@ def test_the_where_error_names_both_operators(codes) -> None:
     assert "|" in message
 
 
-# ── Misuse that reached DuckDB as a raw error (#511) ─────────────────────────
+# ── Misuse that reached DuckDB as a raw error ────────────────────────────────
 #
 # Each of these failed inside the database — a BinderException naming an
 # alias the caller never wrote, or "cannot compile Compare" — where the rest

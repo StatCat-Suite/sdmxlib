@@ -260,7 +260,7 @@ def test_put_data_structure_artefact_ref(cursor, make_dsd):
     assert "concept_identity" in roles
 
 
-# ── _put_refs Arrow rewrite (#146) ──────────────────────────────────────────
+# ── _put_refs Arrow rewrite ─────────────────────────────────────────────────
 
 
 def test_put_refs_dedups_intra_call_duplicates(cursor):
@@ -497,7 +497,8 @@ def test_put_hierarchy_upsert(cursor, make_hierarchy):
 
 
 def test_put_hierarchy_upsert_with_levels(cursor):
-    """Re-adding a Hierarchy with Levels must not collide on hierarchy_level PK (#67)."""
+    """Re-adding a Hierarchy with Levels must not collide on hierarchy_level PK."""
+    # Regression: #67.
     lvl = Level(id="Universe", name={"en": "Universe"})
     h = Hierarchy(
         id="H_LEVELED",
@@ -579,7 +580,7 @@ def test_drop_hierarchy(cursor, make_hierarchy):
     assert cur.execute("SELECT count(*) FROM hierarchy_node").fetchone()[0] == 0
 
 
-# ── the linked-object split (#372) ──────────────────────────────────────
+# ── the linked-object split ─────────────────────────────────────────────
 
 
 def test_split_item_urn_returns_the_owner_and_the_item() -> None:

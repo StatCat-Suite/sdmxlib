@@ -1,14 +1,14 @@
-"""Every type in a public signature must be nameable (#265).
+"""Every type in a public signature must be nameable.
 
 The complaint was that the filter-DSL chain is typed in private names, and that
 one of them — ``sort_by(key: _Ref)`` — appeared in the published API reference.
 
-The published-signature half **resolved itself** while the milestone ran:
-#267 moved the ref hierarchy into `sdmxlib.model._query_common` with plain
-names (CLAUDE.md rule 4: a private *module* holding plainly-named
-package-internal API), and #294/#295 replaced `sort_by(key: _Ref)` with
-``order_by(*keys: ColumnRef[...] | Descending[ColumnRef[...]])``. Verified
-below by walking everything ``docs/api.md`` renders.
+The published-signature half: the ref hierarchy lives in
+`sdmxlib.model._query_common` with plain names (CLAUDE.md rule 4: a private
+*module* holding plainly-named package-internal API), and
+``order_by(*keys: ColumnRef[...] | Descending[ColumnRef[...]])`` replaced
+`sort_by(key: _Ref)`. Verified below by walking everything ``docs/api.md``
+renders.
 
 What was left is narrower than the issue's framing, and is the part that
 actually bites: the types appearing in our public signatures could not be
@@ -30,13 +30,15 @@ them is the whole fix; no code moved.
   inside a private module, exactly as rule 4 prescribes, and not exported.
   `Predicate` is the boundary, it *is* exported, and it is what `filter()`
   takes. The issue is explicit that these should stay non-public, and the
-  roadmap agrees: #254, #262 and #292 each changed this set, and every one of
-  those was free because no name was published.
+  roadmap agrees: three changes have reshaped this set, and each was free
+  because no name was published.
 
 The ecosystem check the issue asks for lands the same way: polars exposes
 `pl.Expr` and SQLAlchemy `ColumnElement` — the *base* a user annotates — not
 the hundred leaf classes underneath.
 """
+
+# The issue is #265; #254, #262 and #292 reshaped the predicate classes.
 
 import annotationlib
 import builtins
@@ -59,14 +61,15 @@ _API_DOC = ROOT / "docs/api.md"
 #: covered the day it is added.
 _RENDERED = re.findall(r"^::: ([\w.]+)$", _API_DOC.read_text(encoding="utf-8"), re.MULTILINE)
 
+# The whole-library export question is #299.
 #: The filter-DSL chain, which is what this issue is about. Scoped
 #: deliberately: run over every rendered class, the same check flags `Callable`
 #: and `Optional` (stdlib), `Expr` and `LazyFrame` (polars), and a handful of
 #: our own types that live outside this milestone — `SupportsUrn`,
 #: `AncestorMap`. Those are a real question about whole-library export hygiene
-#: and a separate one (#299); folding them in here would produce a guard that
+#: and a separate one; folding them in here would produce a guard that
 #: is 90% allow-list, which is a guard nobody maintains.
-#: The four the #265 guard was written for. Kept only so
+#: The four the guard was first written for. Kept only so
 #: `test_no_private_name_appears_in_a_rendered_signature` still names what it
 #: was built to check.
 _DSL_CLASSES = [
@@ -80,7 +83,7 @@ _DSL_CLASSES = [
 def _exported_classes() -> list[str]:
     """Every class in `sdmxlib.__all__`, as a dotted path.
 
-    Derived, because the hand-listed alternative is what let #299 happen: the
+    Derived, because the hand-listed alternative let a gap through: the
     importability guard below was written for the query DSL and walked four
     classes out of the hundred-and-fifty-odd `__all__` carries. `DataStructure`,
     `Session`, `LazyHierarchy`, `InMemoryRegistry` and `DuckDBDataStore` were
@@ -175,7 +178,7 @@ def test_every_type_in_a_public_signature_is_importable_from_sdmxlib() -> None:
 
     A signature naming a type the caller cannot import is a signature the
     caller cannot satisfy in an annotation. Eleven types were in that state
-    before #265 — `ColumnRef`, `Descending`, `Projection`, `AggregateRef`,
+    before this guard — `ColumnRef`, `Descending`, `Projection`, `AggregateRef`,
     `AggPredicate`, `FrameQuery`, `GroupBy` and the four ``RowKind`` types.
 
     Derived from the signatures rather than hand-listed, so a new parameter
@@ -251,7 +254,7 @@ def test_every_type_in_a_public_signature_is_importable_from_sdmxlib() -> None:
 def test_the_exported_row_kinds_actually_annotate_the_chain() -> None:
     """Exporting a name is only useful if it types what a user holds.
 
-    Rewritten for #306. The four DSLs exported *ref* bases — `ColumnRef`,
+    The four DSLs exported *ref* bases — `ColumnRef`,
     `AggregateRef`, `Projection`, `Predicate` — because the leaf a caller held
     (`q.code.id` was an `_IdRef`) had to satisfy something importable. The path
     language exports **row kinds** instead: the expression types are private
@@ -279,8 +282,8 @@ def test_the_exported_row_kinds_actually_annotate_the_chain() -> None:
 def test_the_expression_types_stay_private() -> None:
     """The other half of the decision, so "export more" does not creep.
 
-    Predicate and column classes are compiler detail. #254, #262, #292 and
-    #306 each reshaped this set, and each was free because no name was
+    Predicate and column classes are compiler detail. Four changes reshaped
+    this set, and each was free because no name was
     published. What is exported is the *row kinds*, which name relations rather
     than machinery and so do not move when the compiler does.
     """
@@ -355,7 +358,7 @@ def _raised(doc: str | None) -> list[str]:
 
 
 def test_every_exception_a_public_docstring_raises_is_importable() -> None:
-    """A documented `Raises:` the caller cannot import is one they cannot catch (#512).
+    """A documented `Raises:` the caller cannot import is one they cannot catch.
 
     `PushdownError`, `SliceError`, `CrossSourceError`, `SdmxConformanceError`
     and `SidecarNotUniqueError` were each named under ``Raises:`` and none was
@@ -421,7 +424,7 @@ def test_the_raises_reader_sees_the_section() -> None:
     ],
 )
 def test_the_types_an_inventory_writer_annotates_with_are_public(package: str, name: str, private: str) -> None:
-    """statcatlib's writer names both in its annotations (GH-339); the private spelling keeps working."""
+    """statcatlib's writer names both in its annotations; the private spelling keeps working."""
     public = importlib.import_module(package)
     assert name in public.__all__
     assert getattr(public, name) is getattr(importlib.import_module(private), name)
@@ -429,7 +432,7 @@ def test_the_types_an_inventory_writer_annotates_with_are_public(package: str, n
 
 
 def test_decode_manifest_is_public_from_the_edition_package() -> None:
-    """statcatlib decodes manifest bytes it read from object storage (GH-371)."""
+    """statcatlib decodes manifest bytes it read from object storage."""
     public = importlib.import_module("sdmxlib.edition")
     assert "decode_manifest" in public.__all__
     assert public.decode_manifest is importlib.import_module("sdmxlib.storage._manifest").decode_manifest

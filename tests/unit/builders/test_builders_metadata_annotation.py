@@ -344,7 +344,7 @@ def test_declared_mpa_target_two_hop() -> None:
             id="MPA_MPAT",
             maintainer="TEST",
             metadataflow=mdf,
-            # Wildcard-capable URN strings since #362, not Refs.
+            # Wildcard-capable URN strings, not Refs.
             targets=(str(artefact_urn(flow)),),
         )
         for art in (msd, mdf, mpa):
@@ -435,7 +435,7 @@ def test_mpa_targets_round_trip_through_storage() -> None:
     assert list(back.targets) == [str(target_urn)]
 
 
-# ── #191: native SDMX 3.0 rel="metadata" links ───────────────────────────
+# ── native SDMX 3.0 rel="metadata" links ───────────────────────────
 
 
 def test_build_metadata_target_links_maps_target_to_reports() -> None:
@@ -473,7 +473,7 @@ def test_json_writer_emits_native_metadata_link_matching_fmr_shape() -> None:
     )
 
     df = json.loads(out)["data"]["dataflows"][0]
-    # The self-URN link comes first on every artefact now (#406); the
+    # The self-URN link comes first on every artefact; the
     # back-link is appended after it, which is what this test is about.
     assert df["links"] == [
         {"rel": "self", "urn": str(artefact_urn(flow))},
@@ -489,7 +489,7 @@ def test_json_writer_emits_no_back_links_by_default() -> None:
     """Was `test_json_writer_omits_links_by_default`, and the rename is the point.
 
     `links` is no longer omitted: every artefact carries its own URN under
-    `rel="self"` (#406). What this guards is unchanged and still worth
+    `rel="self"`. What this guards is unchanged and still worth
     guarding — a `rel="metadata"` back-link appears only when the caller asks
     for one — so the assertion moved from "no links array" to "nothing in it
     but the identity".
@@ -520,7 +520,7 @@ def test_native_link_derivation_and_emission_end_to_end() -> None:
         out = wjson.write(StructureMessage(dataflows=[flow]), metadata_links=target_links, base_url="https://h/sdmx/v2")
 
         # By `rel`, not by position: the self-URN link is first on every
-        # artefact since #406, and a positional index would make this test
+        # artefact, and a positional index would make this test
         # about link ordering rather than about the back-link it names.
         links = json.loads(out)["data"]["dataflows"][0]["links"]
         link = next(entry for entry in links if entry["rel"] == "metadata")

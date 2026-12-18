@@ -153,7 +153,7 @@ def test_validate_raises_at_top_level():
 
 
 def test_construction_raises_the_same_error_at_top_level():
-    """A bad id is refused as it is set (#492), with the error `validate` raises."""
+    """A bad id is refused as it is set, with the error `validate` raises."""
     with pytest.raises(sl.ValidationError) as exc:
         sl.Codelist(name={"en": "x"}, id="bad id", maintainer="SDMX")
     assert [i.path for i in exc.value.issues] == ["Codelist.id"]

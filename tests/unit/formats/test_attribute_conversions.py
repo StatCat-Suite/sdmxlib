@@ -1,4 +1,4 @@
-"""An attribute's relationship and usage across SDMX-ML 2.1, 3.x and SDMX-JSON (#421).
+"""An attribute's relationship and usage across SDMX-ML 2.1, 3.x and SDMX-JSON.
 
 Measured across every format pair; three cells did not convert. 2.1's
 attachment groups are left out of 3.x and SDMX-JSON, declared, rather than

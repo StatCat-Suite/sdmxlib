@@ -1,4 +1,4 @@
-"""The four `get`s take the same two things, and refuse the same third (#370).
+"""The four `get`s take the same two things, and refuse the same third.
 
 Before this, three entry points declared three different contracts and none of
 them described what actually happened:
@@ -22,6 +22,8 @@ The inventory test is the durable half. Behaviour tests catch the four `get`s
 that exist; `test_every_get_declares_the_same_target_contract` catches the
 fifth one somebody writes later.
 """
+
+# The issue is #370.
 
 from __future__ import annotations
 
@@ -64,19 +66,19 @@ TARGET_ANNOTATION = "SdmxUrn[T] | Ref[T]"
 
 #: What an implementation may say *instead*, once its class carries overloads.
 #:
-#: `expect=` (#406) binds `T` to its own argument rather than to the URN's
+#: `expect=` binds `T` to its own argument rather than to the URN's
 #: phantom, so the implementation behind the overloads accepts a target whose
 #: phantom is anything: both halves are `object`, because the URN is a pure
 #: consumer there and `Ref` carries an explicitly covariant TypeVar, so
 #: `Ref[object]` accepts every typed `Ref` a caller holds.
 #:
-#: It said `Ref[Any]` until #406's correction, on the belief that `Ref` was
-#: invariant — eight unnecessary `Any` in `src/`, and this constant is where
-#: the wrong spelling was written down as though it were a rule.
+#: `Ref[Any]` would be wrong here: `Ref` is covariant, so `Ref[object]` is
+#: the honest spelling, and `Any` would put unnecessary holes in `src/`.
 #:
 #: This is a widening of the *implementation* signature only. The contract
-#: #370 is about is what callers see, and that is the overloads — which is why
+#: this file pins is what callers see, and that is the overloads — which is why
 #: the test below checks them rather than accepting this string and stopping.
+# The `Ref[Any]` correction is #406.
 IMPL_TARGET_ANNOTATION = "SdmxUrn[object] | Ref[object]"
 
 #: The URN string every refusal test hands over. A real one, so the refusal is

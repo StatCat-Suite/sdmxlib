@@ -5,7 +5,7 @@ others. It is the artefact behind "what does this provider's `GEO` mean in our
 terms", and the question worth asking of a catalogue is *which maps translate
 out of this codelist* — one hop, once the endpoints are edges.
 
-SDMX 3.x makes the map N:M (#422): several endpoints a side, each a codelist
+SDMX 3.x makes the map N:M: several endpoints a side, each a codelist
 or a primitive data type, and mappings holding one value per endpoint. So the
 endpoints are fan-outs, `sources` and `targets`, each reaching its `codelist`
 (null for a data type), and a mapping's values are stored lists queried with
@@ -150,7 +150,7 @@ def test_an_endpoint_reaches_a_codelists_codes(reg: sl.LocalRegistry) -> None:
 
 
 def test_a_data_type_endpoint_is_held(reg: sl.LocalRegistry) -> None:
-    """Storage dropped a data-type endpoint until #422; its `codelist` is null."""
+    """Storage holds a data-type endpoint; its `codelist` is null."""
     assert reg.query(q.representation_map).filter(q.representation_map.targets.data_type == "Integer").ids() == [
         "RM_AC"
     ]
@@ -198,8 +198,8 @@ def test_the_binder_groups_onto_one_mapping(reg: sl.LocalRegistry) -> None:
 
 def test_every_mapping_is_persisted_whole(reg: sl.LocalRegistry) -> None:
     """Regex and index mappings, and a mapping with no target, all persist —
-    `put_representation_map` wrote only the literal variant until #422, so a
-    query saw fewer rows than the artefact declared."""
+    a query sees as many rows as the artefact declares."""
+    # Regression: #422, where only the literal variant was written.
     rm = RepresentationMap(
         id="RM_RE",
         maintainer=Agency(id="ESTAT"),

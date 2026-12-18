@@ -1,4 +1,4 @@
-"""The lake a publication ships: flushed, copy-on-write, optionally expired and compacted (GH-128).
+"""The lake a publication ships: flushed, copy-on-write, optionally expired and compacted.
 
 `seal` settles the lake before its inventory: inlined rows flushed
 into data files, every table holding delete files rewritten without them, a
@@ -117,7 +117,7 @@ def test_a_final_publication_has_one_file_and_the_same_content(tmp_path: Path) -
 
 
 def test_a_final_table_over_the_target_size_keeps_its_files(tmp_path: Path) -> None:
-    """A final seal leaves the files DuckLake wrote at the lake's ``target_file_size`` (GH-385).
+    """A final seal leaves the files DuckLake wrote at the lake's ``target_file_size``.
 
     The target is 100 KB, so DuckLake splits the one insert at a row group
     (122,880 rows): two full files and a remainder. Spec §4.5 keeps those

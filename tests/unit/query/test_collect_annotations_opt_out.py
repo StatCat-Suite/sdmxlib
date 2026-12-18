@@ -1,11 +1,11 @@
-"""`collect(annotations=False)` — what it skips, and what it refuses (#381).
+"""`collect(annotations=False)` — what it skips, and what it refuses.
 
 `resolve_code_keys` loaded annotations eagerly and unconditionally, and said
 why: `CodeQuery` had made them opt-in via `with_annotations` "because they were
 expensive, and they are not any more."
 
 That was measured, and it was true — against a 10k-code fixture, the largest
-anything in `tests/bench/` reached before #379. On the census bundle's 579,951-code
+anything in `tests/bench/` reached then. On the census bundle's 579,951-code
 `CL_GEOGRAPHY` the annotation join plus its grouping is **1109 ms of a 3.3 s
 collect — 32%**, more than building the `Code` objects themselves, for 585,675
 annotations of which 98% carry no text.
@@ -19,6 +19,8 @@ The assertions here are **counts of SQL round-trips**, per CLAUDE.md — the
 defect is work done, and a wall-clock assertion on a `:memory:` fixture would
 measure nothing at all.
 """
+
+# The census measurement is in #381.
 
 from collections.abc import Iterator
 
@@ -125,7 +127,7 @@ def test_opting_out_runs_no_annotation_query(reg, monkeypatch):
 
 
 def test_not_opting_out_runs_exactly_one_annotation_query(reg, monkeypatch):
-    """One, not one per code — the batching #72/#73 established still holds."""
+    """One, not one per code — the annotation reads stay batched."""
     seen = _count_annotation_reads(monkeypatch)
     reg.query(q.code).filter(q.code.codelist.id == "CL_GEO").collect()
     assert len(seen) == 1, f"expected one batched annotation read, got {len(seen)}"

@@ -1,4 +1,4 @@
-"""A lake table's layout, which DuckLake owns (GH-205).
+"""A lake table's layout, which DuckLake owns.
 
 `write_observations` sets a table's partitioning (``partition_by``) and sort
 (``sorted_by``) in DuckLake's catalog, and queries read the partitioning back
@@ -7,11 +7,13 @@ producer chose, and nothing on the binding can disagree with it.
 
 **Sorted storage does not let DuckDB skip a sort.** It has no read-in-order
 optimisation for base tables, so an `ORDER BY` over already-sorted rows still
-sorts, measured at 102 MB against 251 MB shuffled at 4M rows (#330). And a
+sorts, measured at 102 MB against 251 MB shuffled at 4M rows. And a
 scan comes back in order only while `preserve_insertion_order` is true. So the
 sort serves pruning and compression, and never promises a reader rows in
 order; `test_sorted_storage_is_not_a_promise_of_read_order` pins that.
 """
+
+# The sort measurement is in #330.
 
 import polars as pl
 import pytest

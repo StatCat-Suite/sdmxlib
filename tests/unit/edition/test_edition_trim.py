@@ -1,4 +1,4 @@
-"""A published store leaves out the keys reads do not use, and a builder puts them back (GH-165).
+"""A published store leaves out the keys reads do not use, and a builder puts them back.
 
 `seal` rewrites ``metadata.duckdb`` without ``hierarchy_node``'s and
 ``artefact_ref``'s keys and ``artefact_ref``'s two indexes, which the census

@@ -1,4 +1,4 @@
-"""Which rules `Registry.add` enforces, and which wait for the writer (#224, #419).
+"""Which rules `Registry.add` enforces, and which wait for the writer.
 
 A rule whose answer is the same in every format is `validate`'s, and
 `Registry.add` runs it: a component with no ``ConceptIdentity`` has no form in
@@ -7,10 +7,12 @@ can never serve. A rule whose answer depends on the format is
 `check_serialisable`'s, asked only when a format is chosen: a DSD with no
 dimensions is valid SDMX-JSON and refused by every SDMX-ML schema.
 
-Until #419 the concept rule was the second kind, so a concept-less DSD stored
-cleanly and serialised to a document every consumer rejects — found by putting
-a generated DataStructure through the schema oracle (#223).
+The concept rule is the first kind. As the second, a concept-less DSD stored
+cleanly and serialised to a document every consumer rejects, which the schema
+oracle found in a generated DataStructure.
 """
+
+# The decision to move the concept rule is in #419.
 
 from typing import Any
 
@@ -61,8 +63,7 @@ def _dsd(*, with_concepts: bool) -> DataStructure:
 
 
 def test_a_dsd_without_concepts_is_refused_as_it_is_built():
-    """No format can write it (#419), so it cannot be built (#492): `add` and every
-    format's `serialize` refused it, and now nothing can be handed one to refuse."""
+    """No format can write it, so it cannot be built, and no `add` or `serialize` is handed one."""
     with pytest.raises(ValidationError, match="ConceptIdentity is required"):
         _dsd(with_concepts=False)
 
@@ -97,9 +98,9 @@ def test_the_check_names_every_offending_component():
 
 @pytest.mark.parametrize("bound", ["decimals", "max_length", "min_length"])
 def test_zero_facet_bounds_are_refused_as_they_are_set(bound: str):
-    """These are `xs:positiveInteger`, so 0 was emitted as invalid XML (#224).
+    """These are `xs:positiveInteger`, so 0 was emitted as invalid XML.
 
-    Refused by `Facet` itself (#492), so every representation is covered: a
+    Refused by `Facet` itself, so every representation is covered: a
     measure's, a concept's and a level's, not only the DSD components
     `validate()` used to walk.
     """
@@ -159,7 +160,7 @@ def test_valid_30_artefacts_that_cannot_be_written_as_21_are_refused(label: str,
 
 
 def test_a_multilingual_attribute_is_left_out_of_2_1_and_declared() -> None:
-    """2.1 gives an attribute the simple text format, which prohibits isMultiLingual; 3.x the basic one (#503).
+    """2.1 gives an attribute the simple text format, which prohibits isMultiLingual; 3.x the basic one.
 
     A declared drop, not a refusal: a 3.0 attribute is multilingual unless it
     says otherwise, so refusing would refuse nearly every 3.0 structure.
@@ -196,7 +197,7 @@ def test_organisation_scheme_ids_are_fixed(cls, fixed_id: str):
     """The XSD pins these with a `fixed` attribute, in every version.
 
     An AgencyScheme called anything else serialised to XML that failed
-    validation, and nothing stopped you building one (#223).
+    validation, and nothing stopped you building one.
     """
     cls(id=fixed_id, maintainer="AG", version="1.0", name=_NAME)
     with pytest.raises(ValidationError, match="is fixed to"):
@@ -212,23 +213,24 @@ _OFF_VERSION = [
 
 @pytest.mark.parametrize(("cls", "fixed_id"), _OFF_VERSION)
 def test_organisation_scheme_version_is_refused_as_it_is_built(cls: type, fixed_id: str) -> None:
-    """No format can carry an organisation scheme off version 1.0 (#416), so it cannot be built (#492).
+    """No format can carry an organisation scheme off version 1.0, so it cannot be built.
 
     2.1 fixes the attribute, 3.0 and 3.1 prohibit it, and SDMX-JSON makes it a
     `const`. Two earlier versions of this rule each believed one exception: that
-    3.x relaxed it (#230 — the writer dropped it and the reader brought back
-    1.0), then that SDMX-JSON "round-trips the version untouched" (#416 — it
-    did, schema-invalid, because nothing checked). And `MetadataProviderScheme`
+    3.x relaxed it (the writer dropped it and the reader brought back 1.0),
+    then that SDMX-JSON "round-trips the version untouched" (it did,
+    schema-invalid, because nothing checked). And `MetadataProviderScheme`
     was never in the set, so its 3.x write lost the version silently. It was a
     writer's refusal in every format; it is the constructor's now.
     """
+    # The two earlier rules are #230 and #416.
     cls(id=fixed_id, maintainer="AG", version="1.0", name=_NAME)
     with pytest.raises(ValidationError, match=rf"{cls.__name__} version is fixed to '1.0'"):
         cls(id=fixed_id, maintainer="AG", version="2.0", name=_NAME)
 
 
 def test_a_provision_agreement_needs_both_its_edges() -> None:
-    """`ProvisionAgreementType` requires a StructureUsage and a DataProvider in every SDMX-ML version (#225)."""
+    """`ProvisionAgreementType` requires a StructureUsage and a DataProvider in every SDMX-ML version."""
     pa = ProvisionAgreement(id="PA", maintainer="AG", name=_NAME)
     with pytest.raises(ValidationError) as caught:
         check_serialisable(StructureMessage(provision_agreements=[pa]))
@@ -240,7 +242,7 @@ def test_a_provision_agreement_needs_both_its_edges() -> None:
 
 @pytest.mark.parametrize("version", ["3.0", "3.1"])
 def test_two_included_cube_regions_are_refused_in_3x(version: str) -> None:
-    """`DataConstraint_CubeRegionInclusion` is unique over `@include`: one region of each kind (#226)."""
+    """`DataConstraint_CubeRegionInclusion` is unique over `@include`: one region of each kind."""
     region = CubeRegion(include=True, keys=[KeyValue(dimension_id="FREQ", values=["A"])])
     dc = DataConstraint(id="DC", maintainer="AG", name=_NAME, regions=[region, region])
     with pytest.raises(ValidationError, match="at most one CubeRegion with include=true"):

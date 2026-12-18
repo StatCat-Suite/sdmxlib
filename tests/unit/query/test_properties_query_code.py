@@ -82,7 +82,7 @@ def test_id_predicates_agree_with_the_oracle(cl: Codelist, data: st.DataObject) 
 @settings(max_examples=_EXAMPLES, deadline=None)
 @given(cl=forest_codelists(), data=st.data())
 def test_uri_predicates_agree_with_the_oracle(cl: Codelist, data: st.DataObject) -> None:
-    """`uri` is a path since #444. A code without one is NULL, so `!=` drops it as `parent.id` does a root."""
+    """`uri` is a path. A code without one is NULL, so `!=` drops it as `parent.id` does a root."""
     codes = list(cl.codes)
     target = data.draw(st.sampled_from([c.uri for c in codes if c.uri is not None] or ["https://example.org/a"]))
     op = data.draw(st.sampled_from(_STRING_OPS), label="op")
@@ -213,7 +213,7 @@ def test_name_predicates_agree_with_the_oracle(cl: Codelist, data: st.DataObject
 @settings(max_examples=_EXAMPLES, deadline=None)
 @given(cl=forest_codelists(), data=st.data())
 def test_caseless_carries_equality_and_the_floor_does_not(cl: Codelist, data: st.DataObject) -> None:
-    """#222, stated as a property rather than as examples: `==` is
+    """The case rung, stated as a property rather than as examples: `==` is
     case-sensitive and `.str.caseless ==` is not."""
     codes = list(cl.codes)
     target = data.draw(st.sampled_from([c.id for c in codes]))

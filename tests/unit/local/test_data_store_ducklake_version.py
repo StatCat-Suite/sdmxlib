@@ -1,4 +1,4 @@
-"""DuckLake catalog-format version-mismatch handling (#156).
+"""DuckLake catalog-format version-mismatch handling.
 
 When a bundle's DuckLake catalog format is newer than the installed
 ``ducklake`` extension supports, the raw DuckDB exception is opaque.

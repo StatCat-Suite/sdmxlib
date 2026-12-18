@@ -1,4 +1,4 @@
-"""The IM's abstract bases declare the fields every subclass supplies (GH-403).
+"""The IM's abstract bases declare the fields every subclass supplies.
 
 `AnnotableArtefact`, `IdentifiableArtefact`, `NameableArtefact` and
 `MaintainableArtefact` state their fields as properties whose body raises
@@ -114,7 +114,7 @@ def test_the_bases_follow_the_im():
 
 
 def test_no_model_instance_carries_a_dict():
-    """Every base declares empty slots, so no item, component or artefact holds a `__dict__` (GH-403)."""
+    """Every base declares empty slots, so no item, component or artefact holds a `__dict__`."""
     assert [cls.__name__ for cls in _model_classes() if cls.__dictoffset__] == []
 
 

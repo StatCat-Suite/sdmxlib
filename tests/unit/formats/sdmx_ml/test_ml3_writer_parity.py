@@ -15,13 +15,15 @@ distinguishes "no annotations" from "annotations dropped".
 
 What this guard cannot see is a field **both** writers drop. `CategoryScheme`
 and `Category` annotations are exactly that — no writer emits them, 2.1
-included — so the comparison is silent and #354 tracks it separately.
+included — so the comparison is silent, and it is tracked separately.
 
 The comparison is deliberately on the emitted **vocabulary** — element and
 attribute names — rather than on a byte diff. Namespaces differ, ordering may
 differ, and neither is the question. What the question is: did anything the
 model carries fail to reach the document.
 """
+
+# The annotations no writer emits are tracked in #354.
 
 from __future__ import annotations
 
@@ -431,7 +433,7 @@ _MARKERS = [
 ]
 
 #: Annotation sites only 3.1 has, kept out of `_kitchen_sink` so the parity
-#: checks above stay about parity. An AvailabilityConstraint's (#421).
+#: checks above stay about parity. An AvailabilityConstraint's.
 _MARKERS_31_ONLY = ["AVAILANN"]
 
 
@@ -529,7 +531,7 @@ def test_every_annotation_site_is_reached() -> None:
 
 
 def test_an_availability_constraint_is_annotated_in_3_1_alone() -> None:
-    """3.1's only annotation site 3.0 lacks: 3.0 leaves the constraint out (#421)."""
+    """3.1's only annotation site 3.0 lacks: 3.0 leaves the constraint out."""
     (flow,) = _kitchen_sink().dataflows
     availability = sl.AvailabilityConstraint(
         attachment=ConstraintAttachment(dataflows=(Ref.to(flow),)),

@@ -1,4 +1,4 @@
-"""Fuzzing the readers: hostile bytes in, one declared exception out (#247).
+"""Fuzzing the readers: hostile bytes in, one declared exception out.
 
 Every other property in this suite asserts something about a *valid* document.
 This one asserts the only thing that can be said about an invalid one:
@@ -8,8 +8,8 @@ no `lxml.etree.XMLSyntaxError`, no `msgspec.DecodeError`, no
 element was there, and no hang.
 
 That invariant is worth stating because the readers sit directly on the
-untyped shell. Before #247, feeding 6600 mutated fixtures through `parse`
-produced five distinct exception types, four of them third-party:
+untyped shell. Without the wrapping, feeding 6600 mutated fixtures through
+`parse` produced five distinct exception types, four of them third-party:
 
     4935  lxml.etree.XMLSyntaxError
      788  msgspec.DecodeError
@@ -28,6 +28,8 @@ minimal payload instead of arriving as a 40 KB blob, and the `ci` profile's
 ``derandomize`` makes it reproducible without a seed corpus on disk.
 """
 
+# The 6600-fixture measurement is in #247.
+
 from typing import Any
 
 import pytest
@@ -42,7 +44,7 @@ from tests.support.narrow import present
 from tests.support.strategies import codelists, data_structures
 
 #: A mutated document may well break an IM rule; that warns as it is built
-#: (#481), and the property is only that a read parses or raises.
+#: and the property is only that a read parses or raises.
 pytestmark = [pytest.mark.unit, pytest.mark.filterwarnings("ignore::sdmxlib.ImRuleWarning")]
 
 #: Mutation is cheap — no XSD validation, no round-trip — so these run the

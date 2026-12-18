@@ -1,4 +1,4 @@
-"""Files complete before they are visible, and fsynced once they are (GH-335; sharded catalog spec §6.6, §6.7)."""
+"""Files complete before they are visible, and fsynced once they are (sharded catalog spec §6.6, §6.7)."""
 
 import errno
 import os

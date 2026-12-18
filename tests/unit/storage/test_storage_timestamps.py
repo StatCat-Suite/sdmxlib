@@ -1,4 +1,4 @@
-"""An instant survives a column that has no timezone (#321).
+"""An instant survives a column that has no timezone.
 
 DuckDB's `TIMESTAMP` carries no zone, so handing it a tz-aware value converted
 to the *session's* local time and returned something naive: on a UTC-5 machine
@@ -13,10 +13,12 @@ path wants `pytz`, and adding a dependency to store a timestamp is a poor
 trade. The fix extracted that decision so every column shares one
 implementation rather than a fifth copy of two lines.
 
-The derived guard (#316) covers the UTC-aware case only, because its sentinel
-is UTC. The offset and naive cases are here, and they are the ones where
-"preserves the instant" and "returns what you passed" differ.
+The derived guard (`test_roundtrip_derived.py`) covers the UTC-aware case only,
+because its sentinel is UTC. The offset and naive cases are here, and they are
+the ones where "preserves the instant" and "returns what you passed" differ.
 """
+
+# Regression: #321.
 
 from __future__ import annotations
 

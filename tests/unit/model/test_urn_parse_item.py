@@ -1,4 +1,4 @@
-"""`SdmxUrn.parse_item` must agree with `SdmxUrn.parse`, always (#154).
+"""`SdmxUrn.parse_item` must agree with `SdmxUrn.parse`, always.
 
 The readers parse item URNs in batches of hundreds of thousands — 499,138 on
 the census bundle's `H_CP_GEO_FED`, one per node — and every URN in one scheme
@@ -16,6 +16,7 @@ dot in the item id, a versionless URN, an id containing a bracket) and a
 hand-written list is a list of the shapes its author thought of. The explicit
 cases are the ones found by hand and kept as regressions.
 """
+# The batch parser and its measurement are in #154.
 
 from collections.abc import Callable
 

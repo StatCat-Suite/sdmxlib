@@ -1,4 +1,4 @@
-"""Structure downloads: the format asked for is the format written, or nothing is (GH-402)."""
+"""Structure downloads: the format asked for is the format written, or nothing is."""
 
 from pathlib import Path
 

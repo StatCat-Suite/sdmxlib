@@ -1,4 +1,4 @@
-"""Every immutable-collection field converts what it is given (#371).
+"""Every immutable-collection field converts what it is given.
 
     >>> dp = sl.DataProvider(id="P", contacts=[sl.Contact(name={"en": "c"})])
     >>> type(dp.contacts).__name__
@@ -10,7 +10,7 @@ value was stored exactly as passed and the annotation was simply false.
 raised on an object whose type promised otherwise.
 
 It stayed invisible because `src` populates these from readers that already
-build tuples, and `tests/` was unchecked until #347. It surfaced the moment
+build tuples, and `tests/` went unchecked. It surfaced the moment
 `tests/support` was type-checked, from fixture code passing the list literal
 that reads more naturally.
 
@@ -142,8 +142,8 @@ def test_a_frozenset_field_converts_too() -> None:
     """`KeyValue.values` declares a frozenset and had no converter either.
 
     Not in the issue's list of 30, which surveyed `tuple[` — same defect, one
-    type over, found by widening the walk. Its elements are `RegionValue`s
-    since #422, and a bare string still converts to one.
+    type over, found by widening the walk. Its elements are `RegionValue`s,
+    and a bare string still converts to one.
     """
     key_value = sl.KeyValue(dimension_id="FREQ", values=["A", "Q", "A"])
     assert isinstance(key_value.values, frozenset)

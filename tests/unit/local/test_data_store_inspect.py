@@ -1,4 +1,4 @@
-"""Tests for the custom-SQL seam — SchemaInspector, QueryPlan, DESCRIBE cache (#163)."""
+"""Tests for the custom-SQL seam — SchemaInspector, QueryPlan, DESCRIBE cache."""
 
 import threading
 from datetime import UTC, datetime
@@ -82,7 +82,7 @@ class _CountingCursors:
     """Stands in for `cursor_for` where the inspector calls it.
 
     The inspector runs on each thread's own handle, never on its base
-    connection (#75), so the count is taken there — every thread's handle
+    connection, so the count is taken there — every thread's handle
     counting into this one spy.
     """
 
@@ -166,7 +166,7 @@ def test_describe_is_cached_across_queries(monkeypatch: pytest.MonkeyPatch) -> N
     """Each table is DESCRIBEd at most once across many plans — the cache guard.
 
     Calls `plan` directly. It used to go through `_build_query`, which is gone
-    with the SQL-fragment API (#329), and the binding here has a sidecar —
+    with the SQL-fragment API, and the binding here has a sidecar —
     which the typed root refuses — so there is no query to route it through
     any more. Testing the cache at its own level is the better shape anyway:
     the guard is about `SchemaInspector`, not about whoever calls it.
@@ -284,7 +284,7 @@ def test_empty_component_filter_returns_no_rows(
     ``[]`` used to compile to ``IN ()``, which DuckDB rejects outright — a
     parser error reachable from the public `ComponentFilter` constructor while
     `sdmxlib.rest` sat at 100% line coverage, because nothing executed the
-    fragments it emitted (#256).
+    fragments it emitted.
 
     Exercised through the real query path rather than by composing a SELECT in
     the test, so what runs is the production compilation of binding, filter and
@@ -294,6 +294,7 @@ def test_empty_component_filter_returns_no_rows(
     routes the same `[]` through `is_in([])`. The reading is unchanged and the
     compiler is not, which is exactly why this test moved rather than went.
     """
+    # Regression: #256.
     cf = sl.ComponentFilter(dimension_ids=["FREQ", "REF_AREA"], dimensions=dimensions)
     with LocalRegistry(":memory:") as local:
         _build_tables(local)
@@ -310,7 +311,7 @@ def test_empty_attribute_filter_returns_no_rows() -> None:
     The attribute lives on the sidecar, so this also proves the contradiction
     survives the LEFT JOIN rather than being optimised into it.
 
-    **This is #332's acceptance test**, and it predates the feature: it was
+    **This is the typed path's sidecar acceptance test**, and it predates the feature: it was
     written against the SQL-fragment API because the attribute path had its own
     emit branch, and it uses a sidecar binding deliberately. Running the same
     assertions through `obs()` is what "the typed path can read a

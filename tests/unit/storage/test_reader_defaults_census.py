@@ -1,9 +1,9 @@
-"""Every attribute an SDMX-ML reader reads with a default, and why that default (#474).
+"""Every attribute an SDMX-ML reader reads with a default, and why that default.
 
 ``el.get("id", "")`` reads a required attribute as if the document had stated
-an empty one. #474 found that pattern behind a link with no url, a maintainable
-that failed the whole document, and a 2.1 reference that silently vanished, and
-replaced it with `required`. What is left reads a default for a reason, and
+an empty one. That pattern sat behind a link with no url, a maintainable that
+failed the whole document, and a 2.1 reference that silently vanished, and
+`required` replaced it. What is left reads a default for a reason, and
 each reason is checked rather than trusted:
 
 * the schema's own default or fixed value — found in the vendored XSDs;
@@ -13,6 +13,8 @@ each reason is checked rather than trusted:
 
 The count is exact: a new defaulted read fails until it is classified here.
 """
+
+# The three defects are in #474.
 
 import ast
 import collections
@@ -46,7 +48,7 @@ _SCHEMA_21_ASSUMED_3X = "2.1's schema default; assumed in 3.x, which reads its a
 #: (module, attribute, default as written) → how many reads, and why.
 _CENSUS: dict[tuple[str, str, str], tuple[int, str]] = {
     ("sdmx_ml/_read_helpers.py", "include", "'true'"): (4, _SCHEMA),
-    # `xs:boolean`s read through `flag`, which until #458 this census could not see.
+    # `xs:boolean`s read through `flag`.
     ("sdmx_ml/_read_helpers.py", "isExternalReference", "'false'"): (1, _SCHEMA),
     ("sdmx_ml/_read_helpers.py", "isPartial", "'false'"): (1, _SCHEMA),
     ("sdmx_ml/_read_helpers.py", "isPartialLanguage", "'false'"): (1, _SCHEMA),
@@ -96,7 +98,7 @@ _CENSUS: dict[tuple[str, str, str], tuple[int, str]] = {
 def _flag_default(node: ast.Call) -> str | None:
     """A `flag(el, "<attribute>")` read's default, written as a ``get`` would write it.
 
-    `flag` reads every `xs:boolean` (#458), so its default is as much a
+    `flag` reads every `xs:boolean`, so its default is as much a
     defaulted read as ``el.get("leveled", "false")`` was — and unless counted
     here, moving a read into it would take the read out of this census.
     """

@@ -50,7 +50,7 @@ _DSD_URN = "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=ESTAT:CPI(1.
 
 
 def _closed(msg: StructureMessage) -> StructureMessage:
-    """*msg* with the `T:CS` concept scheme every `concept_ref` it holds names (#492).
+    """*msg* with the `T:CS` concept scheme every `concept_ref` it holds names.
 
     Every component has a concept since construction requires one, and these
     tests are about other references: without the scheme, each would also
@@ -73,7 +73,7 @@ def _closed(msg: StructureMessage) -> StructureMessage:
 
 
 def _refused(build: Callable[[], object]) -> list[ValidationIssue]:
-    """What constructing raises: an id, agency id or version is refused as it is set (#492)."""
+    """What constructing raises: an id, agency id or version is refused as it is set."""
     with pytest.raises(ValidationError) as exc:
         build()
     return exc.value.issues
@@ -133,7 +133,7 @@ def test_validate_invalid_version():
     assert [i.path for i in issues] == ["Codelist.version"]
 
 
-# ── whole-artefact rules, refused as the artefact is built (#492) ─────────────
+# ── whole-artefact rules, refused as the artefact is built ─────────────
 
 
 def _duplicated(cl_id: str) -> Codelist:
@@ -209,7 +209,7 @@ def test_evolve_refuses_what_construction_refuses():
         attrs.evolve(cl, codes=[*cl.codes, Code(name={"en": "A"}, id="A")])
 
 
-# ── validate: what only a message can know (#492) ─────────────────────────────
+# ── validate: what only a message can know ─────────────────────────────
 
 
 def test_validate_passes_a_clean_structure_message() -> None:
@@ -531,7 +531,7 @@ def test_version_pattern_invalid(bad_version: str) -> None:
 
 
 def test_maintainable_without_a_name_is_invalid():
-    """`name` has no default, so no name is a missing argument the checker sees; an empty one is refused (#492)."""
+    """`name` has no default, so no name is a missing argument the checker sees; an empty one is refused."""
     issues = _refused(lambda: Codelist(name={}, id="CL", maintainer="T", version="1.0"))
     assert [(i.path, i.message) for i in issues] == [("Codelist.name", "name is required (SDMX NameableArtefact)")]
 
@@ -584,12 +584,12 @@ def test_a_ref_on_a_nested_metadata_attribute_is_checked() -> None:
     """`validate_references` documents itself as a *closed-world* check, so a
     ref it cannot see is a ref it silently passes.
 
-    Before #148 it read the artefact's own `Ref`-typed fields and then
-    hand-descended into `DataStructure` components and `Hierarchy` codes only —
-    so this was missed at *any* depth, nested or top-level. The descent now
+    A descent hand-written into `DataStructure` components and `Hierarchy`
+    codes only misses this at *any* depth, nested or top-level. The descent
     comes from `walk_fields`, the same per-class shape the resolver and the
-    interner already use (#376).
+    interner use.
     """
+    # Regression: #148. The shared shape is #376's.
     msd = MetadataStructure(
         id="MSD",
         maintainer="AG",
@@ -616,15 +616,15 @@ def test_a_ref_in_a_plain_tuple_is_checked() -> None:
     `StructureSet.maps` is `tuple[Ref[object], ...]`. An earlier version of
     this test used `Metadataflow.targets`, which is `tuple[str, ...]` — the
     storage reader builds strings there deliberately, since a declared target
-    may be a wildcard URN no reference can express (#362). Passing a `Ref` into
+    may be a wildcard URN no reference can express. Passing a `Ref` into
     it made the test agree with the code for the wrong reason, and it only
     passed because `_refshape` read the `...` in that annotation as unreadable
-    and walked the field conservatively. #392 fixed that reading, and this test
-    with it.
+    and walked the field conservatively.
 
     The path names the ref by its own id — `Ref.id` is a property over the URN,
     so reading it resolves nothing.
     """
+    # Regression: #392, which fixed the `...` reading. Wildcard targets are #362.
     target = Ref[object].unresolved(SdmxUrn.parse("urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_MISSING(1.0)"))
     structure_set = StructureSet(id="SS", maintainer="AG", version="1.0", name={"en": "ss"}, maps=(target,))
 
@@ -641,7 +641,7 @@ def test_the_two_shapes_that_already_worked_still_do() -> None:
 
     A `Hierarchy` is now reached through `tree` and its `children`, not through
     the `codes` flat index — `walk_fields` excludes that field as a derived
-    view (#383), and the two hold the same objects. Same refs, different path.
+    view, and the two hold the same objects. Same refs, different path.
     """
     dsd = DataStructure(
         id="D",
@@ -691,12 +691,13 @@ def test_walking_a_large_scheme_stays_cheap() -> None:
 
 
 def test_a_structure_set_is_reference_checked_now() -> None:
-    """`validate_references` reaches `StructureSet` at last (#394).
+    """`validate_references` reaches `StructureSet`.
 
-    It never did: `all_artefacts()` omitted that slot, so the closed-world
-    check passed over the artefact entirely — and `StructureSet.maps` is one of
-    the five container-of-`Ref` fields #392 taught the walkers to read.
+    If `all_artefacts()` omits that slot, the closed-world check passes over
+    the artefact entirely — and `StructureSet.maps` is one of the five
+    container-of-`Ref` fields the walkers read.
     """
+    # Regression: #394.
     target = Ref[object].unresolved(SdmxUrn.parse("urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_MISSING(1.0)"))
     structure_set = StructureSet(id="SS", maintainer="AG", version="1.0", name={"en": "ss"}, maps=(target,))
     assert _sources(StructureMessage(structure_sets=[structure_set])) == ["StructureSet:SS.maps[CL_MISSING]"]
@@ -742,7 +743,7 @@ def _area_codelist() -> Codelist:
 
 
 def test_a_hierarchical_code_resolves_to_a_code_in_the_message() -> None:
-    """#404's report, verbatim in shape.
+    """The reported case, verbatim in shape.
 
     `_collect_known_urns` expanded item URNs for `ConceptScheme` and nothing
     else, so both of these read as broken against a message that plainly
@@ -750,6 +751,7 @@ def test_a_hierarchical_code_resolves_to_a_code_in_the_message() -> None:
     which made `validate_references` unusable for any project modelling a 3.0
     hierarchy. The measured case was 1,388 issues of which zero were real.
     """
+    # Regression: #404.
     codelist = _area_codelist()
     hierarchy = Hierarchy(
         id="HR_AREA",
@@ -824,12 +826,13 @@ def _categorised(target_item: str) -> StructureMessage:
 
 
 def test_a_categorisation_target_resolves_to_a_category() -> None:
-    """The case that makes #404 more than a 3.0-hierarchy edge case.
+    """The case that makes item resolution more than a 3.0-hierarchy edge case.
 
     `Categorisation` is how a category scheme is attached to a flow, it
     predates 3.0, and it is item-referencing by definition — so every
     categorised dataflow in every message carried a false positive.
     """
+    # Regression: #404.
     assert validate_references(_closed(_categorised("ECON"))) is None
 
 
@@ -840,8 +843,9 @@ def test_a_nested_category_resolves_by_its_path() -> None:
 
 
 def test_a_nested_category_named_by_its_leaf_is_broken() -> None:
-    """A leaf may repeat in another branch, so it names no one category (#439).
+    """A leaf may repeat in another branch, so it names no one category.
     Every registry swept writes the path; a bare id is a root."""
+    # The sweep of registries is in #439.
     assert _sources(_categorised("GDP")) == ["Categorisation:CAT.target"]
 
 
@@ -924,11 +928,12 @@ def _with_association(artefact_class: str, item_id: str) -> StructureMessage:
 
 
 def test_a_hierarchy_association_resolves_to_the_dimension_it_organises() -> None:
-    """The third shape #404 measured, and the one that fails on a *single*
+    """The third shape the item-reference report measured, and the one that fails on a *single*
     field: `DataStructure.time_dimension` is one component, not a list, so an
     accessor column in a table of (scheme, accessor) rows could not have named
     it — `item_fields` reads the declaration, and a single item field and a
     container of them are both item fields."""
+    # Regression: #404.
     assert validate_references(_closed(_with_association("Dimension", "GEO"))) is None
     assert validate_references(_closed(_with_association("TimeDimension", "TIME_PERIOD"))) is None
 
@@ -971,7 +976,7 @@ def test_the_alias_groups_are_symmetric_and_lose_nothing() -> None:
 
 def test_a_version_less_reference_resolves_to_the_version_present() -> None:
     """The second false positive in the same function, and the same symptom: a
-    target plainly in the message, reported missing (#404).
+    target plainly in the message, reported missing.
 
     SDMX writes *no version* for "latest". The known set registered an artefact
     under the version it has and nothing else, so a version-less reference
@@ -979,6 +984,7 @@ def test_a_version_less_reference_resolves_to_the_version_present() -> None:
     item ones. The readers' own resolution index has always registered both
     spellings (`_common.index_artefact`).
     """
+    # Regression: #404.
     dsd = DataStructure(id="DSD1", maintainer="AG", version="1.0.0", name={"en": "dsd"})
     flow = Dataflow(
         id="DF1",
@@ -1031,7 +1037,7 @@ def test_item_urns_cost_one_make_per_scheme_and_item_class(monkeypatch: pytest.M
 
     Asserted as an **exact** count, not a bound: every term is knowable. Three
     scheme URNs (the concept scheme `_closed` adds, since every component has
-    a concept, #492), one `Code` and one `Concept` prefix, and four component
+    a concept), one `Code` and one `Concept` prefix, and four component
     prefixes for the fields of the DSD that are populated — `measure_dimension`
     and `groups` are None, so they are never reached. A bound of ``< 100`` would have passed a
     regression to one build per item on any codelist smaller than that.

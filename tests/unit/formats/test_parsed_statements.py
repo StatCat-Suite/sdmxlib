@@ -1,4 +1,4 @@
-"""The parse cache for fixed store reads (GH-39).
+"""The parse cache for fixed store reads.
 
 Guarded by counts, not clocks: what it promises is that a text is parsed once,
 not that a read is some number of microseconds faster.

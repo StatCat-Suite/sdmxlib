@@ -1,9 +1,9 @@
-"""Every script under `bench/` and `tools/` takes its arguments through typer (GH-326).
+"""Every script under `bench/` and `tools/` takes its arguments through typer.
 
 `argparse` returns a `Namespace` pyrefly cannot check, so the option a script
 declares and the attribute it reads were two strings nothing tied together:
-GH-250 left `bench/tier3/bench_tier3.py` reading an attribute it never
-declared, past a green `just ci`. typer builds the options from the function's
+`bench/tier3/bench_tier3.py` read an attribute it never declared, past a green
+`just ci`. typer builds the options from the function's
 parameters, so pyrefly checks every use.
 
 Each script's `--help` runs here, so a script that no longer imports fails
@@ -14,6 +14,8 @@ These run `bench/` and `tools/` from the checkout through `runpy`: mutmut's
 `mutants/` copy holds neither, and a test importing from them would abort a
 mutation run (`test_count_any.py`).
 """
+
+# The `bench_tier3.py` case is GH-250.
 
 import functools
 import re

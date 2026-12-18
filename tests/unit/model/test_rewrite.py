@@ -1,9 +1,10 @@
-"""`sl.rewrite`: change artefacts' identities, and every reference follows (GH-406).
+"""`sl.rewrite`: change artefacts' identities, and every reference follows.
 
-The migration in GH-399 re-versions most of a registry (`X.Y` → `X.Y.0`) and
+A version migration re-versions most of a registry (`X.Y` → `X.Y.0`) and
 renames a few artefacts; each reference has to follow, including the item
 URNs that point into a scheme (`Concept=A:CS(1.0).FREQ`).
 """
+# The migration this serves is GH-399's.
 
 import attrs
 import pytest

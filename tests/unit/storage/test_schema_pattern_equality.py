@@ -1,4 +1,4 @@
-"""sdmxlib's id and version regexes accept exactly the strings their schema types do (GH-504).
+"""sdmxlib's id and version regexes accept exactly the strings their schema types do.
 
 Each regex is compared with the schema type it implements as a regular
 language over every string (`tests.support.regular`), read from the vendored
@@ -229,8 +229,9 @@ def test_the_schema_types_differ_where_the_formats_do():
     assert (found.text, found.accepted_by) == ("1" + chr(0x660), "SDMX-ML 3.0 VersionType")
 
 
+# The mutants come from GH-504's mutant run.
 #: Each mutant is one edit to a regex in the scope, and the shortest string
-#: that tells it from the schema type (GH-504's mutant run).
+#: that tells it from the schema type.
 _MUTANTS = [
     pytest.param(
         version._GRAMMAR_30.pattern.replace(r"(\.(0|[1-9][0-9]*)){2}", r"(\.(0|[1-9][0-9]*)){2,3}"),

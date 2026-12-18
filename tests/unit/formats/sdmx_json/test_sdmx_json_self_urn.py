@@ -1,4 +1,4 @@
-"""Every written maintainable states its own URN (#406).
+"""Every written maintainable states its own URN.
 
 The SDMX-JSON structure writer emitted neither form of an artefact's identity:
 no ``urn`` property and no ``links`` entry with ``rel="self"``. A consumer
@@ -7,15 +7,17 @@ produced — a downstream REST service carried a whole module to splice the iden
 in, plus a hand-kept table of 17 collection-key → (package, class) pairs, which
 is a copy of what the model already knows.
 
-**One form, not two.** #406 asked for the ``urn`` property as well, reading the
-spec as accepting either. Neither vendored schema defines one. Both put the
-self-URN in ``links`` and say so on `IdentifiableType`: *"Also used to specify
-the URI or the URN to itself."* 2.0 tolerates an extra property because its
+**One form, not two.** The spec reads as accepting a ``urn`` property as
+well. Neither vendored schema defines one. Both put the self-URN in
+``links`` and say so on `IdentifiableType`: *"Also used to specify the URI
+or the URN to itself."* 2.0 tolerates an extra property because its
 objects are open; 2.1 closes them with ``unevaluatedProperties`` and rejects it
 — which is what `test_wire_conformance_gate` reported, as 72 invalid documents,
 when the property was emitted. The tests below assert the property's *absence*
 for that reason.
 """
+
+# The request for both forms, and the decision against the property, are in #406.
 
 from __future__ import annotations
 
@@ -90,13 +92,14 @@ def test_the_self_link_carries_the_urn_and_no_href() -> None:
 
 
 def test_no_top_level_urn_property_is_emitted() -> None:
-    """The half of #406 that had to be declined, and why.
+    """The top-level ``urn`` property is declined, and why.
 
     2.1 closes every object with ``unevaluatedProperties``, so a ``urn``
     property makes the document invalid. This asserts the absence directly
     rather than leaving it to the conformance gate, because the gate would
     report it as "72 documents rejected" without naming the cause.
     """
+    # The declined half of #406.
     data = _written(_message())
     offenders = [
         f"{key}[{artefact.get('id')}]"
@@ -110,7 +113,8 @@ def test_no_top_level_urn_property_is_emitted() -> None:
 
 def test_the_uri_link_still_round_trips_beside_it() -> None:
     """`read_uri` ignores every ``rel`` but ``describedby``, so the identity
-    link cannot be mistaken for the artefact's ``@uri`` (#238)."""
+    link cannot be mistaken for the artefact's ``@uri``."""
+    # Regression: #238.
     codelist = sl.Codelist(id="CL", maintainer="AG", version="1.0", name={"en": "cl"}, uri="https://example.org/about")
     written = wjson.write(sl.StructureMessage(codelists=[codelist]))
 

@@ -1,4 +1,4 @@
-"""`sl.check_serialisable`: a builder checks its structures write before publishing (GH-193).
+"""`sl.check_serialisable`: a builder checks its structures write before publishing.
 
 The check itself is `serialize`'s and has its own tests; these pin that it
 answers per version as a builder calls it.

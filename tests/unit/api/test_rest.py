@@ -113,10 +113,9 @@ def test_parse_component_filter_for_key_dim_extends_existing():
 
 
 def test_parse_keeps_empty_attribute_value_lists():
-    """An empty OR-set survives the parse layer (#256).
+    """An empty OR-set survives the parse layer.
 
-    It used to be dropped, which meant ``{"GEO_LEVEL": []}`` widened the query
-    to every row — while constructing the same filter directly produced
+    Dropping it widened ``{"GEO_LEVEL": []}`` to every row — while constructing the same filter directly produced
     ``IN ()`` and crashed. Same input, two answers, one of them a parser error.
     """
     cf = parse_components("all", {"GEO_LEVEL": []}, KEY_DIMS)
@@ -218,8 +217,7 @@ class FakeRelation:
     """Minimal SqlRelation stub for unit-testing the dispatch path.
 
     `columns` is part of the protocol — declared there so arity is checkable
-    rather than promised in prose — and this stub did not have it, which
-    nothing caught while `tests/` was unchecked (#347). One column, which is
+    rather than promised in prose. One column, which is
     what `IN (<subquery>)` needs and what these tests exercise.
     """
 

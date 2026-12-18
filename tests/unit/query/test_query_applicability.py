@@ -1,11 +1,11 @@
-"""`q.hierarchy_applicability` — which hierarchy applies, resolved once (#372).
+"""`q.hierarchy_applicability` — which hierarchy applies, resolved once.
 
 The rule is SDMX's: a `HierarchyAssociation` naming this dataflow as its
 context is *scoped* and beats an *unscoped* one, which is the default for any
 flow whose DSD carries that component. Stating it in the DDL rather than in
 Python is what makes the path language, `LocalRegistry.applicable_hierarchies`
-and a downstream consumer read the same answer — the divergence #372 opened
-with was two implementations disagreeing about ambiguity.
+and a downstream consumer read the same answer; two implementations had
+disagreed about ambiguity.
 
 Every fixture here is built to *discriminate*. One flow with one association
 would confirm any implementation, including one that ignores the correlation
@@ -229,9 +229,10 @@ def test_the_relation_agrees_with_the_python_resolver(reg: sl.LocalRegistry) -> 
     """The differential check stage 2 exists for.
 
     `applicable_hierarchies` walks objects; the view walks rows. They are
-    different implementations of one rule, and #372 exists because two such
-    implementations had already drifted apart on ambiguity.
+    different implementations of one rule, and two such implementations had
+    already drifted apart on ambiguity.
     """
+    # Regression: #372.
     for flow_id in ("CPI_FLOW", "TRADE_FLOW"):
         flow = reg.get(sl.Dataflow.urn_for(agency="SC", id=flow_id, version="1.0"))
         assert flow is not None

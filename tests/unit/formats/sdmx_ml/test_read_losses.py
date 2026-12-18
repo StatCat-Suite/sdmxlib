@@ -1,4 +1,4 @@
-"""What an SDMX-ML read cannot hold is recorded, never dropped silently (#422).
+"""What an SDMX-ML read cannot hold is recorded, never dropped silently.
 
 Two halves, as in `formats/sdmx_ml/_losses.py`:
 
@@ -208,9 +208,8 @@ _UNMODELLED = {
         "VtlMappingScheme",
     ],
 }
-#: 3.1's AvailabilityConstraint was here until #421 modelled it, and
-#: DataConsumerScheme and OrganisationUnitScheme until #469, and
-#: MetadataConstraint until GH-23, and ReportingTaxonomy and ReportingTaxonomyMap until GH-24.
+#: 3.1 leaves unmodelled the same classes 3.0 does: the model holds its AvailabilityConstraint,
+#: DataConsumerScheme, OrganisationUnitScheme, MetadataConstraint, ReportingTaxonomy and ReportingTaxonomyMap.
 _UNMODELLED["3.1"] = _UNMODELLED["3.0"]
 
 
@@ -224,7 +223,8 @@ def _containers(version: str) -> dict[str, str]:
     }
 
 
-#: Modelled without being maintainable: 3.1's availability has no identity (#421).
+# The modelling decision is #421.
+#: Modelled without being maintainable: 3.1's availability has no identity.
 _MODELLED_VALUES = frozenset({"AvailabilityConstraint"})
 
 
@@ -328,8 +328,8 @@ def test_the_maximal_message_reads_back_from_sdmx_json_with_nothing_lost() -> No
 
 
 def test_an_object_form_region_value_decodes() -> None:
-    """The schema allows `{"value": …}` as well as a bare string; the object
-    form failed the whole document's decode until #422."""
+    """The schema allows `{"value": …}` as well as a bare string, and the object form decodes."""
+    # Regression: #422.
     body = _maximal_json()
     _json_object_value(body)
     back = json_reader.read(json.dumps(body).encode())
@@ -386,7 +386,7 @@ def test_an_unread_section_is_refused_entry_by_entry(key: str) -> None:
 def test_a_key_no_struct_declares_is_reported_wherever_it_sits(
     where: Callable[[dict[str, object]], object], construct: str
 ) -> None:
-    """No row names a vendor's key: the raw walk beside the structs finds it at any depth (#422)."""
+    """No row names a vendor's key: the raw walk beside the structs finds it at any depth."""
     body = _maximal_json()
     target = where(body)
     assert isinstance(target, dict)
@@ -407,12 +407,13 @@ def test_the_walk_counts_each_occurrence() -> None:
 
 
 def test_the_walk_caches_each_struct_class_once() -> None:
-    """The cost guard (#422): wire names are read once per struct class, not per object.
+    """The cost guard: wire names are read once per struct class, not per object.
 
     Per object, they were most of the walk — a 100,000-code codelist read in
     8.7 s took 16.8 s; cached, the walk is within noise of nothing. The walk
-    runs when `lost` is first read (#461), so each read here asks for it.
+    runs when `lost` is first read, so each read here asks for it.
     """
+    # The measurement is in #422; the lazy walk is #461.
     from sdmxlib.formats.sdmx_json import _losses
 
     data = json_writer.write(maximal.message())

@@ -1,7 +1,6 @@
 """`partial=False` must reach the wire, not be answered from a partial cache.
 
-Found while removing the `latest` cache (#338). The integration test that
-claimed to check this — `test_resolve_partial_false_has_more_codes_than_partial`
+The integration test that claimed to check this — `test_resolve_partial_false_has_more_codes_than_partial`
 — had **never** exercised it: its cassette holds a single
 ``detail=referencepartial`` interaction, because the `partial=False` call was
 answered from the `_resolved_latest` index and the ``detail=full`` request was
@@ -15,10 +14,10 @@ wrong answer to an explicit question.
 Stubbed at the transport so both responses are ours: the point is which request
 goes out and which artefact comes back, neither of which needs a real provider.
 
-**Every test here is parametrised over a pinned URN and a `latest` one**, and
-that is #344: the original file used `latest` throughout, and three of the four
-tests below failed against a pinned URN when finally asked. `latest` re-asks
-every time because it is a pointer (#338), so it happened to issue the
+**Every test here is parametrised over a pinned URN and a `latest` one.**
+Written with `latest` alone, three of the four tests below passed while failing
+against a pinned URN. `latest` re-asks every time because it is a pointer, so
+it happened to issue the
 `detail=full` request on the way past — for reasons that had nothing to do with
 `partial`. The pinned path was answered from `_resolved_map`, which recorded
 *that* a URN had been resolved and not *how completely*.
@@ -26,6 +25,8 @@ every time because it is a pointer (#338), so it happened to issue the
 A guard that only exercises the case which passes for an unrelated reason is
 the shape worth watching for. Both URN kinds, always.
 """
+
+# Found while removing the `latest` cache (#338); the pinned-URN failures are #344.
 
 from __future__ import annotations
 
@@ -105,10 +106,11 @@ def _registry(handler):
 def test_partial_false_issues_a_full_request_after_a_partial_one(urn) -> None:
     """The request that was never made.
 
-    Before #338 the second call was served from the `latest` index and no
+    With a `latest` index, the second call was served from it and no
     ``detail=full`` request went out — provably, since the recorded cassette
     for the integration test contains only the partial one.
     """
+    # Regression: #338.
     handler, seen = _serving_by_detail()
     with _registry(handler) as reg:
         reg.get(urn, resolve=True)
@@ -145,14 +147,13 @@ def test_partial_false_returns_the_untrimmed_codelist(urn) -> None:
 @pytest.mark.parametrize("urn", URNS.values(), ids=URNS.keys())
 def test_a_fuller_fetch_upgrades_the_interned_codelist(urn) -> None:
     """Surprising, and deliberate: a reference finds its target in the registry
-    on each access (#492), so after a later fetch carrying more of
+    on each access, so after a later fetch carrying more of
     `CL_FREQ(1.0)`, the DSD handed out earlier finds the fuller codelist.
 
     A caller still holding the first DSD sees its codelist grow. That is not a
     stale-cache bug — it is the same pinned artefact, more completely known —
     but it does mean *"read the codes, then re-fetch, then compare"* measures
-    nothing. Written down because it cost a test-design mistake to find. It
-    used to happen by filling in the earlier object; nothing is written now.
+    nothing. Written down because it cost a test-design mistake to find.
     """
     handler, _ = _serving_by_detail()
     with _registry(handler) as reg:
@@ -191,7 +192,7 @@ def test_a_partial_request_after_a_full_one_is_still_answered(urn) -> None:
 def test_a_pointer_re_asks_for_the_partial_detail_it_was_given() -> None:
     """The `latest` half of the pair above.
 
-    A pointer is never served from the session (#338), so `partial=True` after
+    A pointer is never served from the session, so `partial=True` after
     `partial=False` goes back out — and comes back trimmed, which is what was
     asked for. Not a downgrade of the earlier answer: it is a *later* answer to
     a *different* question.
@@ -211,14 +212,13 @@ def test_a_partial_request_after_a_full_one_costs_no_request() -> None:
     """Completeness is *ordered*, and this is the direction that follows.
 
     `FULL` satisfies a request for `PARTIAL`, so the second call is a hit.
-    Before #344 this happened by accident — the boolean said "resolved" and
-    both directions hit, which is also why the bug existed. Now it is the
-    ordering doing it, and worth pinning: a fix that keyed the cache on
+    The ordering does it, and is worth pinning: a fix that keyed the cache on
     `partial` instead would re-fetch here for nothing.
 
-    Pinned only. A `latest` URN is a pointer and re-asks whatever is held
-    (#338), so it cannot show a cache hit and is not making this promise.
+    Pinned only. A `latest` URN is a pointer and re-asks whatever is held,
+    so it cannot show a cache hit and is not making this promise.
     """
+    # A boolean "resolved" flag made both directions hit, by accident (#344).
     handler, seen = _serving_by_detail()
     with _registry(handler) as reg:
         reg.get(URNS["pinned"], resolve=True, partial=False)

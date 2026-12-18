@@ -4,7 +4,7 @@
 forked too — then trimmed. `<str:TargetDataType>` was dropped from the 3.1
 `with_representation_map_variants.xml`, and the 3.1 reader and writer both
 stopped handling it. The round-trip guard passed the whole time, because both
-sides had lost the same thing (#345).
+sides had lost the same thing.
 
 That is the failure mode a round-trip test cannot see by construction: it
 compares a document against itself, so anything absent from the document is
@@ -15,6 +15,8 @@ Not a claim that the generations are identical — 3.1 really did drop
 a claim that a difference is a *decision*, listed below with a reason, rather
 than something that happened when a file was copied.
 """
+
+# Regression: #345.
 
 from __future__ import annotations
 
@@ -31,7 +33,7 @@ _FIXTURES = ROOT / "tests" / "fixtures"
 
 #: Elements the 3.0 corpus exercises and the 3.1 one deliberately does not.
 #: An entry is a decision, and needs a reason the XSD supports — not "nobody
-#: got round to it", which is what produced #345.
+#: got round to it", which is how the 3.1 reader lost `<str:TargetDataType>`.
 _ONLY_IN_30: dict[str, str] = {
     # Declared three times in the 3.0 XSD and not at all in 3.1: the element
     # was removed, not moved. `formats/gaps.py` carries the matching entry, so
@@ -61,7 +63,7 @@ def test_the_corpora_are_both_non_trivial() -> None:
 
 
 def test_no_element_is_covered_only_by_the_3_0_fixtures() -> None:
-    """The direction that hid #345.
+    """The direction that hid the 3.1 reader's lost `<str:TargetDataType>`.
 
     A 3.1 reader can only be *tested* on what its fixtures contain, so an
     element the 3.0 corpus exercises and the 3.1 corpus does not is an

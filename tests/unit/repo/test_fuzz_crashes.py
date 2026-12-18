@@ -1,4 +1,4 @@
-"""Replay every crash input the fuzzer found, and keep the fuzz targets honest (GH-241).
+"""Replay every crash input the fuzzer found, and keep the fuzz targets honest.
 
 A crash input lives in `tests/fuzz/crashes/<target>/`, saved from the hosted
 job's artifact when its fix lands, and is replayed here through the same

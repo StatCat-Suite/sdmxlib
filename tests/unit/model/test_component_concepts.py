@@ -1,4 +1,4 @@
-"""Every kind of DSD component needs a concept, refused as it is built (#506).
+"""Every kind of DSD component needs a concept, refused as it is built.
 
 The rule was applied to `dimensions`, `attributes` and `measures` — the three
 lists — and so missed the two single-valued components. A `TimeDimension` or
@@ -38,7 +38,7 @@ _BASE = sl.DataStructure(
 type _Concept = sl.Ref[sl.Concept] | None
 
 #: `_BASE` with one component of each class added, with or without a concept.
-#: `evolve`, because it runs the construction rules as the constructor does (#492).
+#: `evolve`, because it runs the construction rules as the constructor does.
 _SLOTS: dict[type, Callable[[_Concept], sl.DataStructure]] = {
     sl.Dimension: lambda c: attrs.evolve(_BASE, dimensions=[*_BASE.dimensions, sl.Dimension(id="X", concept=c)]),
     sl.TimeDimension: lambda c: attrs.evolve(_BASE, time_dimension=sl.TimeDimension(concept=c)),

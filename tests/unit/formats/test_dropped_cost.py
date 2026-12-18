@@ -1,4 +1,4 @@
-"""What leaving out a format's unholdable artefacts costs a write (#464).
+"""What leaving out a format's unholdable artefacts costs a write.
 
 `gaps.dropped` walks every reference in a message to find what the target
 format cannot hold. On BIS's DSDs written as SDMX-ML 2.1 it was 9.5 of 16 ms,
@@ -60,13 +60,14 @@ def test_a_write_walks_the_artefact_classes_once() -> None:
 
 
 def test_a_class_defined_later_is_seen() -> None:
-    """The cache must not freeze a partial answer, which was #405.
+    """The cache must not freeze a partial answer.
 
     An import that defines a new artefact class has to reach the next lookup.
     The probe class is dropped again afterwards, with the cache that holds it,
     so no other test sees it: deleting a class defines nothing, so the cache
     cannot tell (see `maintainable_classes`).
     """
+    # Regression: #405.
     before = _items.maintainable_classes()
 
     class LaterArtefact(MaintainableArtefact):

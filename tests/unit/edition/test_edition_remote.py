@@ -1,4 +1,4 @@
-"""Remote verification by size and a digest the store keeps, and the reserved signature file (GH-125, GH-181).
+"""Remote verification by size and a digest the store keeps, and the reserved signature file.
 
 The lookup here reads the local files and reports them as a blob store would,
 so a clean bundle verifies clean and each test changes one thing the store

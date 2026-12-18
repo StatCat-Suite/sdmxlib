@@ -201,7 +201,7 @@ def test_a_flow_with_no_agreements_survives_a_projection(reg: sl.LocalRegistry) 
     )
     rows = dict(zip(frame["flow"].to_list(), frame["providers"].to_list(), strict=True))
     assert sorted(rows["DF_CPI"]) == ["BIS", "ECB"]
-    # `[]`, not None — an empty fan-out collects to empty (#341).
+    # `[]`, not None — an empty fan-out collects to empty.
     assert rows["DF_BARE"] == []
 
 
@@ -236,7 +236,7 @@ def test_an_item_reaches_its_scheme(reg: sl.LocalRegistry) -> None:
 
 
 def test_an_agency_scheme_is_flat() -> None:
-    """``AgencyType`` restricts ``Parent`` away in every format, so no model field and no edge (#419)."""
+    """``AgencyType`` restricts ``Parent`` away in every format, so no model field and no edge."""
     for name in ("parent", "children", "ancestors", "descendants", "depth"):
         assert not hasattr(q.agency, name), name
     assert not [e for e in EDGES if e.source == "agency" and e.target == "agency"]

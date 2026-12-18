@@ -1,9 +1,9 @@
-"""`Query.canonical_key()` — #270's contract, for the new language.
+"""`Query.canonical_key()` — the canonical-form contract, for the new language.
 
-A cache downstream keys on what we hand it. Until #270 the only thing we could
-hand it was order-dependent: `filter(a).filter(b)` and `filter(b).filter(a)`
-mean the same thing, produce different SQL text, and compare unequal as values,
-so a consumer keying on either lost hits it should have had.
+A cache downstream keys on what we hand it. SQL text and the IR are both
+order-dependent: `filter(a).filter(b)` and `filter(b).filter(a)` mean the same
+thing, produce different SQL text, and compare unequal as values, so a consumer
+keying on either would lose hits it should have.
 
 Three properties, each load-bearing and each asserted here:
 
@@ -83,7 +83,7 @@ def test_the_key_holds_no_process_local_state(reg: sl.LocalRegistry) -> None:
 
 
 def test_filter_order_does_not_change_the_key(reg: sl.LocalRegistry) -> None:
-    """The whole of #270."""
+    """Two filters in either order give one key."""
     base = reg.query(q.codelist)
     first = base.filter(q.codelist.id == "CL").filter(q.codelist.agency == "ESTAT")
     second = base.filter(q.codelist.agency == "ESTAT").filter(q.codelist.id == "CL")
@@ -265,7 +265,7 @@ def test_the_plan_holds_the_question_and_the_query_holds_the_binding() -> None:
     # picks them out here.
     query_fields = attrs.fields(Query)
     assert {f.name for f in query_fields if f.eq} == {"plan"}
-    # `_prepare` joined them in #312: a REST-backed query must fetch before it
+    # `_prepare` is wiring too: a REST-backed query must fetch before it
     # can answer, and that is wiring by the same test — two queries meaning the
     # same thing must key identically whether or not one has to fetch first.
     #
@@ -289,7 +289,7 @@ def test_the_commutative_fields_name_a_class_that_exists() -> None:
     Both are plain strings, so moving `predicates` off `Query` and onto `Plan`
     left the entries pointing at nothing — and the symptom is not an error but
     `filter(a).filter(b)` and `filter(b).filter(a)` silently keying
-    differently, i.e. a cache miss where #270 promised a hit. The property
+    differently, i.e. a cache miss where the key promises a hit. The property
     below covers the `Plan` pair; this covers every entry, including the four
     older DSLs', against the same drift.
     """

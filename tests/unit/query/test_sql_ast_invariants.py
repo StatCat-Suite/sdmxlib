@@ -1,4 +1,4 @@
-"""Structural invariants over every SQL statement the library emits (#257).
+"""Structural invariants over every SQL statement the library emits.
 
 Three properties should hold of any statement, whatever query produced it:
 
@@ -10,24 +10,27 @@ Three properties should hold of any statement, whatever query produced it:
 
 ## Not a parse check
 
-The query DSLs already **execute** every generated query against real DuckDB
-(#248/#249), and executing subsumes parsing — "does it parse" would be strictly
+The query DSLs already **execute** every generated query against real DuckDB,
+and executing subsumes parsing — "does it parse" would be strictly
 weaker than what exists. What these add is structural: a statement can run
 perfectly and still have a user value welded into its text, or name a relation
 nobody intended.
 
-## Relationship to #250
+## Relationship to the hostile-value suite
 
-#250 asserted the same structural property the narrow way: build a query with a
+`test_properties_hostile_values.py` asserted the same structural property the
+narrow way: build a query with a
 benign value and again with a hostile one, and require the SQL to be
 byte-identical. That works and needs no dependency, but proves only that *the
 value under test* did not leak. This generalises it to "no literal anywhere in
 any WHERE we can generate", so the byte-identity assertion was **folded in
-here** rather than kept in both places — #257 asked for that explicitly.
+here** rather than kept in both places.
 
-What stays in #250 is its semantic half, which this says nothing about: a
+What stays in the hostile-value suite is its semantic half, which this says nothing about: a
 hostile value must still *match the right rows*.
 """
+
+# The hostile-value suite is #250; folding its structural half in here is #257.
 
 import subprocess
 import sys
@@ -136,7 +139,7 @@ def test_node_queries_satisfy_every_invariant(h: Hierarchy):
 @settings(max_examples=_EXAMPLES, deadline=None)
 @given(cl=forest_codelists(), needle=hostile_strings())
 def test_a_hostile_value_never_reaches_the_sql_text(cl: Codelist, needle: str):
-    """#250's structural assertion, generalised (#257).
+    """The hostile-value suite's structural assertion, generalised.
 
     The narrow form compared a hostile query's SQL against a benign one's and
     required byte-identity. This asks the stronger question directly: is there
@@ -225,7 +228,7 @@ def test_each_invariant_accepts_the_benign_case(sql: str, checker) -> None:
 
 
 def test_duckdb_runs_every_statement_in_a_multi_statement_string() -> None:
-    """The measurement `assert_single_statement` exists for (#257).
+    """The measurement `assert_single_statement` exists for.
 
     Pinned as a test because the whole invariant rests on it: if a future
     DuckDB rejected multi-statement `execute`, the single-statement assertion
@@ -244,7 +247,7 @@ def test_duckdb_runs_every_statement_in_a_multi_statement_string() -> None:
 
 
 def test_sqlglot_is_test_only() -> None:
-    """`sqlglot` must not reach the runtime dependency set (#257).
+    """`sqlglot` must not reach the runtime dependency set.
 
     A SQL parser is a large dependency to impose on every consumer for a check
     that belongs in the suite, and the `order_by` decision in

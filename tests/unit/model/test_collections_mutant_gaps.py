@@ -1,9 +1,9 @@
-"""Tests closing the real gaps `collections.py`'s surviving mutants found (#253).
+"""Tests closing the real gaps `collections.py`'s surviving mutants found.
 
-The #213 pilot reported 27 survivors here. Re-running after all the test work
+The mutation pilot reported 27 survivors here. Re-running after all the test work
 since: **still exactly 27** of 179 mutants — 145 killed, 3 timeout, 3 segfault,
 1 no-tests. Nothing that landed in between touched them, which is the
-calibration #253 wanted on how much four properties actually pin.
+calibration wanted on how much four properties actually pin.
 
 Triage of all 27 is recorded in `docs/design/mutation-testing.md`. This file
 holds the ones that were **real gaps**: a mutant changes behaviour a caller can
@@ -17,6 +17,7 @@ direct coverage at all, while the four existing properties concentrate on
 pin aggregate claims; they say nothing about a lookup returning the wrong one
 of two artefacts.
 """
+# The pilot is #213; the calibration was asked for in #253.
 
 import pytest
 
@@ -169,7 +170,7 @@ def test_artefactlist_to_dict_uses_the_key_function_per_item(artefacts) -> None:
 
 
 def test_the_collections_are_honestly_unhashable() -> None:
-    """`__hash__` is `None`, so the *declaration* is the refusal (#290).
+    """`__hash__` is `None`, so the *declaration* is the refusal.
 
     This test used to pin the bug rather than the fix. `__hash__` was
     `hash(self._items)`, which worked for the empty list and raised
@@ -207,7 +208,7 @@ def test_the_error_names_the_collection_not_its_contents() -> None:
 
 
 def test_a_message_refuses_in_its_own_name() -> None:
-    """The same claim, one level up (#290).
+    """The same claim, one level up.
 
     `StructureMessage` and `MetadataMessage` are `@frozen`, so attrs generated
     a `__hash__` for them — which worked only while the message was *empty*,

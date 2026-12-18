@@ -1,4 +1,4 @@
-"""A name whose text is blank in some language names nothing, and is refused (#452).
+"""A name whose text is blank in some language names nothing, and is refused.
 
 ``TextType`` is ``xs:string``, so an empty ``<com:Name xml:lang="en"/>`` is
 schema-valid; but a strict registry treats it as missing. FMR refused a
@@ -10,10 +10,11 @@ disagreed with each other and with themselves:
 * whitespace-only text passed everywhere.
 
 Now a name field refuses blank text in any language as it is set
-(`_rules.named`, #492), and the SDMX-ML reader reads an empty element as the
+(`_rules.named`), and the SDMX-ML reader reads an empty element as the
 empty text it is, so every path agrees: such a name cannot be built, so it
 cannot be written, and a reader refuses the artefact that holds one.
 """
+# Regression: #452.
 
 import json
 
@@ -92,11 +93,11 @@ def test_an_empty_description_is_read_as_written() -> None:
 
 @pytest.mark.parametrize("text", ["\x0b", "\x0c", " \x0b "])
 def test_a_forbidden_character_is_named_before_blankness(text: str) -> None:
-    """Python strips U+000B and U+000C as whitespace, but XML cannot hold them: that is the finding (#452)."""
+    """Python strips U+000B and U+000C as whitespace, but XML cannot hold them: that is the finding."""
     assert "which XML cannot represent" in _refused({"en": text}).message
 
 
-# ── every nameable class refuses as its name is set (#492) ───────────────────
+# ── every nameable class refuses as its name is set ───────────────────
 
 _NAMEABLE_ITEMS = (
     sl.Code,

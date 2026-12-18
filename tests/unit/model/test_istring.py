@@ -1,4 +1,4 @@
-"""InternationalString as a mapping from language tag to `LocalisedString` (GH-309).
+"""InternationalString as a mapping from language tag to `LocalisedString`.
 
 The stored map holds `str` texts; a lookup builds the `LocalisedString` it
 returns. Errors follow `dict`: a malformed tag raises from every operation,

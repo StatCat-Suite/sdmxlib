@@ -1,4 +1,4 @@
-"""A bundle's manifest: a token per publication, a checksum per file (GH-66, GH-123).
+"""A bundle's manifest: a token per publication, a checksum per file.
 
 Two builds from the same inputs differ in every file's bytes, so identity is
 the writer's `token`, minted when a publication's build starts, and the sha256
@@ -122,7 +122,7 @@ def test_a_manifest_on_another_schema_is_refused_before_the_store_is_opened(bund
 
 
 def test_an_edition_whose_manifest_is_the_inventorys_opens(bundle: Path) -> None:
-    """The digest the Inventory records for the edition (GH-336)."""
+    """The digest the Inventory records for the edition."""
     seal(bundle, product_id="b", producer=_PRODUCER)
     digest = hashlib.sha256((bundle / MANIFEST_NAME).read_bytes()).hexdigest()
     with sl.LocalRegistry.edition(bundle, manifest_sha256=digest) as reg:
@@ -130,7 +130,7 @@ def test_an_edition_whose_manifest_is_the_inventorys_opens(bundle: Path) -> None
 
 
 def test_a_manifest_other_than_the_inventorys_is_refused_before_it_is_parsed(bundle: Path) -> None:
-    """The bytes are hashed first: a manifest that would not parse is refused for its digest (GH-336)."""
+    """The bytes are hashed first: a manifest that would not parse is refused for its digest."""
     seal(bundle, product_id="b", producer=_PRODUCER)
     path = bundle / MANIFEST_NAME
     recorded = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -148,7 +148,7 @@ def test_a_manifest_other_than_the_inventorys_is_refused_before_it_is_parsed(bun
 
 def test_an_unpublished_bundle_is_refused_by_bundle_and_resumes_to_build(bundle: Path) -> None:
     """`bundle()` opens published publications only; one still being built
-    reopens with `build(resume=)`, writable, and has no manifest yet (GH-122)."""
+    reopens with `build(resume=)`, writable, and has no manifest yet."""
     with pytest.raises(ManifestError, match="not a sealed edition"):
         sl.LocalRegistry.edition(bundle)
     with sl.LocalRegistry.build(bundle.parent, resume=bundle.name) as reg:

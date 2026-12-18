@@ -1,4 +1,4 @@
-"""Every maintainable's `msg_field` names a real slot — #362.
+"""Every maintainable's `msg_field` names a real slot.
 
 `msg_field` is a string on the artefact class that says which message
 collection it belongs in. `StructureMessage.containing` dispatches on it, and
@@ -14,6 +14,7 @@ one — and visible immediately to this, which enumerates the classes instead.
 The pairing is what makes it worth a test. Either side alone looks fine; only
 comparing them finds a half-wired artefact.
 """
+# Regression: #362.
 
 from __future__ import annotations
 

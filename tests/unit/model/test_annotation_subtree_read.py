@@ -1,4 +1,4 @@
-"""An artefact's annotations are read by index, not by scanning the table (#426).
+"""An artefact's annotations are read by index, not by scanning the table.
 
 `get()` of a codelist, concept scheme or DSD reads every annotation the
 artefact owns: its own, its items', its parts'. The read matched
@@ -10,6 +10,7 @@ to find a DSD's 2 annotations, two thirds of `LocalRegistry.obs()`.
 The guard counts rows scanned, which DuckDB's detailed profile reports per
 operator: the subject itself, not a clock or the statement's text.
 """
+# The measurement is in #426.
 
 import json
 from collections.abc import Callable, Iterator

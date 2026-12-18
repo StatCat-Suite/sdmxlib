@@ -1,4 +1,4 @@
-"""A draft is left out of SDMX-ML 2.1 output, with what references it (#420, #424).
+"""A draft is left out of SDMX-ML 2.1 output, with what references it.
 
 2.1's version grammar has no form for an extension, so `1.0.0-draft` cannot be
 written. Stripping the suffix would make a draft look final and could collide
@@ -159,7 +159,8 @@ def test_a_message_without_drafts_is_written_as_given() -> None:
 
 
 def test_a_wildcard_reference_is_still_refused_not_left_out() -> None:
-    """Not a draft: late binding has no 2.1 form either, and #422 decides it."""
+    """Not a draft: late binding has no 2.1 form either, and is refused."""
+    # The refusal is decided in #422.
     with pytest.raises(sl.ValidationError, match=re.escape("Dataflow:DF.structure")):
         sl.serialize(StructureMessage(dataflows=[_flow("1.0+.0")]), version="2.1")
 

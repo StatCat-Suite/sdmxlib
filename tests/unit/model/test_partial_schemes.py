@@ -1,11 +1,11 @@
-"""A partial item scheme against its full scheme, as a registry adds one over the other (GH-298).
+"""A partial item scheme against its full scheme, as a registry adds one over the other.
 
 SDMX 3.1 Section 2, §3.5.3.1 p. 37: a partial ItemScheme "cannot contain Items
 that are not present in the full ItemScheme and the content of any one Item
 (e.g., names and descriptions) cannot deviate from the content in the full
 ItemScheme". The two share a URN, so one message cannot hold both; a registry
 meets them when it adds one over the other. It keeps the full scheme, which
-holds every item the partial does, and warns (#481) for each item the partial
+holds every item the partial does, and warns for each item the partial
 adds or changes. Every field of an item is compared but the items nested under
 it, which a partial leaves out by design.
 """

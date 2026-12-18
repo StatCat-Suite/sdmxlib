@@ -1,8 +1,7 @@
-"""Generative coverage for the *other* query DSL — `item()`, `Query[T]`, the SQL seam (#251).
+"""Generative coverage for the *other* query DSL — `item()`, `Query[T]`, the SQL seam.
 
-%10's Hypothesis work treated "the query DSL" as the codelist filter DSL. There
-is a second one, and it is the one a user meets first — it is what CLAUDE.md's
-"Common patterns" shows:
+The codelist filter DSL is one query DSL. There is a second one, and it is the
+one a user meets first — it is what CLAUDE.md's "Common patterns" shows:
 
     dsd.dimensions.filter(sl.item("is_enumerated"))
     reg.query(sl.Dataflow, agency="ESTAT").browse()
@@ -12,17 +11,15 @@ property tests between them.
 
 ## Two findings that shaped what is written here
 
-**`ItemPredicate` has only `~`.** No `&`, no `|`. So the composition laws #251
-anticipated — and the De Morgan laws #260 explicitly deferred to this issue —
-have nothing to apply to. Double negation does; that is asserted below. This is
-the same shape as #260's own finding about the query DSLs, and it means the
-codebase has *no* boolean-algebra surface anywhere: negation is a per-field flag
+**`ItemPredicate` has only `~`.** No `&`, no `|`. So the composition and De Morgan laws
+have nothing to apply to. Double negation does; that is asserted below. It
+means the codebase has *no* boolean-algebra surface anywhere: negation is a per-field flag
 or a single unary operator, never a combinator tree.
 
 **`Query[T]` mutated.** `filter` appended to the receiver and returned `self`,
 so branching off a base query did not branch — both predicates landed on one
 object, and every other query class in the library is a frozen record that
-evolves. Filed as #291, pinned here, and **closed by deletion** in #306: the
+evolves. It was **closed by deletion**: the
 refinement surface ran *after* the fetch, so it could never be pushed to a
 provider and only made a full catalogue download look bounded. What is left is
 three fetch modes, and the properties below say what they still owe each
@@ -30,7 +27,7 @@ other.
 
 ## The uncovered lines, checked before writing
 
-#251 asked whether they were error paths or dead code. They are neither: the
+The question was whether they were error paths or dead code. They are neither: the
 gaps in `expr.py` and `filters.py` are `__invert__` / `__hash__` / `__repr__`,
 and the gaps in `api/query.py` are `DataQuery`'s fetch/pivot/stream methods —
 the *data* path, which needs a live fetcher and is not `Query[T]` at all.
@@ -43,8 +40,11 @@ a property. What remains is explained rather than chased:
   construction; covering them would mean instantiating a Protocol.
 - `api/query.py` × 10 — `DataQuery.fetch` / `pivot` / `pivot_to` / `fetch_to`.
   These need a live fetcher or streamer and belong with the data-plane suite,
-  not with `Query[T]`; #251's brief is the collection query.
+  not with `Query[T]`; this file covers the collection query.
 """
+
+# The coverage audit is #251, the deferred De Morgan laws #260, and the
+# mutating `Query[T]` #291.
 
 from dataclasses import dataclass
 
@@ -120,8 +120,7 @@ def test_double_negation_is_the_identity(items, value: str):
 
     The only algebraic law this DSL admits: `ItemPredicate` has `__invert__`
     and nothing else, so there is no `&` or `|` for De Morgan to distribute
-    over. #260 deferred those laws here on the assumption the combinators
-    existed; they do not, in either DSL.
+    over.
     """
     for predicate in (item("flag"), item("id") == value, item("parent").is_null()):
         assert items.filter(~~predicate).ids() == items.filter(predicate).ids()
@@ -182,7 +181,7 @@ def item_lists_plain(draw: st.DrawFn) -> list[_Item]:
     return list(draw(item_lists()))
 
 
-# `CompileContext` went with the `Predicate` seam (#306), and its three
+# `CompileContext` went with the `Predicate` seam, and its three
 # properties with it: alias uniqueness, per-pass counter restart, and the
 # schema remap. The first two are now `_Namespace`, checked in
 # `tests/unit/query/test_sql.py` — including against a real nested compile, which
