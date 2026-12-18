@@ -1,6 +1,6 @@
 """Validate domain objects against SDMX structural rules.
 
-Three places, by what a rule's answer depends on (#492):
+Three places, by what a rule's answer depends on:
 
 - **The artefact alone** — unique item ids, parents that exist, a concept on
   every component, and the rest of `_DISPATCH` — runs as the artefact is
@@ -152,7 +152,7 @@ __all__ = [
 # checked against the schemas rather than trusted.
 #
 # The patterns live in `_rules`, which the model's own fields use to refuse a
-# bad id as it is set (#492); these names are what `test_xsd_conformance` reads.
+# bad id as it is set; these names are what `test_xsd_conformance` reads.
 _ID_PATTERN = ID_PATTERN
 _NCNAME_PATTERN = NCNAME_PATTERN
 _AGENCY_PATTERN = AGENCY_PATTERN
@@ -332,7 +332,7 @@ def _check_item_ids(
 ) -> None:
     """Validate an agency scheme's agency ids against the IDType pattern.
 
-    Every other item's id is refused as it is set (`_rules`, #492). An
+    Every other item's id is refused as it is set (`_rules`). An
     `Agency`'s cannot be: the same class is the maintainer an artefact names,
     whose id is a dotted ``NestedNCNameIDType``, so it is checked here, where
     it is known to be an item.
@@ -359,7 +359,7 @@ def _check_item_ids(
 def _check_sibling_duplicates(
     paths: tuple[str, ...], path_prefix: str, issues: list[ValidationIssue], *, label: str
 ) -> None:
-    """A nested scheme's repeated *sibling* ids (#439).
+    """A nested scheme's repeated *sibling* ids.
 
     A repeat in another branch is valid — the item is identified by its path —
     and only a repeat among siblings makes two items share one. Every SDMX
@@ -416,7 +416,7 @@ def _check_item_names(
 
 #: Organisation scheme ids the XSD pins with a `fixed` attribute, in every
 #: SDMX-ML version. An AgencyScheme called anything but AGENCIES serialises to
-#: XML that fails validation — and nothing stopped you building one (#223).
+#: XML that fails validation.
 _FIXED_SCHEME_IDS = {
     "AgencyScheme": "AGENCIES",
     "DataProviderScheme": "DATA_PROVIDERS",
@@ -457,7 +457,7 @@ def _check_fixed_scheme_id(artefact: MaintainableArtefact, prefix: str, issues: 
 
 
 def _validate_maintainable(artefact: MaintainableArtefact, prefix: str, issues: list[ValidationIssue]) -> None:
-    # The id, agency id, version and name are refused as they are set (`_rules`, #492).
+    # The id, agency id, version and name are refused as they are set (`_rules`).
     _check_fixed_scheme_id(artefact, prefix, issues)
     _check_fixed_scheme_version(artefact, prefix, issues)
 
@@ -485,12 +485,12 @@ def _validate_concept_scheme(cs: ConceptScheme, prefix: str, issues: list[Valida
 def _check_item_parents(
     items: list[tuple[str, str | None]], path: str, issues: list[ValidationIssue], *, kind: str, closed: bool = True
 ) -> None:
-    """Each item's ``parent_id`` names another item of its scheme, and no chain of them loops (#453).
+    """Each item's ``parent_id`` names another item of its scheme, and no chain of them loops.
 
-    A dangling parent, one naming the item itself, or a cycle validated
-    cleanly and serialised; the navigation over it (`roots`, `children_of`)
-    then gave a forest with orphans or none at all, and a strict registry
-    refused it. One issue per offending item, as every other per-item rule
+    A dangling parent, one naming the item itself, or a cycle would validate
+    cleanly and serialise; the navigation over it (`roots`, `children_of`)
+    would give a forest with orphans or none at all, and a strict registry
+    refuses it. One issue per offending item, as every other per-item rule
     here reports, and one per cycle, naming its members.
 
     Args:
@@ -534,7 +534,7 @@ def _check_item_parents(
 
 def _validate_category_scheme(cs: CategoryScheme, prefix: str, issues: list[ValidationIssue]) -> None:
     _validate_maintainable(cs, prefix, issues)
-    # Each category's id and name are refused as they are set (#492); what is
+    # Each category's id and name are refused as they are set; what is
     # left needs the whole tree.
     _check_sibling_duplicates(sibling_duplicates(cs), f"{prefix}.categories", issues, label="category path")
 
@@ -603,18 +603,18 @@ def _check_component_concept(concept: object, path: str, issues: list[Validation
 #: The data types a coding format may declare: ``SimpleCodeDataType``, in
 #: SDMX-ML 2.1, 3.0 and 3.1 and SDMX-JSON alike — three values, where
 #: `DataType` has forty-four, because a coding format describes the *shape of
-#: a code*, not a value domain. Emitting anything else produced a document
-#: every schema rejects (#230).
+#: a code*, not a value domain. Anything else makes a document every schema
+#: rejects.
 _CODING_FORMAT_TYPES = frozenset({"Alpha", "AlphaNumeric", "Numeric"})
 
 #: The facets an enumeration format cannot carry. It constrains the codes of
 #: an enumerated representation, and codes are strings, so every target types
 #: it without them: SDMX-ML's ``CodedTextFormatType`` prohibits ``decimals``
-#: and leaves ``isMultiLingual`` out, and SDMX-JSON closes the object (#364).
+#: and leaves ``isMultiLingual`` out, and SDMX-JSON closes the object.
 _NOT_CODED = ("decimals", "is_multilingual")
 
 #: The facets a Level's coding format cannot carry: those two, and the time
-#: facets ``CodingTextFormatType`` does not declare in any format (#422).
+#: facets ``CodingTextFormatType`` does not declare in any format.
 _NOT_CODING = ("decimals", "is_multilingual", "time_interval", "start_time", "end_time")
 
 
@@ -631,7 +631,7 @@ def _check_absent(fmt: Facet, fields: tuple[str, ...], path: str, what: str, iss
 
 
 def _check_enumeration_format(owner: object, path: str, issues: list[ValidationIssue]) -> None:
-    """An enumeration format, as every format types it (#243, #419).
+    """An enumeration format, as every format types it.
 
     `RepresentationType` is a choice in every SDMX-ML version and a ``oneOf``
     in SDMX-JSON: a text format on one side, an enumeration plus an optional
@@ -682,7 +682,7 @@ def _check_enumeration_format(owner: object, path: str, issues: list[ValidationI
 
 
 def _check_coding_format(fmt: Facet | None, path: str, issues: list[ValidationIssue]) -> None:
-    """A Level's coding format, as every format types it (#230, #419)."""
+    """A Level's coding format, as every format types it."""
     if fmt is None:
         return
     if fmt.type is not None and str(fmt.type) not in _CODING_FORMAT_TYPES:
@@ -742,7 +742,7 @@ def _check_dsd_sentinels(dsd: DataStructure, prefix: str, issues: list[Validatio
     """No component's enumeration format carries a sentinel.
 
     What every format refuses, refused as the DSD is built rather than at write
-    time, so a store never holds a DSD it cannot write (#508, #419).
+    time, so a store never holds a DSD it cannot write.
     """
     for kind in ("dimensions", "attributes", "measures"):
         for component in getattr(dsd, kind):
@@ -754,7 +754,7 @@ def _check_dsd_sentinels(dsd: DataStructure, prefix: str, issues: list[Validatio
 
 
 def _check_dimension_multilingual(dsd: DataStructure, prefix: str, issues: list[ValidationIssue]) -> None:
-    """A dimension's value is never multilingual (#503).
+    """A dimension's value is never multilingual.
 
     Every format gives a dimension the simple text format and a time
     dimension the time one, and both prohibit ``isMultiLingual``, so no
@@ -774,10 +774,10 @@ def _check_dimension_multilingual(dsd: DataStructure, prefix: str, issues: list[
 
 
 def _check_attachments(dsd: DataStructure, prefix: str, issues: list[ValidationIssue]) -> None:
-    """A series attachment names the DSD's dimensions, and a group attachment one of its groups (#454).
+    """A series attachment names the DSD's dimensions, and a group attachment one of its groups.
 
     `AttributeRelationshipType` is a required choice, so a series attribute
-    with no dimensions, or a group one with no group, was written as an empty
+    with no dimensions, or a group one with no group, would be written as an empty
     ``<str:AttributeRelationship/>`` that no schema accepts; and one naming a
     dimension or group the DSD lacks says nothing a reader can use. For a data
     attribute and a metadata attribute usage alike. The time dimension, and
@@ -820,7 +820,7 @@ def _check_group(
 
 
 def _check_21_groupings(dsd: DataStructure, prefix: str, issues: list[ValidationIssue]) -> None:
-    """SDMX-ML 2.1's attachment groups and constraint-defined groups, as it allows them (#422).
+    """SDMX-ML 2.1's attachment groups and constraint-defined groups, as it allows them.
 
     A group is its dimensions *or* an attachment constraint — `GroupType` is
     an ``xs:choice`` — and an attachment group sits beside an attribute's
@@ -852,7 +852,7 @@ def _check_21_groupings(dsd: DataStructure, prefix: str, issues: list[Validation
 
 
 def _check_3x_components(dsd: DataStructure, prefix: str, issues: list[ValidationIssue]) -> None:
-    """SDMX 3.0's additions to a DSD's components say only what the DSD can mean (#422).
+    """SDMX 3.0's additions to a DSD's components say only what the DSD can mean.
 
     Occurrence bounds as the schema types them (`minOccurs` non-negative,
     `maxOccurs` at least 1), and no lower than the minimum; a measure
@@ -894,14 +894,15 @@ def _check_3x_components(dsd: DataStructure, prefix: str, issues: list[Validatio
 
 
 def _check_time_text_type(dsd: DataStructure, prefix: str, issues: list[ValidationIssue]) -> None:
-    """A time dimension's `textType` must be a time type (#431).
+    """A time dimension's `textType` must be a time type.
 
-    `TimeDimension.representation` is an ordinary `Facet`, so any `DataType`
-    was accepted and written — schema-invalid in every format, since all of
-    them restrict it to `TimeDataType`. IMF publishes 54 DSDs declaring
-    `String` there. Format-independent, so refused here rather than per
-    writer; coercing it to `ObservationalTimePeriod` would invent data.
+    `TimeDimension.representation` is an ordinary `Facet`, so it admits any
+    `DataType`, and any but a time type is schema-invalid in every format,
+    since all of them restrict it to `TimeDataType`. IMF publishes 54 DSDs
+    declaring `String` there. Format-independent, so refused here rather than
+    per writer; coercing it to `ObservationalTimePeriod` would invent data.
     """
+    # The IMF survey is in #431.
     td = dsd.time_dimension
     if td is None or not isinstance(td.representation, Facet) or td.representation.type is None:
         return
@@ -927,8 +928,8 @@ def _check_component_ids_unique(dsd: DataStructure, prefix: str, issues: list[Va
     checked the model, so the collision surfaced as a constraint violation on
     write rather than as a validation issue on the artefact.
 
-    #407 gave it a second consumer: `DataStructure.ref_to` dispatches on which
-    list holds the id, which is only unambiguous because this holds.
+    `DataStructure.ref_to` relies on it too: it dispatches on which list
+    holds the id, which is only unambiguous because this holds.
     """
     seen: dict[str, str] = {}
     single = [("time_dimension", dsd.time_dimension), ("measure_dimension", dsd.measure_dimension)]
@@ -979,7 +980,7 @@ def _validate_hierarchy(h: Hierarchy, prefix: str, issues: list[ValidationIssue]
 
 
 def _check_node_levels(h: Hierarchy, prefix: str, issues: list[ValidationIssue]) -> None:
-    """A node's level is one of the hierarchy's, at its depth or below it, never above (#455).
+    """A node's level is one of the hierarchy's, at its depth or below it, never above.
 
     Every SDMX-ML version writes a hierarchy's levels as a chain, the first the
     broadest, and reads a node at the level whose depth matches its own. A
@@ -1044,7 +1045,7 @@ def _validate_metadata_structure(msd: MetadataStructure, prefix: str, issues: li
 
 
 def _validate_data_constraint(dc: DataConstraint, prefix: str, issues: list[ValidationIssue]) -> None:
-    """A cube region's selections, in the shapes every format requires (#433).
+    """A cube region's selections, in the shapes every format requires.
 
     A key or component holds values or a time range: holding both is refused
     by `CubeRegionKeyType` in 2.1, 3.0, 3.1 and SDMX-JSON alike, and so is a
@@ -1074,7 +1075,7 @@ def _validate_attachment_constraint(ac: AttachmentConstraint, prefix: str, issue
 
 
 def _check_key_sets(key_sets: tuple[DataKeySet, ...], prefix: str, issues: list[ValidationIssue]) -> None:
-    """A key set holds at least one key: `DataKeySetType` requires one in every SDMX format (#479)."""
+    """A key set holds at least one key: `DataKeySetType` requires one in every SDMX format."""
     issues.extend(
         ValidationIssue(
             path=f"{prefix}.data_key_sets[{s}].keys",
@@ -1090,7 +1091,7 @@ _QUERYABLE = frozenset({"data_structures", "dataflows", "provision_agreements"})
 
 
 def _check_attachment_choice(attachment: ConstraintAttachment, path: str, issues: list[ValidationIssue]) -> None:
-    """A constraint attaches to one alternative, in every format (#422).
+    """A constraint attaches to one alternative, in every format.
 
     `ConstraintAttachmentType` is an ``xs:choice`` in 2.1, 3.0 and 3.1, and
     SDMX-JSON's a ``oneOf``: a provider, data sets, simple data sources, or
@@ -1120,7 +1121,7 @@ def _check_attachment_choice(attachment: ConstraintAttachment, path: str, issues
 
 
 def _validate_metadata_constraint(mc: MetadataConstraint, prefix: str, issues: list[ValidationIssue]) -> None:
-    """A metadata constraint's attachment and regions, in the shapes every format requires (GH-23).
+    """A metadata constraint's attachment and regions, in the shapes every format requires.
 
     ``MetadataConstraintAttachmentType`` is a choice, as a data constraint's
     is, and SDMX 3.x allows at most two regions: one included, one excluded.
@@ -1157,7 +1158,7 @@ _METADATA_QUERYABLE = frozenset({"metadata_structures", "metadataflows", "metada
 
 
 def _check_region_values(selection: KeyValue | ComponentValueSet, path: str, issues: list[ValidationIssue]) -> None:
-    """A value set's qualified values, as SDMX 3.x permits them (#422).
+    """A value set's qualified values, as SDMX 3.x permits them.
 
     A dimension's value has no language — `CubeKeyValueType` prohibits
     `xml:lang` in 3.0 and 3.1 — and a component's value no validity
@@ -1248,7 +1249,7 @@ for _cls, _check in _DISPATCH:
 
 
 def _check_facet_sequence(fmt: Facet, path: str, issues: list[ValidationIssue], *, time_format: bool = False) -> None:
-    """The sequence facets go together, as IM §3.6.3.3 states (#482).
+    """The sequence facets go together, as IM §3.6.3.3 states.
 
     A sequence needs a start and an interval: `start_value` with a numeric
     `interval`, `start_time` with a `time_interval`. An interval, a start or an
@@ -1326,7 +1327,7 @@ def _advise_hierarchy(h: Hierarchy, prefix: str, issues: list[ValidationIssue]) 
 
 
 def _check_constraint_choice(dc: DataConstraint, prefix: str, issues: list[ValidationIssue]) -> None:
-    """Cube regions or key sets, not both, as IM §12.3.3.1 states (#491).
+    """Cube regions or key sets, not both, as IM §12.3.3.1 states.
 
     The XSDs put both in one sequence, so every format carries both. FMR 12.4.2
     refuses such a constraint "for maintenance purposes".

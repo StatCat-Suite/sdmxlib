@@ -1,4 +1,4 @@
-"""ReportingTaxonomy and ReportingCategory: the parts a reporting framework asks for ([GH-24](https://github.com/StatCat-Suite/sdmxlib/issues/24))."""
+"""ReportingTaxonomy and ReportingCategory: the parts a reporting framework asks for."""
 
 from datetime import datetime
 from typing import ClassVar, override
@@ -145,9 +145,9 @@ class ReportingTaxonomy(MaintainableArtefact, PathNavigation[ReportingCategory])
         return item_ref(self, path, ReportingCategory)
 
     def __attrs_post_init__(self) -> None:
-        # Construction, not mutation: the one write a frozen class makes to itself (#492).
+        # Construction, not mutation: the one write a frozen class makes to itself.
         object.__setattr__(self, "_tree", PathIndex(self.categories, lambda c: c.categories))
-        # Its whole-artefact rules, once the index they read is built (#492).
+        # Its whole-artefact rules, once the index they read is built.
         enforce(self)
 
     @property

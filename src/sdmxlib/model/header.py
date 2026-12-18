@@ -1,4 +1,4 @@
-"""A message's header: who sent it, to whom, when, and what about (#480).
+"""A message's header: who sent it, to whom, when, and what about.
 
 Every SDMX-ML message opens with a ``<mes:Header>`` and every SDMX-JSON one
 with a ``meta`` object. A structure message's header allows seven elements:

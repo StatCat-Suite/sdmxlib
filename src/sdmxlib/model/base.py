@@ -58,7 +58,7 @@ class IdentifiableArtefact(AnnotableArtefact):
     # So it is a *pointer*, not an identifier — the URN is the identity, and
     # two artefacts may share a uri or carry none. The ECB's DSD links to its
     # statistics vocabulary; every reader and writer carries it, so a
-    # round-trip keeps it (#238). Optional in all three SDMX-ML versions;
+    # round-trip keeps it. Optional in all three SDMX-ML versions;
     # ``prohibited`` in exactly one place, ``GroupDimensionBaseType``, which
     # sdmxlib never emits an id on.
     @property
@@ -110,8 +110,7 @@ class MaintainableArtefact(NameableArtefact, ParsesUrn):
     sdmx_class: ClassVar[str]
     msg_field: ClassVar[str]
     #: How many subclasses have been defined so far, so a cache of them can
-    #: tell that an import has added one (`model._items.maintainable_classes`,
-    #: #405, #464).
+    #: tell that an import has added one (`model._items.maintainable_classes`).
     _subclasses_defined: ClassVar[int] = 0
 
     def __init_subclass__(cls) -> None:
@@ -138,8 +137,7 @@ class MaintainableArtefact(NameableArtefact, ParsesUrn):
     # ``@isExternalReference`` on ``MaintainableType``: this is a stub, and the
     # full artefact is retrieved from ``@structureURL`` (an SDMX-ML document
     # holding it) or ``@serviceURL`` (a registry or REST service). Every
-    # version allows all three, and every reader dropped them unreported
-    # until the attribute census (#422). sdmx1 models them the same way.
+    # version allows all three. sdmx1 models them the same way.
     @property
     def is_external_reference(self) -> bool:
         """``@isExternalReference``: this is a stub of an artefact held elsewhere."""
@@ -156,7 +154,7 @@ class MaintainableArtefact(NameableArtefact, ParsesUrn):
         raise NotImplementedError
 
     # SDMX 3.1's ``@isPartialLanguage``: the artefact's text is not in every
-    # language it uses (#422). 3.0 and 2.1 have no such attribute.
+    # language it uses. 3.0 and 2.1 have no such attribute.
     @property
     def is_partial_language(self) -> bool:
         """SDMX 3.1's ``@isPartialLanguage``: the text is not in every language it uses."""

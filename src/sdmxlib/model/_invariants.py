@@ -1,11 +1,11 @@
-"""What an artefact as a whole must be, checked as it is built (#492, stage 2).
+"""What an artefact as a whole must be, checked as it is built.
 
-Stage 1 made the rules a value decides by itself attrs field validators. The
-rest — unique item ids, parents that exist and do not loop, a concept on every
+The rules a value decides by itself are attrs field validators. The rest —
+unique item ids, parents that exist and do not loop, a concept on every
 component, attachments naming the DSD's own dimensions — depend on the
-artefact as a whole, and ran only in `validate()`. With the model frozen, an
-artefact is only ever built whole (`__init__` or `attrs.evolve`), so they can
-run then and stay true: no path holds an artefact that breaks one.
+artefact as a whole. With the model frozen, an artefact is only ever built
+whole (`__init__` or `attrs.evolve`), so they run then and stay true: no path
+holds an artefact that breaks one.
 
 The rules live in `sdmxlib.model.validation`, which imports every model
 class, so a class cannot import them. They are registered here instead, and a
@@ -16,7 +16,7 @@ class's `__attrs_post_init__` calls `enforce`. `sdmxlib.model` imports
 test builds an artefact a rule refuses there, to check what refuses it
 downstream (`tests/support/unchecked.py`).
 
-A class can also be built under *advisories* (#481): rules the information
+A class can also be built under *advisories*: rules the information
 model states and no wire schema enforces. They run once its rules pass, and
 breaking one builds the artefact anyway with an `ImRuleWarning`, one per
 artefact, pointing at the caller's line rather than at sdmxlib.

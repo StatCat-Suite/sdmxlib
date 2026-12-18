@@ -52,10 +52,8 @@ class SupportsUrn(Protocol):
 def short_urn(target: SupportsUrn | SdmxUrn[object]) -> str:
     """The ``AGENCY:ID(VERSION)`` form SDMX uses where a full URN is too long.
 
-    It is the form SDMX-CSV's ``STRUCTURE_ID`` column carries, and
-    `formats.sdmx_csv.reader.parse_dataflow_id` has always owned reading it —
-    so the library parsed a format it made callers *format* by hand, five times
-    over in `src/` alone (#409).
+    It is the form SDMX-CSV's ``STRUCTURE_ID`` column carries, which
+    `formats.sdmx_csv.reader.parse_dataflow_id` reads.
 
     Takes an artefact or a URN, because both are things a caller holds at the
     point of needing the string.
@@ -77,9 +75,9 @@ def urn_of(target: SupportsUrn | Ref[object] | SdmxUrn[object]) -> SdmxUrn[objec
     resolved from another registry cannot make this one interpret anything
     with foreign structure.
 
-    `SdmxUrn[object]`, as `SdmxUrn.parse` and `artefact_urn` now are too
-    (#399): every caller here narrows the *result of the lookup* with
-    `isinstance`, so the phantom is never recovered. See CLAUDE.md's litmus —
+    `SdmxUrn[object]`, as `SdmxUrn.parse` and `artefact_urn` are: every
+    caller here narrows the *result of the lookup* with `isinstance`, so the
+    phantom is never recovered. See CLAUDE.md's litmus —
     `object` unless the erased type is needed back out.
     """
     if isinstance(target, Ref):
@@ -98,14 +96,15 @@ def target_urn[T](target: SdmxUrn[T] | Ref[T]) -> SdmxUrn[T]:
     That recovery is the whole reason this is generic: ``get`` returns
     ``T | None``, so the phantom has to survive the normalisation.
 
-    **`str` is refused rather than accepted (#370).** A local registry's
+    **`str` is refused rather than accepted.** A local registry's
     lookup ends in ``self._store.get(str(urn))``, so a string would work there
-    by accident and nowhere else. A bare string is not an artefact identity
-    (#338); the fix is to build one, and the message says so.
+    by accident and nowhere else. A bare string is not an artefact identity;
+    the fix is to build one, and the message says so.
 
     Raises:
         TypeError: For anything that is not an `SdmxUrn` or a `Ref`.
     """
+    # The refusal of `str` is argued in #370 and #338.
     if isinstance(target, Ref):
         return target.urn
     if isinstance(target, SdmxUrn):
@@ -199,14 +198,13 @@ class Ref[T]:
     def __attrs_post_init__(self) -> None:
         """Reject anything that is not a `SdmxUrn`.
 
-        Validation only — the constructor takes a URN and nothing else. It used
-        to *also* accept a `MaintainableArtefact` and rewrite ``self.urn`` in
-        place, which no type checker can model: the field said `SdmxUrn[T]`,
-        the constructor accepted a union, and the difference was carried by
-        three suppressions in this file. Both forms were identical at runtime,
-        so the only thing the artefact form added was an expression that could
-        not typecheck at any call site. `Ref.to` is now the one way in (#219).
+        Validation only — the constructor takes a URN and nothing else.
+        Accepting a `MaintainableArtefact` too, and rewriting ``self.urn`` in
+        place, is a union no type checker can model: the field says
+        `SdmxUrn[T]` while the constructor would take either. `Ref.to` is the
+        one way in from an artefact.
         """
+        # The artefact form, and why it was dropped, is in #219.
         if isinstance(self.urn, SdmxUrn):
             return
         # Two distinct mistakes land here. Passing a maintainable artefact is
@@ -423,19 +421,20 @@ def _ref_target(declared: object) -> str:
 
 
 def refuse_urn_text(instance: object, attribute: Attribute[object], value: object) -> None:
-    """Attrs validator for every `Ref`-typed field: a URN *string* is refused (#418).
+    """Attrs validator for every `Ref`-typed field: a URN *string* is refused.
 
     No reference field converts text. Stored as given, a `str` would surface
     later as a writer's `AttributeError` on `.urn`, naming neither the artefact
     nor the field. Converting text instead was considered and declined —
-    `get()` refuses `str` for the same reason (#370):
+    `get()` refuses `str` for the same reason:
     the typed URN is the API, and the class that parses it is what says what a
     URN may name.
 
     Only text is checked. Every other wrong type is the checker's to catch; a
     string is the one that passes for a URN by eye. Runs on `attrs.evolve` too;
-    there is no assignment, every model class being frozen (#492).
+    there is no assignment, every model class being frozen.
     """
+    # Converting text was declined in #370.
     values = value if isinstance(value, (list, tuple)) else (value,)
     if not any(isinstance(v, str) for v in values):
         return
@@ -449,11 +448,10 @@ def refuse_urn_text(instance: object, attribute: Attribute[object], value: objec
 
 
 def to_ref[T](v: Ref[T] | SdmxUrn[T]) -> Ref[T]:
-    """Attrs converter: an `SdmxUrn` becomes an unresolved `Ref` (#418).
+    """Attrs converter: an `SdmxUrn` becomes an unresolved `Ref`.
 
-    What the hand-written converters on `Dimension.concept` and friends already
-    did, shared, for the reference fields that had no converter and so stored
-    a bare `SdmxUrn` that every writer then failed on.
+    A reference field that converts with it never stores a bare `SdmxUrn`
+    for a writer to fail on.
     """
     return Ref[T].unresolved(v) if isinstance(v, SdmxUrn) else v
 

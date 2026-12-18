@@ -17,16 +17,15 @@ helper in one of them:
 **Everything here is derived, not listed.** `owner_classes` inverts
 `_refshape.item_fields` over the maintainable classes, so the answer for a new
 item-bearing scheme comes from the `sdmx_package` / `sdmx_class` pair its item
-class declares, exactly as #404's expansion does. The alternative — and what
-this replaces — is a table of (item class → owning class) rows, which
-`storage.writers` carried privately and `validation` carried in another shape:
-three copies of one fact, and the copy that mattered listed a single class for
-four milestones (#404, #405).
+class declares. The alternative is a table of (item class → owning class) rows,
+one copy of the fact in each module that needs it; such a copy can list a single
+class for one item kind and go unnoticed.
 
 Plain names in a private module rather than underscored names on a public one:
 this is a package-internal API with several consumers, the shape CLAUDE.md's
 rule 4 describes.
 """
+# The hand-kept table listed a single class for four milestones: #404, #405.
 
 import functools
 from collections.abc import Iterator, Mapping
@@ -93,12 +92,13 @@ def maintainable_classes() -> tuple[type[MaintainableArtefact], ...]:
 
     Sorted so it is a stable cache key for `_owner_map`. Cached on how many
     subclasses have been defined, so an import that adds one makes the next
-    call walk again. A cache that could not see a later import froze a
-    partial answer, and its symptom, one item class silently unresolvable, was
-    #405. Walking on every call instead cost 4.3 ms of a 16 ms SDMX-ML 2.1 DSD
-    write, which asks once per reference (#464). A class deleted at run time
-    stays listed until another is defined; only a test deletes one.
+    call walk again. A cache that cannot see a later import freezes a partial
+    answer, and leaves one item class silently unresolvable. Walking on every
+    call instead costs 4.3 ms of a 16 ms SDMX-ML 2.1 DSD write, which asks once
+    per reference. A class deleted at run time stays listed until another is
+    defined; only a test deletes one.
     """
+    # Regression: #405 (the cache that missed a later import). The 4.3 ms is measured in #464.
     return _subclasses(MaintainableArtefact._subclasses_defined)
 
 
@@ -143,7 +143,7 @@ def _owner_map(schemes: tuple[type[MaintainableArtefact], ...]) -> dict[str, tup
 def _refines_identity(scheme: type, schemes: tuple[type, ...]) -> bool:
     """True when `scheme` subclasses another of `schemes` and shares its URN class.
 
-    A `GeographicCodelist` is a `Codelist` down to its URN (#422), so the scheme
+    A `GeographicCodelist` is a `Codelist` down to its URN, so the scheme
     URN an item resolves through is the one `Codelist` already spells. Listing
     it again would only repeat the lookup.
     """
@@ -241,7 +241,7 @@ def find_item(scheme: object, item_urn: SdmxUrn[object], owner_cls: type) -> Sdm
     A nested item is found by its dotted path — the item part SDMX gives its
     URN (``Category=AG:CS(1.0).ECON.GDP``) — and a bare id names a root. A leaf
     id is *not* searched for below the roots: it may repeat in another branch,
-    so it does not name one item (#439). SDMX's `IDType` excludes ``.``, so a
+    so it does not name one item. SDMX's `IDType` excludes ``.``, so a
     dot in an item id is always nesting and never part of a name.
 
     The declared fields are read first and the facade subscript second, not the
@@ -316,12 +316,11 @@ def _descend(owner: object, owner_cls: type, segments: list[str], wanted: tuple[
 def item_urn_of[T: SdmxItem](scheme: SupportsUrn, item_cls: type[T], item_id: str) -> SdmxUrn[T]:
     """The URN of *item_id* inside *scheme*, as SDMX spells it.
 
-    The inverse of `scheme_urn_of`, and the constructive half of what #404 and
-    #405 made the library able to *read*. Agency, id and version come off the
+    The inverse of `scheme_urn_of`. Agency, id and version come off the
     scheme rather than from the caller, because a URN built by
     hand can name a parent that does not exist — six keyword arguments, three of
-    them restating the scheme — and `validate_references` will now correctly
-    report that as broken (#407).
+    them restating the scheme — and `validate_references` reports that as
+    broken.
     """
     return SdmxUrn.make(
         item_cls,
@@ -377,7 +376,7 @@ def any_item_ref(scheme: SupportsUrn, item_id: str) -> Ref[object]:
     convenient: `storage.schema` declares
     ``PRIMARY KEY (dsd_urn, component_id)`` on `dsd_component`, so this library
     already treats a component id as unique across the whole DSD, whichever
-    list it sits in (#407).
+    list it sits in.
 
     `Ref[object]` because the class varies and every field that consumes one of
     these — `HierarchyAssociation.linked_object`, `Categorisation.target` — is

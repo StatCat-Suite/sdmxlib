@@ -1,8 +1,8 @@
-"""Which classes each target format can reference (#430).
+"""Which classes each target format can reference.
 
 A reference is written as its URN's package and class, unchecked, so one
 naming a class the target does not define — a registry's proprietary
-`PublicationTable` — was written schema-invalid in every format.
+`PublicationTable` — would be written schema-invalid in every format.
 `validation._check_ref_classes` refuses it instead.
 
 Read out of the vendored schemas and kept equal to them by
@@ -344,7 +344,7 @@ PAIRS_JSON: frozenset[tuple[str, str]] = frozenset(
     }
 )
 
-#: Referenceable in SDMX-JSON only where an *enumeration* is (#422). SDMX-JSON
+#: Referenceable in SDMX-JSON only where an *enumeration* is. SDMX-JSON
 #: 2.0's generic ``urn`` pattern spells the class ``Valuelist`` — a typo 2.1
 #: corrects — so `PAIRS_JSON`, read as the two versions' intersection, leaves it
 #: out. But both versions type a representation's ``enumeration`` and a

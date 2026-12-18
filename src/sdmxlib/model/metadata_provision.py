@@ -64,14 +64,9 @@ class MetadataProvisionAgreement(MaintainableArtefact):
     metadataflow: Ref[Metadataflow] | None = field(
         default=None, converter=_to_metadataflow_ref, validator=refuse_urn_text
     )
-    #: The metadata provider.
-    #:
-    #: Was ``Ref[object]``, "mirroring ``ProvisionAgreement.data_provider``" —
-    #: but that mirror was false: the data twin resolves into
-    #: `sdmx.data_provider`, while this pointed at a relation that did not
-    #: exist. The stored ``metadata_provider_urn`` column was `TEXT NOT NULL`
-    #: and held a urn nothing could resolve (#315). Narrowed now that
-    #: `MetadataProvider` is modelled, so the type says what the ref reaches.
+    # Regression: as `Ref[object]` it held a URN nothing could resolve (#315).
+    #: The metadata provider, typed `Ref[MetadataProvider]` so the type says
+    #: what the ref reaches.
     metadata_provider: Ref[MetadataProvider] | None = field(
         converter=to_optional_ref, default=None, validator=refuse_urn_text
     )
@@ -80,19 +75,18 @@ class MetadataProvisionAgreement(MaintainableArtefact):
     #: `tuple[str, ...]`, not `Ref`, for the same reason `Metadataflow.targets`
     #: is: the XSD types these `WildcardUrnType`, so a target may name a whole
     #: class of artefacts (`...Dataflow=ESTAT:CPI(*)`) and no resolvable
-    #: reference can express that. They were `list[Ref[object]]` while nothing
-    #: read or wrote them — #362.
+    #: reference can express that.
     targets: tuple[str, ...] = field(factory=tuple, converter=tuple)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
     #: SDMX ``@isExternalReference``, ``@serviceURL``, ``@structureURL`` — see
-    #: `MaintainableArtefact` (#422).
+    #: `MaintainableArtefact`.
     is_external_reference: bool = False
     service_url: str | None = None
     structure_url: str | None = None
     #: SDMX 3.1 ``@isPartialLanguage``: some text is missing a language the
-    #: rest carries (#422).
+    #: rest carries.
     is_partial_language: bool = False

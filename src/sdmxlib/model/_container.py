@@ -1,10 +1,10 @@
-"""The ids of what SDMX-ML 2.1 nests in a maintainable container (#421).
+"""The ids of what SDMX-ML 2.1 nests in a maintainable container.
 
 2.1 nests a hierarchy in a ``HierarchicalCodelist`` and a map in a
 ``StructureSet``, so each one's id is unique only within its container. SDMX
 3.0 made both maintainable and removed the containers, so the id must now be
 unique within an agency. OECD publishes 210 hierarchies called ``H``, one in
-each of as many codelists, and kept bare they collapsed onto one URN.
+each of as many codelists, and kept bare they would collapse onto one URN.
 
 The rule is the Fusion Metadata Registry's for hierarchies, which ECB and BIS
 already serve: ``<inner>@<container>``, so ``H`` in ``HCL_AGE`` is

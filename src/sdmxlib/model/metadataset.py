@@ -73,7 +73,7 @@ class ReportedAttribute(AnnotableArtefact):
     children: ItemList[ReportedAttribute] = field(factory=ItemList, converter=to_itemlist)
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
 
 
@@ -210,13 +210,13 @@ class MetadataSet(MaintainableArtefact):
     structure: Ref[Metadataflow] | Ref[MetadataProvisionAgreement] = field(
         converter=_to_structure_ref, validator=refuse_urn_text
     )
+    # Regression: #234.
     #: Semver, unlike every other maintainable's ``"1.0"``. SDMX-JSON's
     #: *metadata* schema pins ``VersionType`` to strict ``x.y.z`` while its
-    #: *structure* schema states no pattern at all, so ``"1.0"`` had no valid
+    #: *structure* schema states no pattern at all, so ``"1.0"`` has no valid
     #: SDMX-JSON form. `version` is optional in that schema — the SDMX-TWG's
-    #: own sample omits it — so the reader defaulting to ``"1.0"`` and the
-    #: writer then emitting it turned a valid input into an invalid output
-    #: (#234).
+    #: own sample omits it — so a reader defaulting to ``"1.0"`` and a writer
+    #: then emitting it would turn a valid input into an invalid output.
     version: str = field(default="1.0.0", validator=version_type)
     name: InternationalString = field(converter=_to_istring, validator=named, kw_only=True)
     description: InternationalString = field(factory=InternationalString, converter=_to_istring)
@@ -226,17 +226,17 @@ class MetadataSet(MaintainableArtefact):
     targets: list[Ref[object]] = field(factory=list, converter=_to_target_refs, validator=refuse_urn_text)
     attributes: ItemList[ReportedAttribute] = field(factory=ItemList, converter=to_itemlist)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
     #: SDMX ``@isExternalReference``, ``@serviceURL``, ``@structureURL`` — see
-    #: `MaintainableArtefact` (#422).
+    #: `MaintainableArtefact`.
     is_external_reference: bool = False
     service_url: str | None = None
     structure_url: str | None = None
     #: SDMX 3.1 ``@isPartialLanguage``: some text is missing a language the
-    #: rest carries (#422).
+    #: rest carries.
     is_partial_language: bool = False
 
     def add_target(self, target: Ref[object] | SdmxUrn[object]) -> MetadataSet:

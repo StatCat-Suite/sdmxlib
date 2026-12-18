@@ -65,10 +65,11 @@ from sdmxlib.model.representation import DataType, Facet
 from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.model.version import _SEMANTIC_RE, unreferenceable, unwritable
 
+# The downgrade hazard is argued in #224.
 #: Values `DataType` permits that SDMX-ML 2.1 does not accept on a *component*
 #: TextFormat. 2.1 restricts components to `SimpleDataType` (39 of 44 values);
 #: `XHTML` is legal in 3.0/3.1 and at other 2.1 positions, so this is a
-#: downgrade hazard rather than a bad value (#224).
+#: downgrade hazard rather than a bad value.
 _COMPONENT_DATATYPE_NOT_IN_21 = {"XHTML", "GeospatialInformation"}
 
 #: SDMX-ML 2.1 pins PrimaryMeasure/@id to this exact value; 3.0 permits any id.
@@ -77,9 +78,9 @@ PRIMARY_MEASURE_ID_21 = "OBS_VALUE"
 #: The only text types a 2.1 target object's representation may declare.
 #: ``TargetObjectTextFormatType`` restricts ``textType`` to four values, where
 #: `DataType` has forty-four — a target names *what kind of thing* is being
-#: described, not a value domain (#245). A ``ReportPeriodTarget`` is the
+#: described, not a value domain. A ``ReportPeriodTarget`` is the
 #: exception: its format is ``TimeTextFormatType``, so a `TIME_DATA_TYPES`
-#: one (#422).
+#: one.
 _TARGET_REPRESENTATION_TYPES = frozenset(
     {"KeyValues", "IdentifiableReference", "DataSetReference", "AttachmentConstraintReference"}
 )
@@ -94,10 +95,11 @@ def _check_msd_in_21(msd: MetadataStructure, version: str, issues: list[Validati
     3.0 — or read from it — has neither, and there is nothing to write.
 
     An MSD with neither is written with an invented layer, marked so the
-    reader drops it and 3.0 -> 2.1 -> 3.0 returns its input (#421) — refused
-    until then (#245). One with half a layer is still refused: the writer
-    would have to invent the other half to match what it was given.
+    reader drops it and 3.0 -> 2.1 -> 3.0 returns its input. One with half a
+    layer is refused: the writer would have to invent the other half to match
+    what it was given.
     """
+    # The marked layer and its round trip are in #421.
     if version != "2.1":
         return
     for target in msd.targets:
@@ -168,10 +170,11 @@ def _check_representation_map_in_21(msg: StructureMessage, version: str, issues:
     a valid ``IDType``. A datatype endpoint simply vanished, leaving a
     ``<CodelistMap>`` with no Source at all, which the schema rejects.
 
-    So both are refused here (#242). A literal codelist-to-codelist map — the
-    2.1 shape, and the common one — still converts, and so does a value map a
-    2.1 reader built, which goes back inline (#422).
+    So both are refused here. A literal codelist-to-codelist map — the 2.1
+    shape, and the common one — converts, and so does a value map a 2.1
+    reader built, which goes back inline.
     """
+    # The refusal is argued in #242; the inline value map is in #422.
     if version != "2.1":
         return
     for rm in msg.representation_maps:
@@ -213,9 +216,10 @@ def _mapping_unwritable_in_21(mapping: RepresentationMapping) -> str | None:
 
     ``CodeMapType`` is one code to one code. A regex or substring source
     written as one would restate its pattern as a literal code — asserting a
-    mapping the source never made (#242) — and an N:M mapping cut to its
-    first pair would do the same (#422).
+    mapping the source never made — and an N:M mapping cut to its first pair
+    would do the same.
     """
+    # The literal-pair argument is in #242; the N:M case is in #422.
     match mapping.sources, mapping.targets:
         case (source,), (_,) if source.is_literal:
             return None
@@ -235,7 +239,7 @@ def _mapping_unwritable_in_21(mapping: RepresentationMapping) -> str | None:
 
 
 def _check_text_format_mappings_in_21(msg: StructureMessage, version: str, issues: list[ValidationIssue]) -> None:
-    """A 2.1 ``<ToTextFormat>`` goes with a ``<ToValueType>``, and instead of a map (#422).
+    """A 2.1 ``<ToTextFormat>`` goes with a ``<ToValueType>``, and instead of a map.
 
     ``RepresentationMapType`` is a choice of a codelist map, a value map, or
     the sequence ToTextFormat-then-ToValueType: one without the other is not
@@ -361,7 +365,7 @@ def _check_metadataflow_targets(
     ``MetadataflowType`` declares ``<Target>`` with ``minOccurs=1`` in both
     versions — the targets are what the reported metadata is *about*, so a
     metadataflow without them says nothing. The model defaults ``targets`` to
-    ``()``, which serialises to a document the schema rejects (#225).
+    ``()``, which serialises to a document the schema rejects.
 
     A flow read from SDMX-ML 2.1 has none, because 2.1 declares them in the
     metadata structure. The writer derives them from it
@@ -393,12 +397,12 @@ def _check_metadata_provision_refs(
     `MetadataProvisionAgreementType` declares `<Metadataflow>` and
     `<MetadataProvider>` with the default `minOccurs=1`, so an agreement
     missing either serialises to a document the schema rejects — the same
-    shape as `_check_metadataflow_targets` and found the same way, by the
-    bare-artefact gate (#362).
+    shape as `_check_metadataflow_targets`.
 
     SDMX-ML 2.1 writes one as a ``ProvisionAgreement``, whose
-    ``StructureUsage`` and ``DataProvider`` are required the same way (#421).
+    ``StructureUsage`` and ``DataProvider`` are required the same way.
     """
+    # Writing a metadata agreement as a 2.1 ProvisionAgreement is decided in #421.
     for field, value in (("metadataflow", mpa.metadataflow), ("metadata_provider", mpa.metadata_provider)):
         if value is None:
             element = "metadataflow" if field == "metadataflow" else "metadata provider"
@@ -412,9 +416,10 @@ def _check_metadata_provision_refs(
             )
 
 
+# The merge into the data provider scheme is decided in #421.
 #: What SDMX-ML 2.1 writes of a provider scheme besides its name and
 #: providers: a metadata provider scheme merged into its agency's data provider
-#: scheme (#421) reads back with the data scheme's.
+#: scheme reads back with the data scheme's.
 _PROVIDER_SCHEME_FIELDS_21 = (
     "description",
     "annotations",
@@ -429,7 +434,7 @@ _PROVIDER_SCHEME_FIELDS_21 = (
 
 
 def _check_metadata_provision_in_21(msg: StructureMessage, version: str, issues: list[ValidationIssue]) -> None:
-    """Metadata providers and their agreements must come back from SDMX-ML 2.1 as themselves (#421).
+    """Metadata providers and their agreements must come back from SDMX-ML 2.1 as themselves.
 
     2.1 has neither, and writes them as it provisioned metadata itself: an
     agency's metadata providers in its one ``DATA_PROVIDERS`` scheme, and each
@@ -490,8 +495,9 @@ def _check_constraint_in_31(dc: DataConstraint, version: str, issues: list[Valid
     Actual content. The writer dropped it and the reader supplied the default —
     an `Actual` constraint came back asserting `Allowed`. That is not a lost
     field but a *false statement*, which is worse: the document is conformant
-    and says something the input did not. So it is refused rather than dropped
-    (#246); a caller who wants the downgrade anyway can pass ``validate=False``.
+    and says something the input did not. So it is refused rather than
+    dropped; a caller who wants the downgrade anyway can pass
+    ``validate=False``.
 
     An Actual constraint that fits 3.1's `AvailabilityConstraint` is written
     as one, so only one that does not fit is refused.
@@ -500,6 +506,7 @@ def _check_constraint_in_31(dc: DataConstraint, version: str, issues: list[Valid
     released; leaving it out loses that and asserts nothing false, so it is a
     declared gap (`formats.gaps`), as it is for SDMX-JSON.
     """
+    # The refusal over a silent drop is argued in #246.
     if version != "3.1":
         return
     if dc.constraint_type is not ConstraintType.ALLOWED and (misfits := dc.availability_misfits()):
@@ -516,7 +523,7 @@ def _check_constraint_in_31(dc: DataConstraint, version: str, issues: list[Valid
 
 
 def _check_availability_in_31(msg: StructureMessage, version: str, issues: list[ValidationIssue]) -> None:
-    """An `AvailabilityConstraint` must be what SDMX-ML 3.1 can write (#421).
+    """An `AvailabilityConstraint` must be what SDMX-ML 3.1 can write.
 
     One data structure, dataflow or provision agreement, and one included cube
     region: ``AvailabilityConstraintAttachmentType`` is a choice of exactly
@@ -560,7 +567,7 @@ _ATTACHMENT_VERSIONS = {
 def _check_attachment_in(
     attachment: ConstraintAttachment, path: str, version: str, issues: list[ValidationIssue], *, content: bool
 ) -> None:
-    """Refuse what of an attachment *version* has no element for (#422).
+    """Refuse what of an attachment *version* has no element for.
 
     *content* is False for a 2.1 `AttachmentConstraint` written as 2.1:
     `AttachmentConstraintAttachmentType` has no provider and no queryable
@@ -610,7 +617,7 @@ def _check_cube_region_inclusion(dc: DataConstraint, version: str, issues: list[
     constraint over ``CubeRegion/@include``, so a constraint may carry one
     included region and one excluded region and no more — the regions of a
     kind are meant to be merged, not listed. SDMX-ML 2.1 states no such
-    constraint, so this is version-specific (#226).
+    constraint, so this is version-specific.
 
     An identity constraint is easy to miss reading a schema by eye: it sits
     beside the element declaration rather than in the type, and nothing in the
@@ -641,7 +648,7 @@ def _check_provision_agreement(pa: ProvisionAgreement, issues: list[ValidationIs
     storable, but ``ProvisionAgreementType`` requires a ``StructureUsage`` and
     a ``DataProvider`` child in 2.1, 3.0 and 3.1 alike — so an agreement
     missing either serialises to a document every consumer rejects. Same shape
-    as the ``ConceptIdentity`` rule above, found the same way (#225).
+    as the ``ConceptIdentity`` rule above.
     """
     prefix = f"ProvisionAgreement:{pa.id}"
     issues.extend(
@@ -665,7 +672,7 @@ _REPORTING_YEAR_FORMAT = Facet(type=DataType.MonthDay)
 
 
 def _check_dsd_21_only(dsd: DataStructure, prefix: str, version: str, issues: list[ValidationIssue]) -> None:
-    """What of a DSD only SDMX-ML 2.1 has, and how 2.1 restricts it (#422).
+    """What of a DSD only SDMX-ML 2.1 has, and how 2.1 restricts it.
 
     Constraint-defined groups have no 3.x or SDMX-JSON form, so they are
     refused there. Attachment groups have none either; leaving
@@ -712,7 +719,7 @@ def _check_measure_dimension_version(
     version: str,
     issues: list[ValidationIssue],
 ) -> None:
-    """A MeasureDimension exists in SDMX-ML 2.1 and nowhere later (#305).
+    """A MeasureDimension exists in SDMX-ML 2.1 and nowhere later.
 
     2.1's cross-sectional measure dimension was removed in SDMX 3.0, which
     replaced it with the measure list — the 3.0 and 3.1 schemas contain no
@@ -765,7 +772,7 @@ def _check_measure_dimension_version(
 
 
 def _check_usage_links(dsd: DataStructure, prefix: str, version: str, issues: list[ValidationIssue]) -> None:
-    """A metadata attribute usage has at most one link in SDMX-ML 3.x (#422).
+    """A metadata attribute usage has at most one link in SDMX-ML 3.x.
 
     `MetadataAttributeUsageBaseType` restricts `ComponentType` and, alone among
     the identifiables, leaves `<com:Link>` at its default `maxOccurs` of one.
@@ -805,9 +812,8 @@ def _check_version_specific(
     # MeasureListType requires a <PrimaryMeasure> ("Only a primary may be
     # defined"), and <MeasureList> itself is mandatory in
     # DataStructureComponentsType — so a measure-less DSD has no valid 2.1
-    # encoding at all. The 2.1 writer already refused this, but with a
-    # ValueError raised mid-write; stating it here makes it a refusal like
-    # every other, ahead of any bytes being produced (#227).
+    # encoding at all. Stating it here makes it a refusal like every other,
+    # ahead of any bytes being produced.
     if not dsd.measures:
         issues.append(
             ValidationIssue(
@@ -907,7 +913,7 @@ def _check_required_content(msg: StructureMessage, version: str, issues: list[Va
     optional so a partially-assembled artefact stays *storable*, and this
     re-asks the question when the artefact is about to become a document, so
     no (artefact, format) pair serialises to a document the official schemas
-    reject (#229).
+    reject.
     """
     for message_field, attribute, element, versions in _REQUIRED_CONTENT:
         if version not in versions:
@@ -926,8 +932,9 @@ def _check_required_content(msg: StructureMessage, version: str, issues: list[Va
             )
 
 
+# The registries' behaviour that justifies skipping is recorded in GH-398.
 #: A check a caller may skip by name, to write on purpose what the target
-#: schema forbids and the registries that exchange the format accept (GH-398).
+#: schema forbids and the registries that exchange the format accept.
 #:
 #: - ``"non-ncname-parent"``: a code whose parent id is not an NCName, written
 #:   as SDMX-ML 3.0.0's ``<str:Parent>``. The 3.0.0 XSD types the element
@@ -986,7 +993,7 @@ def check_serialisable(
 
 
 def _check_latest_refs(msg: StructureMessage, version: str, issues: list[ValidationIssue]) -> None:
-    """Outgoing references must carry a concrete version, in every format (#233).
+    """Outgoing references must carry a concrete version, in every format.
 
     `SdmxUrn.version` defaults to the sentinel ``"latest"``, which stringifies
     with no ``(version)`` part at all. 3.0 references are URN strings whose
@@ -994,7 +1001,7 @@ def _check_latest_refs(msg: StructureMessage, version: str, issues: list[Validat
     is schema-invalid. 2.1's ``<Ref>`` makes the version optional — but its
     XSD documents an omitted ``version`` and ``maintainableParentVersion`` as
     *defaulting to 1.0*, so the same reference is valid and names ``1.0`` to
-    any reader that follows the schema. 2.1 was exempt until that was read.
+    any reader that follows the schema.
 
     Refusing here rather than substituting the referenced artefact's real
     version: a write that quietly changes which artefact a reference names is
@@ -1042,7 +1049,7 @@ def check_writable(version: str, target: str, *, artefact: str) -> None:
 
 
 def _check_artefact_versions(msg: StructureMessage, version: str, issues: list[ValidationIssue]) -> None:
-    """Every maintainable's version must be one the target's grammar accepts (#319).
+    """Every maintainable's version must be one the target's grammar accepts.
 
     The 2.1 and 3.0 grammars are not nested (`model/version.py`), so a version
     the store holds can be unwritable in the format chosen here. A refusal like
@@ -1056,11 +1063,10 @@ def _check_artefact_versions(msg: StructureMessage, version: str, issues: list[V
 
 
 def _check_ref_versions(msg: StructureMessage, version: str, issues: list[ValidationIssue]) -> None:
-    """Every outgoing reference's version must be one the target can name (#429).
+    """Every outgoing reference's version must be one the target can name.
 
-    `_check_artefact_versions` asks it of an artefact's own version; nothing
-    asked it of the versions artefacts *reference*, and every writer copied
-    them through. A reference can also late-bind (`1.0+.0`), which no artefact
+    `_check_artefact_versions` asks it of an artefact's own version; this
+    asks it of the versions artefacts *reference*. A reference can also late-bind (`1.0+.0`), which no artefact
     version can, so the grammar is `version.unreferenceable`'s rather than
     `unwritable`'s. Refused rather than rewritten: resolving a wildcard to a
     concrete version changes which artefact the reference names, the same
@@ -1091,16 +1097,16 @@ _NESTED_ON_WRITE = {"StructureSet": "maps", "HierarchicalCodelist": "hierarchies
 
 
 def _local_in_21(path: str, version: str) -> bool:
-    """A 2.1 component map's value map: named by a local id or written inline, never as a `Ref` (#422)."""
+    """A 2.1 component map's value map: named by a local id or written inline, never as a `Ref`."""
     return version == "2.1" and path.startswith("StructureMap:") and path.endswith(".representation_map")
 
 
 def _converted_in_21(path: str, version: str) -> bool:
-    """A reference 2.1 writes as the class it stands for there (#421).
+    """A reference 2.1 writes as the class it stands for there.
 
     A metadata provision agreement's provider and a metadata constraint's are
     named as the data provider each is written as, and a metadata constraint's
-    agreements as the provision agreements they are written as (GH-23).
+    agreements as the provision agreements they are written as.
     """
     if version != "2.1":
         return False
@@ -1120,7 +1126,7 @@ def _enumerates(path: str) -> bool:
 
 
 def _check_ref_classes(msg: StructureMessage, version: str, issues: list[ValidationIssue]) -> None:
-    """Every outgoing reference must name a class the target defines (#430).
+    """Every outgoing reference must name a class the target defines.
 
     A reference is written as its URN's package and class, unchecked. BIS
     categorises Fusion Metadata Registry artefacts SDMX does not define —
@@ -1130,6 +1136,7 @@ def _check_ref_classes(msg: StructureMessage, version: str, issues: list[Validat
     is no valid form to write, and dropping the reference would change what
     the artefact says.
     """
+    # The 209 rejected BIS categorisations are counted in #430.
     for artefact in msg.all_artefacts():
         prefix = f"{type(artefact).__name__}:{getattr(artefact, 'id', '?')}"
         nested = _NESTED_ON_WRITE.get(type(artefact).__name__)
@@ -1197,10 +1204,10 @@ def _check_message_version(
 
 
 def _check_unit_scheme_version(msg: StructureMessage, version: str, issues: list[ValidationIssue]) -> None:
-    """An organisation unit scheme at a version other than 1.0 has no 3.x or SDMX-JSON form (#469).
+    """An organisation unit scheme at a version other than 1.0 has no 3.x or SDMX-JSON form.
 
     SDMX-ML 2.1 lets an organisation unit scheme carry any version, unlike the
-    three fixed-id schemes, which it pins to 1.0 (#416). 3.0 and 3.1 prohibit
+    three fixed-id schemes, which it pins to 1.0. 3.0 and 3.1 prohibit
     ``version`` on every organisation scheme (`OrganisationSchemeBaseType`), and
     SDMX-JSON makes it the const ``1.0``. So a valid 2.1 scheme at 2.0 reads
     whole, and is refused here rather than written without its version and read
@@ -1223,14 +1230,14 @@ def _check_unit_scheme_version(msg: StructureMessage, version: str, issues: list
 
 
 #: What SDMX-JSON's ``links`` already spells, so a `Link` with the relation
-#: would come back as something else (#422): ``self`` is the artefact's own
+#: would come back as something else: ``self`` is the artefact's own
 #: URN, and the first ``describedby`` its ``@uri``.
 _JSON_SELF_REL = "self"
 _JSON_URI_REL = "describedby"
 
 
 def _check_links_in_json(artefacts: Iterable[object], issues: list[ValidationIssue]) -> None:
-    """Links SDMX-JSON cannot carry as links (#422).
+    """Links SDMX-JSON cannot carry as links.
 
     Its ``links`` array holds the artefact's identity and ``@uri`` too, so a
     `Link` spelt as either would be read back as that instead: a ``self`` link
@@ -1272,7 +1279,7 @@ def _is_sdmx_urn(text: str) -> bool:
 
 
 def _link_fields(obj: object, prefix: str, seen: set[int]) -> Iterator[tuple[str, object, str]]:
-    """Every non-empty `links` field `obj` reaches: its path, its holder and its name (#422).
+    """Every non-empty `links` field `obj` reaches: its path, its holder and its name.
 
     Descends by `link_fields`, so a field that cannot hold a link — every
     field of a `Code` but its links — is never read.
@@ -1302,8 +1309,9 @@ def _may_hold_links(item: object) -> bool:
 
     It could when it is an artefact rather than a `Ref`, and one of its
     link-bearing fields holds something. Checked before descending, so an item with nothing to find, nearly every
-    code of a codelist, costs no path string or generator (#462).
+    code of a codelist, costs no path string or generator.
     """
+    # The cost this check saves is measured in #462.
     if not attrs.has(type(item)) or isinstance(item, Ref):
         return False
     return any(getattr(item, field, None) for field in link_fields(type(item)))
@@ -1324,7 +1332,7 @@ def _check_constraints_in(msg: StructureMessage, version: str, issues: list[Vali
         _check_metadata_attachment_in(mc.attachment, f"MetadataConstraint:{mc.id}.attachment", version, issues)
 
 
-#: Each metadata-constraint attachment alternative, and the SDMX-ML versions with an element for it (GH-23).
+#: Each metadata-constraint attachment alternative, and the SDMX-ML versions with an element for it.
 #: No version can name a metadata set: 2.1 names one by provider and id, with no
 #: URN to write one from; 3.1 has no element; and 3.0's `MetadataSetReferenceType`
 #: restricts `StructureReferenceType`, whose patterns allow only a structure URN,
@@ -1339,7 +1347,7 @@ _METADATA_ATTACHMENT_VERSIONS = {
 def _check_metadata_attachment_in(
     attachment: MetadataConstraintAttachment, path: str, version: str, issues: list[ValidationIssue]
 ) -> None:
-    """Refuse what of a metadata constraint's attachment *version* has no element for (GH-23).
+    """Refuse what of a metadata constraint's attachment *version* has no element for.
 
     SDMX-JSON is checked as 3.1 is: its output validates against SDMX-JSON 2.1
     too, which removed the same alternatives.
@@ -1362,7 +1370,7 @@ def _check_metadata_attachment_in(
 
 
 def _check_extensions_in_21(msg: StructureMessage, version: str, issues: list[ValidationIssue]) -> None:
-    """An extending codelist reaches SDMX-ML 2.1 only with what it inherits (#421).
+    """An extending codelist reaches SDMX-ML 2.1 only with what it inherits.
 
     2.1 has no codelist extension, so the writer inlines the inherited codes
     (`Codelist.apply_extensions`). That needs each extended codelist: a
@@ -1388,7 +1396,7 @@ def _check_extensions_in_21(msg: StructureMessage, version: str, issues: list[Va
 
 
 def _check_wildcards_in_json(msg: StructureMessage, version: str, issues: list[ValidationIssue]) -> None:
-    """A wildcarded member value reaches SDMX-JSON only spelled out (#451).
+    """A wildcarded member value reaches SDMX-JSON only spelled out.
 
     SDMX-JSON's member value is a plain id, so the writer writes a `%`
     pattern as the codes it matches (`Codelist.expand_wildcards`). That needs
@@ -1424,7 +1432,7 @@ type _Nested = (
 
 
 def _check_containers_in_21(msg: StructureMessage, version: str, issues: list[ValidationIssue]) -> None:
-    """A hierarchy or map in its 2.1 container must come back from SDMX-ML 2.1 as itself (#421).
+    """A hierarchy or map in its 2.1 container must come back from SDMX-ML 2.1 as itself.
 
     2.1 nests a hierarchy in a HierarchicalCodelist and a map in a
     StructureSet, so what 3.0 made maintainable about each is its container's:
@@ -1483,7 +1491,7 @@ def _agrees_with_container(member: _Nested, container: HierarchicalCodelist | St
 
 
 def _check_code_parents_in_30(codelist: Codelist, issues: list[ValidationIssue]) -> None:
-    """A code's parent must be an NCName id to be written as SDMX-ML 3.0.0 (#432).
+    """A code's parent must be an NCName id to be written as SDMX-ML 3.0.0.
 
     A schema erratum, not a rule: 3.0.0 types `<Parent>` as
     `SingleNCNameIDType` (`NCNAME_RE`) (`[A-Za-z][A-Za-z0-9_-]*`) while a code's own `@id`
@@ -1495,8 +1503,9 @@ def _check_code_parents_in_30(codelist: Codelist, issues: list[ValidationIssue])
     Refused rather than dropped: losing `<Parent>` flattens the hierarchy, and
     3.1 carries it. One issue per codelist, since a registry's codelist can
     hold thousands. `check_serialisable(..., allow={"non-ncname-parent"})`
-    skips this check, to write what .Stat NSI and FMR exchange (GH-398).
+    skips this check, to write what .Stat NSI and FMR exchange.
     """
+    # The erratum and the registry counts are in #432; what NSI and FMR exchange is in GH-398.
     bad = [code for code in codelist.codes if code.parent_id is not None and not NCNAME_RE.match(code.parent_id)]
     if not bad:
         return
@@ -1516,7 +1525,7 @@ def _check_code_parents_in_30(codelist: Codelist, issues: list[ValidationIssue])
 
 
 def _check_hierarchy_node_ids_in_3x(hierarchy: Hierarchy, version: str, issues: list[ValidationIssue]) -> None:
-    """A node id may appear once in a whole hierarchy to be written as SDMX-ML 3.x (#439).
+    """A node id may appear once in a whole hierarchy to be written as SDMX-ML 3.x.
 
     `Hierarchiy_UniqueHierarchicalCode` selects ``.//structure:HierarchicalCode``
     — every descendant, not the siblings — in both 3.0 and 3.1, while 2.1 and
@@ -1528,6 +1537,7 @@ def _check_hierarchy_node_ids_in_3x(hierarchy: Hierarchy, version: str, issues: 
     there is no id the writer could invent that would still mean the same
     node. One issue per hierarchy.
     """
+    # The BIS and OECD hierarchies are surveyed in #439.
     paths_of: dict[str, list[str]] = {}
     for node in hierarchy.codes:
         paths_of.setdefault(node.id, []).append(hierarchy.path_of(node))
@@ -1563,7 +1573,7 @@ _SEMVER_RE = _SEMANTIC_RE
 #: What a `MetadataSet.structure` may reference. `MetadataSetType` sequences a
 #: choice of ``MetadataProvisionAgreement`` or ``Metadataflow`` and offers no
 #: third option, and SDMX-JSON's metadata schema agrees — both reject a
-#: MetadataStructure reference in this position (#232).
+#: MetadataStructure reference in this position.
 #:
 #: Not to be confused with the message *header*, whose ``<mes:Structure>`` does
 #: carry the MSD. The writer derives that from this reference; conflating the
@@ -1584,9 +1594,7 @@ def _unresolvable_mpa(ms: MetadataSet) -> bool:
     of those pattern facets.
 
     Mirrors the writer's own walk rather than importing it — validation must not
-    depend on a format module. Found by #232 extending the MetadataSet strategy
-    to draw both arms of the schema's choice; it had only ever drawn
-    Metadataflow, so this branch was never generated.
+    depend on a format module.
     """
     if ms.structure.urn.artefact_class != "MetadataProvisionAgreement":
         return False
@@ -1600,7 +1608,7 @@ def _unresolvable_mpa(ms: MetadataSet) -> bool:
 
 
 def _check_metadata_set_in_json(ms: MetadataSet, prefix: str, issues: list[ValidationIssue]) -> None:
-    """What SDMX-JSON's metadata schema asks of a set beyond SDMX-ML's: a semantic version, and links (#422)."""
+    """What SDMX-JSON's metadata schema asks of a set beyond SDMX-ML's: a semantic version, and links."""
     if not _SEMVER_RE.match(ms.version):
         issues.append(
             ValidationIssue(

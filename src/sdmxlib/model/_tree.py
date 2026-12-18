@@ -1,4 +1,4 @@
-"""Nested items keyed by path — the identity SDMX gives them (#439).
+"""Nested items keyed by path — the identity SDMX gives them.
 
 A `Category`, a `HierarchicalCode` and a `MetadataAttribute` nest, and SDMX
 names a nested item by its **path**: the URN of a category three levels down is
@@ -250,7 +250,7 @@ class PathNavigation[T: SupportsId]:
         """Direct children of *path*; empty when *path* is not in the scheme.
 
         Raises:
-            KeyError: If *path* is a node's id rather than its path (#514).
+            KeyError: If *path* is a node's id rather than its path.
         """
         self._refuse_bare_id(path)
         index = self._paths
@@ -260,7 +260,7 @@ class PathNavigation[T: SupportsId]:
         """Direct parent of *path*; ``None`` for a root or an unknown path.
 
         Raises:
-            KeyError: If *path* is a node's id rather than its path (#514).
+            KeyError: If *path* is a node's id rather than its path.
         """
         self._refuse_bare_id(path)
         index = self._paths
@@ -274,7 +274,7 @@ class PathNavigation[T: SupportsId]:
         root-first. Empty for an unknown path.
 
         Raises:
-            KeyError: If *path* is a node's id rather than its path (#514).
+            KeyError: If *path* is a node's id rather than its path.
         """
         self._refuse_bare_id(path)
         index = self._paths
@@ -294,7 +294,7 @@ class PathNavigation[T: SupportsId]:
         *include_self* puts the item itself first. Empty for an unknown path.
 
         Raises:
-            KeyError: If *path* is a node's id rather than its path (#514).
+            KeyError: If *path* is a node's id rather than its path.
         """
         self._refuse_bare_id(path)
         index = self._paths
@@ -437,10 +437,10 @@ def tree_rows[T: SupportsId](scheme: PathNavigation[T]) -> Iterator[TreeRow[T]]:
 def refuse_bare_id(key: str, paths: Sequence[str], owner: str) -> None:
     """Raise if *key* — not a path in *owner* — is the id of the nodes at *paths*.
 
-    Trees are keyed by path (#439), so a node below the roots is
+    Trees are keyed by path, so a node below the roots is
     ``"CA.ON"``, not ``"ON"``. Code written against an older sdmxlib may still
     pass the id, and a walk answering "absent" for it — ``None``, empty — reads as a root or
-    a leaf rather than as the stale call it is (#514). An unknown key that is
+    a leaf rather than as the stale call it is. An unknown key that is
     *nobody's* id stays absent; only the id of a node somewhere is refused,
     naming where it is.
 

@@ -1,4 +1,4 @@
-"""Which registry a `Ref` built right now belongs to (#492).
+"""Which registry a `Ref` built right now belongs to.
 
 A `Ref` finds its target through the `Resolver` of the registry that bound
 it, and a frozen `Ref` is bound as it is built or never. A reader builds the
@@ -23,7 +23,7 @@ from sdmxlib.model.urn import SdmxUrn
 
 
 class Resolver(Protocol):
-    """What a `Ref` asks for its target: a registry's URN → object map (#492).
+    """What a `Ref` asks for its target: a registry's URN → object map.
 
     Owned by the registry that bound the `Ref`, never by the `Ref`: the map
     changes as the registry learns artefacts, and the `Ref` and every

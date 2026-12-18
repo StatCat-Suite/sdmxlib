@@ -88,7 +88,7 @@ class AttributeUsage(Enum):
 
 
 def _to_usage(value: str | AttributeUsage | None) -> AttributeUsage:
-    """Attrs converter: a usage, optional when unstated — SDMX 3.x's ``@usage`` default (#421)."""
+    """Attrs converter: a usage, optional when unstated — SDMX 3.x's ``@usage`` default."""
     return AttributeUsage.parse(value) or AttributeUsage.OPTIONAL
 
 
@@ -123,7 +123,7 @@ class RepresentationMixin:
     """Typed access to the codelist Ref on a DSD component."""
 
     # No cache of the resolved enumeration (#119's): a `Ref` finds its target
-    # in its registry on each access (#492), so a cache pinned the first
+    # in its registry on each access, so a cache pinned the first
     # codelist it saw — stale once a fuller fetch replaced it.
     __slots__ = ()
 
@@ -131,7 +131,7 @@ class RepresentationMixin:
     # `MaintainableArtefact` states its own (see there for why not bare
     # annotations). The bodies never run. No setter: the class is frozen, and
     # `__attrs_post_init__` fills `representation` from the concept as it is
-    # built (#492).
+    # built.
     @property
     def concept(self) -> Ref[Concept] | None:
         """The component's concept identity, as a reference."""
@@ -144,7 +144,7 @@ class RepresentationMixin:
 
     @property
     def enumeration_format(self) -> Facet | None:
-        """A format the enumerated codes must also meet (#237)."""
+        """A format the enumerated codes must also meet."""
         raise NotImplementedError
 
     def __attrs_post_init__(self) -> None:
@@ -153,7 +153,7 @@ class RepresentationMixin:
             if core is not None:
                 # `representation` lives in the concrete subclass slots
                 # (attrs-managed), not in this mixin's __slots__. Construction,
-                # not mutation: the component takes its concept's default (#492).
+                # not mutation: the component takes its concept's default.
                 object.__setattr__(self, "representation", core)
 
     @property
@@ -166,7 +166,7 @@ class RepresentationMixin:
         """Codes from the resolved codelist, or None if unresolved.
 
         **Materialised**, also when the DSD came from a `LocalRegistry`: the
-        declared `ItemList[Code]` holds, so `len(dim.codes)` works (#398).
+        declared `ItemList[Code]` holds, so `len(dim.codes)` works.
         Asking for `Code` objects is asking for them to be
         built, so building them is what makes the promise true — and on a
         579,951-code codelist that is 2.9 s, which is the honest price of the
@@ -176,6 +176,7 @@ class RepresentationMixin:
         the cheap path whichever kind of codelist this resolves to. None for a
         component enumerated by a `ValueList`, which has values, not codes.
         """
+        # The measurements and the decision to materialise are in #398.
         cl = self.resolved_codelist
         return cl.materialize().codes if cl is not None else None
 
@@ -185,13 +186,14 @@ class RepresentationMixin:
         Ids rather than `Code` objects, because that is the one thing every
         kind of resolved enumeration answers cheaply — see `EnumerationLike`.
 
-        **A method, unlike `codes`** (#398): on a lazy codelist this runs SQL,
+        **A method, unlike `codes`**: on a lazy codelist this runs SQL,
         and attribute access that can reach the database reads as free when it
         is not.
 
         Reach for `resolved_codelist` when you need the codes themselves; what
         it hands back tells you which class you are holding.
         """
+        # Why a method and not a property: #398.
         enumeration = self.resolved_enumeration
         return enumeration.code_ids() if enumeration is not None else None
 
@@ -201,7 +203,7 @@ class RepresentationMixin:
 
         None for a free-text component and for one whose reference is not
         resolved. The kind-agnostic counterpart to `resolved_codelist`: its ids,
-        labels and size answer whichever SDMX 3.x enumerates by (#422).
+        labels and size answer whichever SDMX 3.x enumerates by.
         """
         representation = self.representation
         if isinstance(representation, Ref) and representation.resolved:
@@ -219,12 +221,11 @@ class RepresentationMixin:
         repeating the ``isinstance(rep, Ref) and rep.resolved`` guard.
 
         **`CodelistLike`, not `Codelist`.** A DSD read from a `LocalRegistry`
-        resolves this ref to a `LazyCodelist`, so the old declaration was
-        wrong for every local caller and five public entry points raised
-        `TypeError` on it (#398). The protocol is what the two share; use
+        resolves this ref to a `LazyCodelist`. The protocol is what the two share; use
         ``.codes.ids()``, ``.code_map(lang=)`` and ``len(cl)``, each of which
         takes the cheap path on whichever class this is.
         """
+        # Declared as `Codelist`, five public entry points raised `TypeError` on a local DSD: #398.
         enumeration = self.resolved_enumeration
         return enumeration if isinstance(enumeration, CodelistLike) else None
 
@@ -282,7 +283,8 @@ def _to_ids_opt(v: tuple[str, ...] | list[str] | None) -> tuple[str, ...] | None
 
 
 def _to_ids(v: Iterable[str]) -> tuple[str, ...]:
-    """Ids as a tuple, refusing one bare string — its characters are not ids (#261)."""
+    """Ids as a tuple, refusing one bare string — its characters are not ids."""
+    # A bare string read as its characters is the bug in #261.
     if isinstance(v, str):
         msg = f"expected a tuple of ids, got the string {v!r}; write ({v!r},)"
         raise TypeError(msg)
@@ -340,9 +342,9 @@ class Dimension(IdentifiableArtefact, ConceptIdentityMixin, RepresentationMixin)
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
     concept_role: tuple[str, ...] = field(factory=tuple, converter=_to_concept_role)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
 
     @property
@@ -374,14 +376,15 @@ class TimeDimension(IdentifiableArtefact, ConceptIdentityMixin):
 
     id: str = "TIME_PERIOD"
     concept: Ref[Concept] | None = field(default=None, converter=_to_concept_ref, validator=refuse_urn_text)
+    # A time dimension written with no format, which its own reader refused: #507.
     #: Always a format: one stated, or `ObservationalTimePeriod`, the default
-    #: every SDMX format gives a time dimension that states none (#507).
+    #: every SDMX format gives a time dimension that states none.
     representation: Facet = field(default=None, converter=to_time_format)
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
 
     @property
@@ -392,7 +395,7 @@ class TimeDimension(IdentifiableArtefact, ConceptIdentityMixin):
 
 #: The id SDMX-ML 2.1 fixes for its ``ReportingYearStartDay`` attribute and
 #: reserves for it: an attribute by this id *is* that one. SDMX 3.x has no
-#: element for it, and holds it as an ordinary attribute by the same id (#422).
+#: element for it, and holds it as an ordinary attribute by the same id.
 REPORTING_YEAR_START_DAY = "REPORTING_YEAR_START_DAY"
 
 
@@ -410,31 +413,33 @@ class Attribute(IdentifiableArtefact, ConceptIdentityMixin, RepresentationMixin)
     sdmx_class: ClassVar[str] = "Attribute"
 
     id: str = field(validator=id_type)
+    # The usage and attachment defaults are argued in #421 and #508.
     #: Whether a value must be reported. SDMX 3.x's ``@usage`` defaults to
     #: optional, so an unstated usage *is* optional and the field is never
-    #: None (#421); 2.1's ``assignmentStatus`` is required, Conditional read
+    #: None; 2.1's ``assignmentStatus`` is required, Conditional read
     #: as optional.
     usage: AttributeUsage = field(default=AttributeUsage.OPTIONAL, converter=_to_usage)
     #: What the attribute's values attach to. Required, with no default: every
     #: SDMX format requires the relationship, so an attribute without one has
-    #: no form anywhere, and no level is safe to assume for it (#421, #508).
+    #: no form anywhere, and no level is safe to assume for it.
     #: Keyword-only, since the fields before it have defaults.
     attachment: AttachmentLevel = field(kw_only=True, validator=attachment_stated)
     related_dimensions: list[str] | None = field(default=None, metadata=unordered())
     #: 3.0's `<str:Dimension optional="true">` inside AttributeRelationship:
-    #: the related dimensions a value may be reported without (#422). Always
+    #: the related dimensions a value may be reported without. Always
     #: a subset of `related_dimensions`; 2.1 has no such flag.
     optional_dimensions: frozenset[str] = field(factory=frozenset, converter=frozenset)
     # There is deliberately no ``related_measure`` *in the attachment* (#360):
     # 3.0's ``AttributeRelationshipType`` has no measure branch, and 2.1's
     # ``<PrimaryMeasure><Ref id=…/>`` only ever names ``OBS_VALUE``.
     #
+    # Refusing an empty tuple: #497.
     #: Which measures the attribute applies to — 3.0's `MeasureRelationship`,
-    #: SDMX-JSON's ``measureRelationship`` (#422). A sibling of the
+    #: SDMX-JSON's ``measureRelationship``. A sibling of the
     #: attachment, not part of it: an attribute attached to series can still
     #: concern only some measures. None means all of them, as the IM and
     #: SDMX-JSON's schema say of its absence; empty means nothing, and is
-    #: refused as it is set (#497). 2.1 has no form for it.
+    #: refused as it is set. 2.1 has no form for it.
     related_measures: tuple[str, ...] | None = field(default=None, converter=_to_ids_opt, validator=some_measures)
     #: When ``attachment is AttachmentLevel.GROUP``, the id of the
     #: ``<str:Group>`` the attribute is bound to. The XSD models this
@@ -444,7 +449,7 @@ class Attribute(IdentifiableArtefact, ConceptIdentityMixin, RepresentationMixin)
     related_group: str | None = None
     #: SDMX-ML 2.1's ``AttachmentGroup``: groups an attribute related to
     #: dimensions also attaches to, for the attribute's value to be reported
-    #: with a group's key (#422). Beside `related_dimensions`, never instead
+    #: with a group's key. Beside `related_dimensions`, never instead
     #: of them; SDMX 3.x has no form for it.
     attachment_groups: tuple[str, ...] = field(factory=tuple, converter=_to_ids)
     concept: Ref[Concept] | None = field(default=None, converter=_to_concept_ref, validator=refuse_urn_text)
@@ -462,16 +467,16 @@ class Attribute(IdentifiableArtefact, ConceptIdentityMixin, RepresentationMixin)
     #: pair, and every reader and writer carries the format.
     enumeration_format: Facet | None = None
     #: How many values one observation may carry — 3.0's multi-valued
-    #: components, `LocalRepresentation/@minOccurs` and `@maxOccurs` (#422).
+    #: components, `LocalRepresentation/@minOccurs` and `@maxOccurs`.
     #: None is unbounded, as on `MetadataAttribute`. 2.1 has no form for it.
     min_occurs: int = 1
     max_occurs: int | None = 1
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
     concept_role: tuple[str, ...] = field(factory=tuple, converter=_to_concept_role)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
 
 
@@ -497,19 +502,19 @@ class Measure(IdentifiableArtefact, ConceptIdentityMixin, RepresentationMixin):
     representation: Representation = field(default=None, converter=to_text_representation, validator=refuse_urn_text)
     #: See `Dimension.enumeration_format` — the same pairing applies here.
     enumeration_format: Facet | None = None
-    #: See `Attribute.min_occurs` (#422).
+    #: See `Attribute.min_occurs`.
     min_occurs: int = 1
     max_occurs: int | None = 1
     #: SDMX 3.x ``@usage``: whether a value must be reported for every
-    #: observation, as an attribute's (#422). 2.1's primary measure has none.
-    #: Optional unless stated, as the schema defaults it (#421).
+    #: observation, as an attribute's. 2.1's primary measure has none.
+    #: Optional unless stated, as the schema defaults it.
     usage: AttributeUsage = field(default=AttributeUsage.OPTIONAL, converter=_to_usage)
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
     concept_role: tuple[str, ...] = field(factory=tuple, converter=_to_concept_role)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
 
 
@@ -551,10 +556,10 @@ class MeasureDimension(IdentifiableArtefact, ConceptIdentityMixin):
         default=None, converter=_to_concept_scheme_ref, validator=refuse_urn_text
     )
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
-    #: As the other components' (#422).
+    #: As the other components'.
     concept_role: tuple[str, ...] = field(factory=tuple, converter=_to_concept_role)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
 
     @property
@@ -608,14 +613,14 @@ class Group(IdentifiableArtefact, ParsesUrn):
     id: str
     dimension_ids: list[str] = field(factory=list)
     #: SDMX-ML 2.1's alternative to `dimension_ids`: the attachment constraint
-    #: whose keys make up the group (#422). One or the other; SDMX 3.x has
+    #: whose keys make up the group. One or the other; SDMX 3.x has
     #: only dimensions.
     attachment_constraint: Ref[object] | None = field(
         default=None, converter=to_optional_ref, validator=refuse_urn_text
     )
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
 
 
@@ -671,9 +676,9 @@ class MetadataAttributeUsage(AnnotableArtefact):
     optional_dimensions: frozenset[str] = field(factory=frozenset, converter=frozenset)
     related_group: str | None = None
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
-    #: SDMX ``@uri`` (#422). See `MaintainableArtefact.uri`.
+    #: SDMX ``@uri``. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
 
 
@@ -725,40 +730,40 @@ class DataStructure(MaintainableArtefact):
     groups: ItemList[Group] | None = field(default=None, converter=to_itemlist_opt)
     #: The annotations of the lists around `dimensions`, `attributes` and
     #: `measures` — SDMX's DimensionDescriptor, AttributeDescriptor and
-    #: MeasureDescriptor, which this model does not reify (#422).
+    #: MeasureDescriptor, which this model does not reify.
     dimension_descriptor_annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
     attribute_descriptor_annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
     measure_descriptor_annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
-    #: Each list's ``@uri`` (#422), beside its annotations for the same reason.
+    #: Each list's ``@uri``, beside its annotations for the same reason.
     dimension_descriptor_uri: str | None = None
     attribute_descriptor_uri: str | None = None
     measure_descriptor_uri: str | None = None
-    #: Each list's ``<com:Link>`` elements (#422), likewise.
+    #: Each list's ``<com:Link>`` elements, likewise.
     dimension_descriptor_links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
     attribute_descriptor_links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
     measure_descriptor_links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
     #: SDMX 3.1 ``@evolvingStructure``: the structure may gain components in
-    #: later versions without a major version change (#422).
+    #: later versions without a major version change.
     evolving_structure: bool = False
     #: The MSD whose attributes `metadata_attributes` uses — 3.0's
-    #: `<str:Metadata>`, SDMX-JSON's ``metadata`` (#422). 2.1 has no form for it.
+    #: `<str:Metadata>`, SDMX-JSON's ``metadata``. 2.1 has no form for it.
     metadata: Ref[MetadataStructure] | None = field(default=None, converter=_to_msd_ref, validator=refuse_urn_text)
     #: The metadata attributes reported with this DSD's data — 3.0's
     #: `MetadataAttributeUsage`s, kept apart from `attributes` so that list
-    #: stays data attributes only (#422).
+    #: stays data attributes only.
     metadata_attributes: ItemList[MetadataAttributeUsage] = field(factory=ItemList, converter=to_itemlist)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
     #: SDMX ``@isExternalReference``, ``@serviceURL``, ``@structureURL`` — see
-    #: `MaintainableArtefact` (#422).
+    #: `MaintainableArtefact`.
     is_external_reference: bool = False
     service_url: str | None = None
     structure_url: str | None = None
     #: SDMX 3.1 ``@isPartialLanguage``: some text is missing a language the
-    #: rest carries (#422).
+    #: rest carries.
     is_partial_language: bool = False
 
     def ref_to(self, component_id: str) -> Ref[object]:
@@ -1016,7 +1021,7 @@ class DataStructure(MaintainableArtefact):
         )
 
     def __attrs_post_init__(self) -> None:
-        # Its whole-artefact rules, now that it is whole (#492).
+        # Its whole-artefact rules, now that it is whole.
         enforce(self)
 
 

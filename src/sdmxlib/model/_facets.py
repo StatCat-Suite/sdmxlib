@@ -1,4 +1,4 @@
-r"""Whether a value meets a text format: a `Facet`'s type, lengths, bounds, decimals and pattern (GH-297).
+r"""Whether a value meets a text format: a `Facet`'s type, lengths, bounds, decimals and pattern.
 
 libxml2, through lxml, checks the type and the pattern as XML Schema defines
 them. The type is the XSD type the information model maps a `DataType` to

@@ -30,7 +30,7 @@ class Code(NameableArtefact, ParsesUrn):
     """A single code within a Codelist."""
 
     #: What the SDMX-ML schema's ``fixed=`` supplies when a producer omits
-    #: ``@package`` / ``@class`` on a ``<Ref>`` (#240). Declared on the *item*
+    #: ``@package`` / ``@class`` on a ``<Ref>``. Declared on the *item*
     #: class, matching how maintainables carry theirs, so `resolve_ref` can
     #: fill in what the wire left out rather than dropping the reference.
     #:
@@ -46,9 +46,9 @@ class Code(NameableArtefact, ParsesUrn):
     parent_id: str | None = None
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
 
 
@@ -306,22 +306,22 @@ class Codelist(MaintainableArtefact):
     #: 3.0 / 3.1 codelist composition. Each entry references another
     #: codelist whose codes contribute (whole or filtered) to this one.
     #: Order is significant: a later extension takes precedence on a
-    #: conflicting code id (IM §4.3.3.2, #486). Not modelled in 2.1.
+    #: conflicting code id (IM §4.3.3.2). Not modelled in 2.1.
     extensions: tuple[CodelistExtension, ...] = field(factory=tuple, converter=tuple)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
     #: SDMX ``@isExternalReference``, ``@serviceURL``, ``@structureURL`` — see
-    #: `MaintainableArtefact` (#422).
+    #: `MaintainableArtefact`.
     is_external_reference: bool = False
     service_url: str | None = None
     structure_url: str | None = None
     #: SDMX 3.1 ``@isPartialLanguage``: some text is missing a language the
-    #: rest carries (#422).
+    #: rest carries.
     is_partial_language: bool = False
-    #: SDMX ``@isPartial``: the scheme holds a subset of its items (#422).
+    #: SDMX ``@isPartial``: the scheme holds a subset of its items.
     is_partial: bool = False
 
     # ── SKOS/XKOS hierarchy navigation ────────────────────────────────────
@@ -558,7 +558,7 @@ class Codelist(MaintainableArtefact):
 
         `LazyCodelist` has it too — one `COUNT(*)` there rather than a
         materialised list — so a caller counting codes need not know which
-        class it holds (#398).
+        class it holds.
         """
         return len(self.codes)
 
@@ -700,7 +700,7 @@ class Codelist(MaintainableArtefact):
     # ── Geographic codelists (SDMX 3.0 / 3.1) ─────────────────────────────────────
 
     def __attrs_post_init__(self) -> None:
-        # Its whole-artefact rules, now that it is whole (#492).
+        # Its whole-artefact rules, now that it is whole.
         enforce(self)
 
 
@@ -737,7 +737,7 @@ def _codes_of(kind: type[Code]) -> Callable[[object, Attribute[ItemList[Code]], 
     The codes stay typed `ItemList[Code]` rather than narrowing to `kind` on the
     subclass: a caller holding the instance as a `Codelist` could `attrs.evolve`
     plain codes into it. So the class is checked here instead, on construction
-    and on `attrs.evolve` (the model is frozen, #492).
+    and on `attrs.evolve` (the model is frozen).
     """
 
     def check(_instance: object, attribute: Attribute[ItemList[Code]], value: ItemList[Code]) -> None:
@@ -838,11 +838,11 @@ def unknown_codes_message(codelist: object, unknown: Sequence[str], *, extended:
 
 
 def codes_for_all[K](requests: Mapping[K, tuple[CodelistLike, Collection[str]]]) -> dict[K, dict[str, Code]]:
-    """Each request's `CodelistLike.codes_for`, asking each codelist class once for all of its own (#441).
+    """Each request's `CodelistLike.codes_for`, asking each codelist class once for all of its own.
 
     For lazy codelists that is one read for every component of a message
-    rather than three statements per component; for eager ones it is the same
-    `codes_for` as before.
+    rather than three statements per component; for eager ones it is
+    `codes_for`.
 
     Args:
         requests: Any key → the codelist and the ids wanted from it.
@@ -850,6 +850,7 @@ def codes_for_all[K](requests: Mapping[K, tuple[CodelistLike, Collection[str]]])
     Returns:
         The same keys → ``{code_id: Code}``; ids a codelist does not hold are absent.
     """
+    # The per-component statement counts are measured in #441.
     # Keyed by each codelist's bound `codes_for_each`: a classmethod bound
     # through any instance of one class is equal to it bound through another,
     # so this groups by class, and each group's key is what answers it.
@@ -912,7 +913,7 @@ def codelist_of_kind(geo_type: str | None, grid_definition: str | None, **fields
             raise ValueError(msg)
 
 
-# ── Codelist extension, applied (#421) ────────────────────────────────────────
+# ── Codelist extension, applied ─────────────────────────────────────────────
 
 
 def extended_codelist(extension: CodelistExtension, available: Mapping[str, Codelist]) -> Codelist | None:
@@ -923,12 +924,12 @@ def extended_codelist(extension: CodelistExtension, available: Mapping[str, Code
 
 
 def wildcard_misfits(codelist: Codelist, available: Iterable[Codelist] = ()) -> list[str]:
-    """Why `Codelist.expand_wildcards` cannot spell out `codelist`'s wildcarded members, if it cannot (#451).
+    """Why `Codelist.expand_wildcards` cannot spell out `codelist`'s wildcarded members, if it cannot.
 
     Writers and validation ask this of every codelist in a message, each time
     with all of the message's codelists as `available`, so the index of them
-    is built only for a codelist that has a wildcard to look up. Built for
-    every one, it made a JSON write quadratic in the codelist count (#462).
+    is built only for a codelist that has a wildcard to look up. Building it
+    for every one makes a JSON write quadratic in the codelist count.
 
     Args:
         codelist: The codelist whose extensions are checked.
@@ -939,6 +940,7 @@ def wildcard_misfits(codelist: Codelist, available: Iterable[Codelist] = ()) -> 
         One reason per member value that cannot be expanded; empty when every
         one can, or none is wildcarded.
     """
+    # The quadratic JSON write is measured in #462.
     wildcarded = [extension for extension in codelist.extensions if _wildcarded(extension)]
     if not wildcarded:
         return []

@@ -1,4 +1,4 @@
-"""Link — SDMX 3.x's pointer from an identifiable artefact to another resource (#422)."""
+"""Link — SDMX 3.x's pointer from an identifiable artefact to another resource."""
 
 from collections.abc import Iterable
 
@@ -51,7 +51,7 @@ def to_links(value: Iterable[Link] | None) -> tuple[Link, ...]:
             refused, not read as one link per character.
     """
     # Before any call: this runs on every code and node a query builds, and
-    # nearly all of them have none, so the empty case is one call a row (#422).
+    # nearly all of them have none, so the empty case is one call a row.
     if not value:
         return ()
     if isinstance(value, str | Link):

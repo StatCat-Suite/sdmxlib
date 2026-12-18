@@ -6,7 +6,7 @@ artefact graph: a URN-keyed store whose artefacts reach each other through
 
 Key behaviours:
 
-- **Bound, not interned (#492)** — `add` stores a copy whose references look
+- **Bound, not interned** — `add` stores a copy whose references look
   their targets up in this registry on access. Nothing is written to a `Ref`
   or an artefact afterwards, and the caller's own object stays as built.
 - **Eager accept, lazy resolve** — add artefacts in any order; a reference
@@ -70,7 +70,7 @@ class InMemoryRegistry:
 
     def __init__(self) -> None:
         self._store: dict[str, SupportsUrn] = {}  # str(urn) → artefact
-        # What every `Ref` this registry binds looks its target up in (#492).
+        # What every `Ref` this registry binds looks its target up in.
         self._resolver = MapResolver(self._store)
         # Python type → {str(urn) → artefact}. Keyed by URN rather than held
         # as a list for two reasons that turned out to be one line: a list
@@ -257,15 +257,16 @@ class InMemoryRegistry:
     def __contains__(self, target: object, /) -> bool:
         """True if an artefact with this URN is stored.
 
-        Takes a `Ref` as well as an `SdmxUrn`, for the same reason `get` does
-        — ``ref in reg`` answered ``False`` for a *present* artefact before
-        #370. Anything else is still ``False`` rather than an error: ``in``
-        is a question, and the answer for an unrelated object is "no".
+        Takes a `Ref` as well as an `SdmxUrn`, for the same reason `get`
+        does, so ``ref in reg`` answers ``True`` for a present artefact.
+        Anything else is ``False`` rather than an error: ``in`` is a question,
+        and the answer for an unrelated object is "no".
 
         Answers for an item URN whatever `get` answers. Kept in step
         deliberately: ``urn in reg`` being False while ``reg.get(urn)`` returns
-        the code is not a smaller bug than #405, it is a stranger one.
+        the code would be a stranger bug than an unresolvable item class.
         """
+        # Regression: #370 (``ref in reg`` was False for a present artefact); the comparison is with #405.
         if isinstance(target, (SdmxUrn, Ref)):
             urn = target_urn(target)
             return str(urn) in self._store or resolve_item(self._store, urn) is not None

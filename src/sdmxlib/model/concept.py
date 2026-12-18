@@ -38,7 +38,7 @@ class Concept(NameableArtefact, ParsesUrn):
     """The semantic meaning of a DSD component (e.g. "Frequency", "Reference Area")."""
 
     #: What the SDMX-ML schema's ``fixed=`` supplies when a producer omits
-    #: ``@package`` / ``@class`` on a ``<Ref>`` (#240). Declared on the *item*
+    #: ``@package`` / ``@class`` on a ``<Ref>``. Declared on the *item*
     #: class, matching how maintainables carry theirs, so `resolve_ref` can
     #: fill in what the wire left out rather than dropping the reference.
     #:
@@ -62,20 +62,20 @@ class Concept(NameableArtefact, ParsesUrn):
     parent_id: str | None = None
     #: The facet constraining the codes of an enumerated `core_representation`
     #: — the ``<CoreRepresentation>``'s ``<EnumerationFormat>``, as a
-    #: component's `enumeration_format` is its local representation's (#422).
+    #: component's `enumeration_format` is its local representation's.
     enumeration_format: Facet | None = None
-    #: SDMX ``<ISOConceptReference>`` (#422).
+    #: SDMX ``<ISOConceptReference>``.
     iso_concept_reference: ISOConceptReference | None = None
-    #: The core representation's ``minOccurs`` / ``maxOccurs`` (SDMX 3.x,
-    #: #422): how many values a component taking this concept's
+    #: The core representation's ``minOccurs`` / ``maxOccurs`` (SDMX 3.x):
+    #: how many values a component taking this concept's
     #: representation may report, as an `Attribute`'s; None is unbounded.
     min_occurs: int = 1
     max_occurs: int | None = 1
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
 
     @classmethod
@@ -128,19 +128,19 @@ class ConceptScheme(MaintainableArtefact):
     valid_from: datetime | None = field(default=None, converter=as_utc)
     valid_to: datetime | None = field(default=None, converter=as_utc)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
     #: SDMX ``@isExternalReference``, ``@serviceURL``, ``@structureURL`` — see
-    #: `MaintainableArtefact` (#422).
+    #: `MaintainableArtefact`.
     is_external_reference: bool = False
     service_url: str | None = None
     structure_url: str | None = None
     #: SDMX 3.1 ``@isPartialLanguage``: some text is missing a language the
-    #: rest carries (#422).
+    #: rest carries.
     is_partial_language: bool = False
-    #: SDMX ``@isPartial``: the scheme holds a subset of its items (#422).
+    #: SDMX ``@isPartial``: the scheme holds a subset of its items.
     is_partial: bool = False
 
     def add(self, concepts: Concept | list[Concept]) -> ConceptScheme:
@@ -184,5 +184,5 @@ class ConceptScheme(MaintainableArtefact):
         return item_ref(self, concept_id, Concept)
 
     def __attrs_post_init__(self) -> None:
-        # Its whole-artefact rules, now that it is whole (#492).
+        # Its whole-artefact rules, now that it is whole.
         enforce(self)

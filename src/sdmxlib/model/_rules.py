@@ -1,4 +1,4 @@
-"""What a value alone decides, refused as the field is set (#492).
+"""What a value alone decides, refused as the field is set.
 
 An SDMX id, agency id, version or name, or a facet's bound, is valid or not
 by itself, with no need to see the rest of the artefact. As attrs field
@@ -84,11 +84,11 @@ def agency_id_problem(value: str) -> str | None:
 
 
 def version_problem(value: str) -> str | None:
-    """Why *value* is a version **neither** SDMX-ML grammar allows (#319), or None.
+    """Why *value* is a version **neither** SDMX-ML grammar allows, or None.
 
     The union, not one of them, because a store is format-agnostic: it holds
     what a registry published, and which format that came from — or will be
-    written to — is not its business. Checking 2.1's grammar alone refused
+    written to — is not its business. Checking 2.1's grammar alone would refuse
     `1.0.0-draft`, which is conformant 3.0.
 
     The union is deliberately *looser* than either grammar: it accepts
@@ -96,6 +96,7 @@ def version_problem(value: str) -> str | None:
     `version.check_writable` refuses whatever the target format cannot
     express, which is where the question has an answer.
     """
+    # Regression: #319.
     if compliance(value):
         return None
     return (
@@ -150,11 +151,12 @@ def name_problem(name: InternationalString) -> tuple[str, str] | None:
 
     SDMX types every maintainable and every item-scheme item as
     ``NameableArtefact``, whose ``<com:Name>`` carries no ``minOccurs``, so a
-    name is required. A language whose text is blank names nothing in it
-    (#452): ``TextType`` is ``xs:string``, so the schema admits it, but a
+    name is required. A language whose text is blank names nothing in it:
+    ``TextType`` is ``xs:string``, so the schema admits it, but a
     strict registry treats it as missing — FMR refused a codelist for 498,786
     codes named ``""``.
     """
+    # The FMR refusal is recorded in #452.
     if not name:
         return "name", "name is required (SDMX NameableArtefact)"
     for lang, text in name._backing().items():
@@ -236,7 +238,7 @@ def named(instance: object, _attribute: attrs.Attribute[InternationalString], va
 
 
 def attachment_stated(instance: object, attribute: attrs.Attribute[object], value: object) -> None:
-    """Field validator: an attribute says what it attaches to (#421, #508).
+    """Field validator: an attribute says what it attaches to.
 
     Required as well as checked: the field has no default, so leaving it out
     is a `TypeError` at the call. This catches the explicit ``None`` — a store
@@ -260,7 +262,7 @@ def positive_integer(instance: object, attribute: attrs.Attribute[int | None], v
 
     A facet's ``decimals``, ``maxLength`` and ``minLength``: every SDMX-ML
     schema types them ``xs:positiveInteger``, and every SDMX-JSON schema an
-    integer with a minimum of 1, so 0 has no form in any format (#224).
+    integer with a minimum of 1, so 0 has no form in any format.
 
     Raises:
         ValidationError: Naming the class and field, if it is below 1.
@@ -276,7 +278,7 @@ def positive_integer(instance: object, attribute: attrs.Attribute[int | None], v
 def some_measures(
     instance: object, attribute: attrs.Attribute[tuple[str, ...] | None], value: tuple[str, ...] | None
 ) -> None:
-    """Field validator: an attribute's measure relationship names a measure, or is unset (#497).
+    """Field validator: an attribute's measure relationship names a measure, or is unset.
 
     The IM relates an attribute "to one or more Measures", and the lack of a
     relationship "defaults to a relationship to all Measures" (SDMX 3.1,

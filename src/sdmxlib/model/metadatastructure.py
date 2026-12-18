@@ -34,8 +34,9 @@ def _to_concept_ref(v: Ref[Concept] | SdmxUrn[Concept] | None) -> Ref[Concept] |
     return v
 
 
+# Defaults and minimal output: #503.
 #: A 2.1 target kind → the ``textType`` its text format fixes, or for a report
-#: period defaults (#503).
+#: period defaults.
 _TARGET_TEXT_TYPE: dict[str, str] = {
     "ReportPeriodTarget": DataType.ObservationalTimePeriod,
     "KeyDescriptorValuesTarget": "KeyValues",
@@ -50,7 +51,7 @@ class TargetObject(AnnotableArtefact):
     """One kind of thing a 2.1 `MetadataTarget` lets a report describe.
 
     SDMX-ML 2.1's ``TargetObject``: one of five elements, and a metadata
-    target holds one or more of them (#422) — a report may then describe, say,
+    target holds one or more of them — a report may then describe, say,
     an identifiable object *within* a data set. 2.1 models the kind as a
     choice of element, not an attribute, so `kind` is the element's name.
 
@@ -74,11 +75,11 @@ class TargetObject(AnnotableArtefact):
     representation: Facet | None = None
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
 
     def __attrs_post_init__(self) -> None:
-        """Its format's type, where SDMX-ML 2.1 fixes or defaults it for this `kind` (#503).
+        """Its format's type, where SDMX-ML 2.1 fixes or defaults it for this `kind`.
 
         Set here rather than by a converter: which type it is depends on `kind`.
         """
@@ -113,8 +114,7 @@ class MetadataTarget(IdentifiableArtefact, ParsesUrn):
 
     Modelled rather than synthesised, for the same reason as `StructureSet`:
     the alternative is inventing a target on write and discarding it on read,
-    which makes a 2.1 round-trip return something the caller did not supply
-    (#245).
+    which makes a 2.1 round-trip return something the caller did not supply.
 
     2.1 gives the target an id, which report structures reference, and each
     target object inside it another; they usually differ, so both are held.
@@ -122,9 +122,10 @@ class MetadataTarget(IdentifiableArtefact, ParsesUrn):
     Attributes:
         id: The ``<MetadataTarget>`` id, referenced by a `ReportStructure`.
         target_objects: Its target objects, in document order — one or more,
-            as 2.1 requires (#422).
+            as 2.1 requires.
     """
 
+    # The modelling decision is in #245.
     #: See `Code.sdmx_package` — the item's own URN pair, not its container's.
     #: 2.1 only, as for `ReportStructure`.
     sdmx_package: ClassVar[str] = "metadatastructure"
@@ -134,7 +135,7 @@ class MetadataTarget(IdentifiableArtefact, ParsesUrn):
     target_objects: tuple[TargetObject, ...] = field(factory=tuple, converter=_to_target_objects)
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
 
 
@@ -146,7 +147,7 @@ class ReportStructure(IdentifiableArtefact, ParsesUrn):
     single-sourced in `MetadataStructure.attributes` — the 3.0-shaped view
     this model is built around. Copying them here would denormalise one fact
     into two places and let the copies disagree, which is the design mistake
-    rejected for `StructureSet` in #239.
+    rejected for `StructureSet`.
 
     Attributes:
         id: The report structure's id.
@@ -155,6 +156,7 @@ class ReportStructure(IdentifiableArtefact, ParsesUrn):
         target_ids: Ids of the `MetadataTarget`s it reports against.
     """
 
+    # The rejected design is in #239.
     #: See `Code.sdmx_package` — the item's own URN pair, not its container's.
     #: 2.1 only; 3.0 dropped the report-structure layer, and the URN class with
     #: it.
@@ -166,7 +168,7 @@ class ReportStructure(IdentifiableArtefact, ParsesUrn):
     target_ids: tuple[str, ...] = field(factory=tuple, converter=tuple)
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
 
 
@@ -259,9 +261,9 @@ class MetadataAttribute(IdentifiableArtefact, ConceptIdentityMixin, Representati
     children: ItemList[MetadataAttribute] = field(factory=ItemList, converter=to_itemlist)
     annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
 
     @override
@@ -307,30 +309,30 @@ class MetadataStructure(MaintainableArtefact, PathNavigation[MetadataAttribute])
     valid_to: datetime | None = field(default=None, converter=as_utc)
     attributes: ItemList[MetadataAttribute] = field(factory=ItemList, converter=to_itemlist)
     #: The annotations of the list around `attributes` — 3.x's
-    #: `MetadataAttributeList`, which this model does not reify (#422).
+    #: `MetadataAttributeList`, which this model does not reify.
     attribute_list_annotations: Annotations = field(factory=Annotations, converter=_to_annotations)
-    #: The attribute list's ``@uri`` (#422).
+    #: The attribute list's ``@uri``.
     attribute_list_uri: str | None = None
-    #: The attribute list's ``<com:Link>`` elements (#422).
+    #: The attribute list's ``<com:Link>`` elements.
     attribute_list_links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
     #: SDMX-ML 2.1's reporting layer, absent from 3.0. Populated when reading
     #: 2.1 and used when writing it; ignored by every other target, which has
     #: no such concept. The attributes themselves stay in `attributes` — a
-    #: report structure references them by id (#245).
+    #: report structure references them by id.
     targets: tuple[MetadataTarget, ...] = field(factory=tuple, converter=tuple)
     report_structures: tuple[ReportStructure, ...] = field(factory=tuple, converter=tuple)
     #: SDMX ``@uri`` — an external link describing this artefact, not an
-    #: identifier. See `MaintainableArtefact.uri` (#238).
+    #: identifier. See `MaintainableArtefact.uri`.
     uri: str | None = None
-    #: SDMX 3.x's ``<com:Link>`` elements, in order (#422). See `Link`.
+    #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
     #: SDMX ``@isExternalReference``, ``@serviceURL``, ``@structureURL`` — see
-    #: `MaintainableArtefact` (#422).
+    #: `MaintainableArtefact`.
     is_external_reference: bool = False
     service_url: str | None = None
     structure_url: str | None = None
     #: SDMX 3.1 ``@isPartialLanguage``: some text is missing a language the
-    #: rest carries (#422).
+    #: rest carries.
     is_partial_language: bool = False
     # Set by `__attrs_post_init__`, so no default: the index is a function of
     # the tree field and has no meaning before it.
@@ -356,9 +358,9 @@ class MetadataStructure(MaintainableArtefact, PathNavigation[MetadataAttribute])
         return item_ref(self, path, MetadataAttribute)
 
     def __attrs_post_init__(self) -> None:
-        # Construction, not mutation: the one write a frozen class makes to itself (#492).
+        # Construction, not mutation: the one write a frozen class makes to itself.
         object.__setattr__(self, "_tree", PathIndex(self.attributes, lambda a: a.children))
-        # Its whole-artefact rules, once the index they read is built (#492).
+        # Its whole-artefact rules, once the index they read is built.
         enforce(self)
 
     @property
