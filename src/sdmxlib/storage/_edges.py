@@ -9,7 +9,7 @@ meaningful.
 **Cardinality is derived, not declared.** A declaration that says "to-one" can
 be wrong; a key constraint cannot. Forward (source to target) is to-one exactly
 when the target column is unique; backward is to-one exactly when the source
-column is. `tests/unit/test_query_edges.py` checks both against the live
+column is. `tests/unit/query/test_query_edges.py` checks both against the live
 schema, along with optionality, because a mis-declared cardinality fails
 *silently* — it multiplies or drops rows — where a missing column fails loudly.
 See `docs/design/query-language-examples.md` §5 for the trap this prevents.
@@ -398,7 +398,7 @@ EDGES: tuple[Edge, ...] = (
     # `agency` and `data_provider` are items of their schemes, keyed
     # `(scheme_urn, <id>)` like every other item table. Note this is unrelated
     # to `artefact.agency_id`, which is a bare maintainer id with no row to
-    # reach — see NOT_EDGES in `tests/unit/test_query_edges.py`.
+    # reach — see NOT_EDGES in `tests/unit/query/test_query_edges.py`.
     Edge("scheme", "agency", "scheme_urn", "artefact", "urn", inverse="agencies"),
     Edge("scheme", "data_provider", "scheme_urn", "artefact", "urn", inverse="data_providers"),
     # A contact hangs off an *agency*, not off an artefact. `DataProvider` also

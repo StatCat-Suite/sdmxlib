@@ -6,7 +6,7 @@ The `sdmxlib` command, a typer app shipped as the separate `sdmxlib-cli`
 distribution so that `sdmxlib` itself never depends on typer (GH-67). Each
 command is a thin wrapper over `sdmxlib.edition`: the module parses arguments,
 calls one library function, and prints its result. The library tests the
-behaviour behind each command; `tests/unit/test_cli.py` tests the wrapping.
+behaviour behind each command; `tests/unit/edition/test_cli.py` tests the wrapping.
 
 ## Interface
 
@@ -67,5 +67,5 @@ behaviour behind each command; `tests/unit/test_cli.py` tests the wrapping.
 
 ## Verification
 
-- Run: `uv run pytest tests/unit/test_cli.py`
+- Run: `uv run pytest tests/unit/edition/test_cli.py`
 - Full gate: `just ci`

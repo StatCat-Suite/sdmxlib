@@ -148,7 +148,7 @@ time. It reported that as three `SKIPPED` lines in the tail of the output and
 stayed dead for months. (`test_data_writers` now resolves through `_bundle`
 too.) CLAUDE.md's standing note covers it exactly:
 *a finding that cannot fail is a finding nobody acts on.*
-`tests/unit/test_bench_bundle_resolution.py` guards the rule, and runs
+`tests/unit/repo/test_bench_bundle_resolution.py` guards the rule, and runs
 in `just ci` where the tier itself never will.
 
 **Assertions, not just measurements.** `just bench-bundle` omits
@@ -161,7 +161,7 @@ an idle one.
 
 Assertions for defects that are still open carry
 `xfail(strict=True)` naming their issue, as
-`tests/unit/test_roundtrip_property_guard.py` does. Strict is the
+`tests/unit/formats/test_roundtrip_property_guard.py` does. Strict is the
 mechanism: when the fix lands the assertion starts passing, pytest
 turns that XPASS into a failure, and the marker must come off in the
 same commit. So the recipe is green today and cannot quietly stay

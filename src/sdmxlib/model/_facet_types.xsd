@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SDMX's own text-format types, as SDMXCommon.xsd (SDMX-ML 3.0 and 3.1) defines them, without its
      documentation. sdmxlib.model._facets checks a value of an SDMX time type or Alpha, AlphaNumeric or Numeric
-     against these; tests/unit/test_facets.py checks each definition against the vendored schemas. -->
+     against these; tests/unit/model/test_facets.py checks each definition against the vendored schemas. -->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
 	<xs:simpleType name="AlphaNumericType">
 		<xs:restriction base="xs:string">

@@ -31,7 +31,7 @@ speed and never correctness. `_reaches` returns True on everything it does not
 understand.
 
 **It is checked against the dynamic walk it replaces.**
-`tests/unit/test_refshape_agrees_with_reflection.py` builds real artefacts and
+`tests/unit/model/test_refshape_agrees_with_reflection.py` builds real artefacts and
 asserts that every field a fresh reflective walk finds interesting is in
 `walk_fields`, over every attrs class in `sdmxlib.model`. That is the
 differential shape the query oracles use, and the oracle here is the code this
@@ -71,7 +71,7 @@ from sdmxlib.model.ref import Ref
 #:
 #: The contract is *reachability*, not privacy: a marked field must contain
 #: nothing that an unmarked field does not already reach.
-#: `tests/unit/test_derived_fields_are_reachable_anyway.py` checks that for
+#: `tests/unit/model/test_derived_fields_are_reachable_anyway.py` checks that for
 #: every field carrying the marker, which is what stops this becoming a way to
 #: hide an edge.
 DERIVED_VIEW: Final = "sdmxlib.derived_view"
@@ -469,7 +469,7 @@ def _declared_types(cls: type) -> dict[str, object]:
     under `TYPE_CHECKING`, so `get_type_hints` raises `NameError` for every
     subclass — and a maintainable has no self-referential item field, so the
     raw declaration is already a type. Hence: hints where they resolve, raw
-    declaration otherwise, and `tests/unit/test_validation.py`'s nested
+    declaration otherwise, and `tests/unit/model/test_validation.py`'s nested
     category and nested metadata-attribute cases are what say the resolving
     half works.
     """

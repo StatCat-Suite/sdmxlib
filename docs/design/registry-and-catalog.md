@@ -334,7 +334,7 @@ time-series — so `("xml", "2.1")` names no single format; and
 normalised into one either. `("csv", "3.0")` names nothing at all. A `DataFormat`
 enum makes exactly the eleven real formats expressible and nothing else, which
 is what pysdmx concluded too — our member list is compared against theirs in
-`tests/unit/test_data_format.py` rather than against itself.
+`tests/unit/formats/test_data_format.py` rather than against itself.
 
 ## 3. The surface, audited
 

@@ -35,7 +35,7 @@ from sdmxlib.model.version import compliance
 
 #: SDMX-ML's `IDType`, `NCNameIDType` and `NestedNCNameIDType`, applied with
 #: `re.match`. ``\Z`` ends each, as ``$`` would also take a final newline.
-#: `tests/unit/test_schema_pattern_equality.py` holds each to the schema types.
+#: `tests/unit/storage/test_schema_pattern_equality.py` holds each to the schema types.
 ID_PATTERN = r"^[A-Za-z0-9_@$-]+\Z"
 NCNAME_PATTERN = r"^[A-Za-z][A-Za-z0-9_-]*\Z"
 AGENCY_PATTERN = r"^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z][A-Za-z0-9_-]*)*\Z"

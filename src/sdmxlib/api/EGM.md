@@ -78,7 +78,7 @@ through `RestRegistry.query` (structures) and `RestRegistry.obs`
   structure resource each SDMX-REST API names; the registry sweep reads them.
   `SdmxClient` requests a class at its name in lowercase, except a
   `DataConstraint` on the 2.1 API, which is a `contentconstraint` there;
-  `tests/unit/test_rest_registry.py` checks each modelled class against these
+  `tests/unit/api/test_rest_registry.py` checks each modelled class against these
   lists (GH-465).
 - `SubmissionReport`, `SubmissionResult`, `SubmissionNotHeldError`,
   `submission_order`, `results_of` and `submit_url` (`submit.py`): a verdict per
@@ -177,11 +177,11 @@ through `RestRegistry.query` (structures) and `RestRegistry.obs`
 
 ## Verification
 
-- `tests/unit/test_rest_allowed_codes.py` and
+- `tests/unit/api/test_rest_allowed_codes.py` and
   `tests/integration/test_fmr_allowed_codes.py`: `allowed_codes` reads the
   constraints on a flow, its DSD and its agreement, at a stub provider and
   against FMR 12.5.0.
-- `tests/unit/test_availability_by_key.py`: `availability(key=)` builds the
+- `tests/unit/local/test_availability_by_key.py`: `availability(key=)` builds the
   key, asks a stub provider, and reads each answer form; the local call
   narrows a stored edition's dimensions by the key.
 - Run: `just test` (unit tests) and `just test-integration` (end-to-end

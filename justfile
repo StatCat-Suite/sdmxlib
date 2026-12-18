@@ -300,7 +300,7 @@ test-properties:
 
 # Mutate ONE module against ONE narrow set of tests. Start here.
 #
-#   just mutate-area src/sdmxlib/model/codelist.py tests/unit/test_codelist_skos.py
+#   just mutate-area src/sdmxlib/model/codelist.py tests/unit/model/test_codelist_skos.py
 #
 # Narrow is not only faster, it is more *correct*. mutmut forks each mutant off
 # a parent that has already run the whole selected suite in-process, and

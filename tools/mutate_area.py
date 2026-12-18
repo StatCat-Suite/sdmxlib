@@ -22,7 +22,7 @@ timeouts that are not hangs at all — running the identical workload in a fresh
 process takes 3 s and reports the mutant as survived.
 
 Narrowing the test selection keeps the parent light. The same function, mutated
-against `tests/unit/test_hierarchy.py` alone:
+against `tests/unit/model/test_hierarchy.py` alone:
 
     16 mutants, 0 timeouts, 7 s wall      (was 14/14 timeouts, 93 s)
 

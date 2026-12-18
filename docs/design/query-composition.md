@@ -54,7 +54,7 @@ The window arithmetic is `narrow_limit` and `advance_window` in
 
 ## The three laws
 
-Generated in `tests/unit/test_properties_query_laws.py` over three roots of
+Generated in `tests/unit/query/test_properties_query_laws.py` over three roots of
 `Query` — `q.code` (through `LazyCodelist.codes`), `q.hcode` and
 `q.artefact` — chosen because they have generative strategies. Reaching more
 roots would test new strategies rather than the laws, which are one

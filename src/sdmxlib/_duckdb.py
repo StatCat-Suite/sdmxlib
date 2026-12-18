@@ -8,7 +8,7 @@ every read on that thread, and DuckDB 2.0 refuses a relation call (`sql`,
 `register`, `unregister`) on a handle holding an `execute()` result nobody
 finished. `fetchone()` never finishes one, even on a one-row result, so a bare
 `fetchone()` breaks the next relation call, usually in an unrelated module
-(GH-75). `tests/unit/test_session.py` refuses a bare one in `src/`.
+(GH-75). `tests/unit/toplevel/test_session.py` refuses a bare one in `src/`.
 """
 
 from typing import Any

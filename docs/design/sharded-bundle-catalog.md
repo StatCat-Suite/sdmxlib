@@ -297,7 +297,7 @@ Built in GH-130 as `check_on_open(path, stamps=dir)`: the stamp is `<stamps>/<pr
 
 The anti-join runs against every URN in the store: `artefact.urn` and one URN per stored item, built from the owning scheme's URN, the item class and the item's id or path, for the 20 item kinds the store keeps (`STORED_ITEMS`). A target with no exact match is tried under the spellings the loading check accepts: a version-less URN matches any version held, and `CLASS_ALIAS_GROUPS` folds the renamed component classes.
 
-The loading check is the differential oracle in `tests/unit/test_references_sql.py`, over every fixture and the canonical corpus, each with every artefact dropped and with one leaf item of each kind deleted. Measured on the census edition: 0.15 s over 2.16 million references; 0.5 s more when a target needs the spelling pass.
+The loading check is the differential oracle in `tests/unit/storage/test_references_sql.py`, over every fixture and the canonical corpus, each with every artefact dropped and with one leaf item of each kind deleted. Measured on the census edition: 0.15 s over 2.16 million references; 0.5 s more when a target needs the spelling pass.
 
 ---
 
@@ -1166,7 +1166,7 @@ Order follows risk removed per unit of work. Synthetic editions and `profile_edi
 
 **M6. statcatlib: partials, structure products, local fixes.** Partial vendoring closed under parents, which sdmxlib's `build_edition` does (GH-223, §8), for statcatlib's ingest to call; the structure kind; `statcat._meta` check; refuse unknown `index_version`; edition-named search tables. Test: a CODR-shaped product closure under 10 MB; a partial lacking an ancestor is refused at build.
 
-**M7. sdmxlib: shared engine.** Per-cursor `search_path`; role-to-alias map; edition-keyed caches. Built in GH-133, with the 200-edition test in `tests/unit/test_edition_engine.py`; the edition-keyed caches stay per registry (§7.2, GH-160).
+**M7. sdmxlib: shared engine.** Per-cursor `search_path`; role-to-alias map; edition-keyed caches. Built in GH-133, with the 200-edition test in `tests/unit/edition/test_edition_engine.py`; the edition-keyed caches stay per registry (§7.2, GH-160).
 
 **M8. The Inventory.** sdmxlib: the schemas, validation, transition rules, `LiveInventory`, `FullInventory` and the reader over `fetch` (GH-251), and a conformance suite run against statcatlib's writer and a Delta-backed prototype (GH-252). statcatlib: the writer, the narrow repair, `CatalogAdmin`. Test: each invariant and refusal by name; a one-product change writes one leaf and one root; a reader holding seq 5 never accepts 4 and finds 6 by probing; two concurrent seals on different products both land; a writer killed between create and the last byte leaves the previous head readable and writable.
 

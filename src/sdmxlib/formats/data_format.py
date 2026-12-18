@@ -11,7 +11,7 @@ until 3.0. A ``("xml", "2.1")`` pair therefore names no single format, and a
 formats expressible and nothing else.
 
 The member list matches pysdmx's `DataFormat` — the same eleven, checked
-member-for-member in `tests/unit/test_data_format.py`. Names are spelled out
+member-for-member in `tests/unit/formats/test_data_format.py`. Names are spelled out
 where pysdmx abbreviates (``SDMX_ML_2_1_GENERIC`` for its ``SDMX_ML_2_1_GEN``);
 sdmx1's `MEDIA_TYPES` covers the same ground but omits SDMX-CSV 2.0.0 and
 2.1.0, which is what this library's own writer emits.

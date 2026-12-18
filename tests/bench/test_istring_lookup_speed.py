@@ -1,7 +1,7 @@
 """What `InternationalString.get` costs beside the text lookup it replaced (GH-309).
 
 Reports both, over the hub's mix of a million strings, and asserts nothing:
-`tests/unit/test_istring_lookup_calls.py` guards the cost by counting the
+`tests/unit/model/test_istring_lookup_calls.py` guards the cost by counting the
 Python calls one `get` makes. A timed ratio was the guard until GH-432, and
 failed `just ci` at its 1.5x budget without a change to the code, since both
 sides call `normalize_tag` and move with the interpreter.

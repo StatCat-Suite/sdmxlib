@@ -105,7 +105,7 @@ threadpool is long-lived (~40 stable workers parked between
 requests). A registry ends up with ~40 threads' worth of cursors, stable for
 the process lifetime — no per-request cursor churn.
 
-Lifecycle tests live in `tests/unit/test_cursor_lifecycle.py`.
+Lifecycle tests live in `tests/unit/local/test_cursor_lifecycle.py`.
 
 ### Parallelism on one connection
 

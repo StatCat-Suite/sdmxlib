@@ -58,7 +58,7 @@ and, for an FMR target, the FMR rules
   (`tests/integration/test_fmr_target.py`).
   Invariant: the source URNs are exactly the `migrated` and `omitted` fates,
   and the result's URNs exactly the `new_urn`s of the `migrated` and `added`
-  ones (`tests/unit/test_migration_fates.py`).
+  ones (`tests/unit/migration/test_migration_fates.py`).
 - `Target(version, allow=frozenset(), registry=None, rules=(),
   stated_defaults=frozenset())` (`_types.py`): `version` is `"3.0"`, `"3.1"`
   or `"json"`; `allow` holds the `Deviation`s the result may carry;
@@ -263,7 +263,7 @@ and, for an FMR target, the FMR rules
 - `tests/integration/test_fmr_refusals.py`: the refusal table equal to the
   ledger's 3.0 adjustments for 12.5.0, each fixture matching exactly its
   ledger adjustments, and nothing the ledger removed left once stripped.
-- `tests/unit/test_migration_fmr_constraints.py`: when
+- `tests/unit/migration/test_migration_fmr_constraints.py`: when
   `fmr.constraint-content` offers `rewrite`, and what it rewrites to.
 - `tests/integration/test_fmr_target.py`: every change FMR made to the
   oracle's `3.0-maximal` load is predicted, asked about, or named with its
@@ -271,27 +271,27 @@ and, for an FMR target, the FMR rules
 - `tests/integration/test_fmr_target.py`: the FMR rules' predictions held
   against FMR 12.5.0's recorded answers to the same messages
   (`tests/integration/fmr/12.5.0/registry-rules/`).
-- `tests/unit/test_migration_rules.py`, `test_migration_hierarchies.py` and
+- `tests/unit/migration/test_migration_rules.py`, `test_migration_hierarchies.py` and
   `test_migration_measure_dimension.py`: caller rules and `omit_agencies`,
   the hierarchy associations, and both MeasureDimension remodels written
   and XSD-valid.
-- `tests/unit/test_migration_expected.py` and
+- `tests/unit/migration/test_migration_expected.py` and
   `tests/integration/test_fmr_expected.py`: each verdict, `follows`,
   `held` and `read_back`, and the verdicts held against FMR 12.5.0's recorded
   answers to the registry-rules steps.
-- `tests/unit/test_migration_fmr_legacy.py`: `fmr.legacy-reference`, and
+- `tests/unit/migration/test_migration_fmr_legacy.py`: `fmr.legacy-reference`, and
   `test_fmr_expected.py` holding it to FMR's refusal of each semantic
   referrer of a version it held at `1.0`.
-- `tests/unit/test_migration_fmr_answers.py`: a row answer that moves the
+- `tests/unit/migration/test_migration_fmr_answers.py`: a row answer that moves the
   reference settles each stability question at every answer, and one that
   leaves it lets the answer act.
-- `tests/unit/test_migration_catalogue.py`: the rule ids in the migration
+- `tests/unit/migration/test_migration_catalogue.py`: the rule ids in the migration
   code are exactly the catalogued ones, the catalogue's counts per target,
   and `plan` refusing a finding its catalogue lacks.
-- `tests/unit/test_migration_omit.py`: `omit`, `referrers` and
+- `tests/unit/migration/test_migration_omit.py`: `omit`, `referrers` and
   `outbound_refs`, late-bound references included.
-- `tests/unit/test_migration_versions.py` and
-  `tests/unit/test_migration_structure.py`: the plan of `sdmx_ml21` fixtures,
+- `tests/unit/migration/test_migration_versions.py` and
+  `tests/unit/migration/test_migration_structure.py`: the plan of `sdmx_ml21` fixtures,
   apply's refusals, and for each rule module one message that fires every
   rule a known number of times.
 - Run: `just test` and `just check`.

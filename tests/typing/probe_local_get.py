@@ -12,7 +12,7 @@ between them, which is the reason overloads were needed rather than a single
 changed return type — the flag decides the class, and one declaration cannot
 describe both branches.
 
-The runtime half is `tests/unit/test_lazy_return_types.py`.
+The runtime half is `tests/unit/storage/test_lazy_return_types.py`.
 """
 
 from typing import assert_type

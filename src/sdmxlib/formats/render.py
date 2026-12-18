@@ -7,7 +7,7 @@ so a writer fix gives new keys and the old entries age out, and a release
 whose writers write the same bytes leaves every key as it was.
 
 Each version is the first 16 hex characters of the sha256 of that format's
-golden file: one pinned input, written. `tests/unit/test_render_version.py`
+golden file: one pinned input, written. `tests/unit/formats/test_render_version.py`
 fails when a writer's output leaves its golden file, and again when the
 golden file leaves its version here, so a writer change cannot ship under an
 old version. `tests/support/render_corpus.py` rewrites the golden files and

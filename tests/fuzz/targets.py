@@ -16,7 +16,7 @@ msgspec's and polars' errors subclass ``ValueError`` and are findings.
 Any other exception escaping is a finding, and so is a hang or unbounded
 memory, which libFuzzer reports itself.
 
-`fuzz/run.py` drives these under Atheris on Linux. `tests/unit/test_fuzz_crashes.py`
+`fuzz/run.py` drives these under Atheris on Linux. `tests/unit/repo/test_fuzz_crashes.py`
 replays every saved crash input through `check`, so a fix is checked by
 `just ci` without Atheris.
 """

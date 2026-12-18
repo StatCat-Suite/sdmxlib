@@ -79,6 +79,6 @@ extends others (`_plain`).
 - Run: `just test` (unit tests) and `just check` (lint and typecheck).
 - Writer output is validated against the vendored 2.1 XSD
   (`tests/support/xsd.py`).
-- `tests/unit/test_metadata_ml21.py`: 2.1 metadata written XSD-valid and
+- `tests/unit/model/test_metadata_ml21.py`: 2.1 metadata written XSD-valid and
   read back equal, the report layer taken from the MSD, and each read loss
   and assumption on a hand-written document the XSD accepts.

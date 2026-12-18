@@ -33,8 +33,8 @@ is the answer.
 ## Usage
 
     uv run python tools/mutate_compare.py src/sdmxlib/query/_compile.py \\
-        properties=tests/unit/test_properties_query_code.py,tests/unit/test_properties_query_hcode.py \\
-        examples=tests/unit/test_query_compile.py,tests/unit/test_query_boolean.py
+        properties=tests/unit/query/test_properties_query_code.py,tests/unit/query/test_properties_query_hcode.py \\
+        examples=tests/unit/query/test_query_compile.py,tests/unit/query/test_query_boolean.py
 
 Each arm is `label=comma,separated,test,files`. Two or more arms.
 """

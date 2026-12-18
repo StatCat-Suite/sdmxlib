@@ -19,7 +19,7 @@ advance: `unrepresentable(artefact, "3.0")` returns what would be lost and
 why, before anything is written.
 
 **One table, two readers.** The entries below are the declaration;
-`tests/unit/test_roundtrip_property_guard.py` consults them rather than
+`tests/unit/formats/test_roundtrip_property_guard.py` consults them rather than
 keeping its own list, and its `xfail(strict=True)` is what *proves* each one —
 fix a gap, the case passes unexpectedly, the suite fails, and the entry has to
 go. A second table would have been free to drift from the first, and the drift

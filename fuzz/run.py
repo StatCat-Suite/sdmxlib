@@ -10,7 +10,7 @@ Atheris ships Linux x86_64 wheels only, so this runs in `.github/workflows/fuzz.
 and not on macOS. It stays outside pyrefly's scope for that reason: `atheris`
 cannot be resolved where the checker runs. The targets it drives are in
 `tests/fuzz/`, which pyrefly checks, and a crash it finds is replayed by
-`tests/unit/test_fuzz_crashes.py` everywhere.
+`tests/unit/repo/test_fuzz_crashes.py` everywhere.
 """
 
 import shutil

@@ -1,6 +1,6 @@
 """Read a real provider's structure message, write it back, and lose nothing.
 
-`tests/unit/test_field_coverage.py` asks the same question of a *synthetic*
+`tests/unit/formats/test_field_coverage.py` asks the same question of a *synthetic*
 message: one artefact per slot, every field populated. That is the right shape
 for finding gaps in what the library can express, and the wrong shape for
 finding what real publishers actually put on the wire. Providers use the
@@ -179,7 +179,7 @@ SOURCES = (
 #: every message in the corpus round-trips with zero differences.
 #:
 #: It did not start empty. It started as a defensive copy of the register in
-#: `tests/unit/test_field_coverage.py`, forty entries carried over on the
+#: `tests/unit/formats/test_field_coverage.py`, forty entries carried over on the
 #: assumption that real data would hit the same bugs the synthetic fixture
 #: does. Measuring said otherwise: real publishers do not populate the fields
 #: those bugs are in. The BIS hierarchy carries `is_final=False` and unnamed
@@ -277,7 +277,7 @@ def test_real_world_message_round_trips(source: Source) -> None:
         + "\n".join(f"    {line}" for line in sorted(set(unregistered))[:40])
         + "\n\nA real provider populated something the synthetic fixture does not. "
         "Triage it in #355 and register it in both this file and "
-        "tests/unit/test_field_coverage.py, or fix it."
+        "tests/unit/formats/test_field_coverage.py, or fix it."
     )
 
 

@@ -177,7 +177,7 @@ matching one is used.
 
 ## Tests
 
-`tests/unit/test_edition_fill.py`:
+`tests/unit/edition/test_edition_fill.py`:
 
 - `fill_edition` on a builder the test opened: the closure and the cut land,
   the builder stays open, the returned `partial_of` sealed through `seal`
@@ -198,7 +198,7 @@ matching one is used.
   finding naming the code; a URN in neither is a finding naming both; a
   fingerprint differing in both names both.
 
-`tests/unit/test_edition_build.py` stays as it is and pins `build_edition`.
+`tests/unit/edition/test_edition_build.py` stays as it is and pins `build_edition`.
 
 ## Open questions
 

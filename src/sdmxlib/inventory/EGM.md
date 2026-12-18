@@ -143,7 +143,7 @@ statcatlib owns the writer. sdmxlib holds no blob client: the reader takes a
 
 ## Verification
 
-- `uv run pytest -m unit tests/unit/test_inventory.py tests/unit/test_inventory_history.py tests/unit/test_inventory_reader_fallback.py tests/unit/test_inventory_history_schemas.py tests/unit/test_inventory_conformance.py tests/unit/test_inventory_routing.py tests/unit/test_inventory_concurrent_leaves.py`.
+- `uv run pytest -m unit tests/unit/inventory/test_inventory.py tests/unit/inventory/test_inventory_history.py tests/unit/inventory/test_inventory_reader_fallback.py tests/unit/inventory/test_inventory_history_schemas.py tests/unit/inventory/test_inventory_conformance.py tests/unit/inventory/test_inventory_routing.py tests/unit/inventory/test_inventory_concurrent_leaves.py`.
   The conformance suite runs against two backends in
   `tests/support/inventory_backends.py`: the file protocol, written by the
   reference writer in `tests/support/inventory.py` (it writes the history

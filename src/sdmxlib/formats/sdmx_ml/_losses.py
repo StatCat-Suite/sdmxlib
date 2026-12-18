@@ -11,7 +11,7 @@ side. Two halves, one per shape the loss takes:
   would cost everything else it says. Declared in `LOSSES`, one row per
   construct, each with the XPath that counts it; a row leaves the table when
   the model learns to hold it, and the round-trip guard in
-  `tests/unit/test_read_losses.py` — which re-counts with the same XPath
+  `tests/unit/formats/sdmx_ml/test_read_losses.py` — which re-counts with the same XPath
   after a write — fails until it does.
 * **A whole artefact it built nothing from** — a `Process`, a `MetadataConstraint`.
   Every child of every container under `mes:Structures` must come back as an
@@ -114,7 +114,7 @@ LOSSES: tuple[Loss, ...] = (
         # Only metadata constraints attach to metadata sets.
         "count(descendant-or-self::str:ContentConstraint/str:ConstraintAttachment/str:MetadataSet)",
     ),
-    # Found by the attribute census (`tests/unit/test_attribute_census.py`):
+    # Found by the attribute census (`tests/unit/formats/sdmx_ml/test_attribute_census.py`):
     # attributes, which the element census cannot see. A flag is counted only
     # where it says something its default does not.
     #

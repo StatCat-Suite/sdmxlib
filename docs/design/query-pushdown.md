@@ -19,7 +19,7 @@ designed the second backend and the machinery that decides what it runs.
 > | §11, §13 | the closure — `references=` and `detail=` per scan | `src/sdmxlib/query/_closure.py` |
 > | §13 | `Push` → an SDMX REST `Request` | `src/sdmxlib/query/_rest.py` |
 > | §13 | fetch, materialise, run the original query | `src/sdmxlib/query/_execute.py`, `RestRegistry.query` |
-> | §10 | the survey, pinned per shape | `tests/unit/test_query_rest_survey.py` |
+> | §10 | the survey, pinned per shape | `tests/unit/query/test_query_rest_survey.py` |
 >
 > Two parts are not built. §6's program printout: `Query.explain()` prints the
 > SQL and binds, plus one line saying rows are fetched first when the query
@@ -369,7 +369,7 @@ landed**; the status is given per step.
    (`total=True`).* Again a no-op; again the corpus is the evidence.
 3. **The planner and the refusal rule**, tested against a fake backend whose
    declaration is narrow. *Built — `plan_program`, `is_bounded`;
-   `tests/unit/test_query_pushdown.py`.* No network involved, and this is where the
+   `tests/unit/query/test_query_pushdown.py`.* No network involved, and this is where the
    safety-critical logic gets its properties.
 
    The planner returns a **program** — an ordered sequence of backend calls
@@ -381,7 +381,7 @@ landed**; the status is given per step.
    `_closure.py`, `_rest.py`, `_execute.py`, `RestRegistry.query`.* The
    differential runs against `tests/support/fake_rest.py`, a fake service that
    computes `references=` from the SDMX meaning rather than from what the
-   closure asked for (`tests/unit/test_query_rest_executor.py`), so a short
+   closure asked for (`tests/unit/query/test_query_rest_executor.py`), so a short
    fetch can disagree with a complete store; the live paths are
    cassette-replayed in `tests/integration/`.
 
@@ -398,7 +398,7 @@ B = query(dataflow).filter(fk.is_in(query(dsd).filter(rebase(P))))   # rewritten
 
 The two must return the same rows, so this is a differential between two
 different executions. `_rebase.py` and
-`tests/unit/test_query_rebase.py` were built on that, and it holds across nine
+`tests/unit/query/test_query_rebase.py` were built on that, and it holds across nine
 predicate kinds. The reasoning below still stands for the *planner* half —
 discovering the rewrite and issuing it — but not for the transformation, which
 is done and verified.
@@ -549,7 +549,7 @@ Before the executor was built, the question shapes #276 inventoried were run
 through `SDMX_REST`'s declaration and the planner, with no HTTP. Of 23
 shapes, 8 push whole, 2 push with a local filter over a bounded scan, 1 needs
 the §9.1 rewrite, and 12 are refused with a message naming the fix.
-`tests/unit/test_query_rest_survey.py` pins each verdict. Seven of the
+`tests/unit/query/test_query_rest_survey.py` pins each verdict. Seven of the
 refusals are item-rooted (`q.code`, `q.component`, `q.concept`): REST has no
 endpoint for items, so `Capability.scans` refuses them and points at the
 owner, which answers the same question in one request. Over REST a caller

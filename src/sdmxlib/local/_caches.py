@@ -83,7 +83,7 @@ ITEM_FLOOR = 64
 #: would double, and counting `tree` alone would weigh a 499,143-node
 #: hierarchy as 1.
 #:
-#: `tests/unit/test_resolver_cache_weight.py` fails when a model class grows an
+#: `tests/unit/local/test_resolver_cache_weight.py` fails when a model class grows an
 #: `ItemList` field this list does not reach, so a new scheme type cannot go
 #: quietly unweighed.
 ITEM_ATTRS: Final = (

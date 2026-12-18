@@ -134,7 +134,7 @@ _COMMENT = re.compile(r"^\s*(#|//|--\s)")
 SELF_EXEMPT = frozenset(
     {
         "tools/check_indexes.py",
-        "tests/unit/test_check_indexes.py",
+        "tests/unit/repo/test_check_indexes.py",
     }
 )
 
@@ -195,7 +195,7 @@ def directive_value(tail: str, *, flag: bool) -> str | None:
             value = match.group("value")
             break
     if value is None and tail.startswith(("http://", "https://")):
-        value = tail.split()[0]
+        value = tail.split(maxsplit=1)[0]
     if value is None:
         return None
     looks_indexed = "://" in value or "." in value or _VARIABLE.match(value)

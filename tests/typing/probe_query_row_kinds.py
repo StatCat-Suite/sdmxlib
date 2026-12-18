@@ -70,7 +70,7 @@ _takes_dataflow(q.dataflow.dsd.id == "CPI")
 #   _takes_dataflow(q.code.id == "CA")               # Pred[CodeRow]
 #   _takes_component(q.codelist.agency == "ESTAT")   # Pred[CodelistRow]
 #
-# `tests/unit/test_query_accessors.py` covers the runtime half.
+# `tests/unit/query/test_query_accessors.py` covers the runtime half.
 
 
 # ── fan-out ───────────────────────────────────────────────────────────────
@@ -236,7 +236,7 @@ assert_type(q.hierarchy.hcodes.any(q.hcode.level.id == "PROVINCE"), Pred[Hierarc
 # ── the artefact phantom: what a root collects, per #396 ──────────────────
 # The row kind keeps roots apart; `A` says what each one *builds*. Both are
 # phantoms, and this is where the second one is pinned down statically — the
-# runtime half is `tests/unit/test_query_collect_types.py`.
+# runtime half is `tests/unit/query/test_query_collect_types.py`.
 assert_type(_query.collect(), list[DataStructure])
 assert_type(_codes.collect(), list[Code])
 assert_type(_codes.first(), Code | None)

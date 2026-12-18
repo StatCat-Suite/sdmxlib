@@ -145,7 +145,7 @@ max-positional-args = 8
 "src/sdmxlib/local/**/*.py" = ["S608"]
 # The path compiler (#306), which replaced the five per-relation compilers
 # that used to be listed here: table and column names come from the declared edge
-# graph, which `tests/unit/test_query_edges.py` checks against the live schema
+# graph, which `tests/unit/query/test_query_edges.py` checks against the live schema
 # on every run, and aliases are generated here. Every value is a bind, and
 # `test_values_are_parameterised` asserts a hostile literal never reaches the
 # SQL text.

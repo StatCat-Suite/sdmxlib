@@ -135,7 +135,7 @@ resolving the row to read the key back is work with no answer in it: the path
 `("parent",)` with column `code_id` is rewritten to the empty path with column
 `parent_id` at the moment the column is built, before the planner, the SQL, the
 cache key or `explain()` ever see it. `_joins.trim` is the rule and
-`tests/unit/test_query_trimming.py` is the guard.
+`tests/unit/query/test_query_trimming.py` is the guard.
 
 **And the duplicate column is not exposed.** Trimming leaves `parent_id` and
 `parent.id` identical in SQL, binds and `canonical_key` — so a `parent_id`
@@ -144,7 +144,7 @@ with nothing to say about when to prefer it. Django exposes the pair; the
 reason does not carry over, because Django's `parent_id` is there to be
 *assigned* (`obj.parent_id = 5` saves fetching the related object on write) and
 this is a read-only query language.
-`test_the_key_has_exactly_one_spelling` in `tests/unit/test_query_trimming.py`
+`test_the_key_has_exactly_one_spelling` in `tests/unit/query/test_query_trimming.py`
 holds the line — no `parent_id` on `q.code`, `q.category` or `q.hcode`, and
 no `level_id` on `q.hcode`.
 
@@ -339,7 +339,7 @@ edge rather than leaving to the second bullet below.
 
 Two consequences:
 
-- **The bake is load-bearing.** `tests/unit/test_properties_query_code.py`
+- **The bake is load-bearing.** `tests/unit/query/test_properties_query_code.py`
   compares this against an oracle that walks `parent_id` freshly, so a
   disagreement means the SQL *or* the bake. Exhaustively over one fixture:
   8,420 ancestor ids, zero disagreements.
@@ -413,7 +413,7 @@ One trap: `Parent` sits on `ConceptBaseType` and
 `CoreRepresentation` on the extension, so the XSD sequences Parent **first**.
 Emitting them the other way round produces a document our own reader accepts
 and every validator rejects — the class of writer bug pure round-trip testing
-cannot see, and the reason `tests/unit/test_concept_parent.py` validates
+cannot see, and the reason `tests/unit/model/test_concept_parent.py` validates
 against the XSDs with both present.
 
 The accessor had nonetheless acquired `ancestors` / `descendants` / `children`
@@ -441,7 +441,7 @@ it flagged as wrong then are correct now, for the first time.
   works on the one call that needs no join, and silently empties on the ones
   that do, is worse than a plain column. `q.artefact.agency` is therefore a
   text column, and `("artefact", "agency_id")` is listed in `NOT_EDGES`
-  (`tests/unit/test_query_edges.py`) with that reason.
+  (`tests/unit/query/test_query_edges.py`) with that reason.
 
 The relations this list once named as having no accessor at all
 (`metadata_attribute`, `representation_map`, `hierarchy_association`,

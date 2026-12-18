@@ -7,7 +7,7 @@ with no dependency on either.
 
 Everything here resolves *many* keys at once and registers the key set rather
 than binding it — see `session.value_match` for the measurement, and
-`tests/unit/test_query_resolve_binds.py` for what it was worth (1.24 s to
+`tests/unit/query/test_query_resolve_binds.py` for what it was worth (1.24 s to
 34 ms over 10k codes).
 """
 
@@ -80,7 +80,7 @@ def json_to_istring(value: str | None) -> InternationalString:
     NULL arrives as `None` and an empty map as `"{}"`; both are the shared
     empty (#377). Every awkward label value — embedded quotes, backslashes,
     newlines, non-ASCII, empty strings — round-trips identically to the MAP
-    path, which `tests/unit/test_istring_sql_agrees_with_maps.py` holds.
+    path, which `tests/unit/model/test_istring_sql_agrees_with_maps.py` holds.
     """
     if not value or value == "{}":
         return InternationalString.EMPTY

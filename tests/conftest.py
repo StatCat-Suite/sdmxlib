@@ -40,7 +40,7 @@ from hypothesis import HealthCheck, settings
 #       urllib/request.py in getproxies_macosx_sysconf
 #       httpx2/_client.py  in _get_proxy_map
 #       sdmxlib/api/client.py:156 in __init__
-#       tests/unit/test_rest_registry.py in test_store_writes_through...
+#       tests/unit/api/test_rest_registry.py in test_store_writes_through...
 #
 # mutmut books the dead child as a *timeout*, which is why the first clean
 # mutation run reported 356 of them with no plausible mutant behind any of the

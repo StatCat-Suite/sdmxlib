@@ -10,7 +10,7 @@ is used anyway. An entry that no longer matches a finding fails the check too,
 so the list shrinks when the code does.
 
 Vulture does not report a module nothing imports.
-`tests/unit/test_module_reachability.py` covers that.
+`tests/unit/repo/test_module_reachability.py` covers that.
 
 ## Usage
 

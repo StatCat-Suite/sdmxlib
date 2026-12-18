@@ -119,7 +119,7 @@ Work runs in two phases through the same scheduler:
    diff needs both parsed messages in one process), and **per chunk**.
 
 Chunk counts are merged in chunk order, which gives exactly the counts one
-process would get reading the whole document — `tests/unit/test_sweep.py`
+process would get reading the whole document — `tests/unit/repo/test_sweep.py`
 asserts the two reports are equal. A pair with a side too large to read whole
 is analysed as two documents, and its `cross_api` entry says `skipped`.
 

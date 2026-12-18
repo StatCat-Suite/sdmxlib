@@ -122,7 +122,7 @@ class HttpxOptions(_HttpxTransportFields, _HttpxAuthField, total=False, closed=T
 #: other resource, on both APIs, is the class name in lowercase; a data
 #: or metadata constraint is a `contentconstraint` in 2.1, which has neither
 #: `dataconstraint` nor `metadataconstraint`.
-#: `tests/unit/test_rest_registry.py` checks each modelled class's path against
+#: `tests/unit/api/test_rest_registry.py` checks each modelled class's path against
 #: `api.resources`.
 _RESOURCE_PATH_21: dict[str, str] = {
     "DataConstraint": "contentconstraint",

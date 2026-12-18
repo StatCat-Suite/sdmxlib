@@ -171,7 +171,7 @@ hierarchical roll-ups.
   `check_writable`, `check_metadata_serialisable`: what each wire format
   refuses) and `_shared_checks.py` (the checks both `validation` and
   `_serialisable` run). None of the four imports `validation`;
-  `tests/unit/test_validation_names.py` holds the public names.
+  `tests/unit/model/test_validation_names.py` holds the public names.
 - `validate` and `validate_references`, `to_dict` and
   `from_dict` (`convert.py`), and `DataflowBinding`, `DriftIssue` and
   `DriftError` (`binding.py`); `validate_binding` (`_drift.py`), the drift
@@ -189,7 +189,7 @@ hierarchical roll-ups.
 - `FacetChecker` (`_facets.py`): whether a value meets a text format, for
   `validation.py`. libxml2 checks the type and the pattern as XML Schema
   defines them; SDMX's own text types come from `_facet_types.xsd`, a copy of
-  SDMXCommon.xsd's definitions that `tests/unit/test_facets.py` holds to the
+  SDMXCommon.xsd's definitions that `tests/unit/model/test_facets.py` holds to the
   vendored schemas. Lengths, bounds and `decimals` are checked in Python; the
   sequence facets are not checked. One checker serves one validation run.
 - `version_key`, `compliance`, `unwritable`, `is_final`, `unreferenceable` and
@@ -200,7 +200,7 @@ hierarchical roll-ups.
 
 - No model class's instances carry a `__dict__`: every base declares empty
   slots, so a 579,951-code codelist holds slotted codes only
-  (`tests/unit/test_im_bases.py`).
+  (`tests/unit/model/test_im_bases.py`).
 
 - Every language tag the model holds is in the form `normalize_tag` returns:
   lowercase and RFC 5646 well-formed (GH-280). `InternationalString`,
@@ -208,7 +208,7 @@ hierarchical roll-ups.
   `Link.hreflang` normalise as they are built and raise `InvalidTagError` (a
   `ValueError`) for a malformed tag, and an `InternationalString` refuses two
   texts of one tag. Every public `lang` / `langs` parameter normalises the
-  same way (`tests/unit/test_language_tags.py` lists them).
+  same way (`tests/unit/repo/test_language_tags.py` lists them).
   `InternationalString._from_normalized` skips the check, for the store
   readers and the format readers, which check tags themselves.
 - An `InternationalString` holds `str` texts and builds a `LocalisedString`
@@ -287,7 +287,7 @@ hierarchical roll-ups.
 
 ## Verification
 
-- `tests/unit/test_allowed_codes.py`: each way constraints combine, cascade
+- `tests/unit/model/test_allowed_codes.py`: each way constraints combine, cascade
   and validity, and `InMemoryRegistry` and `LocalRegistry` giving the same
   answer over the same constraints.
 - Run: `just test` (unit tests) and `just check` (lint and typecheck).

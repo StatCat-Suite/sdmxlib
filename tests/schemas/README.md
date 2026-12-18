@@ -103,5 +103,5 @@ pdftotext -layout /tmp/im.pdf tests/schemas/sdmx_im/SDMX_3-1-0_SECTION_2_FINAL.t
 ```
 
 Then bump the `sdmx_im` lines in `tests/schemas/VERSION`. A new edition of the
-IM renumbers pages and sections: `tests/unit/test_im_rule_census.py` fails on
+IM renumbers pages and sections: `tests/unit/model/test_im_rule_census.py` fails on
 every quote that moved, and on every new *must* no rule quotes yet.

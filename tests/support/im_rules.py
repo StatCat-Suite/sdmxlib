@@ -14,7 +14,7 @@ verbatim and names one owner:
 The census is phased. This phase holds every sentence carrying a strong
 marker — *must*, *cannot*, *mandatory*, *may not*, *shall* — in the model's
 chapters (pp. 28-157; the front matter is revision history), which
-`tests/unit/test_im_rule_census.py` re-derives from the text, so a sentence
+`tests/unit/model/test_im_rule_census.py` re-derives from the text, so a sentence
 cannot be left out by judgement. Beside them sit the rules the IM states
 without a marker ("a maximum of one", "mutually exclusive") that a check or a
 type already owns, so that every check citing the IM is cited back. The
@@ -104,7 +104,7 @@ def _v(*pairs: tuple[str, str]) -> Validated:
 
 def _sequence(rule: str) -> Warned:
     """`_check_facet_sequence`, cited by its case for `rule` in `test_im_rule_warnings.py` (#482)."""
-    test = f"tests/unit/test_im_rule_warnings.py::test_a_facet_sequence_rule_warns[{rule}]"
+    test = f"tests/unit/model/test_im_rule_warnings.py::test_a_facet_sequence_rule_warns[{rule}]"
     return Warned((Check("_check_facet_sequence", test),))
 
 
@@ -122,7 +122,7 @@ RULES: tuple[Rule, ...] = (
         _v(
             (
                 "check_duplicate_maintainables",
-                "tests/unit/test_xsd_unique_constraints.py::test_the_error_names_the_class_and_the_identity",
+                "tests/unit/formats/sdmx_ml/test_xsd_unique_constraints.py::test_the_error_names_the_class_and_the_identity",
             )
         ),
     ),
@@ -134,15 +134,15 @@ RULES: tuple[Rule, ...] = (
         _v(
             (
                 "_check_duplicate_ids",
-                "tests/unit/test_validation.py::test_duplicate_code_ids_are_refused_as_the_codelist_is_built",
+                "tests/unit/model/test_validation.py::test_duplicate_code_ids_are_refused_as_the_codelist_is_built",
             ),
             (
                 "_check_sibling_duplicates",
-                "tests/unit/test_nested_paths.py::test_a_repeat_among_siblings_is_refused[hierarchy]",
+                "tests/unit/model/test_nested_paths.py::test_a_repeat_among_siblings_is_refused[hierarchy]",
             ),
             (
                 "_check_component_ids_unique",
-                "tests/unit/test_ref_to.py::test_duplicate_component_ids_are_a_validation_issue",
+                "tests/unit/model/test_ref_to.py::test_duplicate_component_ids_are_a_validation_issue",
             ),
         ),
     ),
@@ -171,7 +171,7 @@ RULES: tuple[Rule, ...] = (
             (
                 Check(
                     "_check_partial_items",
-                    "tests/unit/test_partial_schemes.py::test_a_partial_with_an_item_the_full_scheme_lacks_warns",
+                    "tests/unit/model/test_partial_schemes.py::test_a_partial_with_an_item_the_full_scheme_lacks_warns",
                 ),
             )
         ),
@@ -188,7 +188,7 @@ RULES: tuple[Rule, ...] = (
         "3.5.3.1",
         37,
         "The Item can be hierarchic and so one Item can have child Items.",
-        _v(("_check_item_parents", "tests/unit/test_item_parents.py::test_a_dangling_parent_is_refused")),
+        _v(("_check_item_parents", "tests/unit/model/test_item_parents.py::test_a_dangling_parent_is_refused")),
     ),
     Rule(
         "IM-3.5.3.1-4",
@@ -205,7 +205,7 @@ RULES: tuple[Rule, ...] = (
         _v(
             (
                 "_check_component_concept",
-                "tests/unit/test_serialisation_conformance.py::test_the_check_names_every_offending_component",
+                "tests/unit/formats/test_serialisation_conformance.py::test_the_check_names_every_offending_component",
             )
         ),
     ),
@@ -352,7 +352,7 @@ RULES: tuple[Rule, ...] = (
             (
                 Check(
                     "check_evolving_structure_constraints",
-                    "tests/unit/test_evolving_structure.py::test_a_late_bound_flow_of_an_evolving_dsd_warns[minor]",
+                    "tests/unit/model/test_evolving_structure.py::test_a_late_bound_flow_of_an_evolving_dsd_warns[minor]",
                 ),
             )
         ),
@@ -379,7 +379,7 @@ RULES: tuple[Rule, ...] = (
         _v(
             (
                 "_check_time_text_type",
-                "tests/unit/test_time_text_type.py::test_a_non_time_text_type_is_invalid",
+                "tests/unit/model/test_time_text_type.py::test_a_non_time_text_type_is_invalid",
             )
         ),
     ),
@@ -400,7 +400,7 @@ RULES: tuple[Rule, ...] = (
             (
                 "_check_3x_components",
                 (
-                    "tests/unit/test_dsd_3x_components.py::"
+                    "tests/unit/model/test_dsd_3x_components.py::"
                     "test_an_addition_that_says_nothing_coherent_is_refused[max zero]"
                 ),
             )
@@ -466,7 +466,7 @@ RULES: tuple[Rule, ...] = (
         _v(
             (
                 "_check_attachments",
-                "tests/unit/test_attachments.py::test_a_series_attachment_naming_an_unknown_dimension_is_refused",
+                "tests/unit/model/test_attachments.py::test_a_series_attachment_naming_an_unknown_dimension_is_refused",
             )
         ),
     ),
@@ -479,7 +479,7 @@ RULES: tuple[Rule, ...] = (
         _v(
             (
                 "_check_21_groupings",
-                "tests/unit/test_dsd_21_constructs.py::test_validate_refuses_a_grouping_2_1_cannot_mean[an-undeclared-group]",
+                "tests/unit/formats/sdmx_ml/test_dsd_21_constructs.py::test_validate_refuses_a_grouping_2_1_cannot_mean[an-undeclared-group]",
             )
         ),
     ),
@@ -493,7 +493,7 @@ RULES: tuple[Rule, ...] = (
             (
                 Check(
                     "check_sentinel_values",
-                    "tests/unit/test_constraint_values.py::test_a_sentinel_value_of_another_type_warns",
+                    "tests/unit/model/test_constraint_values.py::test_a_sentinel_value_of_another_type_warns",
                 ),
             )
         ),
@@ -567,7 +567,7 @@ RULES: tuple[Rule, ...] = (
         _v(
             (
                 "_check_metadata_attribute_occurs",
-                "tests/unit/test_metadata_attribute_codelist.py::test_occurrences_that_are_no_range_are_refused[max-below-min]",
+                "tests/unit/model/test_metadata_attribute_codelist.py::test_occurrences_that_are_no_range_are_refused[max-below-min]",
             )
         ),
     ),
@@ -589,7 +589,7 @@ RULES: tuple[Rule, ...] = (
         _v(
             (
                 "_check_metadata_provision_refs",
-                "tests/unit/test_metadata_provision_21.py::test_2_1_refuses_what_would_not_come_back[no-provider]",
+                "tests/unit/model/test_metadata_provision_21.py::test_2_1_refuses_what_would_not_come_back[no-provider]",
             )
         ),
     ),
@@ -603,7 +603,7 @@ RULES: tuple[Rule, ...] = (
             (
                 Check(
                     "_check_metadata_set_attributes",
-                    "tests/unit/test_metadata_set_conformance.py::test_an_attribute_the_msd_lacks_warns",
+                    "tests/unit/model/test_metadata_set_conformance.py::test_an_attribute_the_msd_lacks_warns",
                 ),
             )
         ),
@@ -629,7 +629,7 @@ RULES: tuple[Rule, ...] = (
             (
                 Check(
                     "_check_metadata_set_targets",
-                    "tests/unit/test_metadata_set_conformance.py::test_a_target_outside_the_flows_warns[in-memory]",
+                    "tests/unit/model/test_metadata_set_conformance.py::test_a_target_outside_the_flows_warns[in-memory]",
                 ),
             )
         ),
@@ -644,7 +644,7 @@ RULES: tuple[Rule, ...] = (
             (
                 Check(
                     "_check_metadata_set_values",
-                    "tests/unit/test_metadata_set_conformance.py::test_a_value_its_text_format_does_not_allow_warns",
+                    "tests/unit/model/test_metadata_set_conformance.py::test_a_value_its_text_format_does_not_allow_warns",
                 ),
             )
         ),
@@ -673,7 +673,7 @@ RULES: tuple[Rule, ...] = (
         _v(
             (
                 "_validate_hierarchy",
-                "tests/unit/test_hcl_alias_form.py::test_a_node_without_a_code_is_refused_as_it_is_built",
+                "tests/unit/formats/test_hcl_alias_form.py::test_a_node_without_a_code_is_refused_as_it_is_built",
             )
         ),
     ),
@@ -685,7 +685,7 @@ RULES: tuple[Rule, ...] = (
         _v(
             (
                 "_check_node_levels",
-                "tests/unit/test_hierarchy_levels.py::test_a_node_naming_a_level_the_hierarchy_lacks_is_refused",
+                "tests/unit/model/test_hierarchy_levels.py::test_a_node_naming_a_level_the_hierarchy_lacks_is_refused",
             )
         ),
     ),
@@ -700,7 +700,7 @@ RULES: tuple[Rule, ...] = (
             (
                 Check(
                     "_check_structure_map_kinds",
-                    "tests/unit/test_structure_map_rules.py::test_a_map_of_a_structure_to_a_structure_usage_warns",
+                    "tests/unit/model/test_structure_map_rules.py::test_a_map_of_a_structure_to_a_structure_usage_warns",
                 ),
             )
         ),
@@ -715,7 +715,7 @@ RULES: tuple[Rule, ...] = (
             (
                 Check(
                     "_check_component_map_representation",
-                    "tests/unit/test_structure_map_rules.py::test_a_many_to_one_component_map_without_a_representation_map_warns",
+                    "tests/unit/model/test_structure_map_rules.py::test_a_many_to_one_component_map_without_a_representation_map_warns",
                 ),
             )
         ),
@@ -728,7 +728,7 @@ RULES: tuple[Rule, ...] = (
         _v(
             (
                 "_check_date_map_frequency",
-                "tests/unit/test_structure_map_rules.py::test_a_date_map_names_one_frequency_source[both]",
+                "tests/unit/model/test_structure_map_rules.py::test_a_date_map_names_one_frequency_source[both]",
             )
         ),
     ),
@@ -741,7 +741,7 @@ RULES: tuple[Rule, ...] = (
             (
                 Check(
                     "_check_mapping_arity",
-                    "tests/unit/test_structure_map_rules.py::test_a_mapping_of_the_wrong_arity_warns[too-few-sources]",
+                    "tests/unit/model/test_structure_map_rules.py::test_a_mapping_of_the_wrong_arity_warns[too-few-sources]",
                 ),
             )
         ),
@@ -781,7 +781,7 @@ RULES: tuple[Rule, ...] = (
         _v(
             (
                 "_check_cube_region_inclusion",
-                "tests/unit/test_serialisation_conformance.py::test_two_included_cube_regions_are_refused_in_3x[3.1]",
+                "tests/unit/formats/test_serialisation_conformance.py::test_two_included_cube_regions_are_refused_in_3x[3.1]",
             )
         ),
     ),
@@ -794,7 +794,7 @@ RULES: tuple[Rule, ...] = (
             (
                 Check(
                     "_check_constraint_choice",
-                    "tests/unit/test_im_rule_warnings.py::test_a_constraint_with_regions_and_key_sets_warns",
+                    "tests/unit/model/test_im_rule_warnings.py::test_a_constraint_with_regions_and_key_sets_warns",
                 ),
             )
         ),
@@ -809,7 +809,7 @@ RULES: tuple[Rule, ...] = (
             (
                 Check(
                     "check_constraint_values",
-                    "tests/unit/test_constraint_values.py::test_a_key_value_its_codelist_lacks_warns[CC_data_structures]",
+                    "tests/unit/model/test_constraint_values.py::test_a_key_value_its_codelist_lacks_warns[CC_data_structures]",
                 ),
             )
         ),
@@ -838,7 +838,7 @@ RULES: tuple[Rule, ...] = (
         _v(
             (
                 "_check_provision_agreement",
-                "tests/unit/test_serialisation_conformance.py::test_a_provision_agreement_needs_both_its_edges",
+                "tests/unit/formats/test_serialisation_conformance.py::test_a_provision_agreement_needs_both_its_edges",
             )
         ),
     ),
