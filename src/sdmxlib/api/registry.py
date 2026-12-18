@@ -452,14 +452,14 @@ class RestRegistry:
     # ── Internal helpers ──────────────────────────────────────────────────────
 
     def _absorb(self, msg: StructureMessage, *, completeness: Completeness) -> None:
-        """Ingest a parsed message into Session + inner LocalRegistry, and
-        materialise through to the local store if configured.
+        """Ingest a parsed message into the session and the inner `LocalRegistry`.
 
+        Also materialises it into the local store, if one is configured.
         ``source_registry=self.id`` tags every artefact in the local store
         so federation can distinguish remote-cached from locally-authored.
         What the reader refused is remembered in `refused`, and the rest is
         ingested (#419).
-        """  # noqa: D205
+        """
         for refusal in msg.refused:
             self._refused[refusal.urn] = refusal
         self._registry.add_all(msg.all_artefacts())

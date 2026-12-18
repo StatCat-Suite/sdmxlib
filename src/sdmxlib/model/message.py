@@ -16,6 +16,7 @@ outbound writes on the message type.
 from collections.abc import Callable, Iterable
 from typing import Any, ClassVar
 
+import attrs
 from attrs import field, frozen
 
 from sdmxlib.model.base import MaintainableArtefact
@@ -351,7 +352,7 @@ class StructureMessage:
                 "msg_field — not a known maintainable artefact"
             )
             raise TypeError(msg)
-        valid_slots = {a.name for a in cls.__attrs_attrs__ if not a.name.startswith("_")}  # pyrefly: ignore[missing-attribute]
+        valid_slots = {name for name in attrs.fields_dict(cls) if not name.startswith("_")}
         if slot not in valid_slots:
             msg = (
                 f"StructureMessage.containing: {type(artefact).__name__} maps to "

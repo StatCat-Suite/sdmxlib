@@ -129,11 +129,11 @@ class _AncestorTargets:
         return ("rollup_id",)
 
     def to_sql(self) -> tuple[str, list[object]]:
+        inner, params = self.rollup.to_sql()
         # `inner` is `AncestorMap.to_sql`, which is a constant template with
         # its own values bound — nothing from a caller is interpolated. S608
         # cannot see that across the call, and there is no bind form for a
         # subquery.
-        inner, params = self.rollup.to_sql()
         return f"SELECT DISTINCT rollup_id FROM ({inner})", params  # noqa: S608
 
 

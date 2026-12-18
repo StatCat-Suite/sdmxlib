@@ -161,7 +161,9 @@ class Annotations(Sequence[Annotation]):
             return self._items == other._items
         return NotImplemented
 
-    __hash__ = None  # pyrefly: ignore[implicit-any-attribute]  # mutable container, explicitly unhashable
+    # A mutable container, so unhashable; `ClassVar[None]` is the spelling
+    # `StructureMessage.__hash__` explains.
+    __hash__: ClassVar[None] = None
 
     def __repr__(self) -> str:
         return f"Annotations([{', '.join(repr(a) for a in self._items)}])"

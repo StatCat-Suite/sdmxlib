@@ -2220,19 +2220,19 @@ class Win[R: RowKind](Col[R]):
         """Row displacement, for `lag` and `lead`."""
         return self._offset
 
-    # Comparisons build a `WinPred`, so the identity contract is off here for
-    # the same reason it is on `Col`. Approved suppression: the override is
-    # genuinely incompatible — `Col.__eq__` returns `Pred[R]` — and that
-    # incompatibility *is* the feature, since it is what stops a windowed test
-    # reaching `filter()`.
+    # Defining `__eq__` drops the hash `Col` inherits, so it is restated.
     @override
     def __hash__(self) -> int:
         return id(self)
 
+    # Comparisons build a `WinPred`, which is not a `Pred[R]`, so these override
+    # `Col`'s incompatibly. That is the feature: it stops a windowed test from
+    # reaching `filter()`.
     @override
     def __eq__(self, other: object) -> WinPred[R]:  # pyrefly: ignore[bad-override]
         return WinCompare(self, "=", other)
 
+    # The same override as `__eq__`, for the same reason.
     @override
     def __ne__(self, other: object) -> WinPred[R]:  # pyrefly: ignore[bad-override]
         return WinCompare(self, "!=", other)

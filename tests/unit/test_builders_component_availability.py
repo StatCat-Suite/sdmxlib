@@ -235,3 +235,15 @@ def test_an_attribute_target_is_a_component_value_set_not_a_key():
     (region,) = cc.regions
     assert region.keys == ()
     assert [(c.component_id, c.codes()) for c in region.components] == [("UNIT_MULT", frozenset({"CA", "US"}))]
+
+
+def test_a_key_without_the_dataflows_dsd_raises():
+    with LocalRegistry(":memory:") as local:
+        _build_structural(local)
+        assert local.drop(DataStructure.urn_for(agency="TEST", id="DSD_TEST", version="1.0"))
+        build_observations(local)
+        _build_binding(local)
+        with pytest.raises(ValueError, match="Cannot resolve a DSD for"):
+            build_component_availability(
+                local, _FLOW_URN, key="A.CA", component_id="REF_AREA", api="2.1", name={"en": "Availability"}
+            )

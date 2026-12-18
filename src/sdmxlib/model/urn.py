@@ -46,14 +46,12 @@ _ID_RE = re.compile(r"^[A-Za-z0-9_@$-]+\Z")
 
 
 @frozen
-# UP046 wants `class SdmxUrn[T_co]`. Measured, not assumed (#201): under PEP 695
-# the two checkers *disagree*, because `T_co` is a pure phantom — it appears
-# nowhere in the class body, so variance inference has nothing to infer from and
-# each tool falls back differently. basedpyright infers covariant; pyrefly infers
-# invariant and then rejects `SdmxUrn[Codelist]` where `SdmxUrn[object]` is
-# wanted — the exact assignment 9234d27 made covariant to fix a real defect.
-# An explicit covariant TypeVar is the only spelling both gates accept.
-class SdmxUrn(Generic[T_co]):  # noqa: UP046 — see above; verified against both checkers
+# UP046 wants `class SdmxUrn[T_co]`. `T_co` is a phantom: it appears nowhere in
+# the class body, so PEP 695 variance inference has nothing to infer from, and
+# pyrefly falls back to invariant. That spelling gave 148 errors under pyrefly
+# 1.5.2, each a `SdmxUrn[Codelist]` refused where `SdmxUrn[object]` is wanted.
+# The explicit covariant TypeVar states the variance.
+class SdmxUrn(Generic[T_co]):  # noqa: UP046 — a phantom needs its variance stated
     """Globally unique identifier for an SDMX artefact.
 
     ``T`` is a phantom type — not stored at runtime, used by the type
