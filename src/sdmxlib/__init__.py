@@ -377,6 +377,8 @@ __all__ = [
     "Maintainable",
     "MaintainableArtefact",
     "ManifestError",
+    "MapDataType",
+    "MapEndpoint",
     "Measure",
     "MeasureDimension",
     "MemberValue",
