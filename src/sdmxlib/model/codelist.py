@@ -14,6 +14,7 @@ from sdmxlib._time import as_utc
 from sdmxlib.model._invariants import enforce
 from sdmxlib.model._items import item_ref
 from sdmxlib.model._rules import id_type, maintained_by, named, ncname_id_type, version_type
+from sdmxlib.model._tree import descendants_of
 from sdmxlib.model.annotations import Annotations
 from sdmxlib.model.base import MaintainableArtefact, NameableArtefact
 from sdmxlib.model.collections import ItemList, to_itemlist
@@ -611,20 +612,7 @@ class Codelist(MaintainableArtefact):
 
     def descendants_map(self) -> dict[str, tuple[str, ...]]:
         """``{code_id: (descendant_id, ...)}`` in pre-order DFS, excluding self."""
-        narrower = self.narrower_map()
-        cache: dict[str, tuple[str, ...]] = {}
-
-        def _desc(cid: str) -> tuple[str, ...]:
-            if cid in cache:
-                return cache[cid]
-            out: list[str] = []
-            for child_id in narrower.get(cid, ()):
-                out.append(child_id)
-                out.extend(_desc(child_id))
-            cache[cid] = tuple(out)
-            return cache[cid]
-
-        return {c.id: _desc(c.id) for c in self.codes}
+        return descendants_of(self.narrower_map())
 
     def inherit_along_broader[T](self, values: dict[str, T]) -> dict[str, T]:
         """Propagate ``values`` down the parent chain.
