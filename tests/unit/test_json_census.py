@@ -26,7 +26,6 @@ import functools
 import json
 import re
 import typing
-from pathlib import Path
 
 import msgspec
 import pytest
@@ -34,10 +33,11 @@ import pytest
 from sdmxlib.formats.sdmx_json import writer as json_writer
 from sdmxlib.formats.sdmx_json._structure_dto import StructureDataJson
 from tests.support import maximal, shapes
+from tests.support.repo import ROOT
 
 pytestmark = pytest.mark.unit
 
-_SCHEMAS = Path(__file__).resolve().parents[1] / "schemas" / "sdmx_json"
+_SCHEMAS = ROOT / "tests" / "schemas" / "sdmx_json"
 _VERSIONS = ("2.0", "2.1")
 
 type _Node = dict[str, object]

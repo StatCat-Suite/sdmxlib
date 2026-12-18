@@ -11,7 +11,6 @@ fixture, re-serialise (XSD-validated, which also catches the
 """
 
 from collections.abc import Iterable
-from pathlib import Path
 
 import attrs
 import pytest
@@ -23,12 +22,13 @@ from sdmxlib.formats.sdmx_ml30 import writer as w30
 from sdmxlib.model.annotations import Annotation, Annotations
 from sdmxlib.model.datastructure import DataStructure
 from sdmxlib.model.message import StructureMessage
+from tests.support.repo import ROOT
 from tests.support.roundtrip import structure_schema
 from tests.support.xsd import assert_valid_sdmx_ml
 
 pytestmark = pytest.mark.unit
 
-_FIXTURES = Path(__file__).parent.parent / "fixtures"
+_FIXTURES = ROOT / "tests" / "fixtures"
 
 
 def _ann(type_: str) -> Annotations:

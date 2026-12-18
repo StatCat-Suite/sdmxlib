@@ -6,15 +6,14 @@ both SDMX-JSON versions. Each used to come back as an empty `StructureMessage`,
 nothing refused and nothing lost.
 """
 
-from pathlib import Path
-
 import pytest
 
 import sdmxlib as sl
+from tests.support.repo import ROOT
 
 pytestmark = pytest.mark.unit
 
-_RECORDED = Path(__file__).parents[1] / "integration" / "fmr" / "12.4.2" / "2.1-shape" / "back"
+_RECORDED = ROOT / "tests" / "integration" / "fmr" / "12.4.2" / "2.1-shape" / "back"
 
 
 @pytest.mark.parametrize(

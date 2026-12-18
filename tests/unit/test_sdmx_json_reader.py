@@ -1,7 +1,5 @@
 """Unit tests for SDMX-JSON reader."""
 
-from pathlib import Path
-
 import msgspec
 import pytest
 
@@ -12,11 +10,12 @@ from sdmxlib.model.datastructure import AttachmentLevel, AttributeUsage
 from sdmxlib.model.ref import Ref
 from sdmxlib.model.representation import Facet
 from tests.support.narrow import present
+from tests.support.repo import ROOT
 from tests.support.roundtrip import as_structure, load_json
 
 pytestmark = pytest.mark.unit
 
-_FIXTURES = Path(__file__).parent.parent / "fixtures" / "sdmx_json"
+_FIXTURES = ROOT / "tests" / "fixtures" / "sdmx_json"
 
 _FIXTURE_NAMES = ["minimal", "with_groups", "with_categories"]
 

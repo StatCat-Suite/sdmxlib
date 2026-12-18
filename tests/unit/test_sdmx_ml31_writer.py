@@ -7,20 +7,19 @@ proving the divergences are honoured and XSD-valid round-trips work for the
 common-case fixture.
 """
 
-from pathlib import Path
-
 import pytest
 from lxml import etree
 
 from sdmxlib.formats import parse, serialize
 from sdmxlib.formats.sdmx_ml31.reader import read as read31
 from sdmxlib.formats.sdmx_ml31.writer import write
+from tests.support.repo import ROOT
 from tests.support.roundtrip import as_structure, load_xml, roundtrip_xml, structure_schema
 from tests.support.xsd import assert_valid_sdmx_ml
 
 pytestmark = pytest.mark.unit
 
-_FIXTURES = Path(__file__).parent.parent / "fixtures" / "sdmx_ml31"
+_FIXTURES = ROOT / "tests" / "fixtures" / "sdmx_ml31"
 
 _FIXTURE_NAMES = [
     "minimal",

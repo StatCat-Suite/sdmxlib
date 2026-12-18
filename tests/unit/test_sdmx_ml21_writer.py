@@ -1,7 +1,5 @@
 """Unit tests for SDMX-ML 2.1 writer."""
 
-from pathlib import Path
-
 import attrs
 import pytest
 from lxml import etree
@@ -13,12 +11,13 @@ from sdmxlib.model.collections import ArtefactList, ItemList
 from sdmxlib.model.istring import InternationalString
 from sdmxlib.model.message import StructureMessage
 from tests.support.narrow import present
+from tests.support.repo import ROOT
 from tests.support.roundtrip import as_structure, load_xml, roundtrip_xml
 from tests.support.xsd import assert_valid_sdmx_ml
 
 pytestmark = pytest.mark.unit
 
-_FIXTURES = Path(__file__).parent.parent / "fixtures" / "sdmx_ml21"
+_FIXTURES = ROOT / "tests" / "fixtures" / "sdmx_ml21"
 
 # Three real documents covering different shapes:
 #   minimal         — hand-crafted: 1 CL, 1 DSD (1 dim, 1 attr), 1 dataflow

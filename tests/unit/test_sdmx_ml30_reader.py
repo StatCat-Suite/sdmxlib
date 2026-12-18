@@ -1,7 +1,5 @@
 """Unit tests for SDMX-ML 3.0 reader."""
 
-from pathlib import Path
-
 import pytest
 
 from sdmxlib.formats import parse
@@ -16,11 +14,12 @@ from sdmxlib.model.mapping import MapDataType, SourceValue
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.ref import Ref
 from tests.support.narrow import present
+from tests.support.repo import ROOT
 from tests.support.roundtrip import as_structure, load_xml
 
 pytestmark = pytest.mark.unit
 
-_FIXTURES = Path(__file__).parent.parent / "fixtures" / "sdmx_ml30"
+_FIXTURES = ROOT / "tests" / "fixtures" / "sdmx_ml30"
 
 
 # ── auto-detection ────────────────────────────────────────────────────────────

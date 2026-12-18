@@ -17,7 +17,6 @@ file and fail the second.
 
 from __future__ import annotations
 
-import pathlib
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -31,13 +30,14 @@ from sdmxlib.model.ref import Ref, UnresolvedRef
 from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.storage.lazy import LazyCodelist
 from tests.support.factories import concept_ref
+from tests.support.repo import ROOT
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
 pytestmark = pytest.mark.unit
 
-_FIXTURES = pathlib.Path(__file__).resolve().parent.parent / "fixtures"
+_FIXTURES = ROOT / "tests" / "fixtures"
 
 
 def _item_urn(package: str, artefact_class: str, scheme: str, item_id: str, version: str = "1.0") -> SdmxUrn[Any]:

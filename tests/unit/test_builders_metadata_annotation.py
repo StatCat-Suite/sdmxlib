@@ -8,7 +8,6 @@ all three structure writers (XSD-validated for the SDMX-ML formats).
 """
 
 import json
-from pathlib import Path
 
 import duckdb
 import pytest
@@ -41,12 +40,13 @@ from sdmxlib.model.ref import artefact_urn
 from sdmxlib.storage.readers import get_artefact
 from sdmxlib.storage.writers import put_artefact
 from tests.support.factories import memory_cursor
+from tests.support.repo import ROOT
 from tests.support.roundtrip import structure_schema
 from tests.support.xsd import assert_valid_sdmx_ml
 
 pytestmark = pytest.mark.unit
 
-_FIXTURES = Path(__file__).parent.parent / "fixtures"
+_FIXTURES = ROOT / "tests" / "fixtures"
 
 
 def _msd_urn(id_: str) -> str:

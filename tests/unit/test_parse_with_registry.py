@@ -20,9 +20,9 @@ from tests.support.roundtrip import as_structure
 
 pytestmark = pytest.mark.unit
 
-_ML21 = Path(__file__).parent.parent / "fixtures" / "sdmx_ml21"
-_ML30 = Path(__file__).parent.parent / "fixtures" / "sdmx_ml30"
-_JSON = Path(__file__).parent.parent / "fixtures" / "sdmx_json"
+_ML21 = ROOT / "tests" / "fixtures" / "sdmx_ml21"
+_ML30 = ROOT / "tests" / "fixtures" / "sdmx_ml30"
+_JSON = ROOT / "tests" / "fixtures" / "sdmx_json"
 
 
 # ── Without registry — existing behaviour unchanged ───────────────────────────

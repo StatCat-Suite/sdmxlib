@@ -21,11 +21,12 @@ from sdmxlib.model.constraint import ConstraintAttachment, CubeRegion, KeyValue
 from sdmxlib.model.ref import Ref
 from sdmxlib.testing import Dim, Shape, synthetic_edition
 from tests.support.bundles import CONCEPTS, DSD, FLOW, make_bundle
+from tests.support.repo import ROOT
 
 pytestmark = pytest.mark.unit
 
 _PRODUCER = Producer(name="tests", version="0")
-_FIXTURE = Path(__file__).parents[1] / "fixtures" / "fingerprints.json"
+_FIXTURE = ROOT / "tests" / "fixtures" / "fingerprints.json"
 _CONSTRAINT = sl.DataConstraint(
     id="DC",
     maintainer="SDMX",

@@ -20,13 +20,12 @@ graph and assert, for every marked field, that each object it holds is also
 reachable without it.
 """
 
-import pathlib
-
 import attrs
 import pytest
 
 from sdmxlib.model._refshape import DERIVED_VIEW, walk_fields
 from sdmxlib.model.collections import ArtefactList, ItemList
+from tests.support.repo import ROOT
 
 pytestmark = pytest.mark.unit
 
@@ -46,7 +45,7 @@ _FIXTURES = [
 def artefacts() -> list[object]:
     from sdmxlib.formats import parse
 
-    root = pathlib.Path(__file__).parent.parent / "fixtures"
+    root = ROOT / "tests" / "fixtures"
     out: list[object] = []
     for folder, name in _FIXTURES:
         path = root / folder / name

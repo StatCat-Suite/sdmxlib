@@ -1,7 +1,5 @@
 """Unit tests for Session identity map."""
 
-from pathlib import Path
-
 import pytest
 
 from sdmxlib.api.session import Completeness, Session, completeness_of
@@ -11,11 +9,12 @@ from sdmxlib.model.dataflow import Dataflow
 from sdmxlib.model.datastructure import DataStructure
 from sdmxlib.model.provision import ProvisionAgreement
 from sdmxlib.model.urn import SdmxUrn
+from tests.support.repo import ROOT
 from tests.support.roundtrip import as_structure
 
 pytestmark = pytest.mark.unit
 
-_FIXTURES = Path(__file__).parent.parent / "fixtures" / "sdmx_ml21"
+_FIXTURES = ROOT / "tests" / "fixtures" / "sdmx_ml21"
 
 
 def _minimal() -> bytes:

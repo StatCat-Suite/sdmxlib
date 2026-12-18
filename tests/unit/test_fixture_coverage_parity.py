@@ -19,14 +19,15 @@ than something that happened when a file was copied.
 from __future__ import annotations
 
 import collections
-import pathlib
 import re
 
 import pytest
 
+from tests.support.repo import ROOT
+
 pytestmark = pytest.mark.unit
 
-_FIXTURES = pathlib.Path(__file__).parent.parent / "fixtures"
+_FIXTURES = ROOT / "tests" / "fixtures"
 
 #: Elements the 3.0 corpus exercises and the 3.1 one deliberately does not.
 #: An entry is a decision, and needs a reason the XSD supports — not "nobody

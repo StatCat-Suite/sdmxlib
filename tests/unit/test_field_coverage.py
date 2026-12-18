@@ -34,7 +34,6 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Iterable, Sized
-from pathlib import Path
 
 import attrs
 import pytest
@@ -56,6 +55,7 @@ from sdmxlib.model.message import StructureMessage
 from tests.support import maximal, shapes
 from tests.support.field_census import census, differences
 from tests.support.json_schema import assert_valid_sdmx_json, compile_json_schema
+from tests.support.repo import ROOT
 from tests.support.xsd import SchemaVersion, assert_valid_sdmx_ml, compile_structure_schema
 
 pytestmark = pytest.mark.unit
@@ -958,7 +958,7 @@ def test_the_official_2_1_sample_parses() -> None:
     change is that 2.1 *closes* every object, so the burden fell on the writer
     (#364) rather than here.
     """
-    sample = Path(__file__).resolve().parents[1] / "schemas" / "sdmx_json" / "2.1" / "samples"
+    sample = ROOT / "tests" / "schemas" / "sdmx_json" / "2.1" / "samples"
     raw = (sample / "structure-constructed-sample.json").read_bytes()
 
     message = json_reader.read(raw)

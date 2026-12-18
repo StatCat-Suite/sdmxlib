@@ -37,7 +37,6 @@ a way to hide an edge from resolution, interning and validation at once.
 
 import enum
 import inspect
-import pathlib
 import pkgutil
 import typing
 from importlib import import_module
@@ -52,6 +51,7 @@ from sdmxlib.model.collections import ArtefactList, ItemList
 from sdmxlib.model.constraint import TimeBound
 from sdmxlib.model.errors import ValidationError
 from sdmxlib.model.ref import Ref
+from tests.support.repo import ROOT
 
 pytestmark = pytest.mark.unit
 
@@ -128,7 +128,7 @@ def rich_artefacts() -> list[object]:
     """Every artefact from the reader fixtures, as one flat list."""
     from sdmxlib.formats import parse
 
-    root = pathlib.Path(__file__).parent.parent / "fixtures"
+    root = ROOT / "tests" / "fixtures"
     artefacts: list[object] = []
     for folder, name in _FIXTURES:
         path = root / folder / name

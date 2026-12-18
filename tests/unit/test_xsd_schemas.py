@@ -12,14 +12,14 @@ output also happens to be 3.1-valid (mostly yes), and pin the set of
 schema changes upstream that we'll need to handle when we do add 3.1.
 """
 
-from pathlib import Path
-
 import pytest
 from lxml import etree
 
+from tests.support.repo import ROOT
+
 pytestmark = pytest.mark.unit
 
-_FIXTURES_30 = Path(__file__).parent.parent / "fixtures" / "sdmx_ml30"
+_FIXTURES_30 = ROOT / "tests" / "fixtures" / "sdmx_ml30"
 
 
 # ── Compile smoke ─────────────────────────────────────────────────────────────
