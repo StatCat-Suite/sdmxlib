@@ -151,7 +151,7 @@ _BARE_ARTEFACTS: dict[str, Callable[[], object]] = {
 #:
 #: Six turned out to be writer bugs rather than missing rules — an element or
 #: JSON key that is itself optional, emitted empty instead of omitted — and
-#: eighteen became rules in `validation._REQUIRED_CONTENT`. Keeping the table
+#: eighteen became rules in `_serialisable._REQUIRED_CONTENT`. Keeping the table
 #: rather than deleting it: the next artefact kind, or the next schema
 #: refresh, will want somewhere to record a gap that is understood but not yet
 #: fixed.

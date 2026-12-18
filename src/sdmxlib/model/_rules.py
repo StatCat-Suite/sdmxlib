@@ -107,6 +107,17 @@ def version_problem(value: str) -> str | None:
     )
 
 
+# Characters XML 1.0 cannot represent, so no SDMX artefact may carry them:
+# SDMX string types *are* XSD types, which means a value containing one of
+# these has no valid SDMX-ML form in any version. SDMX-JSON will happily carry
+# it, which is why the model checks it rather than leaving it to the writer:
+# without it, a message is writable as JSON and not as XML, and the only signal
+# is a raw ``ValueError`` out of lxml with no field path.
+#
+# The set is deliberately *exactly* XML 1.0's, no stricter. DEL (U+007F) and
+# NEL (U+0085) are legal and appear in real documents; a "not printable" test
+# would reject valid data. `test_validation_xml_charset` asserts this set
+# against what lxml actually accepts, so the two cannot drift.
 XML_FORBIDDEN = frozenset(
     [chr(c) for c in range(0x20) if c not in (0x09, 0x0A, 0x0D)]
     + [chr(c) for c in range(0xD800, 0xE000)]  # lone surrogates

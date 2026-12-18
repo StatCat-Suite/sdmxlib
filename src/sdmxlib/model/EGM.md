@@ -139,7 +139,7 @@ hierarchical roll-ups.
 - `ApiVersion` (`rest_api.py`): the SDMX-REST generation (`"2.1"` or `"3.0"`), which changes
   `DataStructure.key_slot_ids`.
 - `check_serialisable(msg, *, version=None, allow=frozenset())`
-  (`validation.py`): what a message and a target format require before
+  (`_serialisable.py`, exported by `validation`): what a message and a target format require before
   writing. `allow` takes `Deviation` names (`DEVIATIONS`), each skipping one
   check; an unknown name raises `ValueError` (GH-398).
 - `allowed_codes(structure, constraints, *, at=None)` (`allowed.py`,
@@ -163,7 +163,16 @@ hierarchical roll-ups.
   each member, as `member_key` spells it (its id, or its index for one with
   none), in place of `[]`; `parse_path` splits a path into class, fields and
   kind (GH-538).
-- `validate` and `validate_references` (`validation.py`), `to_dict` and
+- `model.validation` holds the artefact rules and `validate`, and re-exports
+  the public names of the four private modules it is split into:
+  `_references.py` (`validate_references`, `reference_issues`,
+  `collect_refs`), `_advisories.py` (the metadata-set, partial-scheme and
+  constraint-value advisories), `_serialisable.py` (`check_serialisable`,
+  `check_writable`, `check_metadata_serialisable`: what each wire format
+  refuses) and `_shared_checks.py` (the checks both `validation` and
+  `_serialisable` run). None of the four imports `validation`;
+  `tests/unit/test_validation_names.py` holds the public names.
+- `validate` and `validate_references`, `to_dict` and
   `from_dict` (`convert.py`), and `DataflowBinding`, `DriftIssue` and
   `DriftError` (`binding.py`); `validate_binding` (`_drift.py`), the drift
   check behind every registry's method of that name. `validate_references` accepts a late-bound

@@ -28,6 +28,7 @@ from sdmxlib.model._drift import validate_binding
 from sdmxlib.model._invariants import advise
 from sdmxlib.model._items import resolve_item
 from sdmxlib.model._rebind import bind
+from sdmxlib.model._references import collect_refs
 from sdmxlib.model._resolvers import MapResolver
 from sdmxlib.model.allowed import allowed_codes, attached_constraints
 from sdmxlib.model.binding import DataflowBinding, DriftError, DriftIssue
@@ -48,7 +49,6 @@ from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.model.validation import (
     ValidationError,
     ValidationIssue,
-    _collect_refs,
     metadata_sets_advisories,
     partial_scheme_advisories,
 )
@@ -177,7 +177,7 @@ class InMemoryRegistry:
         for urn, held in self._store.items():
             if urn in in_batch:
                 continue
-            for path, ref in _collect_refs(held, urn):
+            for path, ref in collect_refs(held, urn):
                 issues.extend(dangling(path, rewrite) for rewrite in rewrites if names(ref.urn, original_urn(rewrite)))
         if issues:
             raise ValidationError(issues)

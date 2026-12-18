@@ -49,6 +49,7 @@ from attrs import frozen
 
 from sdmxlib.model._items import owner_classes, scheme_urn_of
 from sdmxlib.model._rebind import bind
+from sdmxlib.model._references import collect_refs
 from sdmxlib.model._refshape import annotation_fields, can_reach_ref, link_fields, walk_fields
 from sdmxlib.model._resolvers import MapResolver
 from sdmxlib.model.annotations import Annotation, Annotations
@@ -58,7 +59,7 @@ from sdmxlib.model.link import Link
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.ref import Ref, SupportsUrn, artefact_urn
 from sdmxlib.model.urn import SdmxUrn
-from sdmxlib.model.validation import ValidationError, ValidationIssue, _collect_refs
+from sdmxlib.model.validation import ValidationError, ValidationIssue
 from sdmxlib.model.version import compliance
 
 #: How a batch's versions are rewritten: a mapping from the version as
@@ -141,7 +142,7 @@ def check_ingestable(artefacts: Iterable[SupportsUrn]) -> None:
                 path=path,
                 message=f"the reference to {ref.urn.agency}:{ref.urn.id}: {_refusal(ref.urn.version)}",
             )
-            for path, ref in _collect_refs(artefact, label)
+            for path, ref in collect_refs(artefact, label)
             if is_2_1_only(ref.urn.version)
         )
     if issues:
@@ -540,7 +541,7 @@ def _check_inexact_refs(msg: StructureMessage, table: Mapping[str, SdmxUrn[objec
     issues: list[ValidationIssue] = []
     for artefact in msg.all_artefacts():
         label = f"{artefact.sdmx_class}:{artefact.agency_id}:{artefact.id}"
-        for path, ref in _collect_refs(artefact, label):
+        for path, ref in collect_refs(artefact, label):
             if _exact(ref.urn):
                 continue
             owner = _owner(ref.urn)

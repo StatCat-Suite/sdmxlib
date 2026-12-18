@@ -3,7 +3,8 @@
 SDMX 3.1 Section 2 is vendored as text beside the XSDs; each `Rule` quotes it
 verbatim and names one owner:
 
-- `Validated` — named checks in `sdmxlib.model.validation`, each with a test
+- `Validated` — named checks in `sdmxlib.model.validation` and its private
+  modules, each with a test
   that fails when the check is disabled;
 - `Warned` — the same, for a rule no wire schema enforces: breaking it builds
   the artefact with an `ImRuleWarning` rather than refusing it (#481);
@@ -120,7 +121,7 @@ RULES: tuple[Rule, ...] = (
         "Concrete classes based on IdentifiableArtefact all inherit the ability to be uniquely identified.",
         _v(
             (
-                "_check_duplicate_maintainables",
+                "check_duplicate_maintainables",
                 "tests/unit/test_xsd_unique_constraints.py::test_the_error_names_the_class_and_the_identity",
             )
         ),
@@ -350,7 +351,7 @@ RULES: tuple[Rule, ...] = (
         Warned(
             (
                 Check(
-                    "_check_evolving_structure_constraints",
+                    "check_evolving_structure_constraints",
                     "tests/unit/test_evolving_structure.py::test_a_late_bound_flow_of_an_evolving_dsd_warns[minor]",
                 ),
             )
@@ -491,7 +492,7 @@ RULES: tuple[Rule, ...] = (
         Warned(
             (
                 Check(
-                    "_check_sentinel_values",
+                    "check_sentinel_values",
                     "tests/unit/test_constraint_values.py::test_a_sentinel_value_of_another_type_warns",
                 ),
             )
@@ -807,7 +808,7 @@ RULES: tuple[Rule, ...] = (
         Warned(
             (
                 Check(
-                    "_check_constraint_values",
+                    "check_constraint_values",
                     "tests/unit/test_constraint_values.py::test_a_key_value_its_codelist_lacks_warns[CC_data_structures]",
                 ),
             )
@@ -930,10 +931,10 @@ RULES: tuple[Rule, ...] = (
     ),
 )
 
-#: Every check in `model.validation` no rule cites, and what it enforces
+#: Every check in `model.validation` and its private modules no rule cites, and what it enforces
 #: instead: a wire format's rule, or a part of another check.
 NON_IM_CHECKS: dict[str, str] = {
-    "_check_metadata_usages": (
+    "check_metadata_usages": (
         "format: SDMX-ML 3.x's documentation on DataStructure/Metadata, a flat metadata structure "
         "whose attributes the usages name (GH-299)"
     ),
@@ -965,8 +966,8 @@ NON_IM_CHECKS: dict[str, str] = {
     "_check_key_sets": "format: DataKeySetType requires a key (#479)",
     "_check_attachment_choice": "format: ConstraintAttachmentType is a choice (#422)",
     "_check_region_values": "format: CubeKeyValueType and DataComponentValueType's qualifiers (#422)",
-    "_check_cascade_in_2_1": "format: 2.1's cascadeValues is a boolean",
-    "_check_empty_keys_in_ml": "format: SDMX-ML's KeyValue requires values or a time range (#433)",
+    "check_cascade_in_2_1": "format: 2.1's cascadeValues is a boolean",
+    "check_empty_keys_in_ml": "format: SDMX-ML's KeyValue requires values or a time range (#433)",
     "_check_constraint_in_31": "format: what SDMX-ML 3.1 can carry of a constraint",
     "_check_availability_in_31": "format: what SDMX-ML 3.1 can carry of an availability constraint (#421)",
     "_check_attachment_in": "format: what each version can carry of a constraint attachment (#422)",

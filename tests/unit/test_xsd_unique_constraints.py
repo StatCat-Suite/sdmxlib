@@ -68,7 +68,7 @@ pytestmark = pytest.mark.unit
 _STATUS: dict[tuple[str, ...], tuple[str, str]] = {
     ("@id", "@agencyID", "@version"): (
         "enforced",
-        "validation._check_duplicate_maintainables — added by #231, this was the gap",
+        "validation.check_duplicate_maintainables — added by #231, this was the gap",
     ),
     ("@id",): (
         "enforced",
@@ -76,7 +76,7 @@ _STATUS: dict[tuple[str, ...], tuple[str, str]] = {
     ),
     ("@include",): (
         "partly enforced",
-        ("validation._check_cube_region_inclusion covers DataConstraint; MetadataConstraint is not modelled"),
+        ("_serialisable._check_cube_region_inclusion covers DataConstraint; MetadataConstraint is not modelled"),
     ),
     ("@TYPE",): (
         "not modelled",

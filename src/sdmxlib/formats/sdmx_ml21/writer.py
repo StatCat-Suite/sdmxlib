@@ -28,6 +28,7 @@ from sdmxlib.formats.sdmx_ml._common import (
 )
 from sdmxlib.formats.sdmx_ml._header import write_header
 from sdmxlib.model._container import inner_id
+from sdmxlib.model._serialisable import PRIMARY_MEASURE_ID_21
 from sdmxlib.model.annotations import Annotation, Annotations
 from sdmxlib.model.codelist import Codelist
 from sdmxlib.model.collections import ArtefactList
@@ -95,7 +96,6 @@ from sdmxlib.model.organisation import (
 from sdmxlib.model.ref import Ref, artefact_urn
 from sdmxlib.model.representation import Facet
 from sdmxlib.model.urn import SdmxUrn
-from sdmxlib.model.validation import _PRIMARY_MEASURE_ID_21
 
 from ._providers import data_provider_urn, with_providers_merged
 from ._synthetic import (
@@ -355,7 +355,7 @@ def _write_attribute_relationship(parent: etree._Element, attr: Attribute) -> No
             # re-spelled: `_write_measure` names the measure by the same
             # constant (#421), and two copies of the literal could drift into
             # disagreeing about what 2.1 permits.
-            ref.set("id", _PRIMARY_MEASURE_ID_21)
+            ref.set("id", PRIMARY_MEASURE_ID_21)
         case AttachmentLevel.SERIES:
             for dim_id in attr.related_dimensions or []:
                 dim_el = etree.SubElement(ar, _s("Dimension"))
@@ -402,7 +402,7 @@ def _write_measure(parent: etree._Element, measure: Measure) -> None:
     # 2.1 pins the id, so a 3.x measure named anything else is written under
     # it — a conversion `formats.gaps` declares (#421). `validate` has already
     # refused a DSD with more than one, so this cannot merge two measures.
-    el.set("id", _PRIMARY_MEASURE_ID_21)
+    el.set("id", PRIMARY_MEASURE_ID_21)
     _helpers.write_uri(el, measure)
     _helpers.write_annotations(el, measure.annotations)
     if isinstance(measure.concept, Ref):

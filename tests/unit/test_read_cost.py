@@ -18,7 +18,7 @@ from sdmxlib.formats.sdmx_ml21 import namespaces as ml21
 from sdmxlib.formats.sdmx_ml21 import reader as ml21_reader
 from sdmxlib.formats.sdmx_ml30 import namespaces as ml30
 from sdmxlib.formats.sdmx_ml30 import reader as ml30_reader
-from sdmxlib.model import _rules, validation
+from sdmxlib.model import _rules
 from sdmxlib.model.annotations import Annotations
 from sdmxlib.model.codelist import Code, Codelist
 from sdmxlib.model.message import StructureMessage
@@ -169,8 +169,8 @@ def test_a_name_outside_printable_ascii_is_still_scanned(monkeypatch: pytest.Mon
     ],
 )
 def test_the_fast_path_answers_as_the_scan_does(text: str) -> None:
-    by_scan = next((c for c in text if c in validation._XML_FORBIDDEN), None)
-    assert validation._first_xml_incompatible(text) == by_scan
+    by_scan = next((c for c in text if c in _rules.XML_FORBIDDEN), None)
+    assert _rules.first_xml_incompatible(text) == by_scan
 
 
 def test_reading_codes_without_annotations_builds_no_annotations_per_code(monkeypatch: pytest.MonkeyPatch) -> None:

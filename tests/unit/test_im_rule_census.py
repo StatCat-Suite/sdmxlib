@@ -8,9 +8,9 @@ its two sources:
   inside a quote, so the sentences in the census are the text's, not a
   selection;
 - **the checks** — the checks rules cite and the checks `NON_IM_CHECKS` sets
-  aside are, between them, exactly the `_check_*` / `_validate_*` functions of
-  `model.validation`, and each cited check has a test that passes with it and
-  fails with it disabled.
+  aside are, between them, exactly the checks of `model.validation` and the
+  private modules it is split into, and each cited check has a test that
+  passes with it and fails with it disabled.
 
 Each guard has a sabotage beside it, because each starts green.
 """
@@ -26,7 +26,7 @@ from collections.abc import Callable
 
 import pytest
 
-from sdmxlib.model import validation
+from sdmxlib.model import _advisories, _references, _serialisable, _shared_checks, validation
 from tests.support import im_rules
 from tests.support.im_rules import (
     NON_IM_CHECKS,
@@ -42,16 +42,35 @@ from tests.support.repo import find_root
 
 pytestmark = pytest.mark.unit
 
-_VALIDATION = find_root() / "src" / "sdmxlib" / "model" / "validation.py"
+#: `model.validation` and the private modules it is split into.
+_MODULES = (validation, _advisories, _references, _serialisable, _shared_checks)
+
+#: The entry points the checks serve, which share the `check_` prefix that a
+#: shared check carries in its private module.
+_ENTRY_POINTS = frozenset({"check_serialisable", "check_writable", "check_metadata_serialisable"})
+
+
+def _defined_in(module: types.ModuleType) -> list[str]:
+    path = find_root() / "src" / "sdmxlib" / "model" / f"{module.__name__.rsplit('.', 1)[1]}.py"
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    return [node.name for node in tree.body if isinstance(node, ast.FunctionDef)]
 
 
 def _checks() -> set[str]:
-    tree = ast.parse(_VALIDATION.read_text(encoding="utf-8"))
     return {
-        node.name
-        for node in tree.body
-        if isinstance(node, ast.FunctionDef) and node.name.startswith(("_check_", "_validate_"))
+        name
+        for module in _MODULES
+        for name in _defined_in(module)
+        if name.startswith(("_check_", "_validate_", "check_")) and name not in _ENTRY_POINTS
     }
+
+
+def _check_function(check: str) -> types.FunctionType:
+    """The check named `check`, from whichever module defines it."""
+    found: list[object] = [getattr(module, check) for module in _MODULES if check in _defined_in(module)]
+    (target,) = found
+    assert isinstance(target, types.FunctionType), check
+    return target
 
 
 def _cited(rules: tuple[Rule, ...]) -> set[str]:
@@ -135,8 +154,7 @@ def _fails_without(check: str, test: str) -> bool:
     ``(message,) = issues`` meeting no issue — a ValueError. Anything else
     propagates, so the census test errors rather than counting it either way.
     """
-    target = getattr(validation, check)
-    assert isinstance(target, types.FunctionType), check
+    target = _check_function(check)
     saved = target.__code__
     target.__code__ = _disabled.__code__
     try:

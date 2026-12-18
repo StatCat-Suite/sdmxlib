@@ -36,6 +36,8 @@ from collections.abc import Callable, Iterable
 import attrs
 
 from sdmxlib.model._items import owner_classes, scheme_urn_of
+from sdmxlib.model._references import collect_refs
+from sdmxlib.model._serialisable import PRIMARY_MEASURE_ID_21
 from sdmxlib.model.annotations import AnnotationURL
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.category import Categorisation, CategoryScheme
@@ -78,7 +80,6 @@ from sdmxlib.model.organisation import (
 from sdmxlib.model.ref import Ref, artefact_urn
 from sdmxlib.model.reporting import ReportingTaxonomy
 from sdmxlib.model.representation import Facet
-from sdmxlib.model.validation import _PRIMARY_MEASURE_ID_21, _collect_refs
 from sdmxlib.model.valuelist import ValueList
 from sdmxlib.model.version import compliance
 
@@ -159,7 +160,7 @@ def _has(attribute: str) -> Callable[[object], bool]:
 
 def _renamed_measure(obj: object) -> bool:
     """True when the one measure 2.1 can carry is named anything but its pinned id."""
-    return isinstance(obj, DataStructure) and len(obj.measures) == 1 and obj.measures[0].id != _PRIMARY_MEASURE_ID_21
+    return isinstance(obj, DataStructure) and len(obj.measures) == 1 and obj.measures[0].id != PRIMARY_MEASURE_ID_21
 
 
 def _legacy_finality_disagrees(obj: object) -> bool:
@@ -423,7 +424,7 @@ def _is_draft(obj: object) -> bool:
 
 
 def _draft_refs(artefact: MaintainableArtefact) -> list[Ref[object]]:
-    return [ref for _path, ref in _collect_refs(artefact, "") if not ref.urn.is_latest and _extended(ref.urn.version)]
+    return [ref for _path, ref in collect_refs(artefact, "") if not ref.urn.is_latest and _extended(ref.urn.version)]
 
 
 def _references_a_draft(obj: object) -> bool:
@@ -432,7 +433,7 @@ def _references_a_draft(obj: object) -> bool:
 
 def _value_list_refs(artefact: MaintainableArtefact) -> list[Ref[object]]:
     """References naming a `ValueList`, which 2.1 has no class for (#422)."""
-    return [ref for _path, ref in _collect_refs(artefact, "") if ref.urn.artefact_class == ValueList.sdmx_class]
+    return [ref for _path, ref in collect_refs(artefact, "") if ref.urn.artefact_class == ValueList.sdmx_class]
 
 
 def _references_a_value_list(obj: object) -> bool:
@@ -581,7 +582,7 @@ _ENTRIES: tuple[_Entry, ...] = (
         # DSDs named for what they measure, and the measure's concept and
         # representation survive. Only the id is lost — a 2.1 round trip
         # comes back as OBS_VALUE. Several measures are refused by `validate`.
-        reason=f"SDMX-ML 2.1 pins the primary measure id to {_PRIMARY_MEASURE_ID_21}, so the writer renames it",
+        reason=f"SDMX-ML 2.1 pins the primary measure id to {PRIMARY_MEASURE_ID_21}, so the writer renames it",
         carried=_renamed_measure,
     ),
     # A hierarchy and the maps have no validity dates or external reference
@@ -713,7 +714,7 @@ _ENTRIES: tuple[_Entry, ...] = (
     # `ComponentValueSetType` has `include` and nothing else, and its
     # `SimpleValueType` a boolean `cascadeValues` and nothing else — so no
     # `removePrefix`, no validity, no `xml:lang`. (`excluderoot` is refused,
-    # not dropped: `validation._check_cascade_in_2_1`.)
+    # not dropped: `model._shared_checks.check_cascade_in_2_1`.)
     *(
         _Entry(
             targets=("2.1",),
@@ -1524,7 +1525,7 @@ def dropped(msg: StructureMessage, target: str) -> tuple[DroppedArtefact, ...]:
     references: list[list[str]] = []
     for urn, artefact in zip(urns, artefacts, strict=True):
         references.append(
-            sorted({str(name) for _path, ref in _collect_refs(artefact, "") for name in _maintainables(ref)})
+            sorted({str(name) for _path, ref in collect_refs(artefact, "") for name in _maintainables(ref)})
         )
         if urn in out or target != "2.1":
             continue

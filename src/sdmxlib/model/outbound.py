@@ -8,9 +8,9 @@ the artefact requested; a migration asks it of every artefact to find what
 leaving one out takes with it (`sdmxlib.migration.referrers`).
 """
 
+from sdmxlib.model._references import collect_refs
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.urn import SdmxUrn
-from sdmxlib.model.validation import _collect_refs
 
 
 def outbound_refs(artefact: MaintainableArtefact) -> list[SdmxUrn[object]]:
@@ -30,7 +30,7 @@ def outbound_refs(artefact: MaintainableArtefact) -> list[SdmxUrn[object]]:
         The maintainables referenced, sorted by URN.
     """
     named: dict[str, SdmxUrn[object]] = {}
-    for _path, ref in _collect_refs(artefact, ""):
+    for _path, ref in collect_refs(artefact, ""):
         try:
             urn = ref.urn.owner()
         except ValueError:

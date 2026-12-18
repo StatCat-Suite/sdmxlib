@@ -15,6 +15,7 @@ Test-only; not packaged with sdmxlib.
 
 from hypothesis import strategies as st
 
+from sdmxlib.model._rules import XML_FORBIDDEN as _XML_FORBIDDEN
 from sdmxlib.model.annotations import Annotation, Annotations
 from sdmxlib.model.category import Categorisation, Category, CategoryScheme
 from sdmxlib.model.codelist import Code, Codelist
@@ -61,7 +62,6 @@ from sdmxlib.model.ref import Ref
 from sdmxlib.model.reporting import ReportingTaxonomy
 from sdmxlib.model.representation import DataType, Facet
 from sdmxlib.model.urn import SdmxUrn
-from sdmxlib.model.validation import _XML_FORBIDDEN
 from tests.support.factories import concept_ref
 
 # The SDMX XSDs use two different id types, and the distinction is load-bearing.
@@ -904,7 +904,7 @@ def provision_agreements(draw: st.DrawFn) -> ProvisionAgreement:
 
     Both edges are always drawn. The model makes them optional, but every
     SDMX-ML schema requires both children, so an agreement missing either is
-    not serialisable — a rule `validation._check_provision_agreement` now
+    not serialisable — a rule `_serialisable._check_provision_agreement` now
     enforces, discovered by this strategy generating one without a provider.
     """
     agency = draw(agency_ids())
@@ -1069,7 +1069,7 @@ def data_constraints(draw: st.DrawFn) -> DataConstraint:
         # At most one region per `include` value: 3.0/3.1 declare an
         # xs:unique identity constraint over CubeRegion/@include, so drawing
         # two independent booleans generated a schema-invalid artefact half
-        # the time. Enforced by `validation._check_cube_region_inclusion`.
+        # the time. Enforced by `_serialisable._check_cube_region_inclusion`.
         regions=tuple(
             draw(cube_regions(include=inclusion))
             for inclusion in draw(st.sampled_from([(True,), (False,), (True, False)]))

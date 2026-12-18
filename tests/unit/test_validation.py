@@ -11,8 +11,8 @@ from typing import Any
 import attrs
 import pytest
 
-from sdmxlib.model import validation
 from sdmxlib.model._items import CLASS_ALIAS_GROUPS, CLASS_ALIASES
+from sdmxlib.model._references import collect_refs
 from sdmxlib.model.category import Categorisation, Category, CategoryScheme
 from sdmxlib.model.codelist import Code, Codelist
 from sdmxlib.model.collections import ItemList
@@ -38,7 +38,6 @@ from sdmxlib.model.validation import (
     ReferenceValidationError,
     ValidationError,
     ValidationIssue,
-    _collect_refs,
     validate,
     validate_references,
 )
@@ -61,7 +60,7 @@ def _closed(msg: StructureMessage) -> StructureMessage:
         {
             ref.urn.item_id
             for artefact in msg.all_artefacts()
-            for _, ref in validation._collect_refs(artefact, "")
+            for _, ref in collect_refs(artefact, "")
             if ref.urn.item_id is not None and (ref.urn.agency, ref.urn.id) == ("T", "CS")
         }
     )
@@ -626,12 +625,12 @@ def test_a_ref_in_a_plain_tuple_is_checked() -> None:
     target = Ref[object].unresolved(SdmxUrn.parse("urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_MISSING(1.0)"))
     structure_set = StructureSet(id="SS", maintainer="AG", version="1.0", name={"en": "ss"}, maps=(target,))
 
-    # `_collect_refs` directly, not through `validate_references`, because
+    # `collect_refs` directly, not through `validate_references`, because
     # `StructureMessage.all_artefacts()` omits `structure_sets` and
     # `hierarchical_codelists` — so the two artefact types carrying this shape
     # are invisible to the message-level check for an unrelated reason. Filed
     # separately; asserting on the walker keeps this test about the walker.
-    assert _collect_refs(structure_set, "StructureSet:SS") == [("StructureSet:SS.maps[CL_MISSING]", target)]
+    assert collect_refs(structure_set, "StructureSet:SS") == [("StructureSet:SS.maps[CL_MISSING]", target)]
 
 
 def test_the_two_shapes_that_already_worked_still_do() -> None:

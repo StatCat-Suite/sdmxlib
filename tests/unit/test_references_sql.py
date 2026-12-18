@@ -27,6 +27,7 @@ import pytest
 
 import sdmxlib as sl
 from sdmxlib.model._items import item_fields
+from sdmxlib.model._references import _collect_known_urns, _resolves, _versions_present, collect_refs
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.codelist import Code, Codelist
 from sdmxlib.model.concept import Concept, ConceptScheme
@@ -36,7 +37,6 @@ from sdmxlib.model.hierarchy import HierarchicalCode, Hierarchy, HierarchyAssoci
 from sdmxlib.model.metadataset import MetadataSet
 from sdmxlib.model.ref import Ref, artefact_urn
 from sdmxlib.model.urn import SdmxUrn
-from sdmxlib.model.validation import _collect_known_urns, _collect_refs, _resolves, _versions_present
 from sdmxlib.storage import readers
 from sdmxlib.storage._references import (
     NO_OWNER,
@@ -65,7 +65,7 @@ def _oracle(reg: sl.LocalRegistry) -> Pairs:
     return {
         (str(artefact_urn(a)), str(ref.urn))
         for a in loaded
-        for _, ref in _collect_refs(a, "")
+        for _, ref in collect_refs(a, "")
         if not _resolves(ref.urn, known, versions)
     }
 

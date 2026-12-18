@@ -9,9 +9,9 @@ import attrs
 import pytest
 
 import sdmxlib as sl
+from sdmxlib.model._references import collect_refs
 from sdmxlib.model.link import Link
 from sdmxlib.model.ref import SupportsUrn
-from sdmxlib.model.validation import _collect_refs
 from tests.support import repo
 from tests.support.narrow import present
 from tests.support.roundtrip import structure_schema
@@ -29,7 +29,7 @@ def _message() -> sl.StructureMessage:
 
 
 def _refs(msg: sl.StructureMessage) -> list[tuple[str, sl.Ref[object]]]:
-    return [pair for artefact in msg.all_artefacts() for pair in _collect_refs(artefact, artefact.id)]
+    return [pair for artefact in msg.all_artefacts() for pair in collect_refs(artefact, artefact.id)]
 
 
 def _urn(artefact: SupportsUrn) -> sl.SdmxUrn[object]:
