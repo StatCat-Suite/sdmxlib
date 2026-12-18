@@ -35,7 +35,8 @@ that would never finish.
 ## The runner
 
 `just mutate` runs `tools/mutmut_forksafe.py run --max-children 8`, a
-drop-in for `mutmut` on mutmut 3.8 or later. `[tool.mutmut]` sets
+drop-in for `mutmut` on mutmut 3.10 or later (3.8 and 3.9 read
+`item._nodeid`, which pytest 9.2 removed, and fail the stats pass). `[tool.mutmut]` sets
 `process_isolation = "forkserver"`, which keeps pytest out of the forking
 parent (#314), and `forkserver_warmup = "none"`, so nothing is imported
 before a mutant is chosen and code that runs at import is mutated too
@@ -49,7 +50,19 @@ credits them to whichever test ran first.
 files, runs the same wrapper, and restores the config. Its score answers
 "does this test file pin this code"; it is not a module-wide score.
 `just mutate-module PREFIX` runs one module or function from the configured
-scope.
+scope, through the same wrapper.
+
+Before a `run`, the wrapper deletes `mutants/`'s copy of `tests/`. mutmut
+copies the test trees into `mutants/` on every run but never deletes from the
+copy, so a test file moved or removed in the tree stays there and fails the
+stats pass (GH-630).
+
+A test marked `inspects_code` is left out of a mutation run
+(`pytest_add_cli_args`). Such a test reads `src/`'s functions as objects:
+their names, members, signatures, call stacks or code objects. In
+`mutants/`, every function in `only_mutate` is a trampoline beside one
+generated copy per mutant, so those tests see mutmut's machinery and fail.
+The unit tier still runs them.
 
 ## The three buckets
 

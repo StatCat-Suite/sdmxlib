@@ -35,6 +35,9 @@ credits each to every test that reaches its module (`credit_import_time`).
 
 **Preloading the native extensions**, which `_preload` explains.
 
+**A fresh copy of the tests.** `drop_stale_copies` deletes `mutants/`'s copies
+of the test trees before a run, because mutmut never deletes from them.
+
 ## Usage
 
 Drop-in for `mutmut`, same arguments:
@@ -47,6 +50,9 @@ Drop-in for `mutmut`, same arguments:
 # credit is #458.
 
 import importlib
+import shutil
+import sys
+from pathlib import Path
 from typing import TYPE_CHECKING, override
 
 from mutmut import __main__ as mutmut_main
@@ -216,7 +222,33 @@ def _preload() -> None:
         importlib.import_module(name)
 
 
+def drop_stale_copies(mutants: Path, also_copy: Iterable[Path]) -> list[Path]:
+    """Delete the directories under *mutants* that mutmut copies from *also_copy*.
+
+    mutmut copies `tests/` into `mutants/` on every run with
+    `shutil.copytree(..., dirs_exist_ok=True)`, which adds and overwrites but
+    never deletes. A test file moved or deleted in the tree stays in the copy,
+    and the stats pass collects it: once the unit tests moved into
+    per-subpackage directories, the stale flat copies failed to import and
+    every run stopped at "failed to collect stats". Deleting the copies makes
+    `run` copy them afresh. The mutated source is left alone, since mutmut
+    tracks it by mtime.
+
+    Returns:
+        The directories deleted.
+    """
+    dropped: list[Path] = []
+    for path in also_copy:
+        copy = mutants / path
+        if copy.is_dir():
+            shutil.rmtree(copy)
+            dropped.append(copy)
+    return dropped
+
+
 if __name__ == "__main__":
     _preload()
+    if sys.argv[1:2] == ["run"]:
+        drop_stale_copies(Path("mutants"), config().also_copy)
     mutmut_main.get_mutant_runner = mutant_runner
     mutmut_main.cli()

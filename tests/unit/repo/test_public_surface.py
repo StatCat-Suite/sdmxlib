@@ -173,6 +173,7 @@ def test_a_qualified_name_counts_only_from_an_exported_submodule() -> None:
     assert not _in_exported_submodule("", "Target")
 
 
+@pytest.mark.inspects_code
 def test_every_type_in_a_public_signature_is_importable_from_sdmxlib() -> None:
     """The gap that remained, and the one a user actually hits.
 

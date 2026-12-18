@@ -28,7 +28,7 @@ import pytest
 
 from tests.support.repo import ROOT
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.inspects_code]
 
 _TOOL = ROOT / "tools" / "check_return_widening.py"
 _spec = importlib.util.spec_from_file_location("check_return_widening", _TOOL)

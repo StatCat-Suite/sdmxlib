@@ -423,6 +423,7 @@ _REVIEWED_COLLECTION_PARAMS = {
 }
 
 
+@pytest.mark.inspects_code
 def test_no_unreviewed_collection_parameter():
     """A new `Iterable[...]` parameter must be reviewed for the bare-str hazard.
 

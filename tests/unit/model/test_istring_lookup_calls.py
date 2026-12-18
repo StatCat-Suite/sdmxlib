@@ -22,7 +22,7 @@ from sdmxlib.model import istring
 from sdmxlib.model._istring_build import from_normalized
 from sdmxlib.model.istring import InternationalString
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.inspects_code]
 
 _HELD = from_normalized({"en": "Annual", "fr": "Annuel"})
 

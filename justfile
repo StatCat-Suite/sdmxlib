@@ -348,7 +348,7 @@ mutate-module PREFIX *ARGS:
         exit 1
     fi
     echo "$(echo "$names" | wc -l | tr -d ' ') mutants match '{{ PREFIX }}'"
-    uv run mutmut run --max-children 8 {{ ARGS }} $names
+    uv run python tools/mutmut_forksafe.py run --max-children 8 {{ ARGS }} $names
 
 # What `only_mutate` currently covers, and how big each entry is
 [group('mutate')]

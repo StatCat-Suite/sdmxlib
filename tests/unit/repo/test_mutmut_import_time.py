@@ -16,7 +16,9 @@ test and credits each to every test reaching its module at run time. mutmut
 
 import importlib.util
 import sys
+from collections.abc import Callable, Iterable
 from pathlib import Path
+from typing import Protocol, runtime_checkable
 
 import pytest
 from mutmut.configuration import ForkServerWarmup, ProcessIsolation
@@ -188,3 +190,30 @@ def test_a_clean_run_that_cannot_collect_still_raises(monkeypatch: pytest.Monkey
     monkeypatch.setattr(forksafe.PytestRunner, "run_tests", _broken_import)
     with pytest.raises(BadTestExecutionCommandsException):
         forksafe.CreditingRunner().run_tests(mutant_name=None, tests=[])
+
+
+@runtime_checkable
+class _DropsStaleCopies(Protocol):
+    @property
+    def drop_stale_copies(self) -> Callable[[Path, Iterable[Path]], list[Path]]: ...
+
+
+def test_a_run_drops_the_stale_test_copies_and_keeps_the_mutated_source(tmp_path: Path) -> None:
+    """A test file gone from the tree is gone from `mutants/`, so the stats pass cannot collect it."""
+    assert isinstance(forksafe, _DropsStaleCopies)
+    tool: _DropsStaleCopies = forksafe
+    mutants = tmp_path / "mutants"
+    stale = mutants / "tests" / "unit" / "test_moved_away.py"
+    stale.parent.mkdir(parents=True)
+    stale.write_text("raise ImportError\n")
+    mutated = mutants / "src" / "pkg" / "module.py"
+    mutated.parent.mkdir(parents=True)
+    mutated.write_text("x = 1\n")
+    (mutants / "pyproject.toml").write_text("")
+
+    dropped = tool.drop_stale_copies(mutants, [Path("tests"), Path("test"), Path("pyproject.toml")])
+
+    assert dropped == [mutants / "tests"]
+    assert not (mutants / "tests").exists()
+    assert mutated.exists()
+    assert (mutants / "pyproject.toml").exists()
