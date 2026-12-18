@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, ClassVar, Final, Self
 import duckdb
 
 from sdmxlib._duckdb import count, first
+from sdmxlib.model._items import item_ref
 from sdmxlib.model._tree import refuse_bare_id
 from sdmxlib.model.annotations import Annotations
 from sdmxlib.model.codelist import (
@@ -309,8 +310,6 @@ class LazyCodelist:
         Raises:
             KeyError: If no code with this id is in the codelist.
         """
-        from sdmxlib.model._items import item_ref  # noqa: PLC0415  # lazy: model imports storage nowhere
-
         return item_ref(self, code_id, Code)
 
     def __getitem__(self, key: str | int) -> Code:

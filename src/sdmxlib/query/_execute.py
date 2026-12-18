@@ -14,6 +14,8 @@ get right is asking `_rest` for the requests and issuing all of them.
 from collections.abc import Callable
 from typing import Protocol
 
+import attrs
+
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.ref import SupportsUrn, artefact_urn
 from sdmxlib.query._expr import RowKind
@@ -89,8 +91,6 @@ def artefacts_in(message: StructureMessage) -> list[object]:
     which would present as a query answering short, the failure mode with no
     symptom.
     """
-    import attrs  # noqa: PLC0415  (import cost is paid once; the alternative is a module cycle)
-
     found: list[object] = []
     for field in attrs.fields(type(message)):
         # `_`-prefixed fields are not artefact slots — `StructureMessage._refused`

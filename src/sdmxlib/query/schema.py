@@ -20,14 +20,14 @@ Nothing is built at import time, so the cost is paid by callers who use it.
 import functools
 from typing import override
 
+import duckdb
+
+from sdmxlib.storage.schema import create_schema
+
 
 @functools.cache
 def _tables() -> dict[str, frozenset[str]]:
     """Every `sdmx` table and its columns, from a freshly built schema."""
-    import duckdb  # noqa: PLC0415 — deferred so importing sdmxlib does not build a schema
-
-    from sdmxlib.storage.schema import create_schema  # noqa: PLC0415
-
     conn = duckdb.connect()
     create_schema(conn)
     rows = conn.execute(

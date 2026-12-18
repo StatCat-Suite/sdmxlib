@@ -25,9 +25,11 @@ import duckdb
 import polars as pl
 import pyarrow as pa
 
+from sdmxlib import polars as frames
 from sdmxlib._read_errors import converting, csv_errors, reads_scan, type_mismatch
 from sdmxlib.model.datastructure import DataStructure
 from sdmxlib.model.representation import Facet
+from sdmxlib.query import accessors
 from sdmxlib.query._closure import columns_in
 from sdmxlib.query._common import (
     Descending,
@@ -146,13 +148,6 @@ def _chain(readers: Iterator[pa.RecordBatchReader], schema: pa.Schema) -> pa.Rec
     return pa.RecordBatchReader.from_batches(schema, itertools.chain.from_iterable(readers))
 
 
-def _bridge() -> tuple[Callable[..., pl.LazyFrame], Callable[[DataStructure], dict[str, pl.DataType]]]:
-    """`sdmxlib.polars.label` and `schema` — the data plane's frame side, imported where used, in one place."""
-    from sdmxlib.polars import label, schema  # noqa: PLC0415 - the data plane's frame side, imported where used
-
-    return label, schema
-
-
 def _typed(frame: pl.DataFrame, root: AnyCols, columns: Mapping[str, str] | None = None) -> pl.DataFrame:
     """`frame` with each component's column typed from the DSD.
 
@@ -187,7 +182,7 @@ def _typed(frame: pl.DataFrame, root: AnyCols, columns: Mapping[str, str] | None
     declared = _declared_components(dsd)
     casts = {
         name: dtype
-        for component, dtype in _bridge()[1](dsd).items()
+        for component, dtype in frames.schema(dsd).items()
         if component in declared
         if (name := named.get(component, component) if columns is not None else component) in frame.columns
         and frame.schema[name] != dtype
@@ -292,8 +287,7 @@ def _labelled(
             f"`select(name=q.codelist.name['en'])`."
         )
         raise TypeError(msg)
-    label, _ = _bridge()
-    return label(frame.lazy(), dsd, lang=labels, suffix=suffix, columns=columns).collect()
+    return frames.label(frame.lazy(), dsd, lang=labels, suffix=suffix, columns=columns).collect()
 
 
 @functools.cache
@@ -316,8 +310,6 @@ def _accessor_names() -> dict[type[AnyCols], str]:
     For a refusal to name the accessor the caller wrote rather than a private
     class.
     """
-    from sdmxlib.query import accessors  # noqa: PLC0415  (cycle: accessors is below us)
-
     names: dict[type[AnyCols], str] = {}
     for name in annotationlib.get_annotations(type(accessors.q), format=annotationlib.Format.STRING):
         root = getattr(accessors.q, name)

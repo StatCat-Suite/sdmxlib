@@ -35,7 +35,6 @@ Rooting on the extension instead is the reading that looks right and is not:
 See `tests/unit/test_query_dataflow.py`.
 """
 
-import functools
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Never
 
@@ -96,6 +95,7 @@ from sdmxlib.query._expr import (
     vcol,
     vocab,
 )
+from sdmxlib.storage._kinds import ARTEFACT_TYPES, COMPONENT_TYPES
 
 if TYPE_CHECKING:
     # `storage.lazy` imports this package at runtime, so these two cannot be
@@ -458,24 +458,13 @@ class _FacetColumn[T: AnyCol]:
         return declaration.__get__(obj, owner)
 
 
-@functools.cache
 def _artefact_types() -> frozenset[str]:
-    """Legal `artefact.artefact_type` values, from the writer's own registry.
-
-    Deferred: `storage` imports this module, so naming it at class-definition
-    time is a cycle. Cached because a predicate built in a loop should not pay
-    for the lookup each time.
-    """
-    from sdmxlib.storage._kinds import ARTEFACT_TYPES  # noqa: PLC0415  (cycle: storage imports accessors)
-
+    """Legal `artefact.artefact_type` values, from the writer's own registry."""
     return ARTEFACT_TYPES
 
 
-@functools.cache
 def _component_types() -> frozenset[str]:
-    """Legal `dsd_component.component_type` values. Deferred, as above."""
-    from sdmxlib.storage._kinds import COMPONENT_TYPES  # noqa: PLC0415  (cycle: storage imports accessors)
-
+    """Legal `dsd_component.component_type` values, from the writer's own registry."""
     return COMPONENT_TYPES
 
 

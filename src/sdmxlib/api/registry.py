@@ -33,6 +33,7 @@ from sdmxlib.formats import parse as _parse
 from sdmxlib.formats import serialize
 from sdmxlib.formats.data_format import DataFormat
 from sdmxlib.formats.gaps import dropped
+from sdmxlib.formats.sdmx_csv.reader import STRUCTURE_KINDS, _peek_structure, parse_dataflow_id
 from sdmxlib.formats.sdmx_json.data import read_observations
 from sdmxlib.formats.structure_format import StructureFormat
 from sdmxlib.local._scan import resolve_flow, scan_csv_into, scan_frame_into
@@ -1341,12 +1342,6 @@ class RestRegistry:
                 obs = reg.scan_csv("ecb_exr.csv")
                 obs.frame(labels="en")
         """
-        from sdmxlib.formats.sdmx_csv.reader import (  # noqa: PLC0415  # lazy: defer CSV import
-            STRUCTURE_KINDS,
-            _peek_structure,
-            parse_dataflow_id,
-        )
-
         kind, identifier = _peek_structure(source)
         if identifier is None:
             msg = (
