@@ -10,22 +10,20 @@ SDMX REST ``/availability`` response for ``context=dataflow``,
 
 The producer side (an edition builder) calls this at bundle-build time to
 pre-bake availability caches; the consumer side (a downstream SDMX REST
-service) calls the same function to serve ``/availability`` live. Both then serialise with
-`sdmxlib.formats.sdmx_json_1_0.writer.write_contentconstraint`, so the two
+service) calls the same function to serve ``/availability`` live. Both then
+serialise with the same writer (`sl.to_json` or `sl.to_xml`), so the two
 processes emit byte-identical payloads.
 
-Determinism: the assembled constraint sorts key values by dimension id and
-the serialiser sorts each value list lexicographically, so repeated builds
-over identical data produce identical bytes.
+Determinism: the assembled constraint sorts key values by dimension id, so
+repeated builds over identical data give equal constraints.
 
 Example:
     import sdmxlib as sl
     from sdmxlib.builders.contentconstraint import build_dataflow_constraint
-    from sdmxlib.formats.sdmx_json_1_0.writer import write_contentconstraint
 
     with sl.LocalRegistry.edition(bundle_uri) as reg:
         cc = build_dataflow_constraint(reg, dataflow_urn, name={"en": "Availability"})
-        cache_bytes = write_contentconstraint(cc)
+        cache_bytes = sl.to_json(sl.StructureMessage(constraints=[cc]))
 """
 
 from sdmxlib.local._availability import build_component_availability, build_dataflow_constraint

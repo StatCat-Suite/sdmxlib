@@ -27,7 +27,6 @@ import pytest
 import sdmxlib as sl
 from sdmxlib.formats.sdmx_json import data_v1, data_v2
 from sdmxlib.formats.sdmx_json import writer as json_writer
-from sdmxlib.formats.sdmx_json_1_0.writer import write_contentconstraint
 from sdmxlib.model.constraint import (
     ConstraintAttachment,
     ConstraintType,
@@ -194,16 +193,6 @@ def test_a_period_json_can_write_is_written_as_given(period: str) -> None:
     assert key["timeRange"] == {"beforePeriod": {"period": period}}
 
 
-def test_the_1_0_constraint_writer_refuses_a_validity_with_no_zone() -> None:
-    """1.0 has no time range validity at all, so the zone is the second reason given."""
-    with pytest.raises(ValidationError) as caught:
-        write_contentconstraint(_constraint("2025", valid_to="2025-06-30T00:00:00"))
-    assert [issue.path for issue in caught.value.issues] == [
-        "DataConstraint:CC.regions[0].keys[TIME_PERIOD].time_range",
-        "DataConstraint:CC.regions[0].keys[TIME_PERIOD].time_range.valid_to",
-    ]
-
-
 # ── `prepared` ────────────────────────────────────────────────────────────
 
 _NAIVE = datetime.fromisoformat("2026-06-16T00:00:00")
@@ -236,11 +225,6 @@ def _data(write: Callable[..., Iterable[bytes]], prepared: datetime) -> dict[str
 def test_a_naive_prepared_is_refused(write: Callable[..., Iterable[bytes]]) -> None:
     with pytest.raises(ValueError, match=r"^prepared must be timezone-aware, got naive '2026-06-16T00:00:00'"):
         _data(write, _NAIVE)
-
-
-def test_the_1_0_constraint_writer_refuses_a_naive_prepared() -> None:
-    with pytest.raises(ValueError, match=r"^prepared must be timezone-aware"):
-        write_contentconstraint(_constraint("2025"), prepared=_NAIVE)
 
 
 def test_an_aware_prepared_is_written_in_its_own_zone() -> None:
@@ -288,12 +272,9 @@ def _structure(period: str) -> dict[str, Any]:
     )
 
 
-def test_a_zoneless_time_range_bound_is_written_as_given_by_both_writers() -> None:
+def test_a_zoneless_time_range_bound_is_written_as_given() -> None:
     """As NSI writes it: the .Stat Data Explorer reads a zoneless bound as local time."""
     bound = "2025-12-31T23:59:59"
-    one = msgspec.json.decode(write_contentconstraint(_constraint(bound)), type=dict[str, Any])
-    (key,) = one["data"]["contentConstraints"][0]["cubeRegions"][0]["keyValues"]
-    assert key["timeRange"] == {"beforePeriod": {"period": bound}}
     (key,) = _structure(bound)["data"]["dataConstraints"][0]["cubeRegions"][0]["keyValues"]
     assert key["timeRange"] == {"beforePeriod": {"period": bound}}
 

@@ -16,8 +16,6 @@ The inputs:
   class). SDMX-ML 3.x and SDMX-JSON have no measure dimension, so their
   data structure is written without it;
 - metadata: the canonical metadata set;
-- SDMX-JSON 1.0 structure, which sdmxlib writes only for availability: a
-  constraint of the shape `build_dataflow_constraint` makes;
 - data: three observations of `_DSD`, an enumerated and a free dimension, a
   time dimension, a measure and an enumerated observation attribute, with a
   missing value and non-ASCII text, and the message id and prepared time
@@ -39,9 +37,7 @@ from sdmxlib.formats import serialize
 from sdmxlib.formats.data_format import DataFormat
 from sdmxlib.formats.sdmx_csv.writer import write_sdmx_csv
 from sdmxlib.formats.sdmx_json import data_v1, data_v2
-from sdmxlib.formats.sdmx_json_1_0.writer import write_contentconstraint
 from sdmxlib.model.base import MaintainableArtefact
-from sdmxlib.model.constraint import ConstraintAttachment, CubeRegion, KeyValue, TimeBound, TimeRange
 from sdmxlib.model.datastructure import AttachmentLevel, Attribute, DataStructure, Dimension, Measure, TimeDimension
 from sdmxlib.model.message import MetadataMessage, StructureMessage
 from sdmxlib.model.metadataset import MetadataSet
@@ -99,27 +95,6 @@ _ROWS = pa.RecordBatch.from_pydict(
         "OBS_STATUS": ["A", "E", None],
     }
 )
-_AVAILABILITY = sl.DataConstraint(
-    id="AVAIL",
-    maintainer="AG",
-    version="1.0",
-    name={"en": "Availability"},
-    attachment=ConstraintAttachment(dataflows=(Ref.to(_FLOW),)),
-    regions=[
-        CubeRegion(
-            keys=(
-                KeyValue(dimension_id="FREQ", values=frozenset({"A", "M"})),
-                KeyValue(dimension_id="GEO", values=frozenset({"CA", "Québec"})),
-                KeyValue(
-                    dimension_id="TIME_PERIOD",
-                    time_range=TimeRange(
-                        start=TimeBound("2020-01-01T00:00:00Z"), end=TimeBound("2021-03-31T00:00:00Z")
-                    ),
-                ),
-            )
-        )
-    ],
-)
 
 
 def _structures(*, measure_dimension: bool) -> StructureMessage:
@@ -169,10 +144,6 @@ WRITERS: dict[str, tuple[str, Callable[[], bytes]]] = {
     "application/vnd.sdmx.structure+json;version=2.0.0": (
         "structure-2.0.json",
         lambda: serialize(_structures(measure_dimension=False), version="json", pretty_print=True),
-    ),
-    "application/vnd.sdmx.structure+json;version=1.0.0": (
-        "availability-1.0.json",
-        lambda: write_contentconstraint(_AVAILABILITY, pretty_print=True),
     ),
     "application/vnd.sdmx.metadata+xml;version=3.0.0": (
         "metadata-3.0.xml",

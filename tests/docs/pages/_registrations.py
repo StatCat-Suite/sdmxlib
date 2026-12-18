@@ -1323,6 +1323,7 @@ def _upgrading() -> Generator[dict[str, Any]]:
         try:
             namespace = base()
             namespace["reg"] = registry
+            namespace["local"] = local
             namespace["fed"] = sl.FederatedRegistry(routing={"ECB": registry}, default=local)
             namespace["cl"] = local.get(geo.urn)
             namespace["urn"] = geo.urn

@@ -547,7 +547,6 @@ the edition. The effective token covers the edition and its overlays.
 one version per wire format sdmxlib writes:
 
 - structures in SDMX-ML 2.1, 3.0 and 3.1 and SDMX-JSON 2.0;
-- availability in SDMX-JSON 1.0;
 - metadata in SDMX-ML 3.0 and SDMX-JSON 2.0;
 - data in SDMX-CSV 2.0.0 and SDMX-JSON 1.0 and 2.0.
 

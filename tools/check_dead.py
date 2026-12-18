@@ -84,7 +84,6 @@ ALLOWED: dict[tuple[str, str], str] = {
         ),
         _MEMBER,
     ),
-    ("src/sdmxlib/formats/sdmx_json_1_0/writer.py", "simple_data_source"): _FIELD,
     ("src/sdmxlib/formats/sdmx_json/structure_values.py", "coreRepresentation"): _FIELD,
     ("src/sdmxlib/inventory/_format.py", "actor"): _FIELD,
     ("src/sdmxlib/inventory/_format.py", "expired_at"): _FIELD,

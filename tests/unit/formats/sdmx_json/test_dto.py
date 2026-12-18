@@ -99,7 +99,7 @@ def test_annotation_omit_defaults() -> None:
 def test_wire_dtos_are_gc_untracked() -> None:
     """Every wire DTO inherits ``WireStruct`` (gc=False), so instances are not
     tracked by the cyclic collector — the transient-encode fast path. Sample one
-    DTO from each of the four wire modules; a stray ``msgspec.Struct`` base (or a
+    DTO from each of the three wire modules; a stray ``msgspec.Struct`` base (or a
     dropped ``gc=False``) would re-track it and silently undo the win.
     """
     import gc
@@ -107,14 +107,12 @@ def test_wire_dtos_are_gc_untracked() -> None:
     from sdmxlib.formats.sdmx_json._dto import Link, WireStruct
     from sdmxlib.formats.sdmx_json._structure_dto import CodeJson
     from sdmxlib.formats.sdmx_json.metadata import ReportedAttributeJson
-    from sdmxlib.formats.sdmx_json_1_0.writer import KeyValueJson
 
     samples = [
         Annotation(id="A1"),
         Link(rel="self", href="https://x/y"),
         CodeJson(id="C"),
         ReportedAttributeJson(id="R"),
-        KeyValueJson(id="D", values=["A"]),
     ]
     for s in samples:
         assert isinstance(s, WireStruct)

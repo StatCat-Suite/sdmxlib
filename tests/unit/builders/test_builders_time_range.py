@@ -6,8 +6,8 @@ from typing import Literal, cast
 
 import pytest
 
+import sdmxlib as sl
 from sdmxlib.builders.contentconstraint import build_component_availability, build_dataflow_constraint
-from sdmxlib.formats.sdmx_json_1_0.writer import write_contentconstraint
 from sdmxlib.local import LocalRegistry
 from sdmxlib.model.binding import DataflowBinding
 from sdmxlib.model.constraint import DataConstraint, KeyValue, TimeBound, TimeRange
@@ -186,7 +186,7 @@ def test_a_single_annual_period_writes_a_sdmx_json_time_range() -> None:
     """The production case: one annual period, read by the .Stat Data Explorer as ``timeRange``."""
     with LocalRegistry(":memory:") as local:
         _registry(local, [("A", "2021", 1.0)])
-        payload = write_contentconstraint(build_dataflow_constraint(local, _FLOW_URN, name=_NAME))
+        payload = sl.to_json(sl.StructureMessage(constraints=[build_dataflow_constraint(local, _FLOW_URN, name=_NAME)]))
 
     assert (
         b'{"id":"TIME_PERIOD","timeRange":{"startPeriod":{"period":"2021-01-01T00:00:00"},'
