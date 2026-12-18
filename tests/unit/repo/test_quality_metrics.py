@@ -6,7 +6,10 @@ that held, checked against a recorded baseline.
 """
 
 import importlib.util
+import json
 import re
+import subprocess
+import sys
 from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
@@ -40,6 +43,7 @@ class _Tool(Protocol):
     def type_ignores(self, text: str) -> int: ...
     def unannotated_getattr(self, text: str) -> int: ...
     def count_test_functions(self, text: str) -> int: ...
+    def pyrefly_held(self, report: str, root: Path = ...) -> Counter[str]: ...
     def read_baseline(self, path: Path) -> Counter[str] | None: ...
     def write_baseline(self, ratchet: _Ratchet, counts: Counter[str], path: Path | None = ...) -> None: ...
     def check(self, ratchets: tuple[_Ratchet, ...], root: Path) -> list[str]: ...
@@ -204,3 +208,64 @@ def test_check_fails_without_a_baseline(tmp_path: Path) -> None:
 def test_every_ratchet_has_a_baseline_file() -> None:
     names = {path.stem for path in (ROOT / "tools" / "baselines").glob("*.txt")}
     assert names == {ratchet.name for ratchet in qm.RATCHETS}
+
+
+def _finding(path: str, name: str, *, baselined: bool) -> dict[str, object]:
+    return {"path": path, "name": name, "baselined": baselined, "concise_description": "d"}
+
+
+def test_pyrefly_held_counts_each_baselined_finding_by_rule_and_file(tmp_path: Path) -> None:
+    """Two findings with one key count twice, and an unbaselined finding is not held."""
+    report = json.dumps(
+        {
+            "errors": [
+                _finding("m.py", "explicit-any-use", baselined=True),
+                _finding("m.py", "explicit-any-use", baselined=True),
+                _finding(str(tmp_path / "pkg" / "n.py"), "explicit-any-use", baselined=True),
+                _finding("m.py", "bad-return", baselined=False),
+            ]
+        }
+    )
+    assert qm.pyrefly_held(report, tmp_path) == Counter({"explicit-any-use m.py": 2, "explicit-any-use pkg/n.py": 1})
+
+
+#: One explicit-`Any` local per line, each at the column pyrefly reports as 9,
+#: so pyrefly's own baseline holds them all with the entry it was given for the first.
+_ANY_LOCALS = "from typing import Any\n\n\ndef f(x: Any) -> None:\n{body}"
+
+
+def _pyrefly_project(root: Path, names: list[str]) -> _Ratchet:
+    """A pyrefly project at *root* with one explicit-`Any` local per name, and the pyrefly ratchet over it."""
+    (root / "pyrefly.toml").write_text(
+        'project-includes = ["m.py"]\nbaseline = "baseline.json"\n[errors]\nexplicit-any-use = true\n',
+        encoding="utf-8",
+    )
+    body = "".join(f"    {name} = x\n" for name in names)
+    (root / "m.py").write_text(_ANY_LOCALS.format(body=body), encoding="utf-8")
+    entry = {
+        "column": 9,
+        "path": "m.py",
+        "name": "explicit-any-use",
+        "concise_description": "The type of `a` is an explicit `Any`",
+        "severity": "error",
+    }
+    (root / "baseline.json").write_text(json.dumps({"errors": [entry]}), encoding="utf-8")
+    (root / "tools" / "baselines").mkdir(parents=True, exist_ok=True)
+    (ratchet,) = (r for r in qm.RATCHETS if r.name == "pyrefly")
+    return ratchet
+
+
+def test_the_pyrefly_ratchet_fails_on_a_finding_pyrefly_s_baseline_hides(tmp_path: Path) -> None:
+    """pyrefly's one-entry baseline suppresses `b` beside `a`; the ratchet's count does not."""
+    ratchet = _pyrefly_project(tmp_path, ["a"])
+    held = ratchet.measure(tmp_path)
+    assert held == Counter({"explicit-any-use m.py": 1})
+    qm.write_baseline(ratchet, held, ratchet.baseline_path(tmp_path))
+    assert qm.check((ratchet,), tmp_path) == []
+    _pyrefly_project(tmp_path, ["a", "b"])
+    alone = subprocess.run(
+        [sys.executable, "-m", "pyrefly", "check"], cwd=tmp_path, capture_output=True, text=True, check=False
+    )
+    assert alone.returncode == 0, f"pyrefly's baseline now reports the new finding itself:\n{alone.stdout}"
+    (failure,) = qm.check((ratchet,), tmp_path)
+    assert "explicit-any-use m.py: 1 -> 2" in failure

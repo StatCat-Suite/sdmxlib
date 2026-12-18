@@ -69,13 +69,18 @@ project-excludes = ["**/__pycache__", "**/.venv", "**/node_modules"]
 preset = "all"
 
 # The findings of the rules marked TEMPORARY below, recorded when the rules
-# went on. A recorded finding is not reported; a new one is. `just typecheck`
-# passes `--error-stale-baseline`, so fixing a recorded finding fails the gate
-# until `uv run pyrefly check --prune-baseline` drops it, and the smaller file
-# shows in the diff. Each entry matches on path, rule, column and message,
-# never the line, so moving code does not disturb it; a pyrefly bump that
-# rewords a message rewrites the file with `--update-baseline` in the bump's
-# own PR. `tools/quality_metrics.py` reports the entry count.
+# went on. pyrefly 1.5.3 matches an entry on path, column and rule, and
+# ignores its message, its line and how many findings share it (GH-627): an
+# entry suppresses every finding of its rule at its column of its file,
+# including a new one. `--error-stale-baseline` keys the same way, so it
+# fails only when no finding of an entry's rule is left at its column. The
+# `pyrefly` ratchet in `just check-quality` (`tools/quality_metrics.py`)
+# closes the gap: it counts the findings this baseline suppresses, by rule
+# and file, and fails when a count moves. After fixing findings, run
+# `uv run pyrefly check --prune-baseline` and
+# `uv run python tools/quality_metrics.py --write`. A new finding a held
+# entry would hide fails the ratchet instead. Adding entries by hand is
+# allowed, since `--update-baseline` writes each distinct entry once.
 baseline = "tools/baselines/pyrefly.json"
 
 [errors]
