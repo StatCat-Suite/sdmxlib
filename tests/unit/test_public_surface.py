@@ -71,9 +71,9 @@ _RENDERED = re.findall(r"^::: ([\w.]+)$", _API_DOC.read_text(encoding="utf-8"), 
 #: was built to check.
 _DSL_CLASSES = [
     "sdmxlib.query.query.Query",
-    "sdmxlib.query.query.Select",
-    "sdmxlib.query.query.Grouped",
-    "sdmxlib.query.query.Page",
+    "sdmxlib.query._select.Select",
+    "sdmxlib.query._select.Grouped",
+    "sdmxlib.query._select.Page",
 ]
 
 

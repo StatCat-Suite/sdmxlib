@@ -44,7 +44,8 @@ from sdmxlib.query._expr import (
     WinPred,
 )
 from sdmxlib.query.observations import ObsQuery, ObsRow
-from sdmxlib.query.query import CrossSourceError, Select, Grouped, Page, Query, SliceError, union
+from sdmxlib.query.query import CrossSourceError, Query, SliceError, union
+from sdmxlib.query._select import Select, Grouped, Page
 from sdmxlib.query._joins import PathError
 from sdmxlib.query._pushdown import PushdownError
 from sdmxlib.sql import SqlRelation

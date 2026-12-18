@@ -30,8 +30,9 @@ from sdmxlib.model.codelist import Code, Codelist
 from sdmxlib.model.organisation import Agency
 from sdmxlib.query._expr import RowKind
 from sdmxlib.query._joins import PathError
+from sdmxlib.query._select import Page
 from sdmxlib.query.accessors import CodelistRow, q
-from sdmxlib.query.query import Page, Query, SliceError
+from sdmxlib.query.query import Query, SliceError
 from sdmxlib.storage.lazy import LazyCodelist
 
 if TYPE_CHECKING:

@@ -27,8 +27,9 @@ from sdmxlib.model.codelist import Code
 from sdmxlib.model.collections import Maintainable
 from sdmxlib.model.datastructure import DataStructure
 from sdmxlib.query._expr import Agg, Label, Num, Pred, Str, Win, WinPred
+from sdmxlib.query._select import Grouped, Select
 from sdmxlib.query.accessors import CodelistRow, CodeRow, ComponentRow, DataflowRow, DsdRow, HCodeRow, HierarchyRow, q
-from sdmxlib.query.query import Grouped, Query, Select, build, union
+from sdmxlib.query.query import Query, build, union
 from sdmxlib.storage.lazy import LazyCodelist, LazyHierarchy
 
 # ── a root column carries its own root ────────────────────────────────────

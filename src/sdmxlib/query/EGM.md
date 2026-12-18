@@ -25,11 +25,17 @@ pushdown planning, fetch-then-materialise execution, observation queries
   return the `CompiledQuery`; the compiled SQL with a `-- binds:` line and, for
   a REST-backed query, a line saying it fetches first (no DuckDB `EXPLAIN`);
   the column list (from `DESCRIBE`); and a cache key.
-- Result types (`query.py`): `Select` is a projection, with its own
+- Result types (`_select.py`, exported as `sl.Select`, `sl.Grouped` and
+  `sl.Page`): `Select` is a projection, with its own
   `order_by`, `limit`, `offset`, `unique`, `having`, `to_sql`, `explain`,
   `columns`, `collect` (a polars frame) and `stream`; `Select.filter` raises.
   `Grouped` comes from `group_by` and offers `agg` and `len`. `Page` is one
   page that has already run, with its `urns`, next `cursor` and `collect`.
+  `_select.py` also holds the frame helpers both `Query` and `Select` use
+  (`typed`, `labelled`, `as_artefacts`) and the partitioned streaming. The
+  two modules import each other: `_select.py` imports `query` as a module
+  and names `Query` only in annotations, which Python evaluates after both
+  have loaded.
 - `_Q` and the `*Row` row kinds (`accessors.py`): the `sl.q` root, with one
   lowercase singleton per relation (`dataflow`, `dsd`, `codelist`, `code`,
   `component` and more). A path carries the root's row kind. `_Many*` classes
@@ -128,7 +134,7 @@ pushdown planning, fetch-then-materialise execution, observation queries
 ## Side Effects
 
 - Terminals run DuckDB queries through `self._cursor()`. They return Arrow
-  readers or polars frames in `query.py` and `observations.py`.
+  readers or polars frames in `query.py`, `_select.py` and `observations.py`.
 - `_cursor()` calls the `_prepare` hook first, so every terminal on a
   REST-backed query, `columns` included, performs its HTTP fetch before the
   SQL runs.

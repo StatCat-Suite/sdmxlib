@@ -7477,6 +7477,55 @@
       "severity": "error"
     },
     {
+      "column": 8,
+      "path": "src/sdmxlib/query/_select.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of attribute `frozen` is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 46,
+      "path": "src/sdmxlib/query/_select.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of attribute `field` is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 8,
+      "path": "src/sdmxlib/query/_select.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of attribute `frozen` is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 39,
+      "path": "src/sdmxlib/query/_select.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of attribute `field` is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 8,
+      "path": "src/sdmxlib/query/_select.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of attribute `frozen` is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 46,
+      "path": "src/sdmxlib/query/_select.py",
+      "name": "partially-unknown-type",
+      "concise_description": "The type of attribute `field` is partially unknown; it contains an implicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 13,
+      "path": "src/sdmxlib/query/_select.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of this argument is an explicit `Any`",
+      "severity": "error"
+    },
+    {
       "column": 28,
       "path": "src/sdmxlib/query/accessors.py",
       "name": "partially-unknown-type",
@@ -7716,55 +7765,6 @@
     },
     {
       "column": 33,
-      "path": "src/sdmxlib/query/query.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of this argument is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 8,
-      "path": "src/sdmxlib/query/query.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of attribute `frozen` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 33,
-      "path": "src/sdmxlib/query/query.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of attribute `field` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 8,
-      "path": "src/sdmxlib/query/query.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of attribute `frozen` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 39,
-      "path": "src/sdmxlib/query/query.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of attribute `field` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 8,
-      "path": "src/sdmxlib/query/query.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of attribute `frozen` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 33,
-      "path": "src/sdmxlib/query/query.py",
-      "name": "partially-unknown-type",
-      "concise_description": "The type of attribute `field` is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 13,
       "path": "src/sdmxlib/query/query.py",
       "name": "explicit-any-use",
       "concise_description": "The type of this argument is an explicit `Any`",

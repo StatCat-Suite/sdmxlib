@@ -17,8 +17,8 @@ from typing import assert_type
 
 import sdmxlib as sl
 from sdmxlib.query._expr import AggCompare, Pred, Untyped
+from sdmxlib.query._select import Select
 from sdmxlib.query.observations import ObsQuery, ObsRow
-from sdmxlib.query.query import Select
 
 
 def _the_declaration(obs: ObsQuery) -> None:
