@@ -1182,7 +1182,7 @@ class EditionRegistry(SessionFactory):
         `annotations=False` is refused rather than ignored — see
         `_resolve_artefact_keys` for why.
         """
-        _refuse_annotation_opt_out(annotations, "q.reported_attribute")
+        _refuse_annotation_opt_out(annotations=annotations, root="q.reported_attribute")
         if not keys:
             return []
         triples = [_as_value_key(k) for k in keys]
@@ -1311,7 +1311,7 @@ class EditionRegistry(SessionFactory):
         while dropping it on others is how a caller ends up believing they
         saved work they did not (#381).
         """
-        _refuse_annotation_opt_out(annotations, "q.artefact")
+        _refuse_annotation_opt_out(annotations=annotations, root="q.artefact")
         return self._resolve_urns_batch([str(key[0]) for key in keys])
 
     def _resolve_code_keys(self, keys: Sequence[tuple[object, ...]], *, annotations: bool = True) -> list[Code]:
@@ -3199,7 +3199,7 @@ def _collect_container_refs(
     pending.extend((owner, None, item) for item in value if isinstance(item, Ref) and not item.resolved)
 
 
-def _refuse_annotation_opt_out(annotations: bool, root: str) -> None:  # noqa: FBT001
+def _refuse_annotation_opt_out(*, annotations: bool, root: str) -> None:
     """Raise unless *annotations* is True, naming the roots that can opt out.
 
     A flag silently ignored is worse than a flag refused: the caller measures

@@ -34,6 +34,7 @@ class Operators[P]:
     def __eq__(self, other: object) -> P:  # pyrefly: ignore[bad-override]
         return self._compare("=", other)
 
+    # The same breach as `__eq__`, for the same reason.
     @override
     def __ne__(self, other: object) -> P:  # pyrefly: ignore[bad-override]
         return self._compare("!=", other)

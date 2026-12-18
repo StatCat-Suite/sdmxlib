@@ -154,8 +154,6 @@ max-positional-args = 8
 # module generated. The set's *values* never touch the SQL at all — they live
 # in a registered Arrow table, which is the entire point of the feature.
 "src/sdmxlib/session.py" = ["S608"]
-# Builders scan the lake with quoted identifiers (no value interpolation).
-"src/sdmxlib/builders/**/*.py" = ["S608"]
 # Tests: skip docstrings, annotations, security checks, and unused-arg checks.
 # RUF002/S311 are noisy in concurrency stress tests (unicode in prose, non-crypto random).
 # DTZ: fixtures use naive datetimes deliberately — the storage layer normalises

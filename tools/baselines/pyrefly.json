@@ -5398,13 +5398,6 @@
       "severity": "error"
     },
     {
-      "column": 16,
-      "path": "src/sdmxlib/model/annotations.py",
-      "name": "partially-unknown-type",
-      "concise_description": "This expression's type is partially unknown; it contains an implicit `Any`. Please provide an explicit type annotation.",
-      "severity": "error"
-    },
-    {
       "column": 41,
       "path": "src/sdmxlib/model/collections.py",
       "name": "partially-unknown-type",

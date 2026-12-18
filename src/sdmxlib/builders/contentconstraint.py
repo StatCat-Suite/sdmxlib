@@ -44,7 +44,6 @@ from sdmxlib.model.constraint import (
     KeyValue,
 )
 from sdmxlib.model.dataflow import Dataflow
-from sdmxlib.model.datastructure import DataStructure
 from sdmxlib.model.istring import InternationalString
 from sdmxlib.model.period import period_range
 from sdmxlib.model.ref import Ref
@@ -328,20 +327,16 @@ def build_component_availability(
 def _resolve_key_slot_ids(registry: EditionRegistry, dataflow_urn: SdmxUrn[Dataflow], api: ApiVersion) -> list[str]:
     """Resolve the DSD's key-dimension ids (SDMX-key order) for the dataflow.
 
-    Mirrors the dataflow → DSD hop `LocalRegistry.dsd` does for labelling: fetch the
-    flow to learn its DSD URN, then fetch the DSD. The key order (regular
-    dimensions then time) is what the dotted key is positional over.
+    The key order (regular dimensions then time) is what the dotted key is
+    positional over.
+
+    Raises:
+        ValueError: If the registry cannot resolve the dataflow's DSD.
     """
-    flow = registry.get(dataflow_urn)
-    structure = flow.structure if isinstance(flow, Dataflow) else None
-    if not isinstance(structure, Ref):
-        # Unresolvable DSD is a data/registry condition, not a caller type bug.
+    dsd = registry.dsd(dataflow_urn)
+    if dsd is None:
         err = f"Cannot resolve a DSD for {dataflow_urn}; a dotted key needs the DSD's key-dimension order."
-        raise ValueError(err)  # noqa: TRY004
-    dsd = registry.get(structure.urn)
-    if not isinstance(dsd, DataStructure):
-        err = f"Structure {structure.urn} for {dataflow_urn} did not resolve to a DataStructure."
-        raise ValueError(err)  # noqa: TRY004
+        raise ValueError(err)
     return dsd.key_slot_ids(api)
 
 
@@ -358,12 +353,8 @@ def _check_time_dimension(time_dimension: str) -> None:
 
 def _time_dimension_id(registry: EditionRegistry, dataflow_urn: SdmxUrn[Dataflow]) -> str | None:
     """The id of the dataflow's DSD's time dimension; None without a DSD in the registry or a time dimension in it."""
-    flow = registry.get(dataflow_urn)
-    structure = flow.structure if isinstance(flow, Dataflow) else None
-    if not isinstance(structure, Ref):
-        return None
-    dsd = registry.get(structure.urn)
-    if not isinstance(dsd, DataStructure) or dsd.time_dimension is None:
+    dsd = registry.dsd(dataflow_urn)
+    if dsd is None or dsd.time_dimension is None:
         return None
     return dsd.time_dimension.id
 
@@ -468,7 +459,8 @@ def _distinct_values(
     """
     quoted = _quote_identifier(column)
     clauses = [*(where or []), f"{quoted} IS NOT NULL"]
-    sql = f"SELECT DISTINCT {quoted} AS v FROM {table} WHERE {' AND '.join(clauses)} ORDER BY v"
+    # Identifiers only: the binding's table and a quoted column; values are binds.
+    sql = f"SELECT DISTINCT {quoted} AS v FROM {table} WHERE {' AND '.join(clauses)} ORDER BY v"  # noqa: S608
     rows = conn.execute(sql, params or []).fetchall()
     return [str(row[0]) for row in rows]
 

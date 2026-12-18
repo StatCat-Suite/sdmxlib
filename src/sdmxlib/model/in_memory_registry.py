@@ -237,6 +237,8 @@ class InMemoryRegistry:
             found = resolve_item(self._store, urn)
         if expect is not None:
             return found if isinstance(found, expect) else None
+        # `T` is a phantom on `SdmxUrn`: no runtime check recovers it, and
+        # `add` stores each artefact under its own URN.
         return found  # pyrefly: ignore[bad-return]
 
     def get_all[T](self, artefact_type: type[T]) -> list[T]:
@@ -245,6 +247,8 @@ class InMemoryRegistry:
         In insertion order, and one entry per URN: re-adding an artefact
         replaces it here exactly as it does in `get`.
         """
+        # `_by_type` is keyed by each artefact's own class, so the values under
+        # `artefact_type` are instances of it; the dict's type cannot say so.
         return list(self._by_type.get(artefact_type, {}).values())  # pyrefly: ignore[bad-return]
 
     def ref[T](self, urn: SdmxUrn[T]) -> Ref[T]:

@@ -158,10 +158,7 @@ class Session:
         provider header shortens that. So the first `get(latest)` costs a
         request and every later `get(CL_X(1.0))` is free.
         """
-        hit = self._map.get(str(urn))
-        if hit is not None:
-            return hit  # pyrefly: ignore[bad-return]
-        return None
+        return self._held(urn)
 
     def get_at_least[T](self, urn: SdmxUrn[T], completeness: Completeness, *, parents: bool = False) -> T | None:
         """A cached artefact, if it is known at least this completely.
@@ -179,10 +176,13 @@ class Session:
             return None
         if parents and key not in self._parents:
             return None
-        hit = self._map.get(key)
-        if hit is not None:
-            return hit  # pyrefly: ignore[bad-return]
-        return None
+        return self._held(urn)
+
+    def _held[T](self, urn: SdmxUrn[T]) -> T | None:
+        """The artefact held under `urn`, typed as the `T` the URN names."""
+        # `T` is a phantom on `SdmxUrn`, so no runtime check recovers it; `add`
+        # keys each artefact by its own URN, which is what makes this sound.
+        return self._map.get(str(urn))  # pyrefly: ignore[bad-return]
 
     def record_parents(self, urn: SdmxUrn[object]) -> None:
         """Record that the artefacts referring to `urn` were fetched with it."""

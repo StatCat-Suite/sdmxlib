@@ -2,7 +2,7 @@
 
 import typing
 from collections.abc import Iterable
-from typing import Any, ClassVar, Generic, Protocol, TypeVar, cast, runtime_checkable
+from typing import Any, ClassVar, Protocol, cast, runtime_checkable
 
 from attrs import Attribute, field, frozen
 
@@ -155,22 +155,11 @@ def artefact_urn(artefact: SupportsUrn) -> SdmxUrn[object]:
     )
 
 
-#: Covariant so a `Ref[Codelist]` is usable where a `Ref[object]` is wanted.
-T_co = TypeVar("T_co", covariant=True)
-
-
 @frozen
-# UP046 wants `class Ref[T]`. Measured on pyrefly 1.2.0 / basedpyright 1.39.9,
-# not assumed: under PEP 695 the two checkers disagree — basedpyright infers
-# `T` *invariant* (from the mutable `_resolved` field) and rejects
-# `Ref[Codelist]` where `Ref[object]` is wanted; pyrefly does not. Making the
-# class frozen does not change basedpyright's answer. An explicit covariant
-# TypeVar is the only spelling both gates accept, which is the same conclusion
-# `SdmxUrn` reached in #201 for a different reason.
-#
-# Covariance is sound: the class is frozen, so nothing is ever written through
-# a `Ref[T]` (#289, #492).
-class Ref(Generic[T_co]):  # noqa: UP046 — see above; verified against both checkers
+# pyrefly infers `T` covariant, since the class is frozen and nothing is
+# written through a `Ref[T]`, so a `Ref[Codelist]` is usable where a
+# `Ref[object]` is wanted.
+class Ref[T]:
     """A reference to an SDMX artefact.
 
     Always carries the URN. Finds its target on access: first in the
@@ -207,8 +196,8 @@ class Ref(Generic[T_co]):  # noqa: UP046 — see above; verified against both ch
         reg.ref(cl_freq_urn).codes     # ItemList[Code]
     """
 
-    urn: SdmxUrn[T_co]
-    _target: T_co | None = field(default=None, eq=False, repr=False, alias="_target")
+    urn: SdmxUrn[T]
+    _target: T | None = field(default=None, eq=False, repr=False, alias="_target")
     _resolver: Resolver | None = field(default=None, eq=False, repr=False, alias="_resolver")
 
     def __attrs_post_init__(self) -> None:
@@ -244,14 +233,14 @@ class Ref(Generic[T_co]):  # noqa: UP046 — see above; verified against both ch
 
     # ── Resolution ────────────────────────────────────────────────────────
 
-    def _find(self) -> T_co | None:
+    def _find(self) -> T | None:
         """The target: the binding registry's, else the one built in, else None."""
         if self._resolver is not None:
             found = self._resolver.lookup(self.urn)
             if found is not None:
                 # A resolver answers what the URN names — the contract
                 # `Registry.get[T]` already states for the same lookup.
-                return cast("T_co", found)
+                return cast("T", found)
         return self._target
 
     @property
@@ -267,7 +256,7 @@ class Ref(Generic[T_co]):  # noqa: UP046 — see above; verified against both ch
         """True if a registry binds this reference, whether or not it holds the target yet."""
         return self._resolver is not None
 
-    def __call__(self) -> T_co:
+    def __call__(self) -> T:
         """Unwrap to the target.
 
         Raises:
@@ -324,7 +313,7 @@ class Ref(Generic[T_co]):  # noqa: UP046 — see above; verified against both ch
         """Create an unresolved Ref carrying the URN only.
 
         Built as ``Ref(...)`` rather than ``cls(...)``: on a class whose
-        parameter is covariant, ``cls`` is bound to `T_co` and a factory
+        parameter is covariant, ``cls`` is bound to `T` and a factory
         generic in its own ``U`` cannot return through it. `Ref` is not
         subclassed, so nothing is lost.
         """
@@ -395,7 +384,7 @@ class Ref(Generic[T_co]):  # noqa: UP046 — see above; verified against both ch
         return f"Ref({self.urn.id} [unresolved])"
 
 
-class UnresolvedRef(Exception):  # noqa: N818
+class UnresolvedRef(Exception):  # noqa: N818 - a public name; renaming it breaks callers
     """Raised when accessing an unresolved Ref."""
 
     def __init__(self, urn: SdmxUrn[object], reason: str | None = None) -> None:
