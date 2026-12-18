@@ -80,17 +80,20 @@ baseline = "tools/baselines/pyrefly.json"
 
 [errors]
 # ── Subtractions from `preset = "all"` ────────────────────────────────────
-# Everything below is off on purpose. Measured counts are from the run that
-# introduced this config; they are the argument, not decoration.
+# Everything below is off on purpose. Each count is the findings the rule
+# reports when switched on, re-measured on 2026-12-17 with the baseline
+# dropped (src+cli / tests / bench where the three differ); they are the
+# argument, not decoration. The counts the rules were switched off at were
+# 557, 137, 20, 106, 241 and 13.
 #
 # The four bulk rejections are all the same shape — a house style we hold
 # deliberately, or third-party boundary noise we don't control:
-implicit-bool = false          # 557 — `if not ids:` / `if value_rows:` is idiomatic Python
-unknown-argument-type = false  # 137 — duckdb / lxml / pyarrow call sites
-unknown-variable-type = false  #  20 — same, on the receiving end
-unused-call-result = false     # 106 — mostly `conn.execute(...)`, whose return we do not want
+implicit-bool = false          # 1459 / 708 / 93 — `if not ids:` / `if value_rows:` is idiomatic Python
+unknown-argument-type = false  # 62 / 1033 / 15 — duckdb / lxml / pyarrow call sites
+unknown-variable-type = false  # 58 / 1209 / 22 — same, on the receiving end
+unused-call-result = false     # 224 / 1766 / 58 — mostly `conn.execute(...)`, whose return we do not want
 
-# `explicit-any` (241) flags every literal `Any` token, including the phantom
+# `explicit-any` (32 / 202 / 1) flags every literal `Any` token, including the phantom
 # type-args like `SdmxUrn[Any]` that CLAUDE.md specifically endorses, where the
 # object stays concretely typed and body-checking is unaffected. The check we
 # actually want is `implicit-any` — a type *degrading* to Any — and that one is
@@ -98,7 +101,7 @@ unused-call-result = false     # 106 — mostly `conn.execute(...)`, whose retur
 explicit-any = false
 
 # Re-exports through `sdmxlib/__init__.py` and the model package are the public
-# API surface; `implicit-reexport` (13) wants an explicit `as` alias or
+# API surface; `implicit-reexport` (34 / 58 / 3) wants an explicit `as` alias or
 # `__all__` entry for each. Worth revisiting as a deliberate API-surface pass,
 # not as a side effect of a checker change.
 implicit-reexport = false
@@ -109,7 +112,7 @@ implicit-reexport = false
 # neither could tell a dead comment from one carrying the *other* tool's error.
 # With one checker that ambiguity is gone, and this replaces basedpyright's
 # `reportUnnecessaryTypeIgnoreComment` as the dead-suppression guard for that
-# form (28 sites remain, all in `tests/`). Measured 0 findings when enabled.
+# form (23 sites remain on 2026-12-17, all in `tests/`, each live).
 unused-type-ignore = true
 
 # ── pyrefly 1.5 ───────────────────────────────────────────────────────────
@@ -119,7 +122,8 @@ unused-type-ignore = true
 # resolved to the method, so `inspect.signature` showed `<property object>`.
 #
 # TEMPORARY — on, with their findings held in the baseline above; they fall
-# as the findings are fixed, and none may be added:
+# as the findings are fixed, and none may be added. On 2026-12-17 they
+# report 1364 / 2158 / 53 and 594 / 1872 / 75:
 # every *use* of a value typed `Any`, at the boundaries CLAUDE.md allows it
 # (most in `storage/readers.py`, duckdb rows). The literal `Any` tokens are
 # ratcheted by `just check-any`; this counts their reach.
@@ -129,12 +133,12 @@ explicit-any-use = true
 partially-unknown-type = true
 #
 # Standing subtractions:
-# 98 / 131 / 0 — `_name` read outside its class: the check ruff's SLF001
+# 94 / 131 / 0 — `_name` read outside its class: the check ruff's SLF001
 # makes, off for the reason CLAUDE.md records (rule 5 of the public/private
 # barrier: it cannot see package boundaries, and it measured 0% true
 # positives).
 protected-access = false
-# 78 / 127 / 0 — a type unknown because it came from an error already
+# 78 / 128 / 0 — a type unknown because it came from an error already
 # reported or suppressed (mostly pyarrow's untyped surface): a duplicate of
 # the finding at its source.
 unknown-from-error = false
@@ -149,14 +153,15 @@ unknown-from-error = false
 matches = "tests/**"
 
 [sub-config.errors]
-# 1,842 — test functions without `-> None`. A test's return is never consumed,
+# 2,253 (1,842 when switched off) — test functions without `-> None`. A test's return is never consumed,
 # so the annotation documents nothing.
 unannotated-return = false
-# 917 — pytest fixtures arrive by parameter name; annotating each one restates
+# 1,020 (917 when switched off) — pytest fixtures arrive by parameter name; annotating each one restates
 # the fixture's own return type at every use and goes stale when it changes.
 implicit-any-parameter = false
 # TEMPORARY — pyrefly 1.4's implicit-`Any` rules, at zero in src/ and bench/
-# and held in tests/ by the baseline at the top of this file:
+# and held in tests/ by the baseline at the top of this file. On 2026-12-17
+# they report 2389, 440, 121 and 183, in the order below:
 # an attribute read whose type is an implicit `Any`, mostly from an untyped
 # fixture parameter (`implicit-any-parameter` is off above).
 unknown-attribute-access = true

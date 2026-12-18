@@ -5,4 +5,12 @@ from sdmxlib.local.registry import EditionRegistry, LocalRegistry
 from sdmxlib.local.sql import QueryPlan, SchemaInspector
 from sdmxlib.storage.lazy import LazyCodelist, LazyHierarchy
 
-__all__ = ["EditionRegistry", "LazyCodelist", "LazyHierarchy", "LocalRegistry", "QueryPlan", "SchemaInspector"]
+__all__ = [
+    "EditionEngine",
+    "EditionRegistry",
+    "LazyCodelist",
+    "LazyHierarchy",
+    "LocalRegistry",
+    "QueryPlan",
+    "SchemaInspector",
+]
