@@ -26,9 +26,11 @@ The ratchets:
   comments, keyed by tree. A reference in a docstring or `#:` comment fails
   `tools/check_docstrings.py`, which reads the same `ISSUE_REF`.
 
-The pyrefly rules marked TEMPORARY in `pyrefly.toml` are held by pyrefly's
-own baseline, `tools/baselines/pyrefly.json`, which `just typecheck` reads
-with `--error-stale-baseline`; its entry count is reported here.
+- `pyrefly`: the findings pyrefly's baseline (`tools/baselines/pyrefly.json`)
+  suppresses, keyed by rule and file. pyrefly matches a baseline entry on
+  path, column and rule alone, ignoring the message and how many findings
+  share them, so its baseline hides a new finding of a held rule at a column
+  the file already uses. This count catches it.
 
 ## How it counts
 
@@ -49,6 +51,8 @@ import importlib.util
 import io
 import json
 import re
+import subprocess
+import sys
 import tokenize
 from collections import Counter
 from collections.abc import Callable, Iterator
@@ -194,6 +198,35 @@ def _suppressions(root: Path) -> Counter[str]:
     return found
 
 
+def pyrefly_held(report: str, root: Path = ROOT) -> Counter[str]:
+    """The baselined findings in a `pyrefly check --output-format json` *report*, keyed `rule path`."""
+    decoded: dict[str, list[dict[str, object]]] = json.loads(report)
+    held: Counter[str] = Counter()
+    for finding in decoded["errors"]:
+        if finding.get("baselined") is not True:
+            continue
+        path = Path(str(finding["path"]))
+        if path.is_absolute():
+            path = path.relative_to(root)
+        held[f"{finding['name']} {path.as_posix()}"] += 1
+    return held
+
+
+def _pyrefly(root: Path) -> Counter[str]:
+    """Run pyrefly over the project at *root*, reporting baselined findings as warnings, and count them."""
+    run = subprocess.run(
+        [sys.executable, "-m", "pyrefly", "check", "--baseline-error-level", "warn", "--output-format", "json"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if not run.stdout.strip():
+        msg = f"pyrefly wrote no report (exit {run.returncode}):\n{run.stderr}"
+        raise RuntimeError(msg)
+    return pyrefly_held(run.stdout, root)
+
+
 @dataclass(frozen=True)
 class Ratchet:
     """A metric held at its recorded counts.
@@ -240,6 +273,7 @@ RATCHETS = (
         "Issue references in plain comments, by tree",
         lambda r: _per_tree(PYTHON_TREES, comment_issue_refs, r),
     ),
+    Ratchet("pyrefly", "Findings pyrefly's baseline suppresses, by rule and file", _pyrefly),
 )
 
 
@@ -264,7 +298,7 @@ REPORTED = (
     Reported("Unit test functions", lambda r: _per_file(("tests/unit",), count_test_functions, r)),
     Reported("`test_*.py` directly in tests/unit", lambda r: len(list((r / "tests" / "unit").glob("test_*.py")))),
     Reported("`Any` as a type in src/ (ratcheted by `just check-any`)", _any_total),
-    Reported("Findings held by pyrefly's baseline (TEMPORARY rules)", _pyrefly_baseline_entries),
+    Reported("Entries in pyrefly's baseline file", _pyrefly_baseline_entries),
 )
 
 
