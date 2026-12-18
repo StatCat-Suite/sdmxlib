@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import attrs
 import pytest
 from lxml import etree
 
@@ -11,6 +12,7 @@ from sdmxlib.model.codelist import Code, Codelist
 from sdmxlib.model.collections import ArtefactList, ItemList
 from sdmxlib.model.istring import InternationalString
 from sdmxlib.model.message import StructureMessage
+from tests.support.narrow import present
 from tests.support.roundtrip import as_structure, load_xml, roundtrip_xml
 from tests.support.xsd import assert_valid_sdmx_ml
 
@@ -31,6 +33,49 @@ _FIXTURE_NAMES = ["minimal", "ecb_data_structure", "ecb_dataflow", "with_hierarc
 def test_input_fixture_is_xsd_valid(fixture: str, sdmx_ml21_schema: etree.XMLSchema) -> None:
     """The input fixtures must themselves be SDMX-ML 2.1 XSD-conformant."""
     assert_valid_sdmx_ml((_FIXTURES / f"{fixture}.xml").read_bytes(), sdmx_ml21_schema)
+
+
+#: The fixtures written and read back, and how many artefacts each holds, so
+#: the comparison below cannot pass on an empty message.
+_ARTEFACTS = {
+    "minimal": 11,
+    "ecb_data_structure": 22,
+    "ecb_dataflow": 20,
+    "with_hierarchy": 3,
+    "complete": 13,
+}
+
+
+@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
+def test_written_fixture_is_xsd_valid(fixture: str, sdmx_ml21_schema: etree.XMLSchema) -> None:
+    """What the writer emits for each fixture is SDMX-ML 2.1 XSD-conformant."""
+    assert_valid_sdmx_ml(write(load_xml("2.1", fixture)), sdmx_ml21_schema)
+
+
+@pytest.mark.parametrize("fixture", [*_FIXTURE_NAMES, "complete"])
+def test_fixture_round_trips_to_an_equal_message(fixture: str) -> None:
+    """Parse, write, parse again: every artefact comes back equal, field for field and in order."""
+    orig, rt = roundtrip_xml("2.1", fixture)
+    original = list(orig.all_artefacts())
+    assert len(original) == _ARTEFACTS[fixture]
+    assert list(rt.all_artefacts()) == original
+
+
+def test_provision_agreement_dataflow_keeps_its_resolution() -> None:
+    """A `Ref`'s equality is its URN; whether it resolved is checked on its own."""
+    orig, rt = roundtrip_xml("2.1", "complete")
+    original = present(orig.provision_agreements["PA_TEST"].dataflow)
+    assert present(rt.provision_agreements["PA_TEST"].dataflow).resolved == original.resolved
+
+
+def test_the_round_trip_comparison_sees_one_changed_field() -> None:
+    """The comparison above can fail: one code renamed in the copy makes the lists differ."""
+    orig, rt = roundtrip_xml("2.1", "minimal")
+    codelist = rt.codelists[0]
+    first, *rest = codelist.codes
+    renamed = attrs.evolve(codelist, codes=[attrs.evolve(first, name={"en": "changed"}), *rest])
+    changed = [renamed if artefact is codelist else artefact for artefact in rt.all_artefacts()]
+    assert changed != list(orig.all_artefacts())
 
 
 # ── output format (smoke tests on minimal) ────────────────────────────────────
@@ -63,125 +108,6 @@ def test_serialize_entrypoint():
 def test_serialize_unsupported_version():
     with pytest.raises(ValueError, match="Unsupported"):
         serialize(load_xml("2.1", "minimal"), version="4.0")
-
-
-# ── round-trip: parse → write → re-parse (all three fixtures) ─────────────────
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_codelist_ids(fixture: str):
-    orig, rt = roundtrip_xml("2.1", fixture)
-    assert rt.codelists.ids() == orig.codelists.ids()
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_codelist_agency(fixture: str):
-    orig, rt = roundtrip_xml("2.1", fixture)
-    for o, r in zip(orig.codelists, rt.codelists, strict=True):
-        assert r.agency_id == o.agency_id
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_codelist_version(fixture: str):
-    orig, rt = roundtrip_xml("2.1", fixture)
-    for o, r in zip(orig.codelists, rt.codelists, strict=True):
-        assert r.version == o.version
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_code_ids(fixture: str):
-    orig, rt = roundtrip_xml("2.1", fixture)
-    for o, r in zip(orig.codelists, rt.codelists, strict=True):
-        assert r.codes.ids() == o.codes.ids()
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_code_names(fixture: str):
-    orig, rt = roundtrip_xml("2.1", fixture)
-    for o_cl, r_cl in zip(orig.codelists, rt.codelists, strict=True):
-        for o_code, r_code in zip(o_cl.codes, r_cl.codes, strict=True):
-            assert r_code.name.get("en") == o_code.name.get("en")
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_concept_scheme_ids(fixture: str):
-    orig, rt = roundtrip_xml("2.1", fixture)
-    assert rt.concept_schemes.ids() == orig.concept_schemes.ids()
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_concept_ids(fixture: str):
-    orig, rt = roundtrip_xml("2.1", fixture)
-    for o, r in zip(orig.concept_schemes, rt.concept_schemes, strict=True):
-        assert r.concepts.ids() == o.concepts.ids()
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_data_structure_ids(fixture: str):
-    orig, rt = roundtrip_xml("2.1", fixture)
-    assert rt.data_structures.ids() == orig.data_structures.ids()
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_dimension_ids(fixture: str):
-    orig, rt = roundtrip_xml("2.1", fixture)
-    for o, r in zip(orig.data_structures, rt.data_structures, strict=True):
-        assert r.dimensions.ids() == o.dimensions.ids()
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_dimension_order(fixture: str):
-    orig, rt = roundtrip_xml("2.1", fixture)
-    for o_dsd, r_dsd in zip(orig.data_structures, rt.data_structures, strict=True):
-        assert r_dsd.dimensions.ids() == o_dsd.dimensions.ids()
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_time_dimension(fixture: str):
-    orig, rt = roundtrip_xml("2.1", fixture)
-    for o, r in zip(orig.data_structures, rt.data_structures, strict=True):
-        if o.time_dimension is not None:
-            assert r.time_dimension is not None
-            assert r.time_dimension.id == o.time_dimension.id
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_attribute_ids(fixture: str):
-    orig, rt = roundtrip_xml("2.1", fixture)
-    for o, r in zip(orig.data_structures, rt.data_structures, strict=True):
-        assert r.attributes.ids() == o.attributes.ids()
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_attribute_usage(fixture: str):
-    orig, rt = roundtrip_xml("2.1", fixture)
-    for o_dsd, r_dsd in zip(orig.data_structures, rt.data_structures, strict=True):
-        for o_attr, r_attr in zip(o_dsd.attributes, r_dsd.attributes, strict=True):
-            assert r_attr.usage == o_attr.usage
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_measure_ids(fixture: str):
-    orig, rt = roundtrip_xml("2.1", fixture)
-    for o, r in zip(orig.data_structures, rt.data_structures, strict=True):
-        assert r.measures.ids() == o.measures.ids()
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_dataflow_ids(fixture: str):
-    orig, rt = roundtrip_xml("2.1", fixture)
-    assert rt.dataflows.ids() == orig.dataflows.ids()
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_groups(fixture: str):
-    orig, rt = roundtrip_xml("2.1", fixture)
-    for o, r in zip(orig.data_structures, rt.data_structures, strict=True):
-        o_groups = o.groups or ItemList()
-        r_groups = r.groups or ItemList()
-        assert r_groups.ids() == o_groups.ids()
-        for o_g, r_g in zip(o_groups, r_groups, strict=True):
-            assert r_g.dimension_ids == o_g.dimension_ids
 
 
 # ── Constraints ───────────────────────────────────────────────────────────────

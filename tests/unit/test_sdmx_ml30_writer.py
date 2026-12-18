@@ -13,6 +13,7 @@ from sdmxlib.model.collections import ArtefactList, ItemList
 from sdmxlib.model.datastructure import AttributeUsage
 from sdmxlib.model.istring import InternationalString
 from sdmxlib.model.message import StructureMessage
+from tests.support.narrow import present
 from tests.support.roundtrip import as_structure, load_xml, roundtrip_xml
 from tests.support.xsd import assert_valid_sdmx_ml
 
@@ -26,8 +27,7 @@ _FIXTURES = Path(__file__).parent.parent / "fixtures" / "sdmx_ml30"
 #   with_groups     — 2 CLs, 1 CS, 1 DSD (3 dims + 2 attrs + 2 measures + group), 1 dataflow
 #   with_categories — 2 CLs, 1 CS, 1 DSD (2 dims + time + 2 attrs + 1 measure),
 #                     2 dataflows, 1 cat scheme (nested), 2 categorisations
-#   complete        — one of every modelled 3.0 artefact (used by
-#                     test_roundtrip_complete; also schema-validated here)
+#   complete        — one of every modelled 3.0 artefact
 #   with_metadata   — MSD with nested MetadataAttribute tree (codelist +
 #                     facet representation) and Metadataflow with Target
 _FIXTURE_NAMES = [
@@ -51,6 +51,43 @@ def test_input_fixture_is_xsd_valid(fixture: str, sdmx_ml30_schema: etree.XMLSch
     indefinitely. Validating the fixtures directly surfaces those.
     """
     assert_valid_sdmx_ml((_FIXTURES / f"{fixture}.xml").read_bytes(), sdmx_ml30_schema)
+
+
+#: The fixtures written and read back, and how many artefacts each holds, so
+#: the comparison below cannot pass on an empty message.
+_ARTEFACTS = {
+    "minimal": 8,
+    "with_groups": 5,
+    "with_categories": 9,
+    "complete": 17,
+    "with_metadata": 4,
+    "with_codelist_extension": 3,
+    "with_representation_map_variants": 4,
+    "with_hierarchy_association": 6,
+    "with_multiple_hierarchies": 8,
+}
+
+
+@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
+def test_written_fixture_is_xsd_valid(fixture: str, sdmx_ml30_schema: etree.XMLSchema) -> None:
+    """What the writer emits for each fixture is SDMX-ML 3.0 XSD-conformant."""
+    assert_valid_sdmx_ml(write(load_xml("3.0", fixture)), sdmx_ml30_schema)
+
+
+@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
+def test_fixture_round_trips_to_an_equal_message(fixture: str) -> None:
+    """Parse, write, parse again: every artefact comes back equal, field for field and in order."""
+    orig, rt = roundtrip_xml("3.0", fixture)
+    original = list(orig.all_artefacts())
+    assert len(original) == _ARTEFACTS[fixture]
+    assert list(rt.all_artefacts()) == original
+
+
+def test_provision_agreement_dataflow_keeps_its_resolution() -> None:
+    """A `Ref`'s equality is its URN; whether it resolved is checked on its own."""
+    orig, rt = roundtrip_xml("3.0", "complete")
+    original = present(orig.provision_agreements["PA_TEST"].dataflow)
+    assert present(rt.provision_agreements["PA_TEST"].dataflow).resolved == original.resolved
 
 
 # ── output format (smoke tests on minimal) ────────────────────────────────────
@@ -131,145 +168,6 @@ def test_write_group_uses_dimension_reference():
     data = write(load_xml("3.0", "with_groups"))
     assert b"<str:DimensionReference>" in data
     assert b"dimensionRef=" not in data
-
-
-# ── round-trip: parse → write → re-parse (all three fixtures) ─────────────────
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_codelist_ids(fixture: str):
-    orig, rt = roundtrip_xml("3.0", fixture)
-    assert rt.codelists.ids() == orig.codelists.ids()
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_codelist_agency(fixture: str):
-    orig, rt = roundtrip_xml("3.0", fixture)
-    for o, r in zip(orig.codelists, rt.codelists, strict=True):
-        assert r.agency_id == o.agency_id
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_codelist_version(fixture: str):
-    orig, rt = roundtrip_xml("3.0", fixture)
-    for o, r in zip(orig.codelists, rt.codelists, strict=True):
-        assert r.version == o.version
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_code_ids(fixture: str):
-    orig, rt = roundtrip_xml("3.0", fixture)
-    for o, r in zip(orig.codelists, rt.codelists, strict=True):
-        assert r.codes.ids() == o.codes.ids()
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_code_names(fixture: str):
-    orig, rt = roundtrip_xml("3.0", fixture)
-    for o_cl, r_cl in zip(orig.codelists, rt.codelists, strict=True):
-        for o_code, r_code in zip(o_cl.codes, r_cl.codes, strict=True):
-            assert r_code.name.get("en") == o_code.name.get("en")
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_concept_scheme_ids(fixture: str):
-    orig, rt = roundtrip_xml("3.0", fixture)
-    assert rt.concept_schemes.ids() == orig.concept_schemes.ids()
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_concept_ids(fixture: str):
-    orig, rt = roundtrip_xml("3.0", fixture)
-    for o, r in zip(orig.concept_schemes, rt.concept_schemes, strict=True):
-        assert r.concepts.ids() == o.concepts.ids()
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_data_structure_ids(fixture: str):
-    orig, rt = roundtrip_xml("3.0", fixture)
-    assert rt.data_structures.ids() == orig.data_structures.ids()
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_dimension_ids(fixture: str):
-    orig, rt = roundtrip_xml("3.0", fixture)
-    for o, r in zip(orig.data_structures, rt.data_structures, strict=True):
-        assert r.dimensions.ids() == o.dimensions.ids()
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_dimension_order(fixture: str):
-    orig, rt = roundtrip_xml("3.0", fixture)
-    for o_dsd, r_dsd in zip(orig.data_structures, rt.data_structures, strict=True):
-        assert r_dsd.dimensions.ids() == o_dsd.dimensions.ids()
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_time_dimension(fixture: str):
-    orig, rt = roundtrip_xml("3.0", fixture)
-    for o, r in zip(orig.data_structures, rt.data_structures, strict=True):
-        if o.time_dimension is not None:
-            assert r.time_dimension is not None
-            assert r.time_dimension.id == o.time_dimension.id
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_attribute_ids(fixture: str):
-    orig, rt = roundtrip_xml("3.0", fixture)
-    for o, r in zip(orig.data_structures, rt.data_structures, strict=True):
-        assert r.attributes.ids() == o.attributes.ids()
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_attribute_usage(fixture: str):
-    orig, rt = roundtrip_xml("3.0", fixture)
-    for o_dsd, r_dsd in zip(orig.data_structures, rt.data_structures, strict=True):
-        for o_attr, r_attr in zip(o_dsd.attributes, r_dsd.attributes, strict=True):
-            assert r_attr.usage == o_attr.usage
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_attribute_attachment(fixture: str):
-    orig, rt = roundtrip_xml("3.0", fixture)
-    for o_dsd, r_dsd in zip(orig.data_structures, rt.data_structures, strict=True):
-        for o_attr, r_attr in zip(o_dsd.attributes, r_dsd.attributes, strict=True):
-            assert r_attr.attachment == o_attr.attachment
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_measure_ids(fixture: str):
-    orig, rt = roundtrip_xml("3.0", fixture)
-    for o, r in zip(orig.data_structures, rt.data_structures, strict=True):
-        assert r.measures.ids() == o.measures.ids()
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_dataflow_ids(fixture: str):
-    orig, rt = roundtrip_xml("3.0", fixture)
-    assert rt.dataflows.ids() == orig.dataflows.ids()
-
-
-@pytest.mark.parametrize("fixture", _FIXTURE_NAMES)
-def test_roundtrip_groups(fixture: str):
-    orig, rt = roundtrip_xml("3.0", fixture)
-    for o, r in zip(orig.data_structures, rt.data_structures, strict=True):
-        o_groups = o.groups or ItemList()
-        r_groups = r.groups or ItemList()
-        assert r_groups.ids() == o_groups.ids()
-        for o_g, r_g in zip(o_groups, r_groups, strict=True):
-            assert r_g.dimension_ids == o_g.dimension_ids
-
-
-@pytest.mark.parametrize("fixture", ["minimal", "with_categories"])
-def test_roundtrip_category_scheme_ids(fixture: str):
-    orig, rt = roundtrip_xml("3.0", fixture)
-    assert rt.category_schemes.ids() == orig.category_schemes.ids()
-
-
-@pytest.mark.parametrize("fixture", ["minimal", "with_categories"])
-def test_roundtrip_categorisation_ids(fixture: str):
-    orig, rt = roundtrip_xml("3.0", fixture)
-    assert rt.categorisations.ids() == orig.categorisations.ids()
 
 
 # ── empty message ─────────────────────────────────────────────────────────────
