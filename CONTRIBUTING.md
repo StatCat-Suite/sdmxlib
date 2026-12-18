@@ -28,6 +28,9 @@ Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 - **Write plainly** in comments, docstrings, docs and commit messages, as the
   "Writing style" section of [CLAUDE.md](CLAUDE.md) describes. Docstrings are
   Google style.
+- **Set up `git blame` to skip bulk cleanups:**
+  `git config blame.ignoreRevsFile .git-blame-ignore-revs`. The file lists
+  commits that only move or delete issue references.
 
 [CLAUDE.md](CLAUDE.md) holds the full set of project rules: architecture,
 testing, typing and SQL style.
@@ -76,6 +79,10 @@ Toute personne qui participe suit le [Code de conduite](CODE_OF_CONDUCT.md#code-
   documentation et les messages de commit, comme le décrit la section
   « Writing style » de [CLAUDE.md](CLAUDE.md). Les docstrings suivent le style
   Google.
+- **Configurez `git blame` pour ignorer les nettoyages en bloc :**
+  `git config blame.ignoreRevsFile .git-blame-ignore-revs`. Le fichier
+  énumère les commits qui ne font que déplacer ou supprimer des renvois à des
+  enjeux.
 
 [CLAUDE.md](CLAUDE.md) réunit l'ensemble des règles du projet : architecture,
 tests, typage et style SQL. Il est rédigé en anglais.
