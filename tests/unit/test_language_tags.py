@@ -30,7 +30,7 @@ import sdmxlib.polars as slpl
 from sdmxlib import q
 from sdmxlib.edition._overlay import OverlayError, OverlayText, read_overlay
 from sdmxlib.formats.sdmx_json import writer as json_writer
-from sdmxlib.formats.sdmx_json._data_common import AnnotationPool, ComponentTable, display_names
+from sdmxlib.formats.sdmx_json._data_common import stream_data_set
 from sdmxlib.formats.sdmx_json._dto import Link as JsonLink
 from sdmxlib.formats.sdmx_json._structure_dto import read_links
 from sdmxlib.formats.sdmx_json.data_v1 import write_sdmx_json_data as write_v1
@@ -534,17 +534,27 @@ def _calls(store: sl.LocalRegistry, tmp_path: Path) -> dict[str, Callable[[], No
     def getitem() -> None:
         _refuses(lambda: istring[_BAD])
 
-    def table() -> None:
-        _refuses(lambda: ComponentTable(["A"], _DSD, kind="dimension", lang=_BAD, annotations=AnnotationPool()))
+    def stream() -> None:
+        _refuses(
+            lambda: next(
+                stream_data_set(
+                    no_batches,
+                    _DSD,
+                    flow,
+                    lang=_BAD,
+                    action="Information",
+                    opening=lambda _names: b"",
+                    data_set_fields={},
+                    closing=lambda structure: structure,
+                )
+            )
+        )
 
     return {
         "sdmxlib.edition._overlay:OverlayText": lambda: _refuses(
             lambda: OverlayText(selector="*", op="remove", field="name", lang=_BAD)
         ),
-        "sdmxlib.formats.sdmx_json._data_common:ComponentTable": table,
-        "sdmxlib.formats.sdmx_json._data_common:display_names": lambda: _refuses(
-            lambda: display_names(flow, _DSD, _BAD)
-        ),
+        "sdmxlib.formats.sdmx_json._data_common:stream_data_set": stream,
         "sdmxlib.formats.sdmx_json.data_v1:write_sdmx_json_data": lambda: _refuses(
             lambda: next(write_v1(no_batches, _DSD, flow, message_id="m", prepared=_NOW, sender_id="s", lang=_BAD))
         ),
