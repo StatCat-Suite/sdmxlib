@@ -1,4 +1,4 @@
-"""Leaving artefacts out of a migration, with what references them (GH-441).
+"""Leaving artefacts out of a migration, with what references them.
 
 A registry refuses an artefact that references one it does not hold ("Could
 not resolve reference ..."), so an artefact left out takes its referrers with

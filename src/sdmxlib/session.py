@@ -1,4 +1,4 @@
-"""The execution handle: one DuckDB session per thread, per store (#300).
+"""The execution handle: one DuckDB session per thread, per store.
 
 A **database session** — connection-scoped state — and deliberately *not* a
 unit of work. There is no identity map and no transaction bookkeeping here, so
@@ -29,7 +29,7 @@ The obvious API is a thread-local ``registry.connection``. It cannot be:
 ``registry.connection`` is a *stable, capturable* object and the codebase
 depends on that — ``DuckDBDataStore.from_registry`` stores it in a field. A
 thread-local property would let a store built on one thread execute on another
-thread's handle, which is the unsafe sharing #75/#80 removed.
+thread's handle, and a `DuckDBPyConnection` is not thread-safe.
 
 So the two stay separate, distinguished by whether holding one is correct:
 
@@ -57,8 +57,7 @@ import pyarrow as pa
 #: no scope, no release — and is package-internal API for `query/` and
 #: `storage.lazy`, which must resolve the handle at execution and cannot wrap
 #: themselves in a block. This module is public, so `__all__` is where that
-#: distinction gets stated (CLAUDE.md rule 4, and the contract #265's guard
-#: keys on). Importing it still works; it is just not part of the surface.
+#: distinction gets stated (CLAUDE.md rule 4). Importing it still works; it is just not part of the surface.
 #: `frame_of` is absent for the same reason.
 __all__ = ["Session", "SessionFactory", "SessionHook", "ValueSet"]
 
@@ -81,6 +80,7 @@ _thread_local = _threading.local()
 type SessionHook = Callable[[duckdb.DuckDBPyConnection], object]
 
 
+# DuckDB's uncached `import pandas` retry is #411.
 #: Above this many values, a lookup registers an Arrow relation instead of
 #: binding. Measured on `sdmx.code`, one filtered SELECT, best of 20:
 #:
@@ -94,7 +94,7 @@ type SessionHook = Callable[[duckdb.DuckDBPyConnection], object]
 #: The bind path is linear and the registered path is very nearly flat, which
 #: is the shape the trick rests on. The *rate* depends on whether pandas is
 #: installed, by 40-60x: with pandas absent DuckDB retries ``import pandas``
-#: twice per bound value and nothing remembers the failure (#411), so binding
+#: twice per bound value and nothing remembers the failure, so binding
 #: costs ~80-110 us a value; with pandas importable it is ~1-2 us. The figures
 #: above are the pandas-absent case, which is sdmxlib's own (pandas is not a
 #: dependency) and the one this threshold is set for. See `Session.value_set`
@@ -136,17 +136,18 @@ def cursor_for(conn: duckdb.DuckDBPyConnection) -> duckdb.DuckDBPyConnection:
     """Return this thread's handle for ``conn``, creating it on first call.
 
     **The** handle. Every query path in a thread runs on this one handle, so a
-    relation one path registers is visible to every other (#300).
+    relation one path registers is visible to every other.
 
     Long-lived per thread rather than per call: DuckDB reuses one default-cursor
     row buffer per connection, so concurrent ``execute()`` on the same handle
-    overwrite each other's results (#75), and creating a handle per call would
-    pay ``cursor()`` on every query (#80).
+    overwrite each other's results, and creating a handle per call would
+    pay ``cursor()`` on every query.
 
     Handles from one connection do run concurrently — measured at 1.32x for
     four parallel queries against a single one — so this costs safety only, not
     parallelism.
     """
+    # The row-buffer corruption is #75; the per-call `cursor()` cost is #80.
     table: _HandleTable | None = getattr(_thread_local, "table", None)
     if table is None:
         table = _weakref.WeakKeyDictionary()
@@ -260,11 +261,10 @@ def _apply_hooks(base: duckdb.DuckDBPyConnection, handle: duckdb.DuckDBPyConnect
 def on_connect(base: duckdb.DuckDBPyConnection, fn: SessionHook) -> None:
     """Run *fn* against every handle for ``base`` — existing and future.
 
-    The `sqlalchemy.PoolEvents.connect` equivalent, and the reason #300 is not
-    just a deduplication: without it there is nowhere to put anything that must
-    hold for *every* handle. That absence is why the handles disagreed about
-    ``search_path`` — one had it set at schema creation and the others never
-    did.
+    The `sqlalchemy.PoolEvents.connect` equivalent, and the reason one handle
+    per thread is more than a deduplication: without it there is nowhere to put
+    anything that must hold for *every* handle, and the handles disagree about
+    ``search_path`` — one has it set at schema creation and the others do not.
     """
     with _hook_lock:
         _hooks.setdefault(base, []).append(fn)
@@ -495,8 +495,8 @@ class SessionFactory:
 
         So this is the number to watch for handle accumulation, but it is not
         "requests in flight" unless every path goes through `session`. One
-        handle per live thread is the intended steady state — that is what
-        #75/#80 wanted, to amortise ``cursor()`` — and the release exists so a
+        handle per live thread is the intended steady state — it amortises
+        ``cursor()`` — and the release exists so a
         thread-per-request server can bound it deliberately.
         """
         return handle_count(self._session_base())

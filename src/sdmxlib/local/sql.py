@@ -19,10 +19,10 @@ Two pieces:
 Obtain an inspector via ``store.inspect()`` (it shares the store's cache with
 the internal query path) rather than constructing one directly.
 
-**Run the SQL on a session, not on ``store.connection`` (#300).**
+**Run the SQL on a session, not on ``store.connection``.**
 ``store.connection`` is the store's *base* connection: a single object shared
 by every thread, and the library itself never executes on it because
-`DuckDBPyConnection` is not thread-safe (#75/#80).
+`DuckDBPyConnection` is not thread-safe.
 
 ``session()`` gives you the same handle the DSL uses, so settings, registered
 relations and temp tables are shared with it, and the scope makes the

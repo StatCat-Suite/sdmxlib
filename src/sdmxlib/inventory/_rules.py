@@ -1,4 +1,4 @@
-"""The Inventory's state transitions, as pure functions a writer calls before it publishes a version (GH-251).
+"""The Inventory's state transitions, as pure functions a writer calls before it publishes a version.
 
 Each takes the current leaf of one product and returns the leaf the next
 version holds, or raises `TransitionError` naming the rule. Nothing here reads or

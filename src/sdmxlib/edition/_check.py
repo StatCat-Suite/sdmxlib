@@ -1,18 +1,18 @@
-"""Checking a sealed edition against its manifest and against itself (GH-67).
+"""Checking a sealed edition against its manifest and against itself.
 
-Three profiles, by where the check runs (GH-130). ``publish`` runs where the
+Three profiles, by where the check runs. ``publish`` runs where the
 edition is built and hashes everything. ``receive`` runs where it lands: data
 files by size, and with a blob-store lookup by ``Content-MD5``, so no data
 file is hashed. A server that reads the data files from object storage passes
 ``remote=`` and the ``engine`` holding the store's credentials, and the checks
-read them where the registry does (GH-180). ``open`` runs each time a server opens it, checking sizes
-only. `check_on_open` runs ``receive`` once per edition id and manifest, records
+read them where the registry does. ``open`` runs each time a server opens it,
+checking sizes only. `check_on_open` runs ``receive`` once per edition id and manifest, records
 a stamp, and runs ``open`` after that. Each check names what it found rather
 than stopping at the first, so one run lists everything wrong.
 
 A server that holds part of an edition names the placement tiers it holds in
 ``tiers=``, and the ``files`` check then accepts the absence of a file of any
-other tier (GH-384). A stamp records the tiers its ``receive`` check covered.
+other tier. A stamp records the tiers its ``receive`` check covered.
 """
 
 import hashlib
@@ -512,7 +512,7 @@ def _files(root: Path, manifest: Manifest, at: Profile, *, remote: bool, tiers: 
     for extra in on_disk:
         if extra.endswith(".wal"):
             # A database was not checkpointed before the manifest: its log holds
-            # committed rows the database file's sha256 does not cover (GH-122).
+            # committed rows the database file's sha256 does not cover.
             yield Finding("files", extra, "a write-ahead log: its database was not checkpointed before sealing")
         else:
             yield Finding("files", extra, "in the edition but not in the manifest")
@@ -743,7 +743,7 @@ def _lake(root: Path, manifest: Manifest, reg: EditionRegistry) -> list[Finding]
             findings += _lake_file(manifest.data_path, data, str(file), size, found[str(file)])
         for _data_file, _data_size, delete_file, _delete_size in listed:
             if delete_file is not None:
-                # Publishing rewrites every table holding one (GH-128), so the
+                # Publishing rewrites every table holding one, so the
                 # current snapshot reads its rows from data files alone.
                 findings.append(
                     Finding(
@@ -844,7 +844,7 @@ def _bindings(manifest: Manifest, reg: EditionRegistry) -> list[Finding]:
 
 
 def _tags(reg: EditionRegistry) -> list[Finding]:
-    """A store built before tags were normalised (GH-280) answers Python reads and SQL lookups differently."""
+    """A store holding unnormalised language tags answers Python reads and SQL lookups differently."""
     return [
         Finding(
             "tags",

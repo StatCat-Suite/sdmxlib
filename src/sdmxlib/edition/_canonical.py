@@ -1,4 +1,4 @@
-"""The canonical text of a model object, which an artefact fingerprint hashes (GH-126).
+"""The canonical text of a model object, which an artefact fingerprint hashes.
 
 Two artefacts with equal content give byte-equal text; any change to a field
 the model holds changes it. That needs a form defined field by field rather

@@ -2,8 +2,6 @@
 # Written by `python tools/quality_metrics.py --write`; a raised count
 # needs a reason in its PR. See tools/quality_metrics.py.
 58 bench
-1 cli/src
 2 fuzz
-169 src
-1624 tests
+1621 tests
 43 tools

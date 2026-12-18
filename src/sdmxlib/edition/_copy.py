@@ -1,4 +1,4 @@
-"""Copying an edition: its listed files, verified, and its manifest last (GH-123).
+"""Copying an edition: its listed files, verified, and its manifest last.
 
 How a server receives an edition, how a mirror is made, and how another agency
 receives one. The manifest goes last, so an interrupted copy leaves a
@@ -7,7 +7,7 @@ unsealed.
 
 `edition_files` lists the same files for a copy tool sdmxlib does not run
 (rclone, azcopy, a cloud SDK), as paths under the product directory, the
-manifest left out (GH-182). Those tools copy several files at once, so a
+manifest left out. Those tools copy several files at once, so a
 list's order cannot put the manifest last; the caller copies the listed files,
 then the manifest, in two steps.
 """

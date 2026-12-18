@@ -24,7 +24,7 @@ class ProviderInfo:
             URLs without a known label.
         csv_media_type: The ``Accept`` an observation fetch sends, when the
             API version's SDMX-CSV media type is not what this provider
-            answers (GH-50). None means that default: SDMX-CSV 1.0 for a
+            answers. None means that default: SDMX-CSV 1.0 for a
             2.1 API, 2.0 for a 3.0 one. Set per provider because two 2.1
             providers want opposite headers, and a header listing both gets
             SDMX-ML back from each.

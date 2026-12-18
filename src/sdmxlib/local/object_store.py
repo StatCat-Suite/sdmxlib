@@ -1,4 +1,4 @@
-"""Object storage a sealed edition's data files are read from (GH-180).
+"""Object storage a sealed edition's data files are read from.
 
 A split deployment holds an edition's catalog files on local disk and reads
 its data files from object storage. The edition records no location: the
@@ -210,8 +210,9 @@ def load_for(conn: duckdb.DuckDBPyConnection, extension: str | None) -> None:
     Loading ``azure`` also selects its curl transport, which reads the
     system's CA edition (``SSL_CERT_FILE``, ``CURL_CA_BUNDLE``) where the
     default transport does not. It is set globally, since every per-thread
-    handle reads data (GitLab #81).
+    handle reads data.
     """
+    # The TLS handshake failure the curl transport fixes is #81.
     if extension is None:
         return
     conn.execute(f"INSTALL {extension}")

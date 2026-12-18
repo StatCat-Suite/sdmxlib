@@ -1,4 +1,4 @@
-"""Publishing an edition: inventory it, count it, and write its manifest last (GH-66)."""
+"""Publishing an edition: inventory it, count it, and write its manifest last."""
 
 import hashlib
 import posixpath
@@ -392,7 +392,7 @@ def binding_counts(
 
     With `earlier`, the sealed edition this one continues, a binding whose
     table is in the same state there (`_TABLE_STATE`) takes that edition's
-    table fingerprint instead of reading every row (GH-318).
+    table fingerprint instead of reading every row.
     """
     fingerprints = {a.urn: a.fingerprint for a in artefacts}
     references = References(reg.connection, fingerprints)
@@ -548,14 +548,14 @@ def seal(
         earlier = root.parent / previous if lake and previous is not None else None
         counts = binding_counts(reg, artefacts, earlier=earlier)
         # An edition extending another starts from its store, availability
-        # included; it holds its own bindings' availability, or none (GH-203).
+        # included; it holds its own bindings' availability, or none.
         clear_availability(reg.connection)
         if lake:
             _survey_bindings(root, reg, counts, store=availability)
     # Closing the last connection checkpoints a database, so a log left by a
     # builder that exited is gone by now. One that remains means another
     # connection still holds the database for writing, and its log holds
-    # committed rows the database file's sha256 would not cover (GH-122).
+    # committed rows the database file's sha256 would not cover.
     logs = sorted(p.relative_to(root).as_posix() for p in root.rglob("*.wal"))
     if logs:
         msg = (
@@ -571,7 +571,7 @@ def seal(
         JournalEntry(product_id=product_id, edition_id=edition_id, previous=previous, sealed_at=sealed_at),
     )
     # Sealed, the store is never written: its keys enforce nothing, and
-    # the ones the reads do not use leave it, in a fresh file (GH-165).
+    # the ones the reads do not use leave it, in a fresh file.
     compact_for_publication(root / "metadata.duckdb")
     manifest = Manifest(
         format_version=FORMAT_VERSION,

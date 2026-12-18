@@ -1,4 +1,4 @@
-"""The FMR rules for structural details FMR 12.5.0 drops or reshapes (GH-452).
+"""The FMR rules for structural details FMR 12.5.0 drops or reshapes.
 
 Recorded by the FMR oracle's ``3.0-maximal`` load
 (`tests/integration/fmr/12.5.0/3.0-maximal/`), where each detail appears

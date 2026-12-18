@@ -1,4 +1,4 @@
-"""The hierarchy rule of a 2.1 → 3.x migration: bind each hierarchy an HCL carried (GH-428).
+"""The hierarchy rule of a 2.1 → 3.x migration: bind each hierarchy an HCL carried.
 
 SDMX-ML 2.1 groups hierarchies in a `HierarchicalCodelist` and binds them to
 nothing. The 2.1 reader promotes each one to a top-level `Hierarchy`, and

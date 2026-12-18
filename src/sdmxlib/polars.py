@@ -39,7 +39,7 @@ from sdmxlib.model.representation import Facet
 #: file usable at all* — a `pl.Enum` makes a bad code a parse error, which is
 #: cheap and fails fast. ``"string"`` asks *what exactly is wrong with it* — the
 #: bad values reach the frame, so `validation_report` can name every one with a
-#: count rather than a `ComputeError` naming the first (#408).
+#: count rather than a `ComputeError` naming the first.
 #:
 #: Not `strict=` or `ignore_errors=`: polars owns both names and means other
 #: things by them — `ignore_errors` *nulls* unparseable values, and `strict` is
@@ -320,7 +320,7 @@ def label(
 
 
 def _concept_label(component: Component, lang: str) -> str:
-    """A component's label: its concept's name in `lang`, else in the first language held, else its id (GH-499)."""
+    """A component's label: its concept's name in `lang`, else in the first language held, else its id."""
     if isinstance(component.concept, Ref) and component.concept.resolved:
         return component.concept().name._text_or_any(lang) or component.id
     return component.id

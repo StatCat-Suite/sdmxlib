@@ -1,4 +1,4 @@
-"""The routing fields of a leaf entry, computed from a manifest and read back for a router (GH-348).
+"""The routing fields of a leaf entry, computed from a manifest and read back for a router.
 
 The sharded catalog spec's §6.3 defines them: ``dataflows`` and ``pull_bytes``,
 both or neither, and ``artefacts``, which a writer fills in every structure

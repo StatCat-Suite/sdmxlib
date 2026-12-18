@@ -1,4 +1,4 @@
-"""One DuckDB engine that many sealed editions attach into (GH-133).
+"""One DuckDB engine that many sealed editions attach into.
 
 A server holding several editions open keeps one buffer pool, one thread pool
 and one ``memory_limit`` for all of them: one `EditionEngine`, passed to
@@ -14,7 +14,7 @@ same edition opened twice shares one attachment, counted, and is detached
 when the last registry over it closes.
 
 An edition whose data files are in object storage reads them through the
-engine (GH-180): `secrets` holds the stores' credentials, and the extension a
+engine: `secrets` holds the stores' credentials, and the extension a
 store's scheme needs is loaded when an edition first names it.
 """
 

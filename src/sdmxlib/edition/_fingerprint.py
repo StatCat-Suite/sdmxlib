@@ -1,4 +1,4 @@
-"""Fingerprints: what an edition holds, independent of the bytes that hold it (GH-127).
+"""Fingerprints: what an edition holds, independent of the bytes that hold it.
 
 An edition id names an edition; two builds from the same inputs get different
 edition ids and different file bytes. A fingerprint names the *content*, so equal
@@ -17,7 +17,7 @@ form `CANONICAL_FORM` versions (design §4.4):
   dataflow that refers to either (constraints, provision agreements, hierarchy
   associations: they point at the dataflow, not the reverse) and everything
   those reach. Another dataflow of the same data structure refers to it and is
-  left out, so editing one dataflow leaves its siblings' fingerprints (GH-228).
+  left out, so editing one dataflow leaves its siblings' fingerprints.
 - **edition**: the SHA-256 of ``artefacts:``, each artefact fingerprint in URN
   order, ``bindings:``, then the dataflow URN, a tab and the table
   fingerprint per binding in dataflow order, joined by newlines.
@@ -146,7 +146,7 @@ class References:
         What the dataflow and its structures reach, every artefact other than
         a dataflow referring to one of them, and what those reach. Another
         dataflow of the same data structure refers to it and is left out,
-        with what only it reaches (GH-228).
+        with what only it reaches.
         """
         anchors = {dataflow, *structures}
         referring = {

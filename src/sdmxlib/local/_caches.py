@@ -29,7 +29,7 @@ class Closable(Protocol):
 #: Census Profile edition the five largest artefacts total ~4.4 GB and would
 #: occupy 5 of 256 slots, so a service could sit on 4.4 GB while its counter
 #: read 2% full. `docs/design/caching.md` requires a runtime cache to be
-#: bounded in what it holds (#386).
+#: bounded in what it holds.
 #:
 #: **What an item weighs**, measured on the 2021 Census Profile edition with `tracemalloc`, in
 #: one process so a one-time 4.4 MB warm-up is not charged to each artefact:
@@ -72,14 +72,14 @@ ITEM_FLOOR = 64
 #: Attributes that hold an artefact's items, most-populous first.
 #:
 #: Probed in order and the first `ItemList` or `tuple` wins — a tuple because
-#: that is what `Hierarchy.codes` is since a node id stopped naming one node
-#: (#439). Exact-type rather than `isinstance`, which is what keeps a lazy
+#: that is what `Hierarchy.codes` is, since a node id can name more than one
+#: node. Exact-type rather than `isinstance`, which is what keeps a lazy
 #: artefact off this path: a
 #: `LazyCodelist.codes` is a `Query`, and asking it for a length would run SQL
 #: — a weigher that queries the database on every insert is not a weigher.
 #:
 #: `Hierarchy.codes` is the *flat* index over every node, not `tree`, which
-#: holds only the roots. The two are the same objects (#383), so counting both
+#: holds only the roots. The two are the same objects, so counting both
 #: would double, and counting `tree` alone would weigh a 499,143-node
 #: hierarchy as 1.
 #:
@@ -141,7 +141,7 @@ class FIFOCache(dict[str, object]):
 
     ``maxitems == 0`` disables caching — inserts are silently dropped.
 
-    **Bounded in items, not entries (#386).** See `DEFAULT_RESOLVE_CACHE_ITEMS`
+    **Bounded in items, not entries.** See `DEFAULT_RESOLVE_CACHE_ITEMS`
     for what an item weighs and why an entry count was not a bound at all. The
     running total is maintained under the same lock the insert and eviction
     already held, so reads stay lock-free — the property this class exists for
@@ -269,8 +269,9 @@ class CallScopedMemo(dict[str, object]):
         describes was being defeated by its own item memoisation for any
         artefact with more than 256 items, and every later eager read paid full
         price again. The items were near-useless in the cache regardless: a
-        different hierarchy wants different codes (#378).
+        different hierarchy wants different codes.
         """
+        # The 1,660-node measurement is in #378.
         self[key] = value
         self._local_only.add(key)
 
@@ -295,7 +296,7 @@ class CallScopedMemo(dict[str, object]):
 
 
 class MemoResolver:
-    """What a `Ref` a store read builds finds its target in: that read's memo (#492).
+    """What a `Ref` a store read builds finds its target in: that read's memo.
 
     The memo holds what the read loaded, items included, over the registry's
     shared cache, so a lookup is a dict hit — `get` would rebuild the target

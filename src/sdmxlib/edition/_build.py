@@ -1,4 +1,4 @@
-"""Building an edition from a registry and the observations a producer holds (GH-223, GH-347).
+"""Building an edition from a registry and the observations a producer holds.
 
 `fill_edition` is the one place a dataflow's structural closure is selected and
 its codelists cut to partials, into a builder its caller opened and seals.

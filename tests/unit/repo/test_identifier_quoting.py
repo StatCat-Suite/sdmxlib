@@ -32,7 +32,8 @@ def _sites(root: Path) -> list[str]:
 
 
 def test_one_module_quotes_identifiers() -> None:
-    assert _sites(ROOT / "src" / "sdmxlib") == ["_duckdb.py:53"]
+    sites = _sites(ROOT / "src" / "sdmxlib")
+    assert [site.partition(":")[0] for site in sites] == ["_duckdb.py"], sites
 
 
 def test_a_second_copy_is_found() -> None:

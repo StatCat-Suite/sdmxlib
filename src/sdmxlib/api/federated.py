@@ -1,17 +1,17 @@
 """FederatedRegistry — agency-routed dispatch across multiple sources.
 
-The headline of #46. Composes any number of `Registry`
+Composes any number of `Registry`
 instances (in-memory, local DuckDB, REST) and dispatches each ``get(urn)``
 call to the source responsible for the URN's maintenance agency. The user
 sees a single registry that resolves URNs from many backends.
 
 Cache-mode v1 — each agency has exactly one source. Peer-mode (multiple
 sources cooperating to answer a single URN) is intentionally out of
-scope; see #46 for that conversation.
+scope.
 
 Example:
     # rebuild=True: a cache can be fetched again, so a store schema change may
-    # empty it rather than refuse to open (GH-57).
+    # empty it rather than refuse to open.
     local = sl.LocalRegistry("cache.duckdb", source_registry="local", rebuild=True).open()
     estat = sl.RestRegistry(sl.Provider.ESTAT, store=local)
     sdmx_global = sl.RestRegistry(sl.Provider.SDMX_GLOBAL, store=local)
@@ -31,6 +31,8 @@ Example:
     own = fed.get(sl.Codelist.urn_for(agency="MY_ORG", id="CL_X", version="1.0"))
     # → falls through to local (no routing entry)
 """
+
+# Peer mode, and why v1 leaves it out, is discussed in #46.
 
 import annotationlib
 import functools
@@ -234,8 +236,8 @@ class FederatedRegistry:
         what makes translating possible rather than guessing.
 
         **``resolve`` is dropped for a source that does not take it, and that
-        is not a silent no-op.** #340's rule is that depth is a choice about
-        how many *requests* to make; a local store has already paid for all of
+        is not a silent no-op.** Depth is a choice about how many *requests*
+        to make; a local store has already paid for all of
         them and resolves unconditionally. So the artefact a caller gets back
         already satisfies `resolve=True`, and `resolve=False` only ever
         declined work that was not going to happen. Either way the *result* is
@@ -244,11 +246,12 @@ class FederatedRegistry:
         **``partial=False`` is refused instead.** It has no such reading: a
         store holds whatever was written to it, so a local source can neither
         honour "untrimmed" nor discover that it has not. Answering it with
-        trimmed codelists is the #338 defect exactly — a wrong answer to an
-        explicit question — and that one shipped for a release because nothing
-        raised. ``partial=True`` is the "no special request" value and is
+        trimmed codelists would be a wrong answer to an explicit question, and
+        nothing would raise. ``partial=True`` is the "no special request" value and is
         dropped like `resolve`.
         """
+        # Depth as a request count is #340's rule; the trimmed-codelist defect
+        # that shipped unraised is #338.
         accepted = _get_parameters(type(source))
         kwargs: dict[str, object] = {}
         if "resolve" in accepted:

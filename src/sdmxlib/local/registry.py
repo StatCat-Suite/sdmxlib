@@ -156,7 +156,7 @@ def _declared_path(attribute_path: str) -> str:
 
     Drops every ``[n]`` sibling suffix, e.g. ``"QUALITY[1].COVERAGE[1]"`` ->
     ``"QUALITY.COVERAGE"``. The *path*, not the leaf: an attribute id may repeat
-    under another parent in one MSD (#439), and each may be typed differently.
+    under another parent in one MSD, and each may be typed differently.
     """
     return _SIBLING_INDEX.sub("", attribute_path)
 
@@ -282,13 +282,13 @@ class EditionRegistry(SessionFactory):
         self._uri = store_path(uri, owner="LocalRegistry", wrap="sl.LocalRegistry.from_connection(conn)")
         self._source_registry = source_registry
         self._target = target
-        #: Whether opening may drop a populated store on another schema (GH-57).
+        #: Whether opening may drop a populated store on another schema.
         self._rebuild = rebuild
         self._conn: duckdb.DuckDBPyConnection | None = None
         self._cursor: duckdb.DuckDBPyConnection | None = None
         self._owns_connection = True
         self._resolve_cache: FIFOCache = FIFOCache(resolve_cache_items)
-        # What a read refused since the store last changed, by URN (#492).
+        # What a read refused since the store last changed, by URN.
         self._refused: dict[str, Refusal] = {}
         self._in_transaction: bool = False
         # Per-transaction telemetry collected when DEBUG logging is on.
@@ -307,7 +307,7 @@ class EditionRegistry(SessionFactory):
         #: The lake's ``DATA_PATH``, a local directory or a remote URI, ending
         #: in ``/``; None where no lake is attached through the registry.
         self._data_path: str | None = None
-        #: The manifest `edition()` read, if the edition had one (GH-66).
+        #: The manifest `edition()` read, if the edition had one.
         self._manifest: Manifest | None = None
         #: The catalog whose ``sdmx`` schema every handle reads: the file's own
         #: once open, or the edition's ``<prefix>__metadata`` in a `EditionEngine`.
@@ -320,7 +320,7 @@ class EditionRegistry(SessionFactory):
         #: Each binding role to the catalog it names here: ``lake`` to the
         #: edition's ``<prefix>__tables``. Empty where the role is the catalog.
         self._roles: dict[str, str] = {}
-        # Per-thread read cursor (#80). Each thread that reads from this
+        # Per-thread read cursor. Each thread that reads from this
         # LocalRegistry lazily gets its own cursor on first call; subsequent
         # calls on the same thread reuse it. Cleared on close().
         self._thread_local: threading.local = threading.local()
@@ -403,7 +403,7 @@ class EditionRegistry(SessionFactory):
         return self._catalog
 
     def _install_default_session_hooks(self) -> None:
-        """Make every handle agree with the base connection (#300).
+        """Make every handle agree with the base connection.
 
         Schema creation sets ``search_path = 'sdmx'`` on the connection it runs
         on, and nothing propagated that to the per-thread handles — so
@@ -514,7 +514,7 @@ class EditionRegistry(SessionFactory):
 
         Raises:
             StoreSchemaError: If the store holds artefacts on another schema
-                version and ``rebuild`` was not asked for (GH-57).
+                version and ``rebuild`` was not asked for.
             ReadOnlySchemaError: If the schema must be created or rebuilt and
                 the connection is read-only.
         """
@@ -593,7 +593,7 @@ class EditionRegistry(SessionFactory):
         Used by write paths (``add`` / ``drop`` / ``replace``) which are
         documented as single-threaded. Read paths must go through
         `_read_cursor` instead so concurrent reads each get an
-        isolated cursor — see ``docs/design/concurrency.md`` and issue #75.
+        isolated cursor — see ``docs/design/concurrency.md``.
         """
         if self._cursor is None:
             msg = (
@@ -628,7 +628,7 @@ class EditionRegistry(SessionFactory):
         Each thread gets its own cursor lazily; subsequent calls on the
         same thread reuse it. DuckDB requires per-thread cursors (the
         connection's default-cursor row buffer is overwritten by every
-        ``execute()`` — see #75), but it does *not* require recreating
+        ``execute()``), but it does *not* require recreating
         the cursor per call. Thread-local reuse amortises the
         ``cursor()`` + ``USE`` cost across the thread's
         lifetime — typically the entire process for a long-lived
@@ -641,8 +641,8 @@ class EditionRegistry(SessionFactory):
         **Never close what this returns**, and never use it as a context
         manager: a `DuckDBPyConnection` closes itself on leaving a ``with``
         block, and this one is shared by every later read on the thread.
-        `to_registry` did, and every read after it on that thread raised
-        "Connection already closed" (GH-115).
+        Closing it makes every later read on that thread raise
+        "Connection already closed".
         """
         # `getattr` on threading.local is untyped; annotate at the boundary so
         # the Any stops here instead of riding out through the return.
@@ -938,7 +938,7 @@ class EditionRegistry(SessionFactory):
         artefact's annotations come from `readers.get_artefact`'s subtree read,
         which has no such switch, and quietly honouring the flag on some roots
         while dropping it on others is how a caller ends up believing they
-        saved work they did not (#381).
+        saved work they did not.
         """
         _refuse_annotation_opt_out(annotations=annotations, root="q.artefact")
         return self._resolve_urns_batch([str(key[0]) for key in keys])
@@ -1004,8 +1004,8 @@ class EditionRegistry(SessionFactory):
 
         `(hierarchy_urn, association_urn, scoped)`, ranked. The view states the
         scoped-beats-unscoped rule once, so the two methods below read it
-        rather than restating it — which is what #372 was about: the same
-        question answered twice, differently.
+        rather than restating it, so the same question cannot be answered
+        twice, differently.
         """
         rows = (
             self._read_cursor()
@@ -1350,7 +1350,7 @@ class EditionRegistry(SessionFactory):
         With `key` it is computed, in ``exact`` mode for every dimension, by
         `build_component_availability`, which reads from the stored answer
         each dimension `key` leaves open. `RestRegistry.availability` asks a
-        provider the same question ([GH-10](https://github.com/StatCat-Suite/sdmxlib/issues/10)).
+        provider the same question.
 
         Example:
             reg.availability(flow_urn, key={"FREQ": "A", "GEO": ["CA", "US"]})
@@ -1691,8 +1691,8 @@ class EditionRegistry(SessionFactory):
     def __contains__(self, target: object, /) -> bool:
         """True if this store holds the artefact named by `target`.
 
-        Takes a `Ref` as well as an `SdmxUrn`, for the same reason `get` does
-        (#370) — ``ref in reg`` answered ``False`` for a *present* artefact.
+        Takes a `Ref` as well as an `SdmxUrn`, for the same reason `get` does,
+        so ``ref in reg`` answers ``True`` for a *present* artefact.
         Anything else is still ``False`` rather than an error: ``in`` is a
         question, and the answer for an unrelated object is "no".
         """
@@ -1947,7 +1947,7 @@ class LocalRegistry(EditionRegistry):
         ).open()
         if previous is not None:
             # Sealed stores leave out keys a reader does not need; a store
-            # being written gets them back (GH-165).
+            # being written gets them back.
             restore(registry.connection)
         registry.connection.execute("DELETE FROM sdmx._meta WHERE key IN ('edition_id', 'previous')")
         registry.connection.execute("INSERT INTO sdmx._meta (key, value) VALUES ('edition_id', ?)", [edition_id])
@@ -2442,7 +2442,7 @@ def _refuse_annotation_opt_out(*, annotations: bool, root: str) -> None:
     """Raise unless *annotations* is True, naming the roots that can opt out.
 
     A flag silently ignored is worse than a flag refused: the caller measures
-    no improvement and has no way to learn why (#381).
+    no improvement and has no way to learn why.
     """
     if not annotations:
         msg = (
@@ -2464,7 +2464,7 @@ _RESOLVERS.update(
 
 
 def _carry(source: Path, edition: Path, manifest: Manifest, prefixes: Collection[str] | None) -> None:
-    """Copy the previous edition's files outside the lake into the new one (GH-258).
+    """Copy the previous edition's files outside the lake into the new one.
 
     By default every edition file its manifest lists at tier ``lazy``; with
     `prefixes`, those whose path starts with one of them. Each copy is

@@ -1,4 +1,4 @@
-"""What a whole-registry structure download did with each resource (GH-402).
+"""What a whole-registry structure download did with each resource.
 
 `RestRegistry.download_all_structures` asks for every resource its API names
 and records one `StructureDownload` each: the bytes it wrote, a 404 as

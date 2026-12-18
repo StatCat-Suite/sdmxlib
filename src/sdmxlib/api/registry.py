@@ -105,7 +105,7 @@ def _detail_of[R: "RowKind"](plan: Plan[R], projection: frozenset[tuple[str, str
 
 
 def _refuse_unbounded_fetch(root: Observations, residual: Sequence[AnyPred]) -> Never:
-    """Raise rather than fetch a whole dataflow to filter it here (#515).
+    """Raise rather than fetch a whole dataflow to filter it here.
 
     A predicate the data key cannot carry — on a measure, say — runs locally
     after the fetch, which is correct and costs nothing extra when something
@@ -298,7 +298,7 @@ class RestRegistry:
 
         self.id = id
         self._store = store
-        #: `latest` URN -> the pinned URN it last resolved to (#339). Read only
+        #: `latest` URN -> the pinned URN it last resolved to. Read only
         #: after the provider confirms the pointer has not moved; bounded FIFO,
         #: and an eviction costs a fetch rather than a wrong answer.
         self._settled: dict[str, SdmxUrn[object]] = {}
@@ -306,7 +306,7 @@ class RestRegistry:
         #: Guards `_settled`'s writes: two threads evicting at capacity pick
         #: the same oldest key, and the second `del` raises `KeyError`.
         self._settled_lock = threading.Lock()
-        #: What the provider served and the reader refused (#419), by URN —
+        #: What the provider served and the reader refused, by URN —
         #: so `get` of one says why rather than that it does not exist.
         self._refused: dict[str, Refusal] = {}
         #: Store this registry created for `query` when no `store`
@@ -436,7 +436,7 @@ class RestRegistry:
         semantics for membership.
 
         Takes an `SdmxUrn` or a `Ref`, matching `get` and the other two
-        registries (#370). Anything else is ``False`` rather than an error.
+        registries. Anything else is ``False`` rather than an error.
         """
         if not isinstance(target, (SdmxUrn, Ref)):
             return False
@@ -456,7 +456,7 @@ class RestRegistry:
         ``source_registry=self.id`` tags every artefact in the local store
         so federation can distinguish remote-cached from locally-authored.
         What the reader refused is remembered in `refused`, and the rest is
-        ingested (#419).
+        ingested.
         """
         for refusal in msg.refused:
             self._refused[refusal.urn] = refusal
@@ -467,7 +467,7 @@ class RestRegistry:
                 self._store.add(artefact, source_registry=self.id)
 
     def _held[T](self, parsed: T | None) -> T | None:
-        """The inner registry's copy of *parsed*, which a later fetch's artefacts resolve against (#492).
+        """The inner registry's copy of *parsed*, which a later fetch's artefacts resolve against.
 
         The parsed one's references are bound to the document it came in, so
         a codelist a fuller fetch brings later would never reach it.
@@ -478,11 +478,11 @@ class RestRegistry:
         return parsed if held is None else held
 
     def _binding(self) -> AbstractContextManager[None]:
-        """Bind what a fetch parses to the inner registry, so `_absorb`'s `add_all` copies nothing (#492)."""
+        """Bind what a fetch parses to the inner registry, so `_absorb`'s `add_all` copies nothing."""
         return binding(self._registry._resolver)
 
     def _stored(self, msg: StructureMessage) -> list[MaintainableArtefact]:
-        """The inner registry's copy of each artefact in *msg*: the ones whose references it binds (#492)."""
+        """The inner registry's copy of each artefact in *msg*: the ones whose references it binds."""
         return [
             found
             for artefact in msg.all_artefacts()
@@ -525,7 +525,7 @@ class RestRegistry:
         # keeping Session caching.
         if isinstance(cached, SupportsUrn):
             self._registry.add(cached)
-            # The stored copy, whose references the inner registry binds (#492).
+            # The stored copy, whose references the inner registry binds.
             cached = self._registry.get(urn) or cached
         self._session._map[str(urn)] = cached
         return cached
@@ -582,7 +582,7 @@ class RestRegistry:
 
         The in-process session first, then the `store=` position for pinned
         URNs only — `latest` is a pointer and never served from either without
-        the authority confirming it (#338).
+        the authority confirming it.
 
         Lifted out of `_fetch_one` when the freshness paths pushed it past the
         complexity gate. Reads better split anyway: this is "what do we have",
@@ -611,11 +611,12 @@ class RestRegistry:
     def _settled_answer[T](self, urn: SdmxUrn[T], *, completeness: Completeness, parents: bool = False) -> T | None:
         """What a confirmed-unmoved `latest` pointer resolves to, if still held.
 
-        This is a `latest -> pinned` map, which #338 deleted. The difference is
-        that this one is read **only after the authority has confirmed the
-        pointer** — by a 304, or by a window it granted — where the deleted one
-        answered from cache and never asked. Same shape, opposite guarantee.
+        This is a `latest -> pinned` map read **only after the authority has
+        confirmed the pointer** — by a 304, or by a window it granted. A map
+        that answered from cache without asking would serve a pointer that had
+        moved.
         """
+        # The map that answered without asking is the defect in #338.
         settled = self._settled.get(str(urn))
         if settled is None:
             return None
@@ -631,8 +632,7 @@ class RestRegistry:
         """Record `latest → pinned`, bounded FIFO.
 
         Only consulted after the authority confirms the pointer has not moved,
-        so a stale entry cannot be served — which is what separates this from
-        the `_latest` index #338 removed.
+        so a stale entry cannot be served.
         """
         with self._settled_lock:
             self._settled[latest] = pinned
@@ -724,7 +724,7 @@ class RestRegistry:
         """Fetch what `plan` needs, once per distinct question.
 
         Keyed on `canonical_key` rather than on the plan object: two plans that
-        *mean* the same thing must share a fetch, and #270 built that key for
+        *mean* the same thing must share a fetch, and `canonical_key` exists for
         exactly this kind of consumer. Without it, `count()` followed by
         `ids()` on the same query would fetch twice.
 
@@ -740,7 +740,7 @@ class RestRegistry:
         finds the key present, skips the fetch, and resolves artefacts whose
         items were never retrieved — a codelist with zero codes and no error.
 
-        **So is the depth the projection reaches** (GH-271). A `Select` that
+        **So is the depth the projection reaches.** A `Select` that
         reads `dataflow.dsd.id` needs `references=children`, and its plan alone
         asks for `none`. Keyed on the derived `references=` value, as `detail=`
         is: keyed on the plan alone, a `collect()` that fetched with `none`
@@ -780,13 +780,12 @@ class RestRegistry:
         let an artefact the provider has since withdrawn keep answering, which
         is the defect this exists to remove.
 
-        **On the store's session, never on `store.connection`.** #300's rule,
-        and the first draft of this method broke it — writing scope rows on the
-        base connection from a thread while another read observations on it
-        made `test_alternating_questions_on_one_dataflow_do_not_interleave`
-        flaky, which is the #75 corruption mode arriving by a new route. The
-        same mistake `_current_catalog` had made, found the same way.
+        **On the store's session, never on `store.connection`.** Writing scope
+        rows on the base connection from one thread while another reads
+        observations on it interleaves their row buffers;
+        `test_alternating_questions_on_one_dataflow_do_not_interleave` pins it.
         """
+        # The per-thread-session rule is #300; the row-buffer corruption is #75.
         with store.session() as session:
             session.execute("DELETE FROM sdmx.fetch_scope WHERE fetch_key = ?", [scope])
             urns: list[str] = []
@@ -1215,15 +1214,14 @@ class RestRegistry:
         opened — `memory` for the in-memory one this registry builds itself, a
         file's stem for a `store`.
 
-        **Run on the store's per-thread handle, not on `.connection`.** That is
-        #300's rule, and this line was the last place in `src/` breaking it.
+        **Run on the store's per-thread handle, not on `.connection`.**
         `DuckDBPyConnection` is not thread-safe: two threads executing on the
-        base connection overwrite each other's row buffer (#75), so `fetchone`
+        base connection overwrite each other's row buffer, so `fetchone`
         returns `None` and the "DuckDB always answers this" branch below fires.
-        It was reachable after all — the concurrency tests hit it on roughly
-        one run in three before this changed, which is why the `pragma: no
-        cover` marking it unreachable is gone.
+        On the base connection the concurrency tests reach that branch on
+        roughly one run in three.
         """
+        # The per-thread-session rule is #300; the row-buffer corruption is #75.
         rows = self._query_store().execute("SELECT current_database()")
         if not rows:
             msg = "the query store did not report a current database"
@@ -1297,7 +1295,7 @@ class RestRegistry:
                 self._client.stream_data_at(request.path, request.params, to=csv_path)
                 schema, _, name = root.binding.table_location.partition(".")
                 # A provider's response is read here, in full, so what DuckDB
-                # cannot read is reported as the response's fault (GH-247).
+                # cannot read is reported as the response's fault.
                 with reading_csv(structure=root.dsd.id):
                     DuckDBDataStore.from_registry(self._query_store()).ingest_csv(
                         schema=schema,

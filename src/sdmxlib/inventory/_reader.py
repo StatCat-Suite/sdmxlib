@@ -1,4 +1,4 @@
-"""Reading a catalog's Inventory through a `fetch` callable, and the two views of it (GH-251).
+"""Reading a catalog's Inventory through a `fetch` callable, and the two views of it.
 
 sdmxlib holds no blob client (spec §11.5): a reader is given
 ``fetch(path) -> bytes | None``, a path relative to the catalog root to its

@@ -1,4 +1,4 @@
-"""Annotation overlays: change display annotations without rebuilding an edition (GH-70).
+"""Annotation overlays: change display annotations without rebuilding an edition.
 
 An `Overlay` is a versioned document of ordered entries. Each picks targets
 with a selector, and sets, adds or removes annotations of one type on them.
@@ -329,8 +329,7 @@ def apply_overlays(
             artefact or item no entry selects is returned as it was.
         overlays: Applied in order.
         merge: Per annotation type, how a ``set`` combines with what is there
-            ([GH-19](https://github.com/StatCat-Suite/sdmxlib/issues/19)'s
-            typed annotation vocabularies will supply these); replace
+            (typed annotation vocabularies will supply these); replace
             by default.
         audience: Apply only the entries scoped to it and the unscoped
             ones; None applies every entry.
@@ -338,6 +337,7 @@ def apply_overlays(
     Returns:
         A `StructureMessage` for a message, a list for a sequence.
     """
+    # The typed annotation vocabularies that will supply `merge` are GH-19.
     selected = [applied(o, audience) for o in overlays]
     _refuse_texts(selected)
     plan = _Plan(selected, merge or {})

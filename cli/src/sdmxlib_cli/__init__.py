@@ -1,4 +1,4 @@
-"""``sdmxlib``: the command line over the library's edition tools (GH-67).
+"""``sdmxlib``: the command line over the library's edition tools.
 
 A separate distribution, ``sdmxlib-cli``, so ``sdmxlib`` itself never depends on
 typer. Each command is a thin wrapper: the work is the library's, and is

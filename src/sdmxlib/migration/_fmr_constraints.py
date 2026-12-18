@@ -1,4 +1,4 @@
-"""The FMR rules for a constraint's content: what FMR 12.5.0 serves back changed (GH-452).
+"""The FMR rules for a constraint's content: what FMR 12.5.0 serves back changed.
 
 Recorded by `bench/fmr/registry_rules.py` (``read-back-constraints`` and
 ``read-back-constraint-details``), one feature per constraint. FMR keeps an

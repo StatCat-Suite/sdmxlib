@@ -1,4 +1,4 @@
-"""A data file read where it lies, as an `ObsQuery` (#516).
+"""A data file read where it lies, as an `ObsQuery`.
 
 `reg.scan_csv(path)` answers with the same query a store's own observations
 do, so a file gets `pivot`, `validate`, the sinks and labels through the one

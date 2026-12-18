@@ -125,7 +125,7 @@ class HttpxOptions(_HttpxTransportFields, _HttpxAuthField, total=False, closed=T
 #: `api.resources`.
 _RESOURCE_PATH_21: dict[str, str] = {
     "DataConstraint": "contentconstraint",
-    # 2.1 constrains metadata with a ContentConstraint too (GH-23).
+    # 2.1 constrains metadata with a ContentConstraint too.
     "MetadataConstraint": "contentconstraint",
 }
 
@@ -238,7 +238,7 @@ def _check_structure_head(response: httpx2.Response, head: bytes, fmt: Structure
 
 
 def _require_csv(response: httpx2.Response, *, accept: str, url: str) -> None:
-    """Refuse an observation fetch's response that is not CSV (GH-50).
+    """Refuse an observation fetch's response that is not CSV.
 
     The data plane hands the body to DuckDB's CSV reader, which reads an
     SDMX-ML document as a CSV of one malformed column. BIS answers
@@ -250,6 +250,7 @@ def _require_csv(response: httpx2.Response, *, accept: str, url: str) -> None:
     Raises:
         ValueError: If the response says it is something other than CSV.
     """
+    # The providers' CSV answers were checked live in GH-50.
     header = response.headers.get("content-type")
     if not header:
         return
@@ -292,7 +293,7 @@ def _now() -> datetime:
 
 #: Returned instead of a message when the provider confirmed nothing changed —
 #: either a 304, or a stored window that has not expired so no request was made
-#: at all. The caller reuses what it already has (#339).
+#: at all. The caller reuses what it already has.
 #:
 #: A sentinel rather than `None`, which `get_artefact` cannot use: `None` there
 #: would be indistinguishable from a 404, and §5.8 spent a whole change making
@@ -308,7 +309,7 @@ class SdmxClient:
     **Caches freshness, never artefacts.** Artefacts are the Session's
     business, interned by pinned URN. What lives here is what one response said
     about *re-asking* it — `ETag`, `Last-Modified`, `max-age` — which is HTTP's
-    question and belongs at the HTTP layer (#339). Bodies are deliberately not
+    question and belongs at the HTTP layer. Bodies are deliberately not
     stored: the artefacts are already held one layer up, and the only thing
     this needs to answer is whether the pointer moved.
 
@@ -350,7 +351,7 @@ class SdmxClient:
         self._freshness_size = freshness_size
         self._freshness_lock = threading.Lock()
         self._v3 = api.startswith(("3", "2.0"))
-        #: What an observation fetch asks for (GH-50): the provider's, else
+        #: What an observation fetch asks for: the provider's, else
         #: the SDMX-CSV the API version defines.
         self._csv_media_type = (
             csv_media_type or (DataFormat.SDMX_CSV_2_0_0 if self._v3 else DataFormat.SDMX_CSV_1_0_0).media_type
@@ -486,7 +487,7 @@ class SdmxClient:
         """Which SDMX-REST generation this client speaks.
 
         Public because the *key* a caller builds depends on it — the time
-        dimension takes a segment on 2.2.2 and does not on 1.5 (#337) — so a
+        dimension takes a segment on 2.2.2 and does not on 1.5 — so a
         request builder must be able to ask rather than assume.
         """
         return "3.0" if self._v3 else "2.1"
@@ -507,7 +508,7 @@ class SdmxClient:
 
         **No freshness**, deliberately. This is the method
         `query._execute.StructureSource` declares, and a fetch that answered
-        `NOT_MODIFIED` would write no artefacts — leaving #340's scope
+        `NOT_MODIFIED` would write no artefacts — leaving the query's scope
         membership empty and the query with nothing to return. Only
         `get`-shaped reads, which have something held to fall back on, opt into
         freshness, via `get_artefact_if_changed`.
@@ -540,7 +541,7 @@ class SdmxClient:
         Returns `NOT_MODIFIED` when the request was for `latest` and the
         provider confirmed the pointer has not moved — by a 304, or by a
         `max-age` window that has not expired, in which case no request goes
-        out at all (#339). The caller reuses what it resolved last time.
+        out at all. The caller reuses what it resolved last time.
 
         Pinned versions never take that path: they name an immutable artefact,
         so there is no pointer to confirm and the caller has already answered
@@ -654,7 +655,7 @@ class SdmxClient:
         return f"{self._endpoint}/data/{agency},{id},{version}/{key}"
 
     def get_availability(self, agency: str, id: str, version: str, key: str) -> StructureMessage | None:
-        """The provider's answer to a dataflow's availability query, every component, in ``exact`` mode (GH-10).
+        """The provider's answer to a dataflow's availability query, every component, in ``exact`` mode.
 
         ``/availability/dataflow/{agency}/{id}/{version}/{key}/all`` on 3.0 and
         ``/availableconstraint/{agency},{id},{version}/{key}/all/all`` on 2.1,
