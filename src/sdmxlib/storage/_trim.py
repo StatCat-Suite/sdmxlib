@@ -1,4 +1,4 @@
-"""What a sealed store leaves out, and puts back when a builder extends it (GH-165).
+"""What a sealed store leaves out, and puts back when a builder extends it.
 
 A sealed edition is never written, so its keys enforce nothing; their
 indexes cost it space on every tier-1 pull, and some buy reads. Measured on

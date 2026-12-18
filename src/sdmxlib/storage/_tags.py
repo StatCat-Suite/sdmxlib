@@ -1,4 +1,4 @@
-"""The ``tags`` check in SQL: every language tag a store holds is in its normalised form (GH-280).
+"""The ``tags`` check in SQL: every language tag a store holds is in its normalised form.
 
 The store writers write what an `InternationalString` holds, which is
 normalised, and the store readers trust it rather than check every row. A store

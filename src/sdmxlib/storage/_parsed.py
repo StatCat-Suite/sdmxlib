@@ -1,4 +1,4 @@
-"""Parse a fixed store read once, and execute the parse after that (GH-39).
+"""Parse a fixed store read once, and execute the parse after that.
 
 DuckDB 2.0's parser costs about ten times 1.5's: 339 µs to parse a 961-character
 statement against 30 µs, which is most of what a point read lost in the upgrade
@@ -24,6 +24,8 @@ back, and it would hold a slot until evicted.
 `lambda_syntax`). sdmxlib never changes them; a caller who does should not
 expect a parse cached under the old setting to follow.
 """
+
+# The parser measurement is in GH-39.
 
 from typing import Protocol
 

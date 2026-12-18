@@ -1,4 +1,4 @@
-"""The ``references`` check in SQL: every stored reference names something in the store (GH-129).
+"""The ``references`` check in SQL: every stored reference names something in the store.
 
 The references are the rows of ``sdmx.artefact_ref`` and the value of every
 reference column the declared edges name (`storage._edges.EDGES`), each held by
@@ -21,7 +21,7 @@ rarely runs.
 `held_targets` asks another store which of a set of targets it holds as a full
 artefact or an item of one, under the same spellings: a structure product's
 references may resolve in the catalog's other structure products (sharded
-catalog spec §6.5 item 9, GH-351).
+catalog spec §6.5 item 9).
 """
 
 from collections.abc import Collection

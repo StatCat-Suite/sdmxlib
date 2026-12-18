@@ -51,8 +51,8 @@ def istring_sql(column: str) -> str:
 
     DuckDB's MAP → Python `dict` conversion happens inside `fetchall`, before
     any of our code runs, and it is expensive: on the 2021 Census Profile's `CL_GEOGRAPHY`
-    the two label columns are **750 ms of a 916 ms fetch** for 579,951 rows
-    (#380). Serialising them to JSON in the engine and decoding with msgspec is
+    the two label columns are **750 ms of a 916 ms fetch** for 579,951 rows.
+    Serialising them to JSON in the engine and decoding with msgspec is
     2.3x faster end to end — 1358 ms to 580 ms, for byte-identical
     `InternationalString`s — because it moves one dict-per-row-per-label out of
     DuckDB's row materialiser and into a decoder written for exactly this.
@@ -71,6 +71,7 @@ def istring_sql(column: str) -> str:
     The column name is interpolated, never a value — see CLAUDE.md "SQL style".
     Callers pass literals from the schema.
     """
+    # The measurements are in #380.
     return f"to_json({column})"
 
 
@@ -78,7 +79,7 @@ def json_to_istring(value: str | None) -> InternationalString:
     """What `istring_sql` selected, as an `InternationalString`.
 
     NULL arrives as `None` and an empty map as `"{}"`; both are the shared
-    empty (#377). Every awkward label value — embedded quotes, backslashes,
+    empty. Every awkward label value — embedded quotes, backslashes,
     newlines, non-ASCII, empty strings — round-trips identically to the MAP
     path, which `tests/unit/model/test_istring_sql_agrees_with_maps.py` holds.
     """
@@ -90,7 +91,7 @@ def json_to_istring(value: str | None) -> InternationalString:
 def map_to_istring(value: dict[str, str] | None) -> InternationalString:
     """A DuckDB `MAP` result as an `InternationalString`.
 
-    The store holds normalised tags, so they are trusted (GH-280).
+    The store holds normalised tags, so they are trusted.
     """
     return InternationalString._from_normalized(value) if value else InternationalString.EMPTY
 
@@ -98,11 +99,11 @@ def map_to_istring(value: dict[str, str] | None) -> InternationalString:
 def annotation_rows(cur: duckdb.DuckDBPyConnection, where: str, params: Sequence[object]) -> dict[str, Annotations]:
     """The annotations `where` selects, keyed by owner, read in one statement and their URLs in another.
 
-    `where` is a predicate on ``sdmx.annotation`` as ``a``. The URLs (#422)
-    were a correlated subquery in the first statement, one per annotation,
-    which DuckDB planned so badly for a point read that it cost 320 µs with no
-    annotations at all. Now they are read only when there are annotations,
-    under the same predicate, so the same one bound value.
+    `where` is a predicate on ``sdmx.annotation`` as ``a``. The URLs are read
+    only when there are annotations, under the same predicate, so the same one
+    bound value. A correlated subquery in the first statement, one per
+    annotation, is planned so badly by DuckDB for a point read that it costs
+    320 µs with no annotations at all.
 
     Raises:
         duckdb.Error: If `where` is not a predicate on ``a``.
@@ -190,7 +191,7 @@ def part_owner(urn: str, field: str, index: int) -> str:
     """The annotation owner of an artefact's unidentifiable part: ``<urn>#<field>[<index>]``.
 
     A value mapping, a cube region or a data key has no URN, and the annotation
-    table is keyed by owner (#422). The field and position name it uniquely
+    table is keyed by owner. The field and position name it uniquely
     within its artefact, the way the model reaches it — ``maps[3]``,
     ``regions[0]`` — and ``#`` cannot occur in a URN, so no owner key collides.
     """
@@ -218,10 +219,10 @@ def annotations_for_urns(cur: duckdb.DuckDBPyConnection, urns: Sequence[str]) ->
 
 
 def annotations_of_artefact(cur: duckdb.DuckDBPyConnection, artefact_urn: str) -> dict[str, Annotations]:
-    """Every annotation an artefact and its items own, keyed by owner (#443).
+    """Every annotation an artefact and its items own, keyed by owner.
 
-    By ``owner_artefact_urn``, the indexed column #145 added for the delete
-    cascade: one equality lookup however many items there are, where listing
+    By ``owner_artefact_urn``, the indexed column the delete cascade reads:
+    one equality lookup however many items there are, where listing
     the item URNs for `annotations_for_urns` would register half a million of
     them for the FED hierarchy.
     """
@@ -238,7 +239,7 @@ def _group_links_by_owner(
 
 
 def links_for_urns(cur: duckdb.DuckDBPyConnection, urns: Sequence[str]) -> dict[str, tuple[Link, ...]]:
-    """`annotations_for_urns` for links (#422): each owner's, in order; an owner with none is absent."""
+    """`annotations_for_urns` for links: each owner's, in order; an owner with none is absent."""
     if not urns:
         return {}
     with value_match(cur, list(urns)) as (match, params):
@@ -251,7 +252,7 @@ def links_for_urns(cur: duckdb.DuckDBPyConnection, urns: Sequence[str]) -> dict[
 
 
 def links_of_artefact(cur: duckdb.DuckDBPyConnection, artefact_urn: str) -> dict[str, tuple[Link, ...]]:
-    """`annotations_of_artefact` for links (#422): the artefact's and every item's, by owner."""
+    """`annotations_of_artefact` for links: the artefact's and every item's, by owner."""
     rows = cur.execute(
         "SELECT owner_urn, rel, url, urn, link_type, hreflang FROM sdmx.link WHERE owner_artefact_urn = ? "
         "ORDER BY owner_urn, position",
@@ -266,7 +267,7 @@ def codes_by_urn(conn: duckdb.DuckDBPyConnection, urns: Sequence[str], *, annota
     The targeted counterpart to loading a whole `Codelist`. Loading an item
     `Ref`'s entire parent scheme reads every code in it: on the 2021 Census
     Profile edition that makes a 28-node hierarchy cost 2.09 s because its
-    nodes reference `CL_GEOGRAPHY`, which has 579,951 codes (#378).
+    nodes reference `CL_GEOGRAPHY`, which has 579,951 codes.
 
     Reading only what was asked for is **never slower** and up to 178x faster.
     Measured, one batched read against loading the scheme:
@@ -283,6 +284,7 @@ def codes_by_urn(conn: duckdb.DuckDBPyConnection, urns: Sequence[str], *, annota
     why there is no threshold here: a branch that buys nothing at the crossover
     and 178x nowhere else is a knob with no setting worth choosing.
     """
+    # The measurements are in #378.
     urns = list(urns)
     if not urns:
         return {}
@@ -305,7 +307,7 @@ type _CodeRow = tuple[str, str | None, str | None, str | None, str | None, str |
 def _build_codes(cur: duckdb.DuckDBPyConnection, rows: list[_CodeRow], *, annotations: bool) -> list[tuple[str, Code]]:
     """`(code_urn, Code)` per row of `_CODE_COLUMNS`, annotations read in one batch."""
     anns = annotations_for_urns(cur, [row[-1] for row in rows]) if annotations else {}
-    # Links are read with the annotations, and skipped with them (#422).
+    # Links are read with the annotations, and skipped with them.
     links: dict[str, tuple[Link, ...]] = links_for_urns(cur, [row[-1] for row in rows]) if annotations else {}
     return [
         (
@@ -327,7 +329,7 @@ def _build_codes(cur: duckdb.DuckDBPyConnection, rows: list[_CodeRow], *, annota
 
 
 def geo_kind(conn: duckdb.DuckDBPyConnection, codelist_urn: str) -> tuple[str | None, str | None]:
-    """A codelist's geographic kind and grid definition; ``(None, None)`` for a plain one (#422)."""
+    """A codelist's geographic kind and grid definition; ``(None, None)`` for a plain one."""
     row: tuple[str, str | None] | None = first(
         conn.execute("SELECT geo_type, grid_definition FROM sdmx.geo_codelist WHERE codelist_urn = ?", [codelist_urn])
     )
@@ -345,7 +347,7 @@ def codes_by_id(
     the codelist does not hold are absent.
 
     One read plus the annotation read, whatever the codelist's size — the
-    SDMX-JSON data writer's per-component lookup (#410).
+    SDMX-JSON data writer's per-component lookup.
     """
     if not ids:
         return {}
@@ -392,7 +394,7 @@ def partial_closure(
 
 
 def codes_by_ids(conn: duckdb.DuckDBPyConnection, wanted: Mapping[str, Collection[str]]) -> dict[str, dict[str, Code]]:
-    """`codes_by_id` for several codelists at once: one code read, one annotation read, one link read (#441).
+    """`codes_by_id` for several codelists at once: one code read, one annotation read, one link read.
 
     The SDMX-JSON data writer asks one codelist per enumerated component, and a
     census DSD has 18: one at a time that was 54 statements and ~79 ms per
@@ -408,6 +410,7 @@ def codes_by_ids(conn: duckdb.DuckDBPyConnection, wanted: Mapping[str, Collectio
         Codelist URN → ``{code_id: Code}``, for every codelist in *wanted*.
         Ids a codelist does not hold are absent.
     """
+    # The measurements are in #441.
     asked = {urn: list(ids) for urn, ids in wanted.items() if ids}
     found: dict[str, dict[str, Code]] = {urn: {} for urn in wanted}
     if not asked:
@@ -443,17 +446,17 @@ def resolve_code_keys(
     that this reader deliberately stopped offering, because a caller who did
     not know to ask got wrong data rather than slow data.
 
-    What changed is the size, not the argument. That docstring justified the
-    eager read with "they were expensive, and they are not any more" — measured,
-    and true at the 10k-code fixture it was measured against. On the 2021 Census Profile's
-    579,951-code `CL_GEOGRAPHY` the annotation join plus its grouping is
-    **1109 ms of a 3.3 s collect, 32%** — more than building the `Code` objects
-    themselves (642 ms) — for 585,675 annotations of which 98% carry no text
-    (#381). So the flag is back, at the *call site* rather than as a default:
+    The annotations are cheap at a 10k-code fixture and costly at scale. On
+    the 2021 Census Profile's 579,951-code `CL_GEOGRAPHY` the annotation join
+    plus its grouping is **1109 ms of a 3.3 s collect, 32%** — more than
+    building the `Code` objects themselves (642 ms) — for 585,675 annotations
+    of which 98% carry no text. So the flag sits at the *call site* rather
+    than as a default:
     the caller states that it does not need them, and an empty `.annotations`
     is then their answer rather than our silence.
     """
     urns = [str(key[0]) for key in keys]
+    # The measurement is in #381.
     by_urn = codes_by_urn(conn, urns, annotations=annotations)
     # Re-ordered to the query's order, which a set match does not preserve.
     return [by_urn[urn] for urn in urns if urn in by_urn]
@@ -484,7 +487,7 @@ def hcodes_by_urn(
     """The hierarchy nodes with these item URNs, read in one batched query.
 
     `codes_by_urn`'s counterpart. A node's URN is its hierarchy's item prefix
-    plus its *path* (#439), which is also what a reference to it carries, so
+    plus its *path*, which is also what a reference to it carries, so
     the stored `node_urn` matches a reference directly and resolving one node
     does not load a 499,143-node tree. URNs with no node are absent.
     """
@@ -545,7 +548,7 @@ def codelist_extensions(conn: duckdb.DuckDBPyConnection, urn: str) -> tuple[Code
     Two queries rather than a join: an extension with no selection must still
     appear, and the members are ordered within their extension, so grouping
     them client-side keeps both without a LEFT JOIN whose NULL row means two
-    different things (#160).
+    different things.
     """
     extension_rows = conn.execute(
         """
@@ -615,7 +618,7 @@ def build_representation(
 ) -> Representation:
     """Build a representation (a codelist or value-list Ref, or a Facet) from component row fields.
 
-    `sentinel_values` is the raw ``sentinel_values`` column (#422) — a list of
+    `sentinel_values` is the raw ``sentinel_values`` column — a list of
     ``{value, name, description}`` structs, or NULL — for a text format's.
     """
     if repr_kind == "enumeration" and codelist_urn:
@@ -683,7 +686,7 @@ def build_enumeration_format(
     start_time: str | None = None,
     end_time: str | None = None,
 ) -> Facet | None:
-    """A component's `enumeration_format` from its `enum_*` columns, or None (#438).
+    """A component's `enumeration_format` from its `enum_*` columns, or None.
 
     None when every column is NULL: no format was stored. Built through
     `build_representation`'s facet arm, so the two read one facet the same way.
@@ -732,11 +735,9 @@ def build_enumeration_format(
 def read_levels(conn: duckdb.DuckDBPyConnection, urn: str) -> tuple[Level, ...]:
     """A hierarchy's declared levels, with their coding formats.
 
-    Read in one place because there are now three callers — the eager reader,
-    the lazy proxy, and `resolve_hcode_keys` below — and the first two had
-    already diverged in what they selected. A level's `coding_format` was
-    dropped by both (#160); adding it to one would have left `get(eager=True)`
-    and `get()` answering differently, which is the shape #322 was.
+    Read in one place for its three callers — the eager reader, the lazy
+    proxy, and `resolve_hcode_keys` below — so `get(eager=True)` and `get()`
+    select the same columns, a level's `coding_format` among them.
 
     It lives here rather than in `readers` because `resolve` is the lower
     module — `readers` imports from it, not the other way round — and the third
@@ -747,6 +748,8 @@ def read_levels(conn: duckdb.DuckDBPyConnection, urn: str) -> tuple[Level, ...]:
     The facet columns are named from `FACET_COLUMN_NAMES`, so the SELECT
     cannot list a set the table does not have.
     """
+    # Regression: #160 dropped `coding_format` from both readers; #322 is the
+    # eager and lazy readers answering differently.
     columns = ", ".join(FACET_COLUMN_NAMES)
     rows = conn.execute(
         f"""
@@ -761,7 +764,7 @@ def read_levels(conn: duckdb.DuckDBPyConnection, urn: str) -> tuple[Level, ...]:
         """,
         [urn],
     ).fetchall()
-    # A level's annotations are owned by its own item URN (#442) — one read
+    # A level's annotations are owned by its own item URN — one read
     # for the hierarchy's levels, skipped when it declares none, which is
     # nearly every hierarchy.
     anns = annotations_for_urns(conn, [level_urn(urn, str(row[0])) for row in rows]) if rows else {}
@@ -833,8 +836,7 @@ def read_levels(conn: duckdb.DuckDBPyConnection, urn: str) -> tuple[Level, ...]:
 def level_urn(hierarchy_urn: str, level_id: str) -> str:
     """The item URN a hierarchy's `Level` is stored under — its annotations' owner.
 
-    One spelling for the writer and `read_levels` both (#442): a Level had no
-    owner URN at all until its annotations needed one, and two hand-written
+    One spelling for the writer and `read_levels` both: two hand-written
     copies of an item-URN grammar is how `_component_urn` and `_make_item_urn`
     came to need a comment saying they mirror each other. The class pair is
     the Level's own declaration, as for every other item.

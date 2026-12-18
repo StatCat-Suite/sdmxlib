@@ -12,7 +12,7 @@ Example:
     cm = readers.code_map(conn, codelist_urn, lang="en")  # {code_id: label}
 
 
-`Any` in this module is the untyped shell, deliberately (#288). Row tuples come
+`Any` in this module is the untyped shell, deliberately. Row tuples come
 back from DuckDB with no static type, and their values flow straight into typed
 domain constructors — ``Code(id=row[0], name=...)``. Converting the row types to
 ``tuple[object, ...]`` was measured: 36 errors, every one a value needing a
@@ -22,10 +22,12 @@ untyped shell": parse, validate, hand typed objects inward. The narrowings would
 restate the schema in Python and go stale against it.
 
 What is *not* excused by that: an `Any` that rides out through a public
-signature. `_read_spine` returns a `SpineRow` TypedDict for exactly that reason
-(#285), and `get_artefact` carries a scoped ``# noqa: ANN401`` explaining why
+signature. `_read_spine` returns a `SpineRow` TypedDict for exactly that reason,
+and `get_artefact` carries a scoped ``# noqa: ANN401`` explaining why
 its dispatch has no static type.
 """
+
+# The measurement behind the untyped shell is in #288.
 
 from collections.abc import Callable, Mapping
 from datetime import date, datetime
@@ -204,7 +206,7 @@ def _read_name_and_description(
     conn: duckdb.DuckDBPyConnection,
     owner_urn: str,
 ) -> tuple[InternationalString, InternationalString]:
-    """A maintainable's name and description, in one statement (#426).
+    """A maintainable's name and description, in one statement.
 
     Every reader needs both, so one query reads them. In DuckDB a
     point lookup costs ~0.4 ms however little it returns, so a statement saved
@@ -213,6 +215,7 @@ def _read_name_and_description(
     simple statements (2.3 ms against 1.1 ms) — DuckDB's per-statement cost
     grows with the plan, so simple statements beat one wide one.
     """
+    # The measurements are in #426.
     rows = conn.execute(
         parsed(
             conn,
@@ -250,17 +253,18 @@ def _read_annotations_subtree(
     By ``owner_artefact_urn``, the indexed column the writer sets on every
     annotation an artefact owns: its own, every code / concept / component /
     hierarchy node's, and its unidentifiable parts' (``<artefact urn>#...``,
-    `resolve.part_owner`). It is the equality the delete cascade relies on
-    (#145), and `resolve.annotations_of_artefact` reads by it too (#443).
+    `resolve.part_owner`). It is the equality the delete cascade relies on,
+    and `resolve.annotations_of_artefact` reads by it too.
 
-    It replaced ``owner_urn = ? OR owner_urn LIKE '%=<suffix>.%' OR
-    starts_with(owner_urn, '<urn>#')``, which selected the same rows but could
-    use no index: on a 585,675-row annotation table, 21 ms to find a DSD's 2
-    annotations, and most of `LocalRegistry.obs()` (#426).
+    ``owner_urn = ? OR owner_urn LIKE '%=<suffix>.%' OR
+    starts_with(owner_urn, '<urn>#')`` selects the same rows but can use no
+    index: on a 585,675-row annotation table, 21 ms to find a DSD's 2
+    annotations, and most of `LocalRegistry.obs()`.
 
     Returns ``{owner_urn: Annotations}`` for owners that have at least one
     annotation. Callers should default missing keys to ``Annotations()``.
     """
+    # The measurement is in #426.
     return _read_annotations_for_owners_predicate(conn, "owner_artefact_urn = ?", [artefact_urn])
 
 
@@ -282,8 +286,8 @@ class SpineRow(TypedDict):
 
     A `TypedDict` rather than ``dict[str, Any]`` because the shape is fixed and
     the read sites are not: ten per-type readers pull 31 fields out of this
-    between them, and as an untyped map a mistyped key was a ``KeyError`` at
-    runtime and a wrong value type was nothing at all (#285).
+    between them, and as an untyped map a mistyped key would be a ``KeyError``
+    at runtime and a wrong value type nothing at all.
     """
 
     artefact_type: str
@@ -299,7 +303,7 @@ class SpineRow(TypedDict):
     structure_url: str | None
     is_partial: bool
     is_partial_language: bool
-    #: The artefact's own links, and how many its items hold (#422) — read
+    #: The artefact's own links, and how many its items hold — read
     #: with the row, so an artefact with none pays no statement for them.
     links: tuple[Link, ...]
     item_links: int
@@ -360,13 +364,14 @@ def _read_spine(conn: duckdb.DuckDBPyConnection, urn: str) -> SpineRow | None:
 
 
 def _links_of(conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineRow) -> dict[str, tuple[Link, ...]]:
-    """Every link an artefact and its items hold, by owner URN (#422).
+    """Every link an artefact and its items hold, by owner URN.
 
     The artefact's own came with its spine row, with a count of its items';
     only when that count is not zero is there a statement to pay — which, for
-    a construct nearly every registry leaves out, keeps a `get()` at the cost
-    #426 pinned.
+    a construct nearly every registry leaves out, keeps a `get()` at its
+    measured cost.
     """
+    # The cost of a `get()` is measured in #426.
     if meta["item_links"]:
         return _links_of_artefact(conn, urn)
     return {urn: meta["links"]} if meta["links"] else {}
@@ -400,7 +405,7 @@ class SpineKwargs(_SpineFields, closed=True):
 class SpineKwargs21(_SpineFields, closed=True):
     """The spine of an artefact SDMX 2.1 gives an `isFinal`: plus `legacy_is_final`.
 
-    `is_final` itself is derived from the version (#420) and never passed. The
+    `is_final` itself is derived from the version and never passed. The
     classes 3.0 introduced or promoted to maintainables — `Hierarchy`, the
     maps, `HierarchyAssociation`, the metadata provision agreement, the
     metadata provider scheme — have no 2.1 `isFinal` to keep, nor do the
@@ -413,16 +418,14 @@ class SpineKwargs21(_SpineFields, closed=True):
 def _spine_kwargs(meta: SpineRow) -> SpineKwargs:
     """Every spine field, so no reader can construct an artefact missing one.
 
-    Nineteen readers each wrote these seven kwargs by hand, and seven of them
-    forgot the same two: `is_final` and `uri` were stored correctly and read
-    back as their defaults, on Categorisation, CategoryScheme, ConceptScheme,
-    Dataflow, HierarchyAssociation, ProvisionAgreement and RepresentationMap
-    (#320). Patching the seven would have left the twentieth reader free to be
-    written the same way, so the list is written once here instead.
+    The list is written once here, so a reader cannot leave a stored field
+    such as `is_final` or `uri` to read back as its default.
 
     A field added to `MaintainableArtefact` now belongs in exactly two places
     — the DDL and this dict — and reaches every reader from the second.
     """
+    # Regression: #320, where seven hand-written readers read `is_final` and
+    # `uri` back as their defaults.
     return {
         "id": meta["resource_id"],
         "maintainer": Agency(id=meta["agency_id"]),
@@ -507,7 +510,7 @@ def _read_codelist_eager(conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineR
 
 
 def _read_value_list(conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineRow) -> ValueList:
-    """Read a ValueList with its values, in order (#422)."""
+    """Read a ValueList with its values, in order."""
     name, desc = _read_name_and_description(conn, urn)
     annotations_by_owner = _read_annotations_subtree(conn, urn)
     rows = conn.execute(
@@ -848,9 +851,9 @@ def _read_data_structure(conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineR
                 measures.append(comp)
 
     groups = _read_groups(conn, urn, annotations_by_owner)
-    # One statement for both SDMX 3.0 additions (#422): a DSD without them,
+    # One statement for both SDMX 3.0 additions: a DSD without them,
     # which is every 2.1 one, should not pay a round trip each.
-    # And what the DSD holds of itself (#422), in the same round trip.
+    # And what the DSD holds of itself, in the same round trip.
     msd_urn, usage_rows, dim_list_uri, attr_list_uri, measure_list_uri, evolving = first(
         conn.execute(
             parsed(
@@ -970,7 +973,7 @@ def _read_concept_scheme(conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineR
         [urn],
     ).fetchall()
     # The core representation's columns, then its enumeration format's, then
-    # the ISO reference's three (#422).
+    # the ISO reference's three.
     head = 24
     tail = head + len(ENUMERATION_FORMAT_COLUMN_NAMES)
 
@@ -1064,7 +1067,7 @@ def _read_concept_scheme(conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineR
 def _assemble[N: SupportsId](
     children_map: Mapping[str | None, list[str]], build: Callable[[str, ItemList[N]], N]
 ) -> ItemList[N]:
-    """The roots of a tree whose nodes are built leaves first, each once, with its children (#492).
+    """The roots of a tree whose nodes are built leaves first, each once, with its children.
 
     A frozen node cannot be given its children after it is built, so each is
     built after them: an iterative post-order walk from the roots, which the
@@ -1114,7 +1117,7 @@ def _read_hierarchy(conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineRow) -
     ).fetchall()
 
     # Deepest first, as `LazyHierarchy.materialize` reads them: a frozen node
-    # cannot be given its children later (#492), so each is built after them.
+    # cannot be given its children later, so each is built after them.
     # Keyed by the parent's *path* — a node id may repeat in another branch
     # (#439) — and siblings stay in position order.
     children_by_parent: dict[str | None, list[HierarchicalCode]] = {}
@@ -1129,7 +1132,7 @@ def _read_hierarchy(conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineRow) -
         if level_id:
             # An undeclared level is kept, as `LazyHierarchy.materialize` keeps
             # it, not dropped: the two paths disagreed, and dropping it hid
-            # from the check below what it refuses (#455, #492).
+            # from the check below what it refuses (#455).
             level = levels_by_id.get(level_id)
             if level is None:
                 level = Level(id=level_id)
@@ -1201,7 +1204,7 @@ def _release_calendar(row: object, at: int) -> ReleaseCalendar | None:
 
 
 def _read_constraint_attachment(conn: duckdb.DuckDBPyConnection, urn: str) -> ConstraintAttachment:
-    """A constraint's attachment, every alternative and in order (#422)."""
+    """A constraint's attachment, every alternative and in order."""
     row = first(
         conn.execute(
             "SELECT attachment_data_provider_urn, simple_data_sources FROM data_constraint WHERE urn = ?", [urn]
@@ -1241,7 +1244,7 @@ def _read_constraint_attachment(conn: duckdb.DuckDBPyConnection, urn: str) -> Co
 def _read_data_constraint(conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineRow) -> DataConstraint | None:
     """Read a DataConstraint from relational tables."""
     name, desc = _read_name_and_description(conn, urn)
-    # Its regions' and keys' too, keyed by `part_owner` (#422).
+    # Its regions' and keys' too, keyed by `part_owner`.
     by_owner = _read_annotations_subtree(conn, urn)
     links = _links_of(conn, urn, meta)
     anns = by_owner.get(urn, Annotations.EMPTY)
@@ -1278,7 +1281,7 @@ def _read_data_constraint(conn: duckdb.DuckDBPyConnection, urn: str, meta: Spine
 
 
 def _read_metadata_constraint(conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineRow) -> MetadataConstraint:
-    """Read a MetadataConstraint from relational tables (GH-23)."""
+    """Read a MetadataConstraint from relational tables."""
     name, desc = _read_name_and_description(conn, urn)
     links = _links_of(conn, urn, meta)
     row = first(
@@ -1366,7 +1369,7 @@ def _read_value_sets(
     selection_table: str,
     value_table: str,
 ) -> tuple[list[KeyValue], list[ComponentValueSet]]:
-    """A cube region's or a data key's selections, with their values (#433, #422).
+    """A cube region's or a data key's selections, with their values.
 
     The table and column names are literals at each caller, mirroring
     `writers._REGION_SETS` and `writers._KEY_SETS` — never input.
@@ -1389,7 +1392,7 @@ def _read_value_sets(
                 valid_to=valid_to,
             )
         )
-    # The selections themselves come from `{selection_table}` (#433): a
+    # The selections themselves come from `{selection_table}`: a
     # key with a time range, or with no values, has no value row.
     selection_rows = conn.execute(
         f"""
@@ -1454,7 +1457,7 @@ def _read_value_sets(
 def _read_regions(
     conn: duckdb.DuckDBPyConnection, urn: str, by_owner: dict[str, Annotations]
 ) -> tuple[CubeRegion, ...]:
-    """A constraint's cube regions, with their selections (#433)."""
+    """A constraint's cube regions, with their selections."""
     region_rows = conn.execute(
         "SELECT region_idx, is_included FROM cube_region WHERE constraint_urn = ? ORDER BY region_idx",
         [urn],
@@ -1477,7 +1480,7 @@ def _read_regions(
 def _read_data_key_sets(
     conn: duckdb.DuckDBPyConnection, urn: str, by_owner: dict[str, Annotations]
 ) -> tuple[DataKeySet, ...]:
-    """A constraint's key sets, each with its keys (#437, #479)."""
+    """A constraint's key sets, each with its keys."""
     included = conn.execute(
         "SELECT is_included FROM data_key_set WHERE constraint_urn = ? ORDER BY set_idx", [urn]
     ).fetchall()
@@ -1493,7 +1496,7 @@ def _read_data_key_sets(
 def _read_data_keys(
     conn: duckdb.DuckDBPyConnection, urn: str, by_owner: dict[str, Annotations]
 ) -> list[tuple[int, DataKey]]:
-    """A constraint's explicit observation keys, each with the set it is in (#437)."""
+    """A constraint's explicit observation keys, each with the set it is in."""
     # One `data_key` row per key, so a key with no values still exists; its
     # values come back in dimension order.
     keys = conn.execute(
@@ -1568,7 +1571,7 @@ def _read_category_scheme(conn: duckdb.DuckDBPyConnection, urn: str, meta: Spine
     ).fetchall()
 
     # Keyed by path: a category id may repeat in another branch (#439), and
-    # built after its children (#492).
+    # built after its children.
     pending: dict[str, partial[Category]] = {}
     children_map: dict[str | None, list[str]] = {}
 
@@ -1600,7 +1603,7 @@ def _read_category_scheme(conn: duckdb.DuckDBPyConnection, urn: str, meta: Spine
 
 
 def _read_reporting_taxonomy(conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineRow) -> ReportingTaxonomy:
-    """Read a ReportingTaxonomy from spine, `reporting_category` and the tables of what it names (GH-24)."""
+    """Read a ReportingTaxonomy from spine, `reporting_category` and the tables of what it names."""
     name, desc = _read_name_and_description(conn, urn)
     annotations_by_owner = _read_annotations_subtree(conn, urn)
     links = _links_of(conn, urn, meta)
@@ -1690,7 +1693,7 @@ def _read_categorisation(conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineR
 def _container_refs(
     conn: duckdb.DuckDBPyConnection, urn: str, fields: tuple[str, ...]
 ) -> dict[str, tuple[Ref[object], ...]]:
-    """A 2.1 grouping container's members, by the field they belong to (#395).
+    """A 2.1 grouping container's members, by the field they belong to.
 
     The mirror of `writers.put_container`. Neither container has a table:
     each is a maintainable plus lists of refs, which `artefact` and
@@ -1810,8 +1813,7 @@ def _contacts_by_owner(conn: duckdb.DuckDBPyConnection, owner_query: str, urn: s
 
     One bulk load rather than one per organisation, and shared between
     agencies and data providers because `Organisation` is one IM concept with
-    one contact shape — which is exactly what `DataProvider.contacts` being
-    dropped on write had obscured (#309).
+    one contact shape.
 
     `owner_query` selects the owner urns in scope. It is the only part that
     differs between callers and is built from an `OrganisationTable` constant,
@@ -2013,7 +2015,7 @@ def _read_representation_map(conn: duckdb.DuckDBPyConnection, urn: str, meta: Sp
 def _read_map_ends(
     conn: duckdb.DuckDBPyConnection, urn: str, parent_table: str
 ) -> tuple[Ref[object] | None, Ref[object] | None] | None:
-    """A scheme or structure map's source and target (#395); `None` when the row is absent."""
+    """A scheme or structure map's source and target; `None` when the row is absent."""
     row = first(conn.execute(f"SELECT source_urn, target_urn FROM {parent_table} WHERE urn = ?", [urn]))
     if row is None:
         return None
@@ -2026,15 +2028,16 @@ def _read_map_ends(
 def _read_map_parts(
     conn: duckdb.DuckDBPyConnection, urn: str, *, parent_table: str
 ) -> tuple[Ref[object] | None, Ref[object] | None, list[tuple[str, str, date | None, date | None]]] | None:
-    """Endpoints and ordered item maps for a concept- or category-scheme map (#395).
+    """Endpoints and ordered item maps for a concept- or category-scheme map.
 
     Shared because both store the same shape in `item_map`; the artefacts are
     built separately below, where each class's fields are known — the same
-    reason `put_container`'s readers are separate, recorded on #395.
+    reason `put_container`'s readers are separate.
 
     Returns `None` when the parent row is absent, which is how the callers
     report "not stored".
     """
+    # The reasoning is recorded on #395.
     ends = _read_map_ends(conn, urn, parent_table)
     if ends is None:
         return None
@@ -2098,7 +2101,7 @@ def _read_organisation_scheme_map(
 
 
 class _StructureMapParts(TypedDict, closed=True):
-    """A `StructureMap`'s SDMX 3.x lists beyond its component maps (#422)."""
+    """A `StructureMap`'s SDMX 3.x lists beyond its component maps."""
 
     epoch_maps: tuple[EpochMap, ...]
     date_pattern_maps: tuple[DatePatternMap, ...]
@@ -2112,7 +2115,7 @@ def _read_structure_map_parts(
     by_owner: dict[str, Annotations],
     links: dict[str, tuple[Link, ...]],
 ) -> _StructureMapParts:
-    """A structure map's date and value maps, from their four tables (#422)."""
+    """A structure map's date and value maps, from their four tables."""
 
     def item_annotations(kind: str, item_id: str) -> Annotations:
         return by_owner.get(_component_urn(urn, kind, item_id), Annotations.EMPTY)
@@ -2273,7 +2276,7 @@ def _read_metadata_structure(conn: duckdb.DuckDBPyConnection, urn: str, meta: Sp
     ).fetchall()
 
     # Keyed by path: an attribute id may repeat in another branch (#439).
-    # Built after its children, which a frozen attribute cannot be given later (#492).
+    # Built after its children, which a frozen attribute cannot be given later.
     pending: dict[str, partial[MetadataAttribute]] = {}
     children_map: dict[str | None, list[str]] = {}
 
@@ -2426,14 +2429,14 @@ def _build_reported_tree(
 
     Rows are ``(attribute_path, sibling_index, value_kind, scalar, i18n)``,
     ordered by ``ordinal``: a pre-order walk of the tree as written, so a
-    parent comes before its children and siblings come in their order
-    (GH-197). Paths are dot-joined attribute ids; repeated siblings carry an
+    parent comes before its children and siblings come in their order.
+    Paths are dot-joined attribute ids; repeated siblings carry an
     ``[N]`` suffix on the segment, e.g. ``"QUALITY.NOTE[1]"``.
     """
     # Nodes by full path (with [N] suffixes) so the tree structure is
     # unambiguous even with sibling repetition; every prefix, so an ancestor
     # with no row of its own still materialises, at its first descendant.
-    # Each node is built after its children, with its value (#492).
+    # Each node is built after its children, with its value.
     values: dict[str, ReportedAttributeValue | None] = {}
     children_map: dict[str | None, list[str]] = {}
     placed: set[str] = set()
@@ -2676,7 +2679,7 @@ def get_artefact(
 
     Returns ``None`` if the URN is not in the store. An eager build that
     breaks a rule `Registry.add` enforces raises `SdmxConformanceError`
-    carrying its `Refusal` (#492, `storage/_checked.py`) — or, when
+    carrying its `Refusal` (`storage/_checked.py`) — or, when
     ``refused`` is given, is recorded there by URN and answered ``None``, which
     is how a bulk read leaves one artefact out and reads on. A lazy facade is
     checked when it materialises.
@@ -2700,8 +2703,9 @@ def get_artefact(
     they outlive ``conn``; defaults to ``conn`` when not supplied
     (caller asserts ``conn`` will outlive the returned facade — only
     appropriate when ``conn`` *is* the long-lived connection, never when
-    it's a per-call cursor). See issue #75.
+    it's a per-call cursor).
     """
+    # The connection lifetimes are argued in #75.
     # The spine row, read once and handed on (#426): a reader that re-read it
     # would add a second point lookup, ~0.4 ms in DuckDB, to every `get()`.
     meta = _read_spine(conn, urn)
@@ -2719,7 +2723,7 @@ def get_artefact(
     reader = _READER_DISPATCH.get(artefact_type)
     if reader is None:
         return None
-    # Every eager build passes here once, before anything caches it (#492).
+    # Every eager build passes here once, before anything caches it.
     try:
         return checked(artefact_type, urn, lambda: reader(conn, urn, meta))
     except SdmxConformanceError as exc:
@@ -2736,12 +2740,11 @@ def _get_item(
     eager: bool,
     lazy_conn: duckdb.DuckDBPyConnection | None,
 ) -> SdmxItem | None:
-    """An item URN, answered through the scheme that holds it (#405).
+    """An item URN, answered through the scheme that holds it.
 
-    The ``artefact`` table keys maintainables, so an item URN misses it — and
-    `get_artefact` answered None for every `Code`, `Category` and `Dimension`
-    URN, while the same store held the item and `Registry.get` was documented
-    as looking an artefact up by URN.
+    The ``artefact`` table keys maintainables, so an item URN misses it. This
+    answers it through the scheme, so `get_artefact` finds every `Code`,
+    `Category` and `Dimension` URN the store holds, as `Registry.get` documents.
 
     Two lookups rather than an items index: the scheme, then the item inside
     it. For a codelist or a hierarchy the scheme comes back as a lazy facade,
@@ -2793,10 +2796,11 @@ def _facade_cursor(
 
     ``read`` when the caller already holds a per-call cursor — `get_artefact`
     always does — and otherwise a fresh one off ``conn``, so concurrent
-    constructions never share a row buffer (#75). Opening one costs two
+    constructions never share a row buffer. Opening one costs two
     statements' worth (the cursor and its ``USE``), which is why
-    `get_artefact` passes its own instead (#426).
+    `get_artefact` passes its own instead.
     """
+    # The cost of a cursor is measured in #426.
     if read is not None:
         return read
     return sdmx_cursor(conn)
@@ -2843,7 +2847,7 @@ def make_lazy_hierarchy(
     """Construct a LazyHierarchy from spine + localized_text + hierarchy_meta + levels.
 
     ``conn`` must be the long-lived connection — see
-    `make_lazy_codelist` for the rationale (issue #75).
+    `make_lazy_codelist` for the rationale.
 
     No flattening, no node materialisation, no Ref resolution. Returns
     ``None`` when the spine row is absent. ``read`` and ``meta`` as for
@@ -2890,7 +2894,7 @@ def code_map_for_dsd(
     Single JOIN query — no N+1. Per-call cursor as in `code_map`, and the same
     fallback: a code with no name in `lang` is labelled in the first language
     it holds, else by its id, never dropped, so this agrees with
-    `Codelist.code_map` (#398, GH-499).
+    `Codelist.code_map`.
 
     Raises:
         ValueError: If `lang` is not a well-formed language tag.

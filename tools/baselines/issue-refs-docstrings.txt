@@ -4,6 +4,6 @@
 58 bench
 1 cli/src
 2 fuzz
-503 src
+317 src
 1624 tests
 43 tools

@@ -120,7 +120,7 @@ def _to_arrow_array(values: list[object]) -> pa.Array:
             type=pa.map_(pa.string(), pa.string()),
         )
     if isinstance(sample, list) and sample and isinstance(sample[0], dict):
-        # A list of structs — the `sentinel_values` column (#422). Typed
+        # A list of structs — the `sentinel_values` column. Typed
         # explicitly: inferred, its MAP fields became structs keyed by the
         # first row's languages, and an empty description read back as one
         # with a null `en`.
@@ -154,9 +154,9 @@ def _map_pairs(value: object) -> list[tuple[object, object]] | None:
     """One MAP cell as key/value pairs, or ``None``.
 
     Narrowing per element rather than trusting the column's first non-null
-    sample: the type was `list[Any]`, so a mixed column type-checked and then
-    failed with an ``AttributeError`` from inside pyarrow, nowhere near the
-    artefact that caused it (#288).
+    sample: a mixed column fails here, naming the value's type, rather than
+    with an ``AttributeError`` from inside pyarrow, nowhere near the artefact
+    that caused it.
     """
     if value is None:
         return None
@@ -175,8 +175,9 @@ def _execute_bulk_insert(
     """Insert many rows via Arrow columnar ingestion.
 
     Avoids the multi-GB SQL parser allocation that VALUES-with-literals
-    causes for large bulk inserts (issue #66).
+    causes for large bulk inserts.
     """
+    # The parser allocation is measured in #66.
     if not rows:
         return
     columns = list(zip(*rows, strict=True))
@@ -248,7 +249,7 @@ def _put_spine(
             # text puts 1.9 after 1.10 (#311), and the input cannot change
             # while the artefact version does not.
             version_key(artefact.version),
-            # Baked for the same reason: derived from the version (#420).
+            # Baked for the same reason: derived from the version.
             is_final(artefact.version),
             getattr(artefact, "legacy_is_final", None),
             # UTC-naive, per `sdmxlib._time`: a `TIMESTAMP` column has no zone,
@@ -266,7 +267,7 @@ def _put_spine(
             # two NULLs rather than a timestamp implying a source.
             to_storage(datetime.now(UTC)) if source_registry is not None else None,
             getattr(artefact, "uri", None),
-            # A `SupportsUrn`, which declares none of these (#422).
+            # A `SupportsUrn`, which declares none of these.
             bool(getattr(artefact, "is_external_reference", False)),
             getattr(artefact, "service_url", None),
             getattr(artefact, "structure_url", None),
@@ -285,23 +286,24 @@ def _put_artefact_localized_text(
 
     Collects rows across both fields and all languages into a single bulk
     insert, one per artefact rather than one ``execute`` per (field, lang)
-    tuple (issue #139).
+    tuple.
 
     **Arrow rather than ``executemany``, and the difference is not small.**
     DuckDB's ``executemany`` probes every parameter *value* for a pandas
     null with a lazy ``import pandas``. pandas is not a dependency here and
     is not installed, and Python does not cache a failed import — so each
     probe re-walks ``sys.path``. Measured on 20,000 four-column rows:
-    ``executemany`` 4.90 s and 160,000 pandas lookups, Arrow 0.03 s and one
-    (#317). This was the last ``executemany`` in the writer; the rest
-    already went through `_execute_bulk_insert`.
+    ``executemany`` 4.90 s and 160,000 pandas lookups, Arrow 0.03 s and one.
+    The writer has no other ``executemany``; the rest go through
+    `_execute_bulk_insert`.
 
     Plain INSERT (not ``INSERT OR REPLACE``): all public writers run
     `_delete_artefact_cascade` first, so the rows are guaranteed
     absent. Avoiding ``OR REPLACE`` sidesteps a DuckDB ART-index/heap
-    desync bug that surfaced as #70 (``Failed to delete all rows from
-    index``) on cross-process re-ingest.
+    desync bug (``Failed to delete all rows from index``) on cross-process
+    re-ingest.
     """
+    # The measurement is in #317; the DuckDB index desync is #70.
     rows: list[tuple[str, str, str, str]] = []
     for field in ("name", "description"):
         istring: InternationalString | None = getattr(artefact, field, None)
@@ -314,7 +316,7 @@ def _put_artefact_localized_text(
 
 
 class _AnnotatedPart(Protocol):
-    """A map, mapping, region or key: annotated, not identifiable (#422)."""
+    """A map, mapping, region or key: annotated, not identifiable."""
 
     @property
     def annotations(self) -> Annotations: ...
@@ -324,12 +326,13 @@ class _AnnotationBatch:
     """Accumulator for annotation + annotation_text rows, and links.
 
     Collects rows across an entire artefact write and flushes them with a
-    single bulk-allocated id batch. Replaces the per-annotation
-    ``INSERT … RETURNING id`` roundtrip pattern that made persisting a
-    78k-code codelist take ~130 s (issue #66). An identifiable's links ride
-    along (#422): they are keyed as its annotations are, and written at the
-    same sites.
+    single bulk-allocated id batch. A per-annotation ``INSERT … RETURNING id``
+    round trip makes persisting a 78k-code codelist take ~130 s. An
+    identifiable's links ride along: they are keyed as its annotations are,
+    and written at the same sites.
     """
+
+    # The measurement is in #66.
 
     __slots__ = ("ann_rows", "artefact_urn", "link_rows", "text_rows", "url_rows")
 
@@ -337,16 +340,16 @@ class _AnnotationBatch:
         # The maintainable every row in this batch belongs to. A constructor
         # argument rather than a parameter on `add`, because one batch spans
         # exactly one artefact's write — so the ten `add` call sites, which
-        # pass *item* URNs, cannot get it wrong (#145).
+        # pass *item* URNs, cannot get it wrong.
         self.artefact_urn = artefact_urn
         # Each row: [owner_urn, owner_artefact_urn, ordinal, annotation_id, title, annotation_type, value]
         self.ann_rows: list[list[object]] = []
         # Each entry: (local_idx_into_ann_rows, lang, text). The local
         # index is resolved to a real annotation.id at flush time.
         self.text_rows: list[tuple[int, str, str]] = []
-        # Each entry: (local_idx_into_ann_rows, position, url, lang, link_urn, link_type) — #422.
+        # Each entry: (local_idx_into_ann_rows, position, url, lang, link_urn, link_type).
         self.url_rows: list[tuple[int, int, str, str | None, str | None, str | None]] = []
-        # Each row: [owner_urn, owner_artefact_urn, position, rel, url, urn, link_type, hreflang] — #422.
+        # Each row: [owner_urn, owner_artefact_urn, position, rel, url, urn, link_type, hreflang].
         self.link_rows: list[list[object]] = []
 
     def add(self, owner_urn: str, annotations: Annotations | None, links: tuple[Link, ...] = ()) -> None:
@@ -421,7 +424,7 @@ class _AnnotationBatch:
 def _put_part_annotations(
     conn: duckdb.DuckDBPyConnection, urn: str, field: str, parts: Sequence[_AnnotatedPart]
 ) -> None:
-    """Write the annotations of an artefact's unidentifiable parts, keyed by `part_owner` (#422).
+    """Write the annotations of an artefact's unidentifiable parts, keyed by `part_owner`.
 
     `parts` in the order the reader rebuilds them, so a part's index names it.
     """
@@ -541,7 +544,7 @@ def _item_urn_prefix(artefact: SupportsUrn, artefact_urn: str, item_class: str) 
     `_make_item_urn` parses the owner's URN and builds an `SdmxUrn` *per item*,
     and every caller loops over one artefact's items — so both are constant
     across the loop and only `item_id` varies. Writing the largest hierarchy in
-    the 2021 Census Profile edition went from **499,143 parses to 1** (#139).
+    the 2021 Census Profile edition went from **499,143 parses to 1**.
 
     **That count is the whole claim; end-to-end wall clock does not move
     measurably.** Interleaved A/B/A runs of the same write came out 6.60 s /
@@ -556,6 +559,7 @@ def _item_urn_prefix(artefact: SupportsUrn, artefact_urn: str, item_class: str) 
     `SdmxUrn.__str__` builds an item URN as exactly ``base + "." + item_id``,
     and the base here is made without an `item_id` so that is what it is.
     """
+    # The parse count and the A/B/A runs are in #139.
     parsed = SdmxUrn.parse(artefact_urn)
     base = SdmxUrn.make(
         type(artefact),
@@ -599,25 +603,20 @@ def _split_item_urn(urn: str) -> tuple[str, str] | None:
 
     The inverse of `_make_item_urn`, and deliberately beside it: both encode
     the same grammar, and splitting it across modules is how a downstream
-    consumer ends up doing it a third way in SQL (#372).
+    consumer ends up doing it a third way in SQL.
 
-    **Which class owns an item is not a table here.** It was — ten rows keyed
-    by item class, and the third copy of one fact: `validate_references`
-    carried another shape of it and expanded exactly one class for four
-    milestones (#404), and the readers indexed exactly one (#405). All three
-    now read `model._items.owner_classes`, which inverts the
+    **Which class owns an item is not a table here.** This and the readers
+    read `model._items.owner_classes`, which inverts the
     `sdmx_package` / `sdmx_class` pair the item classes declare, so a new
     item-bearing scheme is a declaration on the item rather than a row in each
     place that needs to know.
 
-    That widens what gets split, and the widening is safe by construction
-    rather than by inspection. The one consumer joins these columns to
-    ``dsd_component(dsd_urn, component_id)``, and an owner URN that is not a
-    `DataStructure` cannot equal a ``dsd_urn`` — different class in the URN —
-    so an owner this now places where the old map declined is inert for that
-    join and informative for anything reading the column. The old docstring's
-    worry, a wrong owner silently joining an association to the wrong
-    component, is about a *wrong* mapping and not about a complete one.
+    Every item class is split, and that is safe by construction. The one
+    consumer joins these columns to ``dsd_component(dsd_urn, component_id)``,
+    and an owner URN that is not a `DataStructure` cannot equal a ``dsd_urn``
+    — different class in the URN — so such an owner is inert for that join and
+    informative for anything reading the column. A *wrong* owner could join an
+    association to the wrong component; a complete mapping cannot.
 
     Args:
         urn: A URN string, item-level or not.
@@ -627,6 +626,8 @@ def _split_item_urn(urn: str) -> tuple[str, str] | None:
         rather than an item, or names an item class no scheme in the model
         holds.
     """
+    # Regression: #404 and #405, where two hand-kept copies of the owner
+    # table each covered one class.
     try:
         parsed = SdmxUrn.parse(urn)
     except SdmxParseError:
@@ -646,6 +647,8 @@ def _split_item_urn(urn: str) -> tuple[str, str] | None:
 # ── Delete helpers ──────────────────────────────────────────────────────
 
 
+# Regressions: #309 (orphaned contacts) and #395 (map kinds left out of the
+# cascade).
 #: Artefact type -> the DELETEs that clear *its* child and extension rows,
 #: in the order they must run. Full statements rather than (table, column)
 #: pairs because two of them are subqueries and one artefact needs three
@@ -654,14 +657,13 @@ def _split_item_urn(urn: str) -> tuple[str, str] | None:
 #: **Ordering inside a tuple is load-bearing.** `organisation_contact` rows
 #: are reached *through* their owner, so deleting agencies first leaves the
 #: subquery empty and the contacts orphaned — they then accumulate one
-#: duplicate set per re-add, silently (#309).
+#: duplicate set per re-add, silently.
 #:
 #: A type absent here has no child tables; it still gets the universal
 #: statements below. `test_the_cascade_covers_every_table_each_writer_writes`
 #: derives the truth by writing each kind and watching which tables gain rows,
-#: so this map cannot quietly fall behind the writers — which is exactly how
-#: #395's three new map kinds shipped uncascaded and raised a
-#: `ConstraintException` on re-ingest.
+#: so this map cannot quietly fall behind the writers, where a kind left out
+#: raises a `ConstraintException` on re-ingest.
 _CASCADE: Final[dict[str, tuple[str, ...]]] = {
     "Codelist": (
         "DELETE FROM code WHERE codelist_urn = ?",
@@ -810,7 +812,7 @@ _CASCADE: Final[dict[str, tuple[str, ...]]] = {
 
 
 def put_version_rewrite(conn: duckdb.DuckDBPyConnection, urn: str, original_version: str) -> None:
-    """Record the version `urn` was published at, before `add_all` rewrote it (#420)."""
+    """Record the version `urn` was published at, before `add_all` rewrote it."""
     conn.execute("INSERT OR REPLACE INTO version_rewrite VALUES (?, ?)", [urn, original_version])
 
 
@@ -818,9 +820,9 @@ def _delete_artefact_cascade(conn: duckdb.DuckDBPyConnection, urn: str, artefact
     """Delete all rows associated with an artefact URN, for *its* type.
 
     **Returns immediately when the artefact is not stored**, which on a fresh
-    materialisation is every artefact (#317).
+    materialisation is every artefact.
 
-    **Dispatched on the type (#144).** Running every statement in `_CASCADE`
+    **Dispatched on the type.** Running every statement in `_CASCADE`
     for every artefact would issue 40 `DELETE`s, of which roughly 34 are
     guaranteed no-ops, because writing a Dataflow cannot have left rows in
     `code`, `hierarchy_node` or thirty others. Measured on 627 MetadataSets
@@ -845,6 +847,7 @@ def _delete_artefact_cascade(conn: duckdb.DuckDBPyConnection, urn: str, artefact
     `test_the_cascade_precondition_holds_for_every_writer` asserts the
     ordering rather than trusting this paragraph.
     """
+    # The measurements are in #144 and #317.
     if first(conn.execute("SELECT 1 FROM artefact WHERE urn = ? LIMIT 1", [urn])) is None:
         return
     p = [urn]
@@ -950,7 +953,7 @@ def put_codelist(conn: duckdb.DuckDBPyConnection, cl: Codelist, *, source_regist
 
 
 def put_value_list(conn: duckdb.DuckDBPyConnection, vl: ValueList, *, source_registry: str | None = None) -> None:
-    """Write a ValueList to artefact + localized_text + value_item (#422)."""
+    """Write a ValueList to artefact + localized_text + value_item."""
     urn = str(artefact_urn(vl))
     _delete_artefact_cascade(conn, urn, "ValueList")
     _put_spine(conn, urn, "ValueList", vl, source_registry=source_registry)
@@ -977,7 +980,7 @@ def _put_codelist_extensions(
     An extension is also an outgoing edge, so the extended codelist goes into
     `artefact_ref` under the `extends` role as well — otherwise a composed
     codelist would be invisible to the inbound-reference index, and "what
-    depends on this codelist" would answer without its extenders (#160).
+    depends on this codelist" would answer without its extenders.
     """
     if not cl.extensions:
         return
@@ -1024,7 +1027,7 @@ def _ref_urn(value: object, *, owner: str, field: str) -> str | None:
     bare `Concept` at runtime, so passing the item itself would write
     `concept_urn = NULL`: the artefact would validate, round-trip, and lose the
     edge, and concept-driven discovery would answer `[]` against a catalogue
-    that plainly uses the concept (#279).
+    that plainly uses the concept.
 
     Both checkers catch it in typed code. A notebook, a JSON-driven builder or
     any untyped construction path is not checked, and that is where it bites.
@@ -1043,6 +1046,7 @@ def _ref_urn(value: object, *, owner: str, field: str) -> str | None:
             ceremony — and for an *item* it is not obvious, since the urn needs
             the parent scheme the component does not carry.
     """
+    # Regression: #279.
     if value is None:
         return None
     if isinstance(value, Ref):
@@ -1068,9 +1072,8 @@ def _representation_columns(rep: object) -> list[object]:
     column is nullable and a misplaced `None` reads exactly like an absent
     facet.
 
-    `hierarchy_level` is the fourth caller and the reason this was extracted
-    now (#160): a `Level.coding_format` is a plain `Facet`, so it takes the
-    facet arm and leaves `codelist_urn` null.
+    `hierarchy_level` is the fourth caller: a `Level.coding_format` is a plain
+    `Facet`, so it takes the facet arm and leaves `codelist_urn` null.
 
     Args:
         rep: A `Ref[Codelist]`, a `Facet`, or `None`.
@@ -1090,7 +1093,7 @@ def _facet_values(facet: Facet | None) -> list[object]:
     """A facet's columns, after `repr_kind` and `codelist_urn`.
 
     Also the `enum_*` group's values, which are the same eleven fields of a
-    component's `enumeration_format` (#438).
+    component's `enumeration_format`.
     """
     if facet is None:
         return [None] * (len(FACET_COLUMN_NAMES) - 2)
@@ -1114,7 +1117,7 @@ def _facet_values(facet: Facet | None) -> list[object]:
 
 
 def _iso_values(iso: ISOConceptReference | None) -> list[str | None]:
-    """A concept's ISO concept reference as its three columns (#422)."""
+    """A concept's ISO concept reference as its three columns."""
     if iso is None:
         return [None, None, None]
     return [iso.agency, iso.concept_scheme_id, iso.concept_id]
@@ -1156,8 +1159,7 @@ def _serialize_component(
     attachment: AttachmentLevel | None = getattr(comp, "attachment", None)
     attachment_str = attachment.value if attachment is not None else None
 
-    # A measure's usage has its own column, and an attribute's `usage_status`
-    # (#422): the column was declared and written NULL until a measure had one.
+    # A measure's usage has its own column, and an attribute's `usage_status`.
     measure_usage = None
     if comp_type == "Measure":
         measure_usage, usage_status = usage_status, None
@@ -1191,7 +1193,7 @@ def _serialize_component(
 
 
 def _sentinel_rows(rep: object) -> list[dict[str, object]] | None:
-    """A text format's sentinel values as the ``sentinel_values`` column (#422); NULL for none."""
+    """A text format's sentinel values as the ``sentinel_values`` column; NULL for none."""
     if not isinstance(rep, Facet) or not rep.sentinel_values:
         return None
     return [
@@ -1240,7 +1242,7 @@ def _add_descriptor_annotations(batch: _AnnotationBatch, dsd: DataStructure, urn
     """Queue the annotations of a DSD's component lists and groups.
 
     The lists are not modelled, but are identifiable: each one's annotations
-    are keyed by its own URN, whose id is its class (#422). A group's by its
+    are keyed by its own URN, whose id is its class. A group's by its
     `GroupDimensionDescriptor` URN.
     """
     for descriptor, annotations, links in (
@@ -1379,7 +1381,7 @@ def put_concept_scheme(
     refs: list[tuple[str, str, str, int | None]] = []
 
     if cs.concepts:
-        # Concepts nest within a scheme via `<str:Parent>` (#307), so ancestry
+        # Concepts nest within a scheme via `<str:Parent>`, so ancestry
         # is baked here exactly as it is for codes and categories — one walk at
         # write time, and `ancestors` / `descendants` become array containment
         # instead of a recursive CTE.
@@ -1483,7 +1485,7 @@ def put_hierarchy(conn: duckdb.DuckDBPyConnection, h: Hierarchy, *, source_regis
         )
         # A Level is identifiable, so its annotations hang off an item URN of
         # its own class like every other item's — `level_urn` is the one
-        # spelling, shared with `resolve.read_levels` (#442).
+        # spelling, shared with `resolve.read_levels`.
         for lv in h.levels:
             ann_batch.add(level_urn(urn, lv.id), lv.annotations, lv.links)
 
@@ -1554,7 +1556,7 @@ def put_hierarchy(conn: duckdb.DuckDBPyConnection, h: Hierarchy, *, source_regis
 
 
 class _ValueSetTables(NamedTuple):
-    """Where one kind of owner keeps its value sets: a cube region's, or a data key's (#422)."""
+    """Where one kind of owner keeps its value sets: a cube region's, or a data key's."""
 
     owner_column: str
     selection_table: str
@@ -1575,7 +1577,7 @@ def _put_value_sets(
     """A region's or a data key's selections, and their values, in order.
 
     A data key's are all components; a region's are its keys, then its
-    components, and `is_key` tells them apart on the way back (#433, #422).
+    components, and `is_key` tells them apart on the way back.
     """
     value_rows = [
         [
@@ -1650,7 +1652,7 @@ def _put_value_sets(
         )
 
 
-#: The attachment kinds a constraint may hold several of (#422): table,
+#: The attachment kinds a constraint may hold several of: table,
 #: its URN column, the `artefact_ref` role, and the `ConstraintAttachment` field.
 _ATTACHED_KINDS: Final = (
     ("data_constraint_dataflow", "dataflow_urn", "attachment_dataflow", "dataflows"),
@@ -1735,7 +1737,7 @@ def put_data_constraint(
     _put_refs(conn, refs)
 
 
-#: As `_ATTACHED_KINDS`, for a metadata constraint (GH-23).
+#: As `_ATTACHED_KINDS`, for a metadata constraint.
 _METADATA_ATTACHED_KINDS: Final = (
     ("metadata_constraint_msd", "msd_urn", "attachment_msd", "metadata_structures"),
     ("metadata_constraint_metadataflow", "metadataflow_urn", "attachment_metadataflow", "metadataflows"),
@@ -1780,7 +1782,7 @@ def _put_queryable_sources(
 def put_metadata_constraint(
     conn: duckdb.DuckDBPyConnection, mc: MetadataConstraint, *, source_registry: str | None = None
 ) -> None:
-    """Write a MetadataConstraint to relational tables (GH-23)."""
+    """Write a MetadataConstraint to relational tables."""
     urn = str(artefact_urn(mc))
 
     _delete_artefact_cascade(conn, urn, "MetadataConstraint")
@@ -1834,7 +1836,7 @@ def put_metadata_constraint(
 
 
 def _put_data_key_sets(conn: duckdb.DuckDBPyConnection, urn: str, key_sets: Sequence[DataKeySet]) -> None:
-    """A constraint's key sets, each with its ``is_included``, and their keys (#437, #479)."""
+    """A constraint's key sets, each with its ``is_included``, and their keys."""
     if not key_sets:
         return
     _execute_bulk_insert(
@@ -1943,7 +1945,7 @@ def put_category_scheme(
 
 
 #: Each class a reporting category may name, with its table, its column there,
-#: and the `artefact_ref` role of the edge (GH-24).
+#: and the `artefact_ref` role of the edge.
 _REPORTING_TARGETS: Final[dict[str, tuple[str, str, str]]] = {
     "DataStructure": ("reporting_category_dsd", "dsd_urn", "reporting_structure"),
     "MetadataStructure": ("reporting_category_msd", "msd_urn", "reporting_structure"),
@@ -1955,7 +1957,7 @@ _REPORTING_TARGETS: Final[dict[str, tuple[str, str, str]]] = {
 def put_reporting_taxonomy(
     conn: duckdb.DuckDBPyConnection, rt: ReportingTaxonomy, *, source_registry: str | None = None
 ) -> None:
-    """Write a ReportingTaxonomy to artefact, `reporting_category` and a table per kind it names (GH-24)."""
+    """Write a ReportingTaxonomy to artefact, `reporting_category` and a table per kind it names."""
     urn = str(artefact_urn(rt))
 
     _delete_artefact_cascade(conn, urn, "ReportingTaxonomy")
@@ -2063,7 +2065,7 @@ def put_container(
 ) -> None:
     """Write a 2.1 grouping container — `HierarchicalCodelist`, `StructureSet`.
 
-    **No table of its own** (#395). SDMX-ML 2.1 nests hierarchies inside a
+    **No table of its own.** SDMX-ML 2.1 nests hierarchies inside a
     `<str:HierarchicalCodelist>` and maps inside a `<str:StructureSet>`; 3.0
     removed both wrappers and promoted the members to top level, so sdmxlib
     models the container as a peer that *references* its members. That is a
@@ -2071,10 +2073,11 @@ def put_container(
     already hold — the container needs a kind, not a schema.
 
     Storing them is what makes `parse(xml, registry=…)` work on an ordinary
-    2.1 document again: 2.1 has no way to write a hierarchy *except* inside a
-    `HierarchicalCodelist`, so refusing the container refused the file (#394),
-    and dropping it lost the container's own name (#239).
+    2.1 document: 2.1 has no way to write a hierarchy *except* inside a
+    `HierarchicalCodelist`, so refusing the container would refuse the file,
+    and dropping it would lose the container's own name.
     """
+    # Regression: #394 (the file refused) and #239 (the name dropped).
     urn = str(artefact_urn(container))
     type_name = type(container).__name__
 
@@ -2157,11 +2160,12 @@ def _put_contacts(conn: duckdb.DuckDBPyConnection, owner_urn: str, contacts: Seq
     """Write an organisation's contacts.
 
     Every organisation scheme's items carry it, because each is an
-    `Organisation` in the IM with the identical `contacts` field. It was inline in the agency writer and the
-    provider writer simply had none, so `DataProvider.contacts` was dropped on
-    every write (#309) — the same shape of defect as `Concept.parent` (#307):
-    a model field with no storage behind it, silent on read and round-trip.
+    `Organisation` in the IM with the identical `contacts` field. One writer
+    for every scheme leaves none of them with a model field and no storage
+    behind it, which is silent on read and round-trip.
     """
+    # Regression: #309 (`DataProvider.contacts` dropped on write), the same
+    # shape of defect as `Concept.parent` in #307.
     for ordinal, contact in enumerate(contacts):
         conn.execute(
             """
@@ -2274,7 +2278,7 @@ def put_representation_map(
     """Write a RepresentationMap to its storage tables.
 
     Every endpoint — a codelist, a value list or a data type — and every
-    mapping, in order, each source value's flags included (#422).
+    mapping, in order, each source value's flags included.
     """
     urn = str(artefact_urn(rm))
 
@@ -2346,7 +2350,7 @@ def _put_map_body(
     child_table: str,
     child_owner_column: str,
 ) -> None:
-    """The endpoints and ordered pairs, for whichever of the three maps (#395).
+    """The endpoints and ordered pairs, for whichever of the three maps.
 
     Only the part that differs between them. Cascade, spine and text stay in
     each writer rather than being folded in here: they are the same three
@@ -2371,7 +2375,7 @@ def _put_map_body(
     columns: list[str]
     rows: list[list[object]]
     if isinstance(artefact, StructureMap):
-        # N:M, what maps the values, and 2.1's text format mapping (#422).
+        # N:M, what maps the values, and 2.1's text format mapping.
         columns = [
             child_owner_column,
             "ordinal",
@@ -2401,7 +2405,7 @@ def _put_map_body(
             if (mapped := _ref_urn_or_none(m.representation_map)) is not None
         ]
     else:
-        # An item map's validity (#422).
+        # An item map's validity.
         columns = [child_owner_column, "ordinal", "source_id", "target_id", "valid_from", "valid_to"]
         rows = [[urn, i, m.source_id, m.target_id, m.valid_from, m.valid_to] for i, m in enumerate(artefact.maps)]
     if rows:
@@ -2449,7 +2453,7 @@ def put_category_scheme_map(
 def put_reporting_taxonomy_map(
     conn: duckdb.DuckDBPyConnection, rtm: ReportingTaxonomyMap, *, source_registry: str | None = None
 ) -> None:
-    """Write a ReportingTaxonomyMap to `reporting_taxonomy_map` + `item_map` (GH-24)."""
+    """Write a ReportingTaxonomyMap to `reporting_taxonomy_map` + `item_map`."""
     _put_item_scheme_map(conn, rtm, "ReportingTaxonomyMap", "reporting_taxonomy_map", source_registry=source_registry)
 
 
@@ -2475,7 +2479,7 @@ def put_structure_map(conn: duckdb.DuckDBPyConnection, sm: StructureMap, *, sour
         child_owner_column="structure_map_urn",
     )
     if sm.is_extension:
-        # 2.1's alone (#422), so most maps skip the statement.
+        # 2.1's alone, so most maps skip the statement.
         conn.execute("UPDATE structure_map SET is_extension = TRUE WHERE urn = ?", [urn])
     _put_structure_map_parts(conn, urn, sm)
 
@@ -2485,7 +2489,7 @@ def _ref_urn_or_none(ref: object) -> str | None:
 
 
 def _date_map_row(urn: str, ordinal: int, m: EpochMap | DatePatternMap) -> list[object]:
-    """What `DateMapType` gives either kind, in the two tables' shared column order (#422)."""
+    """What `DateMapType` gives either kind, in the two tables' shared column order."""
     return [
         urn,
         ordinal,
@@ -2510,7 +2514,7 @@ def _date_map_tail(m: EpochMap | DatePatternMap) -> list[object]:
 
 
 def _put_structure_map_parts(conn: duckdb.DuckDBPyConnection, urn: str, sm: StructureMap) -> None:
-    """A structure map's date and value maps, and their annotations (#422)."""
+    """A structure map's date and value maps, and their annotations."""
     batch = _AnnotationBatch(urn)
     if sm.epoch_maps:
         _execute_bulk_insert(
@@ -2891,14 +2895,14 @@ _WRITER_DISPATCH: dict[type, Callable[..., None]] = {
 #:
 #: A bare "Unsupported artefact type: StructureMap" reads as *malformed*, and
 #: it is not: the reader parsed the artefact correctly and the model holds it
-#: fine. What is missing is a storage kind (#395), which is a different thing
+#: fine. What is missing is a storage kind, which is a different thing
 #: and has a different fix.
 #:
 #: The refusal itself is deliberate. Filtering these out of
 #: `add_all(msg.all_artefacts())` would be a silent drop on ingest, which is
 #: what `formats/gaps.py` argues against for the wire formats — *a refusal is
-#: visible, a drop is not* — and what completing `all_artefacts()` in #394 was
-#: done to stop.
+#: visible, a drop is not* — and what a complete `all_artefacts()` exists to
+#: stop.
 _NOT_PERSISTED: Final[dict[str, str]] = {
     "AttachmentConstraint": "an SDMX 2.1 artefact whose 3.0 form is a DataConstraint",
 }
@@ -2937,7 +2941,7 @@ def put_artefact(conn: duckdb.DuckDBPyConnection, artefact: SupportsUrn, *, sour
         raise TypeError(msg)
 
     # Up the class's MRO, so a subclass is stored as the class it refines: a
-    # geographic codelist is a `Codelist`, URN class and row alike (#422).
+    # geographic codelist is a `Codelist`, URN class and row alike.
     writer = next((w for cls in type(artefact).__mro__ if (w := _WRITER_DISPATCH.get(cls)) is not None), None)
     if writer is not None:
         writer(conn, artefact, source_registry=source_registry)

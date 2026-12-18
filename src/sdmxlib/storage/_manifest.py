@@ -1,4 +1,4 @@
-"""An edition's manifest: what is in it, and which edition it is (GH-66).
+"""An edition's manifest: what is in it, and which edition it is.
 
 `sdmxlib.edition` is the public surface; the model lives here, below
 `sdmxlib.local`, because `LocalRegistry.edition` reads a manifest and the
@@ -12,7 +12,7 @@ content". The writer knows when it sealed, so it says so: `edition_id` is a fres
 UUIDv7 per edition, and caches key on it — the snapshot-id model of
 Iceberg, Delta and DuckLake. The sha256 per file is the OCI/DVC use of hashes:
 proof the files are the ones the manifest describes, which the edition checker
-verifies (GH-67).
+verifies.
 """
 
 import posixpath
@@ -56,12 +56,12 @@ def unlisted(path: str) -> bool:
 #: The format this build writes. A reader takes any ``3.x``: a minor version
 #: only adds fields, which a reader that predates them ignores. 3.0 names the
 #: product, the edition and its files as the sharded catalog spec's §18 sets
-#: out (GH-250).
+#: out.
 FORMAT_VERSION = "3.0"
 
 #: The digests every listed file records, each lowercase hex: sha256 anchors
 #: integrity, and each of the others is the one some object store keeps of a
-#: whole file: md5 on Azure, crc32c on S3 (multipart included) and GCS (GH-181).
+#: whole file: md5 on Azure, crc32c on S3 (multipart included) and GCS.
 REQUIRED_DIGESTS = ("sha256", "md5", "crc32c")
 
 #: Where an edition's data files live, relative to its directory: the
@@ -126,7 +126,7 @@ def storage_version_of(path: Path) -> int:
     every number up to its own. The number is read as DuckDB reads it, from
     the active database header. The main header's own number is 999 from 2.0
     on, and stays at the version a file was created with, at most 65, when
-    the file is later bumped to a newer one (GH-174).
+    the file is later bumped to a newer one.
 
     Args:
         path: A DuckDB database file.
@@ -138,6 +138,7 @@ def storage_version_of(path: Path) -> int:
         StoreFormatError: If the file is not a DuckDB database, or records a
             storage field no DuckDB release writes.
     """
+    # The header layout is in GH-174.
     with path.open("rb") as handle:
         header = handle.read(_DATABASE_HEADERS[-1] + _STORAGE_FIELD + 8)
     if header[_MAGIC] != b"DUCK" or len(header) < _DATABASE_HEADERS[-1] + _STORAGE_FIELD + 8:

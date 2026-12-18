@@ -31,8 +31,9 @@ class OrganisationTable(NamedTuple):
 
 AGENCIES = OrganisationTable("AgencyScheme", "Agency", "agency", "agency_urn", "agency_id")
 DATA_PROVIDERS = OrganisationTable("DataProviderScheme", "DataProvider", "data_provider", "provider_urn", "provider_id")
+# The decision is in #315.
 #: A table of its own rather than rows in `data_provider`; the
-#: `metadata_provider` DDL says why (#315).
+#: `metadata_provider` DDL says why.
 METADATA_PROVIDERS = OrganisationTable(
     "MetadataProviderScheme", "MetadataProvider", "metadata_provider", "provider_urn", "provider_id"
 )
