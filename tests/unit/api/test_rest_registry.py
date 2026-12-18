@@ -413,3 +413,26 @@ def test_fmr_registry_reads_through_the_api_it_is_given(api: str, url: str):
     """FMR serves 3.0 at /sdmx/v2, which reads a migration back as it was sent."""
     with sl.FmrRegistry("https://fmr.example.org/sdmx/v2", api=api) as fmr:
         assert fmr._client._resource_url("Codelist", "AG", "CL", "1.0.0") == url
+
+
+@pytest.mark.parametrize(
+    ("endpoint", "url"),
+    [
+        pytest.param(None, "https://registry.sdmx.org/sdmx/v2/structure/codelist/AG/CL/1.0.0", id="default"),
+        pytest.param(
+            "https://fmr.example.org/sdmx/v2/",
+            "https://fmr.example.org/sdmx/v2/structure/codelist/AG/CL/1.0.0",
+            id="v2-slash",
+        ),
+        pytest.param(
+            "https://fmr.example.org/ws/public/sdmxapi/rest",
+            "https://fmr.example.org/ws/public/sdmxapi/rest/codelist/AG/CL/1.0.0",
+            id="sdmxapi-rest",
+        ),
+    ],
+)
+def test_fmr_registry_reads_the_api_its_endpoint_path_serves(endpoint: str | None, url: str):
+    """Without `api=`, an FMR endpoint under /sdmx/v2 is read as 3.0 and any other as 2.1."""
+    registry = sl.FmrRegistry() if endpoint is None else sl.FmrRegistry(endpoint)
+    with registry as fmr:
+        assert fmr._client._resource_url("Codelist", "AG", "CL", "1.0.0") == url

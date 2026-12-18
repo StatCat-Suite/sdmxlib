@@ -12,8 +12,9 @@ artefacts.
     Use `sl.RestRegistry` for any SDMX 2.1 or 3.0 REST endpoint. If your
     agency runs Fusion Metadata Registry (FMR), `sl.FmrRegistry` is a
     `RestRegistry` preset for it: it defaults to the SDMX Global Registry
-    (itself an FMR), speaks the 2.1 API unless given `api="3.0"`, and takes
-    `auth=` as either a `(user, password)` pair or an `sl.BearerToken`.
+    (itself an FMR), reads the API version from the endpoint's path (3.0 under
+    `/sdmx/v2`, 2.1 under `/sdmxapi/rest`), and takes `auth=` as either a
+    `(user, password)` pair or an `sl.BearerToken`.
 
 sdmxlib works with any SDMX 2.1 or 3.0 REST endpoint. Use it as a context
 manager so the HTTP connection is cleaned up automatically.
@@ -93,8 +94,8 @@ Total codes: 249
 ## Connecting to a Fusion Metadata Registry
 
 `sl.FmrRegistry` is a `RestRegistry` for Fusion Metadata Registry. It
-defaults to the SDMX Global Registry and the 2.1 API (pass `api="3.0"` for an
-FMR's `/sdmx/v2` endpoint), turns a `BearerToken` into an `Authorization`
+defaults to the SDMX Global Registry, reads the API version from the
+endpoint's path unless given `api=` (3.0 under `/sdmx/v2`, 2.1 otherwise), turns a `BearerToken` into an `Authorization`
 header, and adds `submit()` and `submit_url=`:
 
 ```python
