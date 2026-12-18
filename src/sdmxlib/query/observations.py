@@ -43,6 +43,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from sdmxlib._duckdb import located
+from sdmxlib._text_types import TEXT_TYPE_DTYPES
 from sdmxlib.formats._arrow import frame_of
 from sdmxlib.formats.sdmx_json import data_v1, data_v2
 from sdmxlib.model.binding import DataflowBinding
@@ -50,7 +51,7 @@ from sdmxlib.model.datastructure import ComponentRole, DataStructure, Dimension,
 from sdmxlib.model.istring import normalize_tag
 from sdmxlib.model.ref import Ref
 from sdmxlib.model.representation import Facet
-from sdmxlib.polars import _TEXT_TYPE_MAP, validation_report
+from sdmxlib.polars import validation_report
 from sdmxlib.query._expr import Cols, ColumnKind, ComponentNum, ComponentStr, Num, RowKind, Str, Untyped
 from sdmxlib.query._joins import KeyRank, RootJoin
 from sdmxlib.query.query import Page, Query, Resolver, _typed
@@ -324,7 +325,7 @@ class Observations(Cols[ObsRow]):
         if isinstance(representation, Ref):
             return ColumnKind("str", f"is enumerated by {representation.urn.id}")
         if isinstance(representation, Facet) and representation.type is not None:
-            return _kind_of_dtype(_TEXT_TYPE_MAP.get(str(representation.type)), f"is declared {representation.type}")
+            return _kind_of_dtype(TEXT_TYPE_DTYPES.get(str(representation.type)), f"is declared {representation.type}")
         stored = self._stored_types().get(self._columns.get(component_id, ""))
         if stored is None:
             return None

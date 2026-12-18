@@ -24,12 +24,13 @@ from collections.abc import Iterable, Iterator
 from datetime import date
 from typing import overload
 
+from sdmxlib.model._drift import validate_binding
 from sdmxlib.model._invariants import advise
 from sdmxlib.model._items import resolve_item
 from sdmxlib.model._rebind import bind
 from sdmxlib.model._resolvers import MapResolver
 from sdmxlib.model.allowed import allowed_codes, attached_constraints
-from sdmxlib.model.binding import DataflowBinding, DriftError, DriftIssue, _validate_binding
+from sdmxlib.model.binding import DataflowBinding, DriftError, DriftIssue
 from sdmxlib.model.dataflow import Dataflow
 from sdmxlib.model.hierarchy import Hierarchy, _applicable_hierarchies, _unique_hierarchy
 from sdmxlib.model.ref import Ref, SupportsUrn, artefact_urn, target_urn
@@ -329,7 +330,7 @@ class InMemoryRegistry:
         when you want to enumerate or display drift; use
         ``validate_binding()`` when you want to raise on any drift.
         """
-        return _validate_binding(binding, self)
+        return validate_binding(binding, self)
 
     def validate_binding(self, binding: DataflowBinding) -> None:
         """Raise ``DriftError`` if ``binding`` has drifted against this registry.

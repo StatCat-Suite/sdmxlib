@@ -32,8 +32,8 @@ from sdmxlib.model.organisation import Agency, AgencyScheme, DataProvider, DataP
 from sdmxlib.model.provision import ProvisionAgreement
 from sdmxlib.model.ref import Ref
 from sdmxlib.model.urn import SdmxUrn
-from sdmxlib.query._edges import EDGES
 from sdmxlib.query.accessors import q
+from sdmxlib.storage._edges import EDGES
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

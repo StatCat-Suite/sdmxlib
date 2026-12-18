@@ -20,6 +20,7 @@ from typing import Literal, Protocol, runtime_checkable
 
 import polars as pl
 
+from sdmxlib._text_types import TEXT_TYPE_DTYPES
 from sdmxlib.model.datastructure import (
     Attribute,
     Component,
@@ -31,48 +32,6 @@ from sdmxlib.model.datastructure import (
 from sdmxlib.model.istring import normalize_tag, tag_alias
 from sdmxlib.model.ref import Ref
 from sdmxlib.model.representation import Facet
-
-# ── Facet → Polars dtype mapping ─────────────────────────────────────────────
-
-_TEXT_TYPE_MAP: dict[str, pl.DataType] = {
-    "String": pl.String(),
-    "Alpha": pl.String(),
-    "AlphaNumeric": pl.String(),
-    "Numeric": pl.Float64(),
-    "Integer": pl.Int64(),
-    "Long": pl.Int64(),
-    "Short": pl.Int32(),
-    "Float": pl.Float64(),
-    "Double": pl.Float64(),
-    "Decimal": pl.Float64(),
-    "Boolean": pl.Boolean(),
-    "Date": pl.Date(),
-    "DateTime": pl.Datetime(),
-    "Time": pl.Time(),
-    # All SDMX period types are represented as strings
-    "ObservationalTimePeriod": pl.String(),
-    "StandardTimePeriod": pl.String(),
-    "BasicTimePeriod": pl.String(),
-    "GregorianTimePeriod": pl.String(),
-    "GregorianYear": pl.String(),
-    "GregorianYearMonth": pl.String(),
-    "GregorianDay": pl.Date(),
-    "ReportingTimePeriod": pl.String(),
-    "ReportingYear": pl.String(),
-    "ReportingSemester": pl.String(),
-    "ReportingTrimester": pl.String(),
-    "ReportingQuarter": pl.String(),
-    "ReportingMonth": pl.String(),
-    "ReportingWeek": pl.String(),
-    "ReportingDay": pl.String(),
-    "Year": pl.String(),
-    "Month": pl.String(),
-    "YearMonth": pl.String(),
-    "Duration": pl.String(),
-    "URI": pl.String(),
-    "XHTML": pl.String(),
-}
-
 
 #: How `schema` types a component that has a resolved codelist.
 #:
@@ -108,7 +67,7 @@ def _dtype_for(
         return pl.String() if coded_as == "string" else pl.Enum(sorted(ids))
     match component.representation:
         case Facet(type=dtype) if dtype is not None:
-            return _TEXT_TYPE_MAP.get(dtype, pl.String())
+            return TEXT_TYPE_DTYPES.get(dtype, pl.String())
         case _:
             return pl.String()
 
@@ -150,7 +109,7 @@ def schema(dsd: DataStructure, *, coded_as: CodedAs = "enum") -> dict[str, pl.Da
         td = dsd.time_dimension
         match td.representation:
             case Facet(type=tt) if tt is not None:
-                result[td.id] = _TEXT_TYPE_MAP.get(tt, pl.String())
+                result[td.id] = TEXT_TYPE_DTYPES.get(tt, pl.String())
             case _:
                 result[td.id] = pl.String()
     return result

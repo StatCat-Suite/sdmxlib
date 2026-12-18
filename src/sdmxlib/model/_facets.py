@@ -106,7 +106,7 @@ class FacetChecker:
 
     def __init__(self) -> None:
         """A checker with nothing compiled."""
-        self._types = etree.fromstring(resources.files("sdmxlib").joinpath("_facet_types.xsd").read_bytes())
+        self._types = etree.fromstring(resources.files("sdmxlib.model").joinpath("_facet_types.xsd").read_bytes())
         self._compiled: dict[tuple[str, str | None], etree.XMLSchema | str] = {}
 
     def _schema(self, base: str, pattern: str | None) -> etree.XMLSchema | str:

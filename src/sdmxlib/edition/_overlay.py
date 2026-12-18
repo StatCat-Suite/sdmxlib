@@ -37,7 +37,7 @@ from sdmxlib.model._refshape import item_fields
 from sdmxlib.model.annotations import Annotation
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.collections import ArtefactList, ItemList, SdmxItem
-from sdmxlib.model.istring import InternationalString, _normalized, normalize_tag
+from sdmxlib.model.istring import InternationalString, normalize_tag
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.storage._manifest import Manifest, read_manifest
@@ -107,7 +107,7 @@ class OverlayAnnotation(msgspec.Struct, frozen=True, kw_only=True, forbid_unknow
             ValueError: If a key of `text` is not a well-formed language tag,
                 or two keys normalise to one tag.
         """
-        _normalized(self.text)
+        InternationalString.of(self.text)
 
 
 class OverlayEntry(msgspec.Struct, frozen=True, kw_only=True, forbid_unknown_fields=True):

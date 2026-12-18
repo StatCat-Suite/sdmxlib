@@ -38,7 +38,8 @@ the subpackages share.
 - `schema`, `label`, `validation_report`, `structure_frame` and
   `SupportsCodeMap` (`polars.py`): the Polars bridge. Builds a dtype schema
   from a DSD (`coded_as="enum"`), labels codes, and builds validation reports
-  and structure frames.
+  and structure frames. Each SDMX text type's dtype is in `_text_types.py`,
+  which `query/observations.py` reads too.
 - `SingleFlight` (`_singleflight.py`): `run(key, work)` runs `work` once per
   key, and a bounded FIFO remembers completed keys. `clear()` empties it.
   `RestRegistry`'s query fetches (`api/registry.py`) and `storage/_parsed.py`
@@ -49,12 +50,6 @@ the subpackages share.
   `SingleFlight` (`docs/design/caching.md`).
 - `to_storage`, `from_storage` and `as_utc` (`_time.py`): store every
   TIMESTAMP as naive UTC.
-- `FacetChecker` (`_facets.py`): whether a value meets a text format. libxml2
-  checks the type and the pattern as XML Schema defines them; SDMX's own text
-  types come from `_facet_types.xsd`, a copy of SDMXCommon.xsd's definitions
-  that `tests/unit/test_facets.py` holds to the vendored schemas. Lengths,
-  bounds and `decimals` are checked in Python; the sequence facets are not
-  checked. One checker serves one validation run.
 - `reading_csv`, `csv_errors`, `converting`, `reads_scan`, `type_mismatch`
   and `SCANS` (`_read_errors.py`): what reading observations raises. Data
   that cannot be read is `SdmxParseError`; a value that does not fit its

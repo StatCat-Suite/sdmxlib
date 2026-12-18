@@ -338,7 +338,7 @@ def test_a_region_is_scoped_to_its_constraint(reg: sl.LocalRegistry) -> None:
     """`region_idx` restarts at 0 per constraint, so the edge to `cube_region`
     is composite — a single-column join would merge the two constraints'
     regions."""
-    from sdmxlib.query._edges import EDGES
+    from sdmxlib.storage._edges import EDGES
 
     edge = next(e for e in EDGES if e.name == "region" and e.source == "region_key_value")
     assert edge.columns == (("constraint_urn", "constraint_urn"), ("region_idx", "region_idx"))

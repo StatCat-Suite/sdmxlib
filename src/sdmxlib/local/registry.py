@@ -51,20 +51,22 @@ import duckdb
 from sdmxlib._duckdb import count, first
 from sdmxlib.data_store import WriteSource
 from sdmxlib.formats.gaps import TARGETS, describe, unrepresentable
-from sdmxlib.formats.sdmx_csv.reader import _resolve_structure
+from sdmxlib.formats.sdmx_csv.reader import resolve_structure
 from sdmxlib.formats.sdmx_json.data import read_observations
+from sdmxlib.local._availability import build_component_availability
 from sdmxlib.local._scan import resolve_flow, scan_csv_into, scan_frame_into
 from sdmxlib.local.data_store import DuckDBDataStore, store_path
 from sdmxlib.local.engine import EditionEngine, spill_directory
 from sdmxlib.local.object_store import data_uri, sql_literal
 from sdmxlib.model._binding import binding
+from sdmxlib.model._drift import validate_binding
 from sdmxlib.model._invariants import advise
 from sdmxlib.model._items import find_item, owner_classes
 from sdmxlib.model._refshape import can_reach_ref, walk_plan
 from sdmxlib.model._tree import tree_rows
 from sdmxlib.model.allowed import allowed_codes, attached_constraints
 from sdmxlib.model.base import MaintainableArtefact
-from sdmxlib.model.binding import DataflowBinding, DataflowEntry, DriftError, DriftIssue, _validate_binding
+from sdmxlib.model.binding import DataflowBinding, DataflowEntry, DriftError, DriftIssue
 from sdmxlib.model.codelist import Code, Codelist
 from sdmxlib.model.collections import ArtefactList, ItemList, Maintainable
 from sdmxlib.model.constraint import AvailabilityConstraint
@@ -1746,8 +1748,6 @@ class EditionRegistry(SessionFactory):
         dsd = self.dsd(urn)
         if dsd is None or self.binding_for(urn) is None:
             return None
-        from sdmxlib.builders.contentconstraint import build_component_availability  # noqa: PLC0415  (cycle)
-
         dataflow = self.get(urn)
         name = dataflow.name if isinstance(dataflow, Dataflow) else dsd.name
         return build_component_availability(
@@ -1879,7 +1879,7 @@ class EditionRegistry(SessionFactory):
         when you want to enumerate or display drift; use
         ``validate_binding()`` when you want to raise on any drift.
         """
-        return _validate_binding(binding, self)
+        return validate_binding(binding, self)
 
     def validate_binding(self, binding: DataflowBinding) -> None:
         """Raise ``DriftError`` if ``binding`` has drifted against this registry.
@@ -3092,7 +3092,7 @@ class LocalRegistry(EditionRegistry):
             ValueError: If a value does not fit its component's type, when the
                 file is read; for a path, when a query reads the value.
         """
-        structure, flow = _resolve_structure(source, self)
+        structure, flow = resolve_structure(source, self)
         if flow is None:
             msg = (
                 f"this file names the data structure {structure.id}, not a dataflow — an observation query is "

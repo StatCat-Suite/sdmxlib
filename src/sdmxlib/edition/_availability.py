@@ -16,7 +16,7 @@ One scan per component column at publish answers two questions:
 from attrs import frozen
 
 from sdmxlib._duckdb import located
-from sdmxlib.builders.contentconstraint import _distinct_values
+from sdmxlib.local._availability import distinct_values
 from sdmxlib.local.registry import EditionRegistry
 from sdmxlib.model.binding import DataflowBinding
 from sdmxlib.model.constraint import AvailabilityConstraint, ConstraintAttachment, CubeRegion, KeyValue
@@ -87,7 +87,7 @@ def survey(
         table = table_of(column)
         if table is None:
             continue
-        held = _distinct_values(conn, table, column)
+        held = distinct_values(conn, table, column)
         if component_id in located.dimension_column_map:
             keys.append(KeyValue(dimension_id=component_id, values=frozenset(held)))
         component = enumerated.get(component_id)

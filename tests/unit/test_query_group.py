@@ -27,8 +27,8 @@ import pytest
 import sdmxlib as sl
 from sdmxlib.model.datastructure import Attribute, DataStructure, Dimension, Group
 from sdmxlib.model.organisation import Agency
-from sdmxlib.query._edges import EDGES
 from sdmxlib.query.accessors import q
+from sdmxlib.storage._edges import EDGES
 from tests.support.factories import concept_ref
 
 if TYPE_CHECKING:

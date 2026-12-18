@@ -88,7 +88,7 @@ class SupportsItemLookup(Protocol):
         ...
 
 
-def _maintainable_classes() -> tuple[type[MaintainableArtefact], ...]:
+def maintainable_classes() -> tuple[type[MaintainableArtefact], ...]:
     """Every `MaintainableArtefact` subclass currently imported, by name.
 
     Sorted so it is a stable cache key for `_owner_map`. Cached on how many
@@ -104,7 +104,7 @@ def _maintainable_classes() -> tuple[type[MaintainableArtefact], ...]:
 
 @functools.lru_cache(maxsize=1)
 def _subclasses(_defined: int) -> tuple[type[MaintainableArtefact], ...]:
-    """The walk behind `_maintainable_classes`; `_defined` is only its cache key."""
+    """The walk behind `maintainable_classes`; `_defined` is only its cache key."""
     found: dict[str, type[MaintainableArtefact]] = {}
     pending = list(MaintainableArtefact.__subclasses__())
     while pending:
@@ -166,7 +166,7 @@ def owner_classes(item_class: str) -> tuple[type[MaintainableArtefact], ...]:
     caller tries each in turn, so the ambiguity costs a failed dict lookup
     rather than a wrong answer.
     """
-    return _owner_map(_maintainable_classes()).get(item_class, ())
+    return _owner_map(maintainable_classes()).get(item_class, ())
 
 
 def scheme_urn_of(item_urn: SdmxUrn[object], owner: type[MaintainableArtefact]) -> SdmxUrn[object]:

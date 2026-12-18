@@ -35,10 +35,10 @@ import sdmxlib as sl
 from sdmxlib.model.category import Category, CategoryScheme
 from sdmxlib.model.codelist import Code, Codelist
 from sdmxlib.model.organisation import Agency
-from sdmxlib.query._edges import EDGES
 from sdmxlib.query._expr import Pred
 from sdmxlib.query._joins import trim
 from sdmxlib.query.accessors import CodeRow, q
+from sdmxlib.storage._edges import EDGES
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

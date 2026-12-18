@@ -35,7 +35,7 @@ from sdmxlib.formats.sdmx_ml._allowed_children import NAMESPACES
 from sdmxlib.formats.sdmx_ml._closed_world import BY_STRUCTURE_NS, SdmxMlVersion, frame_refusals
 from sdmxlib.formats.sdmx_ml._common import constrains_metadata
 from sdmxlib.formats.sdmx_ml21._synthetic import SYNTHETIC_STRUCTURE_SET_TYPE
-from sdmxlib.model._items import _maintainable_classes
+from sdmxlib.model._items import maintainable_classes
 from sdmxlib.model._referenceable import PAIRS_30
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.errors import ReadAssumption, ReadGap, Refusal
@@ -310,8 +310,8 @@ def account(structures: etree._Element, msg: StructureMessage) -> StructureMessa
     lost: list[ReadGap] = []
     assumed: list[ReadAssumption] = []
     # Per call, never cached at import: a partial import would freeze a
-    # partial answer, the failure `_items._maintainable_classes` documents (#405).
-    classes = {cls.__name__: cls for cls in _maintainable_classes() if issubclass(cls, MaintainableArtefact)}
+    # partial answer, the failure `_items.maintainable_classes` documents (#405).
+    classes = {cls.__name__: cls for cls in maintainable_classes() if issubclass(cls, MaintainableArtefact)}
     for container in structures:
         if not isinstance(container.tag, str) or container in covered:
             continue  # a comment or processing instruction, or refused by the frame

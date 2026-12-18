@@ -41,7 +41,8 @@ import httpx2
 
 from sdmxlib.api.policy import RegistryUnavailable
 from sdmxlib.api.registry import Resolve
-from sdmxlib.model.binding import DataflowBinding, DriftError, DriftIssue, _validate_binding
+from sdmxlib.model._drift import validate_binding
+from sdmxlib.model.binding import DataflowBinding, DriftError, DriftIssue
 from sdmxlib.model.ref import Ref, target_urn
 from sdmxlib.model.registry import RegistryReader
 from sdmxlib.model.urn import SdmxUrn
@@ -286,7 +287,7 @@ class FederatedRegistry:
         want to enumerate or display drift; use ``validate_binding()``
         when you want to raise on any drift.
         """
-        return _validate_binding(binding, self)
+        return validate_binding(binding, self)
 
     def validate_binding(self, binding: DataflowBinding) -> None:
         """Raise ``DriftError`` if ``binding`` has drifted against this registry.

@@ -17,7 +17,7 @@ from collections.abc import Iterable, Sequence
 
 import attrs
 
-from sdmxlib.query._edges import EDGES, FACETS, Edge, Facet
+from sdmxlib.storage._edges import EDGES, FACETS, Edge, Facet
 
 
 class PathError(ValueError):

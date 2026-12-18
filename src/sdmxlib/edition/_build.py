@@ -32,10 +32,10 @@ import msgspec
 
 from sdmxlib._duckdb import located
 from sdmxlib.api.registry import RestRegistry
-from sdmxlib.builders.contentconstraint import _distinct_values
 from sdmxlib.data_store import WriteSource
 from sdmxlib.edition._fingerprint import References, artefact_fingerprint
 from sdmxlib.edition._write import Lifecycle, seal
+from sdmxlib.local._availability import distinct_values
 from sdmxlib.local.registry import EditionRegistry, LocalRegistry
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.binding import DataflowBinding
@@ -420,7 +420,7 @@ def _observed_codes(
         if column is None or column not in columns or not isinstance(codelist, Codelist):
             full.add(urn)
             continue
-        held = set(_distinct_values(edition.connection, table, column))
+        held = set(distinct_values(edition.connection, table, column))
         outside = sorted(held - {code.id for code in codelist.codes})
         if outside:
             msg = f"{binding.dataflow.urn}: {component_id} holds {', '.join(outside)}, which are not codes of {urn}"

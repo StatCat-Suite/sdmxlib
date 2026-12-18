@@ -22,7 +22,6 @@ cheapest fetch that closes.
 
 from collections.abc import Iterable
 
-from sdmxlib.query._edges import Edge
 from sdmxlib.query._expr import (
     AggCompare,
     AnyCol,
@@ -43,6 +42,7 @@ from sdmxlib.query._expr import (
 from sdmxlib.query._joins import resolve_path
 from sdmxlib.query._plan import Plan
 from sdmxlib.query._pushdown import shapes_of
+from sdmxlib.storage._edges import Edge
 
 
 def _is_crossing(edge: Edge, *, forward: bool) -> bool:
