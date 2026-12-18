@@ -21,7 +21,10 @@ because nothing counted them.
 
 from __future__ import annotations
 
+import ast
 import inspect
+import textwrap
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 import attrs
@@ -159,6 +162,28 @@ def test_replacing_an_artefact_removes_the_rows_it_no_longer_has(reg: sl.LocalRe
     assert _counts(reg)["code"] == 1, "the dropped code survived the replacement"
 
 
+def _writing_source(writer: Callable[..., None]) -> str:
+    """The source of the function that writes the spine row for `writer`.
+
+    The writer itself, or the one shared writer it delegates to: the
+    organisation schemes and the item scheme maps each call one.
+    """
+    source = inspect.getsource(writer)
+    if "_put_spine" in source:
+        return source
+    called = {
+        node.func.id
+        for node in ast.walk(ast.parse(textwrap.dedent(source)))
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+    }
+    delegates = [
+        inspect.getsource(function)
+        for name in sorted(called)
+        if inspect.isfunction(function := getattr(writers, name, None)) and "_put_spine" in inspect.getsource(function)
+    ]
+    return delegates[0] if len(delegates) == 1 else source
+
+
 def test_the_cascade_precondition_holds_for_every_writer() -> None:
     """Cascade before spine, in every writer — what makes the skip sound.
 
@@ -168,7 +193,7 @@ def test_the_cascade_precondition_holds_for_every_writer() -> None:
     write skips the cascade and the stale rows stay forever.
     """
     for artefact_type, writer in writers._WRITER_DISPATCH.items():
-        source = inspect.getsource(writer)
+        source = _writing_source(writer)
         cascade = source.find("_delete_artefact_cascade")
         spine = source.find("_put_spine")
         assert cascade != -1, f"{artefact_type.__name__} does not cascade before writing"
