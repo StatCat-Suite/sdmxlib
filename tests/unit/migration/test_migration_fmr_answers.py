@@ -1,4 +1,4 @@
-"""The FMR stability questions are judged on the answers `Plan.apply` is given (GH-520, GH-523).
+"""The FMR stability questions are judged on the answers `Plan.apply` is given.
 
 `fmr.legacy-reference` and `fmr.unstable-reference` are asked as the plan
 stands. A row answer to another question can move the reference each asks

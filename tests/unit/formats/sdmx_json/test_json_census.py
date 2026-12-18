@@ -1,4 +1,4 @@
-"""Every property SDMX-JSON allows is read, reported, or out of reach (#422).
+"""Every property SDMX-JSON allows is read, reported, or out of reach.
 
 The SDMX-JSON twin of `test_element_census.py`. A struct ignores every key it
 does not declare, so the reader now walks each artefact's raw JSON beside its
@@ -15,8 +15,8 @@ is compared with what the writer emits for the maximal fixture and
   reported whole.
 - **listed** — a struct declares it and nothing writes it, so whether it is
   held is not derivable: `_DECLARED` says why no document here carries it.
-  There is no "lost" kind: a key a struct declares is one the model holds
-  (#422), so it belongs in the fixtures.
+  There is no "lost" kind: a key a struct declares is one the model holds,
+  so it belongs in the fixtures.
 
 Checked in both directions, so a pair that starts being written, or stops
 being declared, must leave `_DECLARED`.

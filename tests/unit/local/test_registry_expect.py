@@ -1,7 +1,7 @@
-"""`get(..., expect=Class)` answers that class or None, on every registry (#406).
+"""`get(..., expect=Class)` answers that class or None, on every registry.
 
 A URN parsed from a string carries no type a checker can use, and what a
-checker infers for `get(parse(...))` is not settled — #399 measured one tool
+checker infers for `get(parse(...))` is not settled: one tool was measured
 taking the first overload and another answering `Any`. `expect=` sidesteps the
 question rather than fighting it: `T` comes from the argument, so the
 ambiguous-overload case never arises.
@@ -19,6 +19,8 @@ the mismatch answering None rather than a mistyped object.
 
 The static half is `tests/typing/probe_registry_expect.py`.
 """
+
+# The measurement of the two checkers is in #399.
 
 from __future__ import annotations
 
@@ -100,7 +102,7 @@ def test_memory_without_expect_is_unchanged(memory: InMemoryRegistry, codelist: 
 
 
 def test_memory_expect_reaches_an_item(memory: InMemoryRegistry) -> None:
-    """Composes with the item resolution added in #405 — the lookup runs first
+    """Composes with item resolution — the lookup runs first
     and `expect` checks whatever it produced."""
     code_urn = SdmxUrn.parse("urn:sdmx:org.sdmx.infomodel.codelist.Code=AG:CL(1.0).A")
     assert isinstance(memory.get(code_urn, expect=sl.Code), sl.Code)
@@ -128,7 +130,7 @@ def test_local_expect_composes_with_eager(local: sl.LocalRegistry, codelist: sl.
 
 
 def test_local_expect_accepts_the_shared_protocol(local: sl.LocalRegistry, codelist: sl.Codelist) -> None:
-    """`CodelistLike` is what the eager and lazy classes share (#398), so it is
+    """`CodelistLike` is what the eager and lazy classes share, so it is
     the expectation that holds either way without forcing a materialisation."""
     assert isinstance(local.get(_parsed(codelist), expect=CodelistLike), LazyCodelist)
 

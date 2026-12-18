@@ -225,7 +225,8 @@ def test_to_json_dispatches_on_metadata_message() -> None:
 
 
 def test_to_xml_writes_metadata_as_3_0_by_default_and_as_2_1_when_asked() -> None:
-    """GH-25: an explicit ``version="2.1"`` is honoured; with none, a metadata message is written as 3.0."""
+    """An explicit ``version="2.1"`` is honoured; with none, a metadata message is written as 3.0."""
+    # Regression: GH-25.
     msd = _make_msd()
     msg = MetadataMessage(metadata_sets=[_make_set(footnote_metadataflow(msd, name=None))])
     assert b"v3_0/message" in to_xml(msg)
@@ -279,7 +280,8 @@ def test_xml_metadata_conforms_to_3_0_xsd_mpa(sdmx_ml30_schema) -> None:
 
 
 def test_a_metadata_set_keeps_its_uri_and_external_reference_in_xml() -> None:
-    """`uri` was written and never read back; the external reference was neither (#422)."""
+    """A metadata set's `uri` and external reference are both written and read back."""
+    # Regression: #422.
     ms = attrs.evolve(
         _make_set(footnote_metadataflow(_make_msd(), name=None)),
         uri="https://example.org/uri/set",

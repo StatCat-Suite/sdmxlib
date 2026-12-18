@@ -2,7 +2,7 @@
 
 Covers ``roots``, ``leaves``, ``narrower``, ``broader``,
 ``narrower_transitive``, ``broader_transitive``, ``depth_of`` — the
-parent-id-driven navigation surface on ``Codelist``. Closes #124.
+parent-id-driven navigation surface on ``Codelist``.
 
 Fixture shape::
 
@@ -132,7 +132,7 @@ def test_narrower_transitive_cycle_is_safe() -> None:
         Code(name={"en": "X"}, id="X", parent_id="Y"),
         Code(name={"en": "Y"}, id="Y", parent_id="X"),
     ]
-    # Unchecked: a codelist with a cycle is refused as it is built (#492); navigation
+    # Unchecked: a codelist with a cycle is refused as it is built; navigation
     # must still survive one, built so to test it.
     with unchecked():
         cl = Codelist(name={"en": "CYCLE"}, id="CYCLE", maintainer=Agency(id="TEST"), codes=ItemList(codes))
@@ -168,7 +168,7 @@ def test_broader_transitive_dangling_parent_id_stops_walking() -> None:
     """If a code names a parent_id that doesn't exist in the codelist, the
     ancestor walk stops cleanly rather than raising."""
     codes = [Code(name={"en": "X"}, id="X", parent_id="DANGLING")]
-    # Unchecked: a codelist with a dangling parent is refused as it is built (#492); navigation
+    # Unchecked: a codelist with a dangling parent is refused as it is built; navigation
     # must still survive one, built so to test it.
     with unchecked():
         cl = Codelist(name={"en": "ORPHAN"}, id="ORPHAN", maintainer=Agency(id="TEST"), codes=ItemList(codes))
@@ -201,7 +201,7 @@ def test_depth_of_dangling_parent_stops_walking() -> None:
     take before the chain breaks — here, 0 because we never find the
     parent."""
     codes = [Code(name={"en": "X"}, id="X", parent_id="DANGLING")]
-    # Unchecked: a codelist with a dangling parent is refused as it is built (#492); navigation
+    # Unchecked: a codelist with a dangling parent is refused as it is built; navigation
     # must still survive one, built so to test it.
     with unchecked():
         cl = Codelist(name={"en": "ORPHAN"}, id="ORPHAN", maintainer=Agency(id="TEST"), codes=ItemList(codes))

@@ -1,4 +1,4 @@
-"""The corpus is complete, deterministic, and binds every value (#304).
+"""The corpus is complete, deterministic, and binds every value.
 
 `tests/support/sql_corpus.py` is a migration equivalence check: dump the
 emitted SQL before and after a refactor and diff. That only means anything if

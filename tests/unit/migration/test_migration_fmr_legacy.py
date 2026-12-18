@@ -1,4 +1,4 @@
-"""`fmr.legacy-reference`: FMR refuses a semantic version that references a two-part one (GH-488)."""
+"""`fmr.legacy-reference`: FMR refuses a semantic version that references a two-part one."""
 
 import pytest
 

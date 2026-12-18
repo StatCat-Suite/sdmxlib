@@ -1,4 +1,4 @@
-"""No test may read a file by a path that resolves inside `mutants/` (#252, #402).
+"""No test may read a file by a path that resolves inside `mutants/`.
 
 `just mutate` runs pytest from a `mutants/` tree that mutmut builds by copying
 `src/` and `tests/` — and nothing else. A test that opens `docs/api.md` or
@@ -7,9 +7,8 @@
 
 That is not a skipped test. Both offending reads happened at *import* time, so
 they raised during mutmut's stats pass and took down the whole run with
-``failed to collect stats``. `just mutate` was broken from the moment
-`test_public_surface.py` landed in #265 until #252 — several milestones — and
-nothing surfaced it, because mutation is deliberately outside `just ci` and so
+``failed to collect stats``. `test_public_surface.py` kept `just mutate`
+broken for several milestones, and nothing surfaced it, because mutation is deliberately outside `just ci` and so
 nobody ran it in between.
 
 The fix is `tests.support.repo.ROOT`; this is the guard that keeps it applied.
@@ -17,7 +16,7 @@ It is a static scan rather than a runtime check because the failure it prevents
 is a *collection* error: by the time a runtime assertion could fire, the run
 mutmut was trying to do has already aborted.
 
-## The second spelling, and why this guard missed it twice (#402)
+## The second spelling, anchored to `__file__`
 
 `Path(__file__).parents[2]` is not working-directory-relative — it is anchored,
 and it is *still wrong*, because under mutmut `__file__` is inside
@@ -25,8 +24,8 @@ and it is *still wrong*, because under mutmut `__file__` is inside
 for relative literals and said nothing about it, so the same failure came back
 twice more:
 
-* **#284** — `test_count_any` reached `tools/` that way and collection failed.
-* **#324** — `test_data_format` reached `docs/` that way and the *stats* phase
+* `test_count_any` reached `tools/` that way and collection failed.
+* `test_data_format` reached `docs/` that way and the *stats* phase
   returned 1, printing `1610 mutants  killed 0  survived 0`: a full-looking
   summary with every number at zero, which is worse than an abort because it
   reads like a result.
@@ -44,6 +43,8 @@ marker pair and `ROOT` starts resolving to the copy.
 `test_the_root_helper_finds_the_checkout_not_the_mutants_copy` catches it
 immediately, which is how that attempt was abandoned.
 """
+
+# The reproductions are in #252, #265, #284, #324 and #402.
 
 import ast
 import pathlib
@@ -91,7 +92,7 @@ _ESCAPE_SUFFIXES = (".parents[2]", ".parents[3]")
 
 
 def _file_anchored_escapes(tree: ast.AST) -> list[str]:
-    """Expressions that walk from `__file__` up to the repo root (#402).
+    """Expressions that walk from `__file__` up to the repo root.
 
     `tests/support/repo.py` is the one place this is correct: `find_root` walks
     *past* the mutants tree by testing for a marker pair, which is exactly what
@@ -110,11 +111,11 @@ def _file_anchored_escapes(tree: ast.AST) -> list[str]:
 
 
 def test_no_test_anchors_to_the_tree_it_is_running_in() -> None:
-    """The #402 scan: `Path(__file__).parents[2]` is `mutants/` under mutmut.
+    """The second scan: `Path(__file__).parents[2]` is `mutants/` under mutmut.
 
     Reported separately from the relative-path scan below because the fix is
     the same and the mistake is not: this one *looks* anchored, which is why it
-    survived the #252 cleanup and came back twice.
+    escaped the relative-path scan and came back twice.
     """
     offenders: dict[str, list[str]] = {}
     for path in sorted((ROOT / "tests").rglob("*.py")):
@@ -150,8 +151,9 @@ def test_no_test_reads_a_path_relative_to_the_working_directory() -> None:
     Note this only catches the literal form. `Path(f"tests/{name}")` and a
     module-level constant assembled elsewhere both slip through — the check is
     a ratchet against the common spelling, not a proof. Every one of the six
-    sites #252 found was the literal form.
+    sites the first cleanup found was the literal form.
     """
+    # The six sites are listed in #252.
     offenders: dict[str, list[str]] = {}
     for path in sorted((ROOT / "tests").rglob("*.py")):
         rel = path.relative_to(ROOT).as_posix()
@@ -171,7 +173,7 @@ def test_the_scan_would_notice_an_offender() -> None:
     """Discrimination check: the guard above is a scan, so prove it can fail.
 
     A scan that walks the wrong tree, or matches nothing, passes silently
-    forever. This feeds it the exact spelling that broke #265 and asserts it is
+    forever. This feeds it the exact spelling that broke `test_public_surface.py` and asserts it is
     flagged.
     """
     tree = ast.parse('import pathlib\n_API_DOC = pathlib.Path("docs/api.md")\n')

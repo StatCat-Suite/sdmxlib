@@ -1,4 +1,4 @@
-"""What mutation found the 2.1 reader's tests could not see (#458).
+"""What mutation found the 2.1 reader's tests could not see.
 
 The triage of the rest — equivalent, and why — is in
 `docs/design/evidence/mutation-runs.md`.
@@ -47,7 +47,7 @@ def _versions(msg: StructureMessage) -> dict[str, str]:
 
 
 #: Fixed at ``1.0`` in every format, and refused at anything else.
-#: An organisation unit scheme is not here: 2.1 lets it carry any version (#469).
+#: An organisation unit scheme is not here: 2.1 lets it carry any version.
 _FIXED = {"AgencyScheme", "DataProviderScheme", "DataConsumerScheme", "MetadataProviderScheme"}
 
 
@@ -75,7 +75,7 @@ def test_an_organisation_scheme_at_another_version_is_refused() -> None:
     two schemes are read by their own lines.
     """
     lenient = as_structure(sl.parse(_at_2_0(fixed_too=True), strict=False))
-    # Refused as it is built (#492), so named as the element is: 2.1 carries a
+    # Refused as it is built, so named as the element is: 2.1 carries a
     # metadata provider scheme as a marked `DataProviderScheme`, and a refusal
     # names what the element says (`Refusal.urn`) — the split comes after.
     as_written = sorted("DataProviderScheme" if c == "MetadataProviderScheme" else c for c in _FIXED)
@@ -127,7 +127,7 @@ def test_a_level_s_malformed_coding_format_names_the_attribute(attribute: str) -
 
 
 def test_a_time_dimension_without_a_text_format_reads_as_the_default() -> None:
-    """The schema requires the format; its absence reads as the default type (#507)."""
+    """The schema requires the format; its absence reads as the default type."""
     root = _doc()
     time_dimension = _one(root, "str:TimeDimension")
     time_dimension.remove(_one(time_dimension, "str:LocalRepresentation"))
@@ -171,7 +171,7 @@ def _node_code(root: etree._Element) -> etree._Element:
 
 
 def test_a_node_s_code_takes_the_reference_s_version_when_its_parent_s_is_absent() -> None:
-    """`@version` is tolerated where producers put it; the XSD's own is `maintainableParentVersion` (#476)."""
+    """`@version` is tolerated where producers put it; the XSD's own is `maintainableParentVersion`."""
     root = _doc()
     ref = _node_code(root)
     del ref.attrib["maintainableParentVersion"]
@@ -225,12 +225,12 @@ def test_a_level_named_as_text_is_resolved_too() -> None:
 
 @pytest.mark.parametrize("spelling", ["Ref", "text"])
 def test_a_node_naming_a_level_its_hierarchy_lacks_is_read_with_no_level_and_the_loss_recorded(spelling: str) -> None:
-    """A reference to nothing: the node keeps its place, and the read says what it dropped (#501).
+    """A reference to nothing: the node keeps its place, and the read says what it dropped.
 
-    #458 refused the hierarchy; before that, the reference vanished without a
-    word. The reader takes the id wrapped in a `<Ref>` (2.1) or as text
+    The reader takes the id wrapped in a `<Ref>` (2.1) or as text
     (3.x's spelling), so the loss is counted for both.
     """
+    # Regression: #501.
     root = _doc()
     level = _one(root, "str:HierarchicalCode/str:Level")
     ref = _one(level, "Ref")

@@ -1,4 +1,4 @@
-"""An item URN resolves to the item, at every layer that resolves URNs (#405).
+"""An item URN resolves to the item, at every layer that resolves URNs.
 
 The readers indexed `Concept` items and no others, so a reference to a `Code`,
 a `Category` or a `Dimension` came back unresolved from a message that plainly
@@ -14,6 +14,7 @@ does not have, a scheme the store does not have, a class that does not match.
 A fix that returned "something item-shaped" would pass the first half of this
 file and fail the second.
 """
+# Regression: #405.
 
 from __future__ import annotations
 
@@ -131,7 +132,7 @@ def test_every_item_class_in_the_model_has_an_owner() -> None:
     resolves back to a scheme. A class that declared the URN pair but sat in no
     scheme's item field would be resolvable in name only — `owner_classes`
     would answer `()` and every reference to it would stay unresolved, which is
-    #405's failure shape rather than a new one.
+    the reported failure shape rather than a new one.
     """
     declared: set[str] = set()
     for scheme in _maintainable_classes():
@@ -195,7 +196,7 @@ def test_a_nested_category_is_found_by_its_path(category_scheme: sl.CategorySche
 
 
 def test_a_nested_category_is_not_found_by_its_leaf(category_scheme: sl.CategoryScheme) -> None:
-    """A leaf id may repeat in another branch, so it names no one item (#439):
+    """A leaf id may repeat in another branch, so it names no one item:
     a bare id is a root. Discrimination for the test above — the leaf is real."""
     assert find_item(category_scheme, _item_urn("categoryscheme", "Category", "CS", "GDP"), sl.CategoryScheme) is None
 
@@ -264,7 +265,7 @@ def _resolved(ref: Ref[Any] | None) -> Any:
 
 
 def test_a_hierarchical_code_resolves_to_a_code_in_the_message() -> None:
-    """#405's first repro. The codelist is in the message; the reference came
+    """The first reported reproduction. The codelist is in the message; the reference came
     back unresolved and the caller found out on unwrap."""
     msg = _parse("sdmx_ml30/with_multiple_hierarchies.xml")
     assert [cl.id for cl in msg.codelists] == ["CL_AREA"]

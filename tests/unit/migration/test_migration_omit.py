@@ -1,4 +1,4 @@
-"""Leaving artefacts out by URN, and what references them (GH-441); one hop of references (GH-13)."""
+"""Leaving artefacts out by URN, and what references them; one hop of references."""
 
 import pytest
 

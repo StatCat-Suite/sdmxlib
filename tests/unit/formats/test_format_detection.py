@@ -1,4 +1,4 @@
-"""`parse()` must route on the envelope, not on what the content happens to say (#220).
+"""`parse()` must route on the envelope, not on what the content happens to say.
 
 Detection used to substring-search the first few KB of the raw bytes for
 sentinel tokens. A *structure* message whose content merely mentioned one — a
@@ -96,10 +96,11 @@ def test_real_metadata_messages_are_still_detected(writer):
 def test_written_structure_messages_parse_back_as_structure_messages(text, fmt: str):
     """For any artefact text, ``parse(write(msg))`` preserves the message kind.
 
-    This is the property the #220 bug violated. It is stated over generated
+    A parser routing on the content violates it. It is stated over generated
     content precisely because the failure depended on *what the text said* —
     a class of bug no fixture set is likely to contain on purpose.
     """
+    # Regression: #220.
     msg = StructureMessage(
         codelists=[
             Codelist(

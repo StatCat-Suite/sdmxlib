@@ -1,4 +1,4 @@
-"""Tests for `tools/count_any.py` — the ratchet guarding generic-argument `Any` (#284).
+"""Tests for `tools/count_any.py` — the ratchet guarding generic-argument `Any`.
 
 A gate tool needs tests for a reason that does not apply to ordinary code: when
 it breaks, it breaks *open*. A counter that silently undercounts reports a
@@ -181,8 +181,8 @@ def test_does_not_double_count_the_alias_definition(tmp_path: Path) -> None:
 def test_alias_detection_finds_a_type_alias(tmp_path: Path) -> None:
     """The mechanism, on a synthetic tree.
 
-    Tested against a fixture rather than the real tree because #287 deleted
-    the only alias `src/` had. The mechanism still has to work: the next one
+    Tested against a fixture rather than the real tree because `src/` has no
+    alias left. The mechanism still has to work: the next one
     would reopen the hole silently.
     """
     (tmp_path / "m.py").write_text("MyAlias = Ref[Any]\n", encoding="utf-8")
@@ -207,9 +207,9 @@ def test_src_has_no_any_bearing_aliases() -> None:
     """No name in `src/` hides an `Any` any more.
 
     Two did. `AnyRef = Ref[Any]` was a bare synonym whose name concealed 74
-    uses from the gate (#287). `MapEndpoint = AnyRef | MapDataType` was an
+    uses from the gate. `MapEndpoint = AnyRef | MapDataType` was an
     alias *of* that alias, hidden twice over — and it stopped carrying an
-    `Any` at all once #289 made `Ref` covariant and it became
+    `Any` at all once `Ref` became covariant and it became
     `Ref[object] | MapDataType`.
 
     A new alias here is not forbidden, but it changes what the ratchet's
@@ -229,8 +229,8 @@ def test_no_test_imports_a_repo_tree_mutmut_does_not_copy() -> None:
     directory fails at *collection*, which aborts the entire mutation run
     rather than failing one mutant.
 
-    That is not hypothetical: #284 added `from tools.count_any import ...` and
-    silently broke `just mutate` until #253 tried to use it. Nothing caught it
+    That is not hypothetical: a test added `from tools.count_any import ...` and
+    silently broke `just mutate` until someone next tried to use it. Nothing caught it
     because mutation testing is deliberately not in `just ci` — it takes about
     eleven minutes — so the only signal was the next person to run it, months
     later.
@@ -239,6 +239,7 @@ def test_no_test_imports_a_repo_tree_mutmut_does_not_copy() -> None:
     ci`, and catches the specific breakage that made the expensive half
     unusable.
     """
+    # Regression: #284 broke `just mutate`; #253 found it.
     copied = {"src", "tests"}
     repo_dirs = {
         p.name for p in _ROOT.iterdir() if p.is_dir() and not p.name.startswith((".", "_")) and p.name not in copied
@@ -258,7 +259,7 @@ def test_no_test_imports_a_repo_tree_mutmut_does_not_copy() -> None:
 
 
 def test_ignores_any_as_an_element_of_a_collection_literal(tmp_path: Path) -> None:
-    """SDMX defines a class named Any (`base.Any`), and #430's class table names
+    """SDMX defines a class named Any (`base.Any`), and a class table names
     it as data. A collection element is never a type."""
     source = 'PAIRS = frozenset({("base", "Any"), ("base", "Agency")})\nNAMES = ["Any"]\n'
     assert _count(tmp_path, source) == 0

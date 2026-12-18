@@ -1,4 +1,4 @@
-"""`edition_files`: what a copy of a publication's tiers needs, for a tool sdmxlib does not run (GH-182).
+"""`edition_files`: what a copy of a publication's tiers needs, for a tool sdmxlib does not run.
 
 The list is what rclone or azcopy is handed, so the properties that matter
 are the ones a copy driven by it has: it holds every listed file and no other,

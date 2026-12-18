@@ -14,9 +14,9 @@ restores the old unchecked behaviour — makes them fail.
 They deliberately do not re-derive what the checker concludes. The real tables
 in the four writers are checked by ``just check``; this guards the mechanism
 those tables depend on.
-
-See #210.
 """
+
+# The mismatch and the design are in #210.
 
 import annotationlib
 import re

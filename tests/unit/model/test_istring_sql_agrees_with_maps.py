@@ -1,4 +1,4 @@
-"""`istring_sql` must mean exactly what reading the MAP column meant (#380).
+"""`istring_sql` must mean exactly what reading the MAP column meant.
 
 The bulk readers stopped selecting `MAP(VARCHAR, VARCHAR)` label columns and
 now select `to_json(col)`, decoding with msgspec. That is a *transport* change
@@ -21,6 +21,7 @@ character-level and a hand-written list is a list of the escapes its author
 happened to think of. The explicit cases below are the ones that were found by
 hand first and are kept as regressions.
 """
+# The transport change and its measurement are in #380.
 
 import duckdb
 import msgspec

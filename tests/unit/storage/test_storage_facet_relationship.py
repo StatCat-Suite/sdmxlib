@@ -1,5 +1,5 @@
 """Storage round-trip coverage for facet detail + attribute relationship +
-contact fields — the #159 Table B storage gaps closed by adding columns.
+contact fields — the Table B storage gaps closed by adding columns.
 
 The generic guard (test_roundtrip_property_guard) covers the concept facet
 detail, SERIES attribute relationship, and contact faxes/x400s. This file
@@ -7,6 +7,8 @@ pins the attribute-relationship variants the guard doesn't exercise
 (GROUP -> related_group; observation carries only the level) plus the full
 component Facet, so the reverse-mapping stays correct.
 """
+
+# Table B is the storage-gap table in #159.
 
 import duckdb
 import pytest

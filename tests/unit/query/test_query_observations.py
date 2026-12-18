@@ -1,4 +1,4 @@
-"""The path language, rooted at a dataflow's observations (#297 step 4).
+"""The path language, rooted at a dataflow's observations.
 
 Everything the compiler served until now was structural and declared: `q.code`
 names `sdmx.code`, whose columns are known at import. A dataflow's table comes
@@ -202,24 +202,25 @@ def test_paging_is_ordered_by_the_dimension_key(plane) -> None:
 
 
 def test_two_dataflows_are_two_roots_of_one_class(plane) -> None:
-    """A root's identity comes from its instance (!338), which is what lets a
+    """A root's identity comes from its instance, which is what lets a
     per-binding root exist at all."""
     _store, binding, _obs = plane
     other = Observations(_binding(table_location="data.other"))
     assert Observations(binding).__table__ != other.__table__
 
 
-# ── the filters a data query is actually made of (#328) ───────────────────
+# ── the filters a data query is actually made of ──────────────────────────
 
 
 def test_a_range_filter_compiles(plane) -> None:
-    """The half-open period range — %15's shape, and what both consumers write.
+    """The half-open period range, which both consumers write.
 
     It did not compile when the root landed: ordering lived on `Num`, so a
     column whose type nothing declares could not offer it. `Untyped` does,
     without widening `Col` and so without giving `Version` a text `>=` that
-    would make `version >= "1.10"` true for `1.9` (#311).
+    would make `version >= "1.10"` true for `1.9`.
     """
+    # The version-ordering trap is #311.
     store, binding, obs = plane
     assert store.obs(binding).filter(obs["TIME_PERIOD"] >= "2021").count() == 2
     assert store.obs(binding).filter(obs["TIME_PERIOD"] < "2021").count() == 2
@@ -244,7 +245,7 @@ def test_text_matching_is_asked_for_by_name(plane) -> None:
 
 
 def test_a_share_of_the_total(plane) -> None:
-    """`value / value.sum().over()` — percent-of-total, %15's other shape.
+    """`value / value.sum().over()` — percent-of-total, the other shape consumers write.
 
     Two fixes met here: arithmetic on an untyped column, and the pre-existing
     bug that rendered a windowed operand as its own source column, so every
@@ -270,7 +271,7 @@ def test_addition_is_absent_because_it_would_have_to_guess(plane) -> None:
         _ = obs["OBS_VALUE"] + obs["OBS_VALUE"]
 
 
-# ── the SDMX REST key, structurally (#329) ────────────────────────────────
+# ── the SDMX REST key, structurally ───────────────────────────────────────
 
 
 def _filter(*, attributes: dict[str, SqlRelation | list[str]] | None = None, **by: list[str]) -> ComponentFilter:
@@ -301,13 +302,14 @@ def test_an_unconstrained_component_contributes_nothing(plane) -> None:
 
 
 def test_an_empty_permitted_set_matches_no_row(plane) -> None:
-    """`[]` is "the permitted set is empty", not "unconstrained" (#256).
+    """`[]` is "the permitted set is empty", not "unconstrained".
 
     The distinction is the whole reason `ComponentFilter` keeps `None` and `[]`
     apart: a dynamically-computed code list that came back empty must return
     nothing rather than the entire dataset. `is_in([])` compiles to `1 = 0`,
     which is polars' and SQLAlchemy's reading too.
     """
+    # The decision is #256.
     store, binding, _obs = plane
     query = store.obs(binding).filter_components(_filter(REF_AREA=[]))
     assert query.count() == 0
@@ -332,7 +334,7 @@ def test_a_filter_naming_a_foreign_component_says_so(plane) -> None:
         store.obs(binding).filter_components(stray)
 
 
-# ── streaming (#329) ──────────────────────────────────────────────────────
+# ── streaming ─────────────────────────────────────────────────────────────
 
 
 def test_a_stream_yields_batches_that_add_up(plane) -> None:
@@ -388,9 +390,10 @@ def test_two_streams_do_not_share_a_row_buffer(plane) -> None:
     """Each stream takes its own cursor.
 
     Two concurrent readers on one connection would overwrite each other's
-    default-cursor buffer (#75) — interleaving them here is the cheap check
-    that they do not.
+    default-cursor buffer — interleaving them here is the cheap check that
+    they do not.
     """
+    # The shared-buffer defect is #75.
     store, binding, obs = plane
     first = store.obs(binding).select(v=obs["OBS_VALUE"]).stream(1)
     second = store.obs(binding).select(v=obs["REF_AREA"]).stream(1)
@@ -450,7 +453,7 @@ def test_a_stream_returns_the_same_rows_either_way(plane) -> None:
     assert streamed == materialised
 
 
-# ── an ordered stream at bounded memory (#331) ────────────────────────────
+# ── an ordered stream at bounded memory ───────────────────────────────────
 
 
 @pytest.fixture
@@ -677,7 +680,7 @@ def test_the_catalog_returns_no_dsd_for_an_unbound_dataflow(plane) -> None:
     assert catalog.dsd(Dataflow.urn_for(agency="AG", id="NOPE", version="1.0")) is None
 
 
-# ── labels, as an argument on the terminal (#329) ─────────────────────────
+# ── labels, as an argument on the terminal ────────────────────────────────
 
 
 @pytest.fixture
@@ -776,7 +779,7 @@ def test_no_labels_asked_for_changes_nothing(labelled_plane) -> None:
     assert frame.columns == ["REF_AREA"]
 
 
-# ── a binding whose series attributes live in a sidecar (#332) ────────────
+# ── a binding whose series attributes live in a sidecar ───────────────────
 
 
 @pytest.fixture
@@ -957,7 +960,7 @@ def test_labels_now_work_on_a_renamed_binding(plane_with_dsd) -> None:
     assert set(frame["REF_AREA_label_en"].to_list()) == {"Ontario", "Quebec"}
 
 
-# ── the sidecar join is emitted only where something reads it (#388) ───────
+# ── the sidecar join is emitted only where something reads it ──────────────
 
 
 @pytest.fixture
@@ -1103,11 +1106,11 @@ def test_a_sidecar_column_compiled_after_the_from_clause_is_refused() -> None:
         scope.reference(root["GEO_NAME"])
 
 
-# ── declining the key order, which is what makes it affordable (#389) ─────
+# ── declining the key order, which is what makes it affordable ────────────
 
 
 def test_an_observation_query_can_decline_the_key_order(plane) -> None:
-    """The clause #389 measured, and the spelling that turns it off.
+    """The key-order clause, and the spelling that turns it off.
 
     Every observation query sorts on all of the dataflow's dimensions. That is
     the root-key tiebreak, not a `default_order` — this root sets none — and it
@@ -1115,6 +1118,7 @@ def test_an_observation_query_can_decline_the_key_order(plane) -> None:
     `CensusDivision` partition it was **337 ms against 62 ms**, 5.4x the scan it
     decorated, and `stream()` was the only terminal that could decline it.
     """
+    # The measurement is in #389.
     store, binding, obs = plane
     ordered = store.obs(binding).select(a=obs["REF_AREA"], v=obs["OBS_VALUE"])
     assert "ORDER BY" in ordered.to_sql().sql

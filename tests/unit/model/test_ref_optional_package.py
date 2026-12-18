@@ -1,4 +1,4 @@
-"""A `<Ref>` may omit `@package` / `@class`, and must still resolve — #240.
+"""A `<Ref>` may omit `@package` / `@class`, and must still resolve.
 
 `ref_el_to_urn` required both and returned `None` without them. The caller then
 stored `None`, so the reference vanished: no exception, no warning, and a
@@ -23,6 +23,7 @@ singly or together.
 Why it had not bitten: the checked-in ECB fixtures all emit `package`, and so
 do the registries tested against. Luck, not design.
 """
+# Regression: #240.
 
 from __future__ import annotations
 

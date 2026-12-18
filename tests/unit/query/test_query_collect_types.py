@@ -1,4 +1,4 @@
-"""What a root *declares* it collects, against what it actually builds (#396).
+"""What a root *declares* it collects, against what it actually builds.
 
 `Query.collect()` returns `list[A]`, where `A` is pinned on the accessor class
 (`_Code(Cols[R, Code])`). Nothing statically relates that pin to the resolver

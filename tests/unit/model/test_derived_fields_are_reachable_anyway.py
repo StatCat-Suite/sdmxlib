@@ -1,4 +1,4 @@
-"""A field marked `derived_view()` must hide nothing (#383).
+"""A field marked `derived_view()` must hide nothing.
 
 `_refshape.walk_fields` skips fields carrying the `DERIVED_VIEW` marker, so a
 `Ref`-hunting walk does not enter the same objects twice — `Hierarchy._codes`

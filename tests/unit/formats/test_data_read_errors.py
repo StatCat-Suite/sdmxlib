@@ -1,4 +1,4 @@
-"""What reading observations raises (GH-247).
+"""What reading observations raises.
 
 Bytes that are not a readable data message raise `SdmxParseError`, as
 `sl.parse` does for a structure message; a value that does not fit its
@@ -158,8 +158,9 @@ def test_a_scanned_path_raises_the_type_error_when_queried(
 def test_a_scanned_path_with_a_row_duckdb_cannot_split_is_refused_as_it_is_scanned(
     typed: sl.LocalRegistry, tmp_path: Path
 ) -> None:
-    """The scan reads the file once to refuse a delete row (GH-284), so a row
+    """The scan reads the file once to refuse a delete row, so a row
     with too many columns fails then, as a parse error, not at the first query."""
+    # The delete-row refusal is GH-284.
     text = _rows(*_MANY) + "dataflow,AGENCY:DF(1.0.0),I,CA,2021,1,EXTRA,MORE\n"
     with pytest.raises(sl.SdmxParseError, match="could not be read"):
         typed.scan_csv(_path(tmp_path, text.encode()))

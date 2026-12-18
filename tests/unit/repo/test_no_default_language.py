@@ -1,8 +1,8 @@
 """No API in `src/` chooses a language for the caller.
 
 Every multilingual call takes `lang` with no default — there is no `"en"`
-fallback anywhere. `write_sdmx_json_data` defaulted it to `"en"` in both
-SDMX-JSON versions until #509, and nothing noticed, because the rule lived
+fallback anywhere. `write_sdmx_json_data` once defaulted it to `"en"` in both
+SDMX-JSON versions, and nothing noticed, because the rule lived
 only in prose. This reads every function in `src/` and fails on a parameter
 named for a language that defaults to a string.
 

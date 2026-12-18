@@ -450,10 +450,11 @@ def test_dsd_code_map():
         assert cm["FREQ"]["A"] == "Annual"
 
 
+# Regression: GH-262 (the injection) and GH-280 (the refusal).
 #: A `lang` that rewrote the old statement and left it valid: interpolated, it
 #: closed the map subscript, put a constant in the label and commented out the
-#: rest of the line (GH-262). It is bound as a value, and is now refused before
-#: that as a tag that is not well-formed (GH-280).
+#: rest of the line. It is bound as a value, and is refused before that as a
+#: tag that is not well-formed.
 _HOSTILE_LANG = "zz'], 'INJECTED') AS label --"
 
 
@@ -854,8 +855,11 @@ def test_to_registry():
 
 
 def test_to_registry_leaves_the_threads_read_cursor_open():
-    """GH-115: `to_registry` used the thread's cached read cursor as a context
-    manager, which closes it, and every later read on the thread failed."""
+    """`to_registry` must leave the thread's cached read cursor open.
+
+    Using it as a context manager closed it, and every later read on the thread failed.
+    """
+    # Regression: GH-115.
     with LocalRegistry(":memory:") as local:
         local.add(_make_cl())
         local.to_registry()
@@ -883,7 +887,8 @@ def test_persistence(tmp_path):
 
 def test_re_add_across_reopen_does_not_corrupt_localized_text(tmp_path):
     """Re-adding a previously-persisted artefact across a close/reopen cycle
-    must not trip the DuckDB ART-index/heap desync surfaced by #70."""
+    must not trip the DuckDB ART-index/heap desync."""
+    # Regression: #70.
     db_path = tmp_path / "test.db"
     cl = _make_cl()
 
@@ -1099,13 +1104,10 @@ def test_missing_ref_stays_unresolved():
 def test_dimension_codes_via_lazy_codelist():
     """`Dimension.codes` keeps its declared type when the DSD is registry-backed.
 
-    This test used to pin the opposite. A DSD read from a `LocalRegistry`
-    resolves its codelist ref to a `LazyCodelist`, whose `codes` is a `Query`,
-    so `Dimension.codes` declared `ItemList[Code]` and returned a query — which
-    is why the old body needed a `cast` and said the divergence "needs the same
-    decision rather than a local patch". #398 made it: asking for `Code`
-    objects builds them, and `code_ids()` is the cheap path for callers that
-    only wanted ids.
+    A DSD read from a `LocalRegistry` resolves its codelist ref to a
+    `LazyCodelist`, whose `codes` is a `Query`. `Dimension.codes` still
+    returns `ItemList[Code]`: asking for `Code` objects builds them, and
+    `code_ids()` is the cheap path for callers that only want ids.
     """
     dsd, cl_freq, cl_area, cs = _make_dsd_with_dims()
     with LocalRegistry(":memory:") as local:

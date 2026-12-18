@@ -1,4 +1,4 @@
-"""Alias allocation — that nested scopes never collide (#267, #306).
+"""Alias allocation — that nested scopes never collide.
 
 `CompileContext.next_alias` was the counter under the four retired DSLs; the
 path language's is `_Namespace`, which hands out a *pair* — a root alias and a

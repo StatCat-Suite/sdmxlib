@@ -1,4 +1,4 @@
-"""`Concept.parent` survives every path it can travel (#307).
+"""`Concept.parent` survives every path it can travel.
 
 SDMX-ML 2.1 and 3.0 both allow `<str:Parent>` on a concept — the XSD calls it
 "the semantic relationships between concepts which occur within a single
@@ -10,7 +10,7 @@ nested scheme came back flat, on read *and* on round-trip write.
 constant `NULL` in it, nothing read it back, and `Concept` had no parent field
 at all. So the capability was implied by the schema and implemented nowhere,
 and *an un-populated column is an absence* — absences do not fail tests. It was
-found by inventory while sweeping for un-wired traversals (%306), not by
+found by inventory while sweeping for un-wired traversals, not by
 anything going red.
 
 So this file tests the whole path rather than one hop: model → each writer →

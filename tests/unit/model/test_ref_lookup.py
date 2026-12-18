@@ -1,4 +1,4 @@
-"""A `Ref` finds its target through the registry that bound it (#492).
+"""A `Ref` finds its target through the registry that bound it.
 
 Nothing writes to a `Ref` or to the artefact holding it. A registry's `add`
 stores a copy whose references it binds, and the paths that read straight into
@@ -103,7 +103,7 @@ def test_a_reference_into_a_closed_store_says_why():
 
 
 def test_a_component_s_codelist_follows_a_replaced_codelist():
-    """No cached enumeration (#119's) to go stale: a fuller codelist is what the next read finds."""
+    """No cached enumeration to go stale: a fuller codelist is what the next read finds."""
     reg = sl.InMemoryRegistry()
     reg.add(_concepts())
     reg.add(_dsd())

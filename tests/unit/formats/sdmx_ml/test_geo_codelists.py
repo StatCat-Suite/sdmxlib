@@ -1,4 +1,4 @@
-"""SDMX 3.x's geographic codelists are modelled, not refused (#422).
+"""SDMX 3.x's geographic codelists are modelled, not refused.
 
 A `GeographicCodelist` and a `GeoGridCodelist` are codelists — their URN class
 is `Codelist` — whose codes are a `GeoFeatureSetCode` and a `GeoGridCode`. The
@@ -137,7 +137,7 @@ def test_a_geographic_codelist_refuses_a_code_of_another_class(
 
 
 def test_the_code_class_is_checked_on_evolve_too() -> None:
-    """`codes` stays `ItemList[Code]` on the subclass, so the class is a runtime check — on every copy (#492)."""
+    """`codes` stays `ItemList[Code]` on the subclass, so the class is a runtime check — on every copy."""
     grid = _grid()
     with pytest.raises(TypeError, match="codes must all be GeoGridCode; not 'X'"):
         attrs.evolve(grid, codes=ItemList([Code(name={"en": "X"}, id="X")]))

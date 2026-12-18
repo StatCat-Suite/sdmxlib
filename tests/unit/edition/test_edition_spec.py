@@ -1,4 +1,4 @@
-"""`docs/edition.md` restates the shipped schemas, so it can fall behind them (GH-98).
+"""`docs/edition.md` restates the shipped schemas, so it can fall behind them.
 
 The schemas are generated from the model and guarded against it
 (`test_the_shipped_schema_is_the_models`); this keeps the specification's

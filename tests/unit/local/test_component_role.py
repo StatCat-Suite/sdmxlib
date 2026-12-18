@@ -99,7 +99,7 @@ def test_the_dsd_names_each_component_s_role(component_id: str, expected: Compon
 def test_time_is_not_reported_as_an_ordinary_key_dimension() -> None:
     """The split the enum exists for, and it holds on both API versions.
 
-    Whether time occupies a key slot is a *version* question (#337) — it does
+    Whether time occupies a key slot is a *version* question — it does
     on 3.0 and does not on 2.1. Its **role** is neither answer: it is the one
     component `startPeriod`/`endPeriod` reaches, and a capability that called
     it a key dimension would be claiming a backend can serve a range on

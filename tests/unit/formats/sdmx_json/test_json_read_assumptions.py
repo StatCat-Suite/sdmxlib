@@ -1,4 +1,4 @@
-"""What an SDMX-JSON read fills in is recorded, and what it cannot fill in refuses (#474).
+"""What an SDMX-JSON read fills in is recorded, and what it cannot fill in refuses.
 
 The SDMX-JSON half of `test_read_assumptions.py`. The schema decides every
 case here: each key of the maximal message is removed in turn, and the
@@ -11,7 +11,7 @@ document is validated before it is read.
   unless the model requires what SDMX-JSON 2.0 leaves out: an identifiable's
   id and an item map's target, which the information model makes mandatory,
   a text's language, which a `name` left without its `names` no longer
-  states (GH-280), and a component's id, which #477 derives from its concept.
+  states, and a component's id, which the read derives from its concept.
 
 The walk visits each key shape once, so a new DTO field or schema rule is a
 new case, not a silent pass.
@@ -148,7 +148,7 @@ _LANGUAGE_MAPS = frozenset({"names", "descriptions", "texts", "departments", "ro
 
 
 def _leaves_a_lone_text(shape: str) -> bool:
-    """Optional, and still refused: without its map, the singular text states no language (GH-280).
+    """Optional, and still refused: without its map, the singular text states no language.
 
     The maximal message is in two languages, so its ``contentLanguages`` cannot
     give the text one. In the header that is a loss, as any header the model
@@ -157,7 +157,7 @@ def _leaves_a_lone_text(shape: str) -> bool:
     return shape.rsplit("/", 1)[-1] in _LANGUAGE_MAPS and shape[:-1] in _SHAPES and not shape.startswith("meta/")
 
 
-#: A component's id is optional, and defaults to its concept's (#477): read under it.
+#: A component's id is optional, and defaults to its concept's: read under it.
 _COMPONENT_ID: frozenset[str] = frozenset(
     {
         f"{_DSD}/attributeList/attributes/[]/id",
@@ -268,7 +268,7 @@ def test_each_assumption_is_reported_once_and_the_artefact_kept(row: Assumption)
 
 
 def _recased() -> bytes:
-    """The maximal message with one series attribute's first related dimension in lower case (#454)."""
+    """The maximal message with one series attribute's first related dimension in lower case."""
     doc = _maximal()
     relationship: object = doc
     for step in _SHAPES[f"{_DSD}/attributeList/attributes/[]/attributeRelationship/dimensions"]:
@@ -306,7 +306,7 @@ def test_lossless_parse_raises_on_a_json_assumption() -> None:
 
 
 def test_losses_are_worked_out_past_a_refused_entry() -> None:
-    """`lost` decodes entry by entry, so the one the read refused does not fail it (#461, #474)."""
+    """`lost` decodes entry by entry, so the one the read refused does not fail it."""
     msg = sl.parse(_without(_SHAPES["data/codelists/[]/id"]), strict=False)
 
     assert isinstance(msg, StructureMessage)
@@ -315,7 +315,7 @@ def test_losses_are_worked_out_past_a_refused_entry() -> None:
 
 
 def test_a_component_with_neither_id_nor_concept_refuses_its_artefact() -> None:
-    """Nothing to take the id from: the DSD is refused (#477)."""
+    """Nothing to take the id from: the DSD is refused."""
     doc = _maximal()
     dimension: object = doc
     for step in _SHAPES[f"{_DSD}/dimensionList/dimensions/[]/id"][:-1]:

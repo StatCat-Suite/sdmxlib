@@ -212,11 +212,12 @@ def test_is_in_takes_an_iterable() -> None:
 
 
 def test_is_in_refuses_a_bare_string() -> None:
-    """`is_in("CA")` meaning `is_in(["C", "A"])` shipped once, in #261.
+    """`is_in("CA")` must not mean `is_in(["C", "A"])`.
 
     The message names the fix, which is how this library handles a call that is
     well-typed and wrong.
     """
+    # Regression: #261.
     with pytest.raises(TypeError, match=r"is_in\(\['C', 'A'\]\).*Pass a list"):
         q.component.id.is_in("CA")
 

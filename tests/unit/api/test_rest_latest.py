@@ -1,4 +1,4 @@
-"""What a `latest` URN means across the chain (#338, design §5.16).
+"""What a `latest` URN means across the chain (design §5.16).
 
 The decision, recorded here because the code cannot state it on its own:
 
@@ -14,11 +14,11 @@ only arrangement that can tell a fresh answer from a lucky one. A cache that
 never expires passes any test where the answer does not change.
 
 Not covered here, deliberately: the freshness *window* for the pointer.
-Provider ``Cache-Control`` plus a caller override is the agreed rule for that
-and lands separately — see #339. Until it does, the pointer is re-asked every
-time, which is the correct end of the trade to be on while the window does not
-exist.
+Provider ``Cache-Control`` plus a caller override is the rule for that, and
+`test_latest_freshness.py` tests it.
 """
+
+# The defect is #338; the freshness window is #339.
 
 from __future__ import annotations
 
@@ -81,7 +81,7 @@ def _registry(handler):
 def test_latest_asked_twice_sees_a_new_version() -> None:
     """The defect, as a guard.
 
-    Before #338 this made **one** request and returned ``1.0`` twice — an
+    The defect made **one** request and returned ``1.0`` twice — an
     in-process index answered the second call from a pointer nobody had
     re-resolved. The provider had published 2.0 in between.
     """
@@ -161,7 +161,7 @@ def test_two_pinned_versions_are_both_kept() -> None:
 
 
 def test_the_session_and_the_local_store_apply_one_rule(tmp_path) -> None:
-    """#338's actual complaint: `_fetch_one` consulted two caches with
+    """The issue's actual complaint: `_fetch_one` consulted two caches with
     opposite `latest` policies, and the one consulted first always won.
 
     Asserted through behaviour rather than by reading the two branches — with

@@ -1,11 +1,13 @@
-"""What a read costs per item, guarded by counts rather than clocks (%22).
+"""What a read costs per item, guarded by counts rather than clocks.
 
-Milestone 20 made reads 30-130% slower, measured against `main` before it
-(#461, #463). Each fix here removes work done once per item, so each guard
-asserts that the work no longer grows with the item count: the same calls
-for a 1-code codelist as for a 200-code one. A clock would pass on a fast
-machine and fail on a loaded one; a count does neither.
+Work done once per item made reads 30-130% slower in one measurement. Each
+fix here removes such work, so each guard asserts that the work does not grow
+with the item count: the same calls for a 1-code codelist as for a 200-code
+one. A clock would pass on a fast machine and fail on a loaded one; a count
+does neither.
 """
+
+# The measurements are in #461 and #463, under milestone %22.
 
 from collections.abc import Callable, Iterable
 from typing import override
@@ -55,11 +57,12 @@ def _calls_while_parsing(monkeypatch: pytest.MonkeyPatch, document: bytes, targe
 
 @pytest.mark.parametrize("version", ["2.1", "3.0", "3.1"])
 def test_reading_a_code_builds_no_qname(monkeypatch: pytest.MonkeyPatch, version: str) -> None:
-    """A code's kind is its tag, compared as a string; no `etree.QName` per code (#463).
+    """A code's kind is its tag, compared as a string; no `etree.QName` per code.
 
     Building one per code to read its local name cost 2.9 ms of the 95 ms BIS
     codelist read.
     """
+    # The measurement is in #463.
     one = _calls_while_parsing(monkeypatch, _codelist_document(1, version), etree, "QName")
     many = _calls_while_parsing(monkeypatch, _codelist_document(200, version), etree, "QName")
     assert many == one, f"etree.QName calls grow with the code count: {one} for 1 code, {many} for 200"
@@ -88,12 +91,13 @@ def _code_with_a_link(com: str, str_: str) -> etree._Element:
 
 
 def test_the_2_1_reader_never_looks_for_links() -> None:
-    """SDMX-ML 2.1 has no `<com:Link>`, so its reader does not search for one (#463).
+    """SDMX-ML 2.1 has no `<com:Link>`, so its reader does not search for one.
 
     The search ran once per item and cost 7.8 ms of the 95 ms BIS codelist
     read, always finding nothing. The element here does hold a link, so a
     reader that looked would return it.
     """
+    # The measurement is in #463.
     assert ml21_reader._helpers.read_links(_code_with_a_link(ml21.COM, ml21.STR)) == ()
 
 
@@ -138,11 +142,12 @@ def _scans_while_parsing(monkeypatch: pytest.MonkeyPatch, document: bytes) -> in
 
 
 def test_printable_ascii_names_skip_the_character_scan(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A printable-ASCII name cannot hold an XML-forbidden character, so it is not scanned (#466).
+    """A printable-ASCII name cannot hold an XML-forbidden character, so it is not scanned.
 
     The scan ran twice per name on a JSON read, ~22 ms a pass on UNSD's 68,191
     codes, and once on an SDMX-ML read.
     """
+    # The measurement is in #466.
     assert _scans_while_parsing(monkeypatch, _json_codelist(200)) == 0
 
 
@@ -174,7 +179,8 @@ def test_the_fast_path_answers_as_the_scan_does(text: str) -> None:
 
 
 def test_reading_codes_without_annotations_builds_no_annotations_per_code(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Every annotation-less item shares one empty `Annotations` (#466)."""
+    """Every annotation-less item shares one empty `Annotations`."""
+    # Regression: #466.
     one = _calls_while_parsing(monkeypatch, _json_codelist(1), Annotations, "__init__")
     many = _calls_while_parsing(monkeypatch, _json_codelist(200), Annotations, "__init__")
     assert many == one, f"Annotations built per code: {one} for 1 code, {many} for 200"

@@ -509,10 +509,11 @@ def test_azure_credentials_force_curl_transport():
     ``azure_credentials`` is passed, before any abfss-touching read.
 
     Critically, the transport must be set with ``SET GLOBAL`` so it
-    survives the per-thread cursors the data plane uses (see #81).
+    survives the per-thread cursors the data plane uses.
     Asserting through a fresh cursor catches the regression that a bare
     session-scoped ``SET`` would silently produce.
     """
+    # Regression: #81.
     with LocalRegistry(":memory:") as local:
         store = DuckDBDataStore.from_registry(
             local,
@@ -551,7 +552,7 @@ def test_no_azure_credentials_leaves_transport_default():
 def test_ducklake_attach_triggers_azure_setup():
     """``ducklake:`` ATTACH specs hide their data_path; must still trigger azure.
 
-    Regression for #81: a DuckLake catalog ATTACHed via ``ducklake:`` can
+    A DuckLake catalog ATTACHed via ``ducklake:`` can
     reference abfss-backed parquet through the lake metadata file, which
     the ATTACH SQL text doesn't expose. ``_needs_azure()`` must catch the
     ``ducklake:`` prefix and force the curl transport pre-emptively;
@@ -562,6 +563,7 @@ def test_ducklake_attach_triggers_azure_setup():
     without triggering ``open()`` (which would attempt a real ATTACH
     against a non-existent lake file).
     """
+    # Regression: #81.
     store = DuckDBDataStore(
         ":memory:",
         attach={"lake": ("'ducklake:/nonexistent.ducklake'", "")},

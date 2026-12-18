@@ -1,4 +1,4 @@
-"""Tests for FREQ-driven multi-period TIME_PERIOD bounds (issue #149).
+"""Tests for FREQ-driven multi-period TIME_PERIOD bounds.
 
 A bare TIME_PERIOD id like ``"2021"`` is only a start anchor; the FREQ
 dimension's code supplies the duration. ``A5`` means the period spans

@@ -1,6 +1,6 @@
-"""A MeasureDimension is 2.1-only, and must not vanish quietly (#305).
+"""A MeasureDimension is 2.1-only, and must not vanish quietly.
 
-#305 was filed during the #231 audit claiming a DSD holding a MeasureDimension
+An audit report claimed a DSD holding a MeasureDimension
 "cannot be serialised at all — AttributeError, every version". **That report
 was wrong**, and the way it was wrong is the useful part: the reproduction put
 the component in `dimensions`, which is typed `ItemList[Dimension]` and is not
@@ -31,9 +31,8 @@ nothing:
     serialize(msg, version="3.0")   ->  valid document, component gone
     as_structure(parse(that))                     ->  measure_dimension is None
 
-Valid output, silently missing a component, no error. That is the exact failure
-class %11 existed to remove, found after it closed. It now refuses, the way
-other downgrade hazards do.
+Valid output, silently missing a component, no error. The writer refuses
+instead, the way it refuses other downgrade hazards.
 
 ## Why the field is not simply added to the class
 
@@ -41,6 +40,7 @@ other downgrade hazards do.
 `<Enumeration>` — no `EnumerationFormat`, no `TextFormat`. So the field would
 be meaningless on this component, and the walkers tolerate its absence instead.
 """
+# Regression: #305, filed in the #231 audit. The failure class is %11's.
 
 import pytest
 
@@ -152,7 +152,7 @@ def test_the_misuse_no_longer_raises_attributeerror(scheme: ConceptScheme) -> No
 
 @pytest.mark.parametrize("version", ["3.0", "3.1", "json"])
 def test_no_3x_form_is_refused_rather_than_dropped(scheme: ConceptScheme, version: str) -> None:
-    """The serious one. Before #305 these produced a valid document minus a component."""
+    """The serious one: without the refusal these produce a valid document minus a component."""
     with pytest.raises(ValidationError, match=r"no SDMX-(?:ML 3|JSON)"):
         serialize(_message(scheme, _dsd(misplaced=False)), version=version)
 

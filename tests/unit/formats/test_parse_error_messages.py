@@ -1,4 +1,4 @@
-"""`parse` raises on an SDMX error message instead of reading it as empty (GH-31).
+"""`parse` raises on an SDMX error message instead of reading it as empty.
 
 The FMR recordings are what a real registry sent for a query with no answer:
 SDMX-ML 2.1's ``<message:Error>``, and an ``{"errors": [...]}`` document for

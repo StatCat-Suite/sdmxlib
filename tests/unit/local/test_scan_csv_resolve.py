@@ -1,4 +1,4 @@
-"""An SDMX-CSV file names its own structure, so `scan_csv` can use it (#409).
+"""An SDMX-CSV file names its own structure, so `scan_csv` can use it.
 
 Every SDMX-CSV 2.0 row carries `STRUCTURE` and `STRUCTURE_ID`. The reader has
 always parsed them — it pulled the id off the first row and
@@ -9,9 +9,8 @@ CSVs had to restate the join by hand:
 
     slpl.scan_csv(out / f"{flow_id.lower()}.csv", message.dataflows[flow_id].structure())
 
-#409 fixed that by resolving whatever the file names against a registry, and
-#516 made that the only way: `reg.scan_csv(path)` looks the file's structure up
-in the registry it is called on, and returns an `ObsQuery` over its rows.
+`reg.scan_csv(path)` resolves whatever the file names against the registry it
+is called on, and returns an `ObsQuery` over its rows; it is the only way.
 
 All three `STRUCTURE` kinds are honoured. The spec's field guide says exactly
 ``dataflow``, ``datastructure``, ``dataprovision`` — quoted, because two of our
@@ -112,9 +111,10 @@ def test_a_datastructure_file_is_refused(registry: sl.LocalRegistry, tmp_path: P
     """The wart the kind column made visible, now a refusal.
 
     A `datastructure` file used to come back claiming a dataflow whose id was
-    really a DSD's; then claiming none (#409). An observation query is over a
-    dataflow, and a structure alone does not say which (#516).
+    really a DSD's; then claiming none. An observation query is over a
+    dataflow, and a structure alone does not say which.
     """
+    # The two earlier answers are #409's; the refusal is #516's.
     with pytest.raises(ValueError, match="names the data structure DSD, not a dataflow"):
         registry.scan_csv(_csv(tmp_path, "datastructure", "AGENCY:DSD(1.0.0)"))
 

@@ -1,4 +1,4 @@
-"""The reader's fallback when ``CURRENT`` fails (GH-361; sharded catalog spec §6.6)."""
+"""The reader's fallback when ``CURRENT`` fails (sharded catalog spec §6.6)."""
 
 from collections.abc import Callable
 from pathlib import Path

@@ -1,4 +1,4 @@
-"""Language tags have one spelling, set where they enter (GH-280).
+"""Language tags have one spelling, set where they enter.
 
 `normalize_tag` lowercases a tag and accepts it when it is well-formed, by the
 SDMX-JSON 2.1 schema's RFC 5646 pattern. Every way a tag enters normalises it:

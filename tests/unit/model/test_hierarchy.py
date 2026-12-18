@@ -95,7 +95,7 @@ def test_lookup_is_by_path():
 
 
 def test_a_bare_id_names_a_root_only():
-    """pysdmx's rule: a nested node is reached by its path, never its leaf (#439)."""
+    """pysdmx's rule: a nested node is reached by its path, never its leaf."""
     h = _make_hierarchy()
     assert "CANADA" in h
     assert "CANADA.ON.OTTAWA" in h

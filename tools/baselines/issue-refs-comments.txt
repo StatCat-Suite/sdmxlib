@@ -3,5 +3,5 @@
 # needs a reason in its PR. See tools/quality_metrics.py.
 12 bench
 444 src
-503 tests
+762 tests
 6 tools

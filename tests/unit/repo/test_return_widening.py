@@ -1,7 +1,7 @@
 """Tests for `tools/check_return_widening.py` — declarations that hide what is returned.
 
-`ObsQuery.col()` declared `Col` and returned `Untyped` (#413); `Agg`'s
-comparisons declared `Pred` and returned `AggCompare` (#414). Both legal, both
+`ObsQuery.col()` declared `Col` and returned `Untyped`; `Agg`'s
+comparisons declared `Pred` and returned `AggCompare`. Both legal, both
 hid working features from every checker and reader. The audit that followed
 found two more instances (`text_type`) and judged the rest deliberate; this
 keeps it from coming back.

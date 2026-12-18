@@ -1,9 +1,10 @@
-"""A constraint's key sets keep whether they include or exclude their keys (#479).
+"""A constraint's key sets keep whether they include or exclude their keys.
 
 ``DataKeySet/@isIncluded`` is required in every format, and ``false`` rules
 its keys out. Read into one flat tuple, an excluded set came back as allowed:
 the opposite of the document, with nothing lost, refused or assumed.
 """
+# Regression: #479.
 
 import pytest
 from lxml import etree
@@ -46,7 +47,7 @@ def test_an_excluded_key_set_is_stored_excluded() -> None:
 
 @pytest.mark.parametrize("version", ["2.1", "3.0", "3.1"])
 def test_a_key_set_without_is_included_refuses_its_constraint(version: str) -> None:
-    """Required by the schema, with no default to fall back on (#474)."""
+    """Required by the schema, with no default to fall back on."""
     doc = etree.fromstring(serialize(StructureMessage(constraints=[_CONSTRAINT]), version=version))
     (first, *_) = doc.iterfind(".//str:DataKeySet", namespaces=NAMESPACES[version])
     del first.attrib["isIncluded"]

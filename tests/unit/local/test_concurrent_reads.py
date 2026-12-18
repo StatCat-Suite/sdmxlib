@@ -1,4 +1,4 @@
-"""Concurrent-read corruption reproducers for issue #75.
+"""Concurrent-read corruption reproducers.
 
 Two failure modes to capture:
 
@@ -8,15 +8,16 @@ Two failure modes to capture:
    thread finishes consuming it.
 2. **Silent identity corruption** — ``get(urn_A)`` returns an artefact
    populated from rows belonging to ``urn_B``. This is the data-integrity
-   claim in #75 and the real reason to ship the fix; (1) only makes the
-   bug *visible*.
+   failure and the reason for the fix; (1) only makes the bug *visible*.
 
 Both tests use a small ``LocalRegistry(":memory:")`` populated with a mix of
 artefact types and a ``ThreadPoolExecutor`` to race reads. An inner
-``REPEAT`` loop amplifies the race window so failures on ``main`` are
-deterministic; once the fix lands the tests should pass under repeat
-without flakes.
+``REPEAT`` loop amplifies the race window so a shared cursor fails
+deterministically; on the fixed code the tests pass under repeat without
+flakes.
 """
+
+# Reproducers for #75.
 
 from __future__ import annotations
 
@@ -154,7 +155,7 @@ def test_concurrent_get_identity_mixed_urns():
 
 
 def test_the_mixed_reproducer_still_catches_a_shared_cursor(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The guard above, watched failing: #75's bug put back, it must notice.
+    """The guard above, watched failing: the shared-cursor bug put back, it must notice.
 
     A reproducer passes on fixed code whether or not it can still see the bug,
     so `REPEAT_MIXED` could be cut until it saw nothing and stay green. Three
@@ -187,14 +188,11 @@ def test_the_mixed_reproducer_still_catches_a_shared_cursor(monkeypatch: pytest.
 def test_concurrent_get_cache_hit_invariant():
     """Cache-hit hot loop: 32 threads × ``REPEAT`` reads of the *same* URN.
 
-    Canary for the FIFO-cache change in #78 — after that lands, cache
-    reads are supposed to be lock-free, and any racing in the cache
-    accounting would surface here as either an exception or a wrong
-    identity.
+    A canary for the resolver cache: any racing in the cache accounting
+    surfaces here as either an exception or a wrong identity.
 
-    Today on ``main`` this exercises the shared cursor under maximum
-    contention (every thread reads the same artefact, so the shared
-    state is hit on every iteration).
+    Every thread reads the same artefact, so the shared state is hit on
+    every iteration, under maximum contention.
     """
     with LocalRegistry(":memory:") as reg:
         entries = _populate(reg)

@@ -146,7 +146,7 @@ def test_write_uses_observation_not_primary_measure_in_relationship():
 
 
 def test_write_uses_usage_not_assignment_status():
-    """Attribute element must carry usage=, not assignmentStatus=; optional, its default, not at all (#503)."""
+    """Attribute element must carry usage=, not assignmentStatus=; optional, its default, not at all."""
     msg = load_xml("3.0", "minimal")
     dsd = msg.data_structures[0]
     (first, *rest) = dsd.attributes

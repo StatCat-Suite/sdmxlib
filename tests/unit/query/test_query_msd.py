@@ -278,7 +278,7 @@ def test_a_metadata_provision_agreement_reaches_its_flow(reg: sl.LocalRegistry) 
             name={"en": "Quality provision"},
             metadataflow=Ref[object].unresolved(Metadataflow.urn_for(agency="ESTAT", id="MF_Q", version="1.0")),
             # A *provider* ref, not the flow's — the fixture reused the flow URN,
-            # which nothing caught while `tests/` was unchecked (#347).
+            # which nothing caught while `tests/` was unchecked.
             metadata_provider=Ref[MetadataProvider].unresolved(
                 MetadataProvider.urn_for(agency="ESTAT", id="MP_Q", version="1.0")
             ),
@@ -293,13 +293,7 @@ def test_a_metadata_provision_agreement_reaches_its_flow(reg: sl.LocalRegistry) 
 
 
 def test_the_metadata_provider_is_reachable(reg: sl.LocalRegistry) -> None:
-    """The relation the MPA's foreign key names now exists — #315.
-
-    This test used to assert the *gap*: SDMX 3.0 has `MetadataProvider` and
-    `MetadataProviderScheme`, this schema persisted neither, and
-    `metadata_provider_urn` was `TEXT NOT NULL` holding a urn nothing could
-    resolve. Its data twin was reachable, so the asymmetry read as an accessor
-    someone had forgotten rather than a relation that was missing.
+    """The relation the MPA's foreign key names exists.
 
     Both halves are asserted — the accessor *and* the table — because the hop
     existing proves nothing on its own: an `Edge` declared against the spine

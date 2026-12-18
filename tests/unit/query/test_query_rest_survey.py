@@ -1,7 +1,7 @@
 """Would a REST backend serve the questions people actually ask? (§10)
 
 The measurement taken before building an executor, kept as a test so the
-answer cannot rot. The corpus is #276's inventory of the 76 hand-written
+answer cannot rot. The corpus is an inventory of the 76 hand-written
 sites — spine lookups, the `dsd_component` fan-out, concept-driven discovery,
 codes, annotations, reference metadata — expressed as `sl.q` queries and run
 through the planner against `SDMX_REST`. No HTTP and no executor: the
@@ -15,10 +15,12 @@ root-relative and child-relative paths — which no unit test could see, because
 nothing else did path analysis over a shape set.
 
 The one shape worth knowing by name is `dataflows whose DSD uses concept X`:
-#276's headline, N+1 requests evaluated naively, two under the §9.1 rewrite,
+the inventory's headline, N+1 requests evaluated naively, two under the §9.1 rewrite,
 and `REFUSED` unless the DSD's agency is stated — because a dataflow's agency
 does not imply its DSD's.
 """
+
+# The inventory is #276.
 
 from __future__ import annotations
 
@@ -63,7 +65,7 @@ def _case[R: RowKind, A](name: str, root: Cols[R, A], predicates: list[Pred[R]])
 
 
 CORPUS: list[tuple[str, Callable[[], str]]] = [
-    # ── spine questions: the bulk of the 76 (#276) ────────────────────────
+    # ── spine questions: the bulk of the 76 ───────────────────────────────
     _case("one dataflow by agency+id", q.dataflow, [q.dataflow.agency == "ESTAT", q.dataflow.id == "CPI"]),
     _case("an agency's dataflows", q.dataflow, [q.dataflow.agency == "ESTAT"]),
     _case("an agency's codelists", q.codelist, [q.codelist.agency == "ESTAT"]),
@@ -246,7 +248,7 @@ def test_the_bound_is_per_root() -> None:
 
 
 def test_the_headline_query_costs_two_requests_not_n_plus_one() -> None:
-    """#276's most common question, and the one with no expression today.
+    """The inventory's most common question, and the one with no expression today.
 
     Naively it is one request per dataflow to resolve its DSD — 801 round
     trips at 800 dataflows. The rewrite makes it two, independent of N. That

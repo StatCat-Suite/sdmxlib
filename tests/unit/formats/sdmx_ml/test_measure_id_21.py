@@ -1,4 +1,4 @@
-"""A single 3.x measure is written to SDMX-ML 2.1 under the pinned id (#421).
+"""A single 3.x measure is written to SDMX-ML 2.1 under the pinned id.
 
 2.1's `PrimaryMeasure` id is fixed to ``OBS_VALUE``; 3.x lets a measure be
 named for what it measures, and IMF serves six DSDs that do. The 2.1 writer
@@ -43,7 +43,7 @@ def test_a_single_measure_is_written_as_obs_value(sdmx_ml21_schema: etree.XMLSch
 
 
 def _measure_gaps(dsd: DataStructure) -> list[tuple[str, str]]:
-    """The DSD's 2.1 gaps on its measure's id. Its attribute, multilingual by 3.0's default, has its own (#503)."""
+    """The DSD's 2.1 gaps on its measure's id. Its attribute, multilingual by 3.0's default, has its own."""
     return [(gap.target, gap.field) for gap in unrepresentable(dsd, "2.1") if gap.field.startswith("measures[].id")]
 
 

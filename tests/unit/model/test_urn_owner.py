@@ -1,4 +1,4 @@
-"""`SdmxUrn.owner()`: an item or component URN to its maintainable's URN (GH-404)."""
+"""`SdmxUrn.owner()`: an item or component URN to its maintainable's URN."""
 
 import pytest
 

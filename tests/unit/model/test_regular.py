@@ -1,4 +1,4 @@
-"""`tests.support.regular` reads each dialect as its engine does, and refuses what it does not model (GH-504)."""
+"""`tests.support.regular` reads each dialect as its engine does, and refuses what it does not model."""
 
 import functools
 import re

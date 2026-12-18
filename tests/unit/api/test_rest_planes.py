@@ -1,10 +1,10 @@
-"""A request goes to the plane that serves its resource (#334).
+"""A request goes to the plane that serves its resource.
 
 `Request.path` said ``structure/`` for every resource. SDMX-REST routes three
 ways — `/structure`, `/data`, `/metadata` — and a `metadataset` is served from
 the third.
 
-**#334 as filed was wider than the defect.** It listed seven `sl.q` relations
+**The issue as filed was wider than the defect.** It listed seven `sl.q` relations
 as "metadata-plane" and unfetchable. Six were already correct:
 
 * `msd`, `metadataflow` and `metadata_provision_agreement` are *definitions*,
@@ -19,10 +19,12 @@ as "metadata-plane" and unfetchable. Six were already correct:
   owns them, which is behaviour rather than a gap.
 
 That left one: `metadataset`. And it was worse than "no request to issue" —
-it issued a **wrong** one. Since #338 a 404 comes back as "not here" rather
+it issued a **wrong** one. A 404 comes back as "not here" rather
 than raising, so against a real provider the query returned an empty result
 and said nothing.
 """
+
+# The issue is #334; the 404-as-absent reading is #338.
 
 from __future__ import annotations
 
@@ -56,7 +58,7 @@ def test_a_metadataset_is_served_from_the_metadata_plane() -> None:
     ],
 )
 def test_a_metadata_definition_stays_on_the_structure_plane(root: str, resource: str) -> None:
-    """The half of #334 that was already right, pinned so the fix cannot
+    """The half of the issue that was already right, pinned so the fix cannot
     over-reach. These are definitions, and SDMX-REST serves definitions from
     `/structure` however much "metadata" is in the name."""
     assert _path(getattr(sl.q, root)) == f"structure/{resource}/all/all/latest"
@@ -69,7 +71,7 @@ def test_structural_resources_are_unaffected(root: str) -> None:
 
 @pytest.mark.parametrize("root", ["metadata_attribute", "reported_attribute", "metadata_target"])
 def test_an_item_root_is_refused_rather_than_routed(root: str) -> None:
-    """The other half #334 counted as unfetchable. An item has no endpoint on
+    """The other half the issue counted as unfetchable. An item has no endpoint on
     *either* plane — it is returned inside its owner — so the refusal is the
     same one `q.code` gets, and naming a plane for it would be inventing an
     endpoint."""

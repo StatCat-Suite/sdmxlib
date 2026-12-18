@@ -1,4 +1,4 @@
-"""A series attachment names the DSD's dimensions; a group attachment one of its groups (#454).
+"""A series attachment names the DSD's dimensions; a group attachment one of its groups.
 
 `AttributeRelationshipType` is a required choice, so an attribute attached to
 a series with no dimensions was written as an empty
@@ -8,6 +8,7 @@ One naming a dimension the DSD lacks says nothing a reader can use.
 Eurostat's 3.0 DSDs name ``freq`` as ``FREQ``: the readers match a reference
 naming exactly one dimension ignoring case, and record it on `msg.assumed`.
 """
+# Regression: #454.
 
 from collections.abc import Callable
 

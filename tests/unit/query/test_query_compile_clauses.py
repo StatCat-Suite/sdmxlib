@@ -1,4 +1,4 @@
-"""`_facet_clause` and `_constraint_clause`, the two discriminator emitters (#324).
+"""`_facet_clause` and `_constraint_clause`, the two discriminator emitters.
 
 Both turn "this relation holds several kinds and I want one" into SQL —
 `_facet_clause` for a pre-filtered fan-out (`dsd.dimensions` over
@@ -84,7 +84,7 @@ def test_a_facet_with_several_values_emits_in_with_one_mark_each() -> None:
 
     One `?` per value, comma-separated, and the values as params in order —
     a mark count that disagrees with the param count is a bind mismatch at
-    execution, which is how the equivalent defect in `_window` surfaced (!330).
+    execution, which is how the equivalent defect in `_window` surfaced.
     """
     facet = Facet("dimensions", "components", "component_type", ("Dimension", "TimeDimension"))
     clause = _facet_clause(_hop(facet), ALIAS)

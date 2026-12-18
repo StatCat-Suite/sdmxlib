@@ -1,4 +1,4 @@
-"""An observation column refuses a literal of the wrong kind, as it is built (#511).
+"""An observation column refuses a literal of the wrong kind, as it is built.
 
 `obs.col(id)` is `Untyped` statically — one signature for every id cannot
 promise a type — and checked at runtime: what the column holds comes from the
@@ -131,7 +131,7 @@ def test_a_store_table_not_yet_created_is_typed_as_its_fetch_will_create_it(regi
 
     Codes are forced to text, so a number against one is refused before the
     fetch. A measure the DSD leaves untyped is not forced — its fetch infers it
-    (#518) — so nothing is known of it yet, and nothing is refused.
+    — so nothing is known of it yet, and nothing is refused.
     """
     store = sl.DuckDBDataStore.from_registry(registry)
     obs = store.obs(_binding("not_fetched_yet"), dsd=_DSD)
@@ -142,7 +142,8 @@ def test_a_store_table_not_yet_created_is_typed_as_its_fetch_will_create_it(regi
 
 
 def test_an_untyped_measure_scanned_from_numbers_compares_as_one(registry: sl.LocalRegistry) -> None:
-    """The #518 case: an untyped ``OBS_VALUE`` read from a file of numbers is a number, not text."""
+    """An untyped ``OBS_VALUE`` read from a file of numbers is a number, not text."""
+    # Regression: #518.
     csv = "STRUCTURE,STRUCTURE_ID,ACTION,REF_AREA,TIME_PERIOD,OBS_VALUE,WEIGHT,SCORE\n" + "".join(
         f"dataflow,AG:F(1.0),I,{area},2020,{value},1,1\n" for area, value in (("CA", "9"), ("US", "10"))
     )

@@ -1,4 +1,4 @@
-"""The structure JSON writer names its schema, so other readers recognise it (#465).
+"""The structure JSON writer names its schema, so other readers recognise it.
 
 `meta.schema` is optional in SDMX-JSON 2.0, and the writer left it out. pysdmx
 recognises an SDMX-JSON message by that URL alone, so it refused every

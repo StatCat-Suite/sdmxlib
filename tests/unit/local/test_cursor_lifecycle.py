@@ -1,4 +1,4 @@
-"""Thread-local cursor lifecycle tests for issue #80.
+"""Thread-local cursor lifecycle tests.
 
 Each thread that reads from a ``LocalRegistry`` lazily gets its own DuckDB
 cursor on first call and reuses it for the thread's lifetime. These
@@ -16,6 +16,8 @@ tests pin the invariants that lifecycle relies on:
   connection becomes unreachable, lazy-facade per-thread cursor
   entries vanish from the module-level table.
 """
+
+# The invariants come from #80.
 
 from __future__ import annotations
 
@@ -159,9 +161,8 @@ def test_lazy_facade_table_releases_on_close():
     assert lazy_cl is not None
     _ = len(lazy_cl)  # triggers _cur(self._conn) in lazy.py
 
-    # One handle table since #300 — `storage.lazy` kept a second thread-local
-    # cache alongside this one until then, so a single thread held two handles
-    # that shared no session state.
+    # One handle table: a second thread-local cache in `storage.lazy` would
+    # give a single thread two handles that share no session state.
     table = getattr(session_mod._thread_local, "table", None)
     assert table is not None
     initial_size = len(table)

@@ -1,4 +1,4 @@
-"""`availability(flow, key=)` on a local and a REST registry, one call meaning one thing (GH-10).
+"""`availability(flow, key=)` on a local and a REST registry, one call meaning one thing.
 
 The local answer is computed over `test_builders_component_availability_stored`'s
 twelve rows, which are not a full cross product, so a key changes what the
@@ -44,7 +44,8 @@ def test_a_key_is_dotted_in_slot_order_with_its_values_joined():
 
 
 def test_a_string_value_is_one_value_never_its_letters():
-    """`"CA"` is Canada; iterated, it would be `C+A` (#261's trap)."""
+    """`"CA"` is Canada; iterated, it would be `C+A`."""
+    # The trap is #261's.
     assert availability_key(_DSD, {"REF_AREA": "CA"}, "2.1") == ".CA."
 
 

@@ -1,4 +1,4 @@
-"""`check_edition` at ``publish``: a published bundle against its manifest and itself (GH-67, GH-123).
+"""`check_edition` at ``publish``: a published bundle against its manifest and itself.
 
 Each test damages one thing in a bundle that checked clean and asserts the
 check that owns it says so. A finding is compared by check and subject, so a
@@ -194,9 +194,10 @@ def test_an_extension_check_runs_and_reports_under_its_name(tmp_path: Path) -> N
 
 
 def test_an_extension_reads_the_registry_after_the_references_check(tmp_path: Path) -> None:
-    """GH-115: the references check read the store through a cursor it then
+    """The references check read the store through a cursor it then
     closed, and every extension after it got "Connection already closed".
     The extension reports what it read, so the finding proves the read worked."""
+    # Regression: GH-115.
 
     def bindings(root: Path, manifest: object, reg: sl.EditionRegistry, at: Profile) -> list[Finding]:
         found = reg.get_all(sl.DataflowBinding)

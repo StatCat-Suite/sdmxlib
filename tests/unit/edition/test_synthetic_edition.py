@@ -1,4 +1,4 @@
-"""`synthetic_edition` and `profile_edition` (GH-69).
+"""`synthetic_edition` and `profile_edition`.
 
 A synthetic bundle must be what its shape says, publish as a conforming
 bundle, and come out the same from the same seed. Determinism is asserted

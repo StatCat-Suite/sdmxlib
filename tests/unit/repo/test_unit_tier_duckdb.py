@@ -38,6 +38,7 @@ def test_a_caller_s_own_thread_count_stands() -> None:
 
 @pytest.mark.serial
 def test_a_serial_test_keeps_duckdb_s_default() -> None:
-    """The #75 reproducers need DuckDB's own threads to show their race."""
+    """The cross-thread cursor reproducers need DuckDB's own threads to show their race."""
+    # The race is #75.
     with duckdb.connect() as conn:
         assert _threads(conn) != 1

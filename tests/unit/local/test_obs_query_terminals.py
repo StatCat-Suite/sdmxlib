@@ -1,4 +1,4 @@
-"""What a `Dataset` offered, asked of an `ObsQuery` instead (#516).
+"""What a `Dataset` offered, asked of an `ObsQuery` instead.
 
 `reg.data(...)` and `reg.obs(flow)` read the same observations and
 answered different questions. This file is the `ObsQuery` side of each one

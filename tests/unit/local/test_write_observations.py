@@ -1,4 +1,4 @@
-"""`LocalRegistry.write_observations`: the public way a builder writes its rows, partitioned as asked (GH-198).
+"""`LocalRegistry.write_observations`: the public way a builder writes its rows, partitioned as asked.
 
 DuckLake inlines a small insert into its catalog rather than writing a data
 file, so these write enough rows (10,000) for files to exist and be counted.

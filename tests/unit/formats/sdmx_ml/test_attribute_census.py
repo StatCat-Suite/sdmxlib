@@ -1,4 +1,4 @@
-"""Every attribute SDMX-ML allows has an owner: the writer, the loss register, or the schema (#422).
+"""Every attribute SDMX-ML allows has an owner: the writer, the loss register, or the schema.
 
 The element census (`test_element_census.py`) compares the child *elements*
 a schema allows with what the writer emits, and it is what found most of the
@@ -98,7 +98,7 @@ _UNWRITTEN_30: dict[tuple[str, str], str] = {
     },
 }
 
-#: 3.1: 3.0's — the two flags 3.1 added are held (#422).
+#: 3.1: 3.0's — the two flags 3.1 added are held.
 _UNWRITTEN_31: dict[tuple[str, str], str] = dict(_UNWRITTEN_30)
 
 _UNWRITTEN: dict[SchemaVersion, dict[tuple[str, str], str]] = {

@@ -1,4 +1,4 @@
-"""`sdmxlib edition check`, `copy` and `files`: the `sdmxlib-cli` workspace member (GH-67, GH-123, GH-182).
+"""`sdmxlib edition check`, `copy` and `files`: the `sdmxlib-cli` workspace member.
 
 The command is a thin wrapper over `check_edition`, so these pin the wrapping:
 what it prints, its exit status, and the flag that skips the closure. The
@@ -170,8 +170,9 @@ def test_a_flow_is_read_short_or_as_a_urn(text: str, urn: str) -> None:
     ],
 )
 def test_a_malformed_flow_is_a_usage_error_naming_the_forms(text: str) -> None:
-    """GH-265: the library's parse errors and an invalid version become
+    """The library's parse errors and an invalid version become
     typer's `BadParameter`, so the CLI prints usage rather than a traceback."""
+    # Regression: GH-265.
     with pytest.raises(typer.BadParameter, match=r"is not AGENCY:ID\(VERSION\), AGENCY:ID or a dataflow URN"):
         _flow(text)
 

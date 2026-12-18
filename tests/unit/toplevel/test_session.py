@@ -1,4 +1,4 @@
-"""One execution handle per thread, with somewhere to put its state (#300).
+"""One execution handle per thread, with somewhere to put its state.
 
 Three handles existed on a single thread — `reg.connection`, a thread-local in
 `_query_common`, and a *second* thread-local in `storage.lazy` — and they
@@ -6,9 +6,8 @@ disagreed. Not in principle: measurably, about `search_path`, which meant
 custom SQL written against one could not run on another and a `SET` reached
 exactly one of three.
 
-Nothing depended on them agreeing, which is why it survived; #271 was the first
-feature to need per-connection state and found half the query paths could not
-see it.
+Nothing depended on them agreeing, which is why it survived; the first feature
+to need per-connection state found half the query paths could not see it.
 
 ## What this file pins
 
@@ -21,7 +20,7 @@ see it.
 - **`reg.connection` unchanged.** It must stay a stable, capturable object:
   `DuckDBDataStore.from_registry` stores it in a field, and a thread-local
   property would let a store built on one thread execute on another thread's
-  handle — the unsafe sharing #75/#80 removed.
+  handle — unsafe sharing.
 
 ## Two bugs found while building it, both pinned below
 
@@ -90,7 +89,7 @@ def reg():
 
 
 def test_there_is_exactly_one_handle_per_thread(reg) -> None:
-    """The consolidation. `storage.lazy` kept a second cache until #300."""
+    """The consolidation: `storage.lazy` keeps no second cache."""
     base = reg.connection
     assert cursor_for(base) is _lazy_cur()(base)
     assert cursor_for(base) is cursor_for(base)
@@ -122,9 +121,10 @@ def test_every_thread_gets_its_own(reg) -> None:
 def test_the_handles_agree_about_search_path(reg) -> None:
     """The divergence that started this, inverted into an assertion.
 
-    Before #300: base `'sdmx'`, both handles `''`. So `SELECT ... FROM code`
+    The divergence was base `'sdmx'`, both handles `''`. So `SELECT ... FROM code`
     worked on one and needed `sdmx.code` on the others.
     """
+    # Regression: #300.
     base = reg.connection
     paths = {
         _search_path(base),
@@ -240,9 +240,10 @@ def test_the_base_connection_is_stable(reg) -> None:
 
     It stores `registry.connection` in a field. If that returned a per-thread
     handle, a store built on one thread would execute on that thread's handle
-    from another — exactly the sharing #75/#80 removed. So this identity is not
+    from another — unsafe sharing between threads. So this identity is not
     incidental; it is the reason `session()` exists as a separate, scoped thing.
     """
+    # The cross-thread sharing is #75 and #80.
     assert reg.connection is reg.connection
 
     captured = reg.connection
@@ -299,7 +300,7 @@ def test_a_dsl_query_opens_a_session_implicitly(reg) -> None:
     A query cannot wrap itself in a block — it resolves the handle at execution
     and returns — so `cursor_for` is called directly and nothing releases the
     result. That is the intended steady state (one handle per live thread,
-    which is what #75/#80 wanted), but it means this counter is *not* "requests
+    which keeps threads from sharing one), but it means this counter is *not* "requests
     in flight" unless every path goes through `session`.
     """
     codes = reg.get(Codelist.urn_for(agency="AG", id="CL", version="1.0")).codes
@@ -319,7 +320,7 @@ def test_cursor_for_is_not_public_surface() -> None:
     Package-internal, for the query compilers that must resolve at execution.
     `__all__` is where that is stated: importing still works (nothing in Python
     prevents it, and `_query_common` needs it), but it is not part of the
-    surface, which is the contract #265's guard reads.
+    surface, which is the contract `tests/unit/repo/test_public_surface.py` reads.
     """
     from sdmxlib import session as session_module
 

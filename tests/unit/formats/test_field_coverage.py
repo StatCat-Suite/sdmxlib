@@ -1,10 +1,8 @@
-"""Every field of every artefact, through every serializer — #354.
+"""Every field of every artefact, through every serializer.
 
-`test_roundtrip_property_guard` has run since #159 and did not catch #345, #346
-or #354. Not because it is wrong, but because of its *shape*: it compares
-hand-written `Check`s over six of the twenty artefact slots, so a field is
-guarded only if somebody remembered to write a lambda for it, and ten artefact
-kinds had nobody.
+`test_roundtrip_property_guard` compares hand-written `Check`s over six of the
+twenty artefact slots, so a field is guarded only if somebody remembered to
+write a lambda for it, and ten artefact kinds had nobody.
 
 This inverts the default. `tests/support/maximal.py` populates every field of
 every artefact, `tests/support/field_census.py` walks the whole graph after a
@@ -29,6 +27,8 @@ Two things this cannot see, both worth knowing:
 * A field the fixture does not populate. `test_the_fixture_populates_every_field`
   is what keeps that at zero.
 """
+
+# Regression: #345, #346 and #354, three losses test_roundtrip_property_guard missed.
 
 from __future__ import annotations
 
@@ -75,13 +75,14 @@ FORMATS = {
 # belongs in `gaps.py` once confirmed against the XSD), or **not a loss** (the
 # two sides legitimately differ).
 
-#: `legacy_is_final`, 2.1's `isFinal` where it disagrees with the version
-#: (#420). `is_final` itself is derived from the version and is no field, so it
+# The legacy flag is #420; SDMX 3.0 dropping isFinal is #358.
+#: `legacy_is_final`, 2.1's `isFinal` where it disagrees with the version.
+#: `is_final` itself is derived from the version and is no field, so it
 #: is carried wherever the version is. 2.1 carries the flag for every class
 #: that has one; the 3.0-only classes and the organisation schemes have none.
 #:
 #: **Limit**, declared in `gaps.py`: SDMX 3.0 removed `isFinal` from every
-#: maintainable, and SDMX-JSON encodes the same model (#358). This is the
+#: maintainable, and SDMX-JSON encodes the same model. This is the
 #: complete list of 2.1-final classes the fixture carries to those formats.
 _LEGACY_IS_FINAL_30 = {
     "categorisations.legacy_is_final",
@@ -104,89 +105,77 @@ _LEGACY_IS_FINAL: dict[str, set[str]] = {
     "json": _LEGACY_IS_FINAL_30,
 }
 
-#: Was the 3.0/3.1 validity-date group, and is **empty because it is fixed**.
+# Regression: #355.
+#: The 3.0/3.1 validity-date group, **empty because nothing is lost**.
 #:
-#: `validFrom` / `validTo` survived on a Codelist and vanished on eight other
-#: maintainables per version. `_write_maintainable_attrs` had always emitted
-#: them; those eight writers set `id` / `agencyID` / `version` by hand instead
-#: of calling it — the organisation schemes because their version is
-#: schema-fixed, the rest for no recorded reason — and so never reached the
-#: line that writes validity. `_write_validity` now runs in all of them (#355).
+#: `validFrom` / `validTo` round-trip on every maintainable: `_write_validity`
+#: runs in every writer, including the eight that set `id` / `agencyID` /
+#: `version` by hand instead of calling `_write_maintainable_attrs`.
 #:
 #: Kept as a named empty set rather than deleted, so the group still reads as
 #: something that was checked.
 _VALIDITY_DATES: set[str] = set()
+# The choice members are #359; Group.uri is #355; Agency.parent's removal is #419.
 #: **Bug**, every format. Fields no writer emits.
 #:
-#: This group was twice this size and half of it was the fixture's fault.
-#: `related_measure` (since removed, #360), `related_group` and the three
-#: non-dataflow constraint
-#: anchors were registered as losses because the fixture set every member of a
-#: **choice** at once — SDMX types `AttributeRelationship` and
-#: `ConstraintAttachment` as choices, so an attribute related to dimensions
-#: *and* a measure *and* a group is not expressible, and a writer emitting one
-#: of them is correct. Real BIS data round-trips all five, which is how the
-#: false entries were caught (#359).
+#: The fixture sets one member of each **choice**: SDMX types
+#: `AttributeRelationship` and `ConstraintAttachment` as choices, so an
+#: attribute related to dimensions *and* a measure *and* a group is not
+#: expressible, and a writer emitting one of them is correct. Real BIS data
+#: round-trips `related_group` and the constraint anchors.
 #:
-#: `Group.uri` was here too and is fixed: every writer emitted it and no reader
-#: read it back (#355). So was `Agency.parent`, a declared limit — `AgencyType`
-#: restricts `<Parent>` away in every format — until #419 took it out of the
-#: model. Kept as a named empty set, per `_VALIDITY_DATES` above.
+#: `Group.uri` round-trips in every format. The model has no `Agency.parent`:
+#: `AgencyType` restricts `<Parent>` away in every format. Kept as a named
+#: empty set, per `_VALIDITY_DATES` above.
 _COMPONENT_FIELDS: set[str] = set()
 
 #: **Limit**, declared in `gaps.py`: `DimensionConstraint` is new in SDMX 3.1.
-#: 2.1, 3.0 and SDMX-JSON 2.0 have no equivalent element. 3.1 carries it since
-#: #355 — before that the field was unwritable everywhere.
+#: 2.1, 3.0 and SDMX-JSON 2.0 have no equivalent element. 3.1 carries it.
 _DIMENSION_CONSTRAINT = {"dataflows.dimension_constraint"}
 
 #: All four `ConstraintAttachment` anchors round-trip. They were registered as
 #: losses on a fixture that set all four on one constraint; the fixture now uses
 #: one constraint per anchor and nothing is lost. Kept as an empty set so the
-#: group's name still documents what was checked (#359).
+#: group's name still documents what was checked.
 _CONSTRAINTS: set[str] = set()
 
-#: An `enumerationFormat`'s `decimals` and `is_multilingual` were here: it
+#: An `enumerationFormat` carries no `decimals` or `is_multilingual`: it
 #: constrains the *codes* of an enumerated representation, codes are strings,
-#: and no format types the slot with either. #364 stopped the writers emitting
-#: them; #419 has `Registry.add` and `serialize` refuse them, so the maximal
-#: fixture no longer sets them. Kept as a named empty set, per
+#: and no format types the slot with either. The writers do not emit them, and
+#: `Registry.add` and `serialize` refuse them, so the maximal fixture does not
+#: set them. Kept as a named empty set, per
 #: `_VALIDITY_DATES` above.
 _ENUMERATION_FORMAT: set[str] = set()
 
-#: **Resolved by removing the field** (#360), so there is nothing left to lose.
+# The field's removal and its reasoning are in #360.
+#: **Resolved by removing the field**, so there is nothing left to lose.
 #:
-#: This group recorded a real limit — SDMX 3.0's `AttributeRelationship` has no
-#: measure reference at all; `<Observation/>` is `common:EmptyType` and the
-#: choice offers only Dataflow, Dimension, Group and Observation — but it could
-#: never be *measured*, and the note here said so: the reader answered
-#: `related_measure="OBS_VALUE"` whether or not the wire said anything, and
-#: #364 had renamed the fixture's measure to `OBS_VALUE` because 2.1 pins
-#: `PrimaryMeasure/@id` to exactly that. The invented value matched the real
-#: one, so the round-trip looked clean.
-#:
-#: Chasing that gave the answer: 2.1 pins the id *and* permits one measure, so
-#: the field was constant where it was real and fabricated everywhere else.
-#: `Attribute` no longer carries it, and `attachment` says the whole of what
-#: any format encodes. Kept as a named empty set, per `_VALIDITY_DATES` above,
-#: so the group still reads as something that was checked.
+#: SDMX 3.0's `AttributeRelationship` has no measure reference at all:
+#: `<Observation/>` is `common:EmptyType` and the choice offers only Dataflow,
+#: Dimension, Group and Observation. 2.1 pins `PrimaryMeasure/@id` to
+#: `OBS_VALUE` *and* permits one measure, so a related measure would be
+#: constant where it is real and fabricated everywhere else. `Attribute` does
+#: not carry it, and `attachment` says the whole of what any format encodes.
+#: Kept as a named empty set, per `_VALIDITY_DATES` above, so the group still
+#: reads as something that was checked.
 _RELATED_MEASURE: set[str] = set()
 
 #: A `HierarchicalCode`'s own name and description were here: no format has
 #: an element for them — it is identifiable, not nameable, and shows its code's
-#: name — and #419 took them out of the model. Kept as a named empty set, per
+#: name — and the model does not carry them. Kept as a named empty set, per
 #: `_VALIDITY_DATES` above.
 _HIERARCHICAL_CODE: set[str] = set()
 
 #: A `Level.coding_format`'s `decimals`, `is_multilingual` and time facets
-#: were here: `CodingTextFormatType` has none of them in any format, and #419
-#: refuses them at `Registry.add` and `serialize`. Kept as a named empty set,
+#: were here: `CodingTextFormatType` has none of them in any format, and
+#: `Registry.add` and `serialize` refuse them. Kept as a named empty set,
 #: per `_VALIDITY_DATES` above.
 _CODING_FORMAT: set[str] = set()
 
-#: Was 2.1's coding-format bounds, and is **empty because it is fixed**.
+# Regression: #354, #355 and #364.
+#: 2.1's coding-format bounds, **empty because nothing is lost**.
 #: `minValue` / `maxValue` are `use="optional"` on `CodingTextFormatType` in
-#: every version; #354 taught the 2.1 writer to emit them and #364 the 3.x
-#: writers, and #355 finally taught the 2.1 *reader* to ask for them.
+#: every version, and every writer emits them and every reader reads them.
 _CODING_BOUNDS_21: set[str] = set()
 
 #: **Bug.** The MSD's 2.1-era target and report-structure lists, and two
@@ -211,12 +200,11 @@ _CONCEPT_INHERITANCE = {"metadata_structures.attributes[0].children[0].represent
 #: **Limit**, declared in `gaps.py`: SDMX-ML 2.1 has no `AnnotationValue`
 #: element. Its `AnnotationType` has four children — Title, Type, URL, Text —
 #: and 3.0 added a fifth for the *non-localised* body, which is the right home
-#: for a machine-read payload where a language map is meaningless (#368).
+#: for a machine-read payload where a language map is meaningless.
 #:
 #: Twenty-odd paths for one field, because annotations hang off nearly every
-#: artefact and item. That breadth is the point: before #368 the field did not
-#: exist, so a 3.0 document carrying one round-tripped with it dropped and
-#: *nothing here could see it* — the census can only diff fields the model has.
+#: artefact and item. The census can only diff fields the model has, so a
+#: field the model lacks is a loss nothing here can see.
 _ANNOTATION_VALUE = {
     "agency_schemes.agencies[0].annotations[0].value",
     "agency_schemes.annotations[0].value",
@@ -288,11 +276,11 @@ _ANNOTATION_VALUE = {
 
 #: **Limit**, declared in `gaps.py`: SDMX-ML 2.1 has one `AnnotationURL` and no
 #: `xml:lang` on it. The fixture gives every annotation a second, localised URL
-#: (#422), so the same sites lose it.
+#: so the same sites lose it.
 _ANNOTATION_URLS = {path.removesuffix(".value") + ".urls" for path in _ANNOTATION_VALUE}
 
 #: **Limit**, declared in `gaps.py`: SDMX 3.0's additions to a DSD's
-#: components, which 2.1 has no element or attribute for (#422).
+#: components, which 2.1 has no element or attribute for.
 _DSD_3X = frozenset(
     {
         "data_structures.attributes[0].related_measures",
@@ -307,7 +295,7 @@ _DSD_3X = frozenset(
 
 #: **Limit**, declared in `gaps.py`: a region value set's and value's 3.x
 #: qualifiers, which 2.1's `ComponentValueSetType` and `SimpleValueType`
-#: have no attribute for (#422).
+#: have no attribute for.
 _REGION_3X = frozenset(
     {
         "constraints.regions[0].keys[0].remove_prefix",
@@ -329,7 +317,7 @@ _REGION_3X = frozenset(
 #: **Limit**, declared in `gaps.py`: SDMX-ML 2.1 has no geographic codelist,
 #: so a `GeographicCodelist` and a `GeoGridCodelist` are written as the plain
 #: codelists they are, and each code's feature set or grid cell — and the
-#: grid's definition — has nowhere to go (#422).
+#: grid's definition — has nowhere to go.
 _GEO_CODELIST_21 = frozenset(
     {
         "codelists.codes[0].value",
@@ -341,7 +329,7 @@ _GEO_CODELIST_21 = frozenset(
 )
 
 #: **Limit**, declared in `gaps.py`: SDMX-ML 2.1's `TextFormatType` has no
-#: `SentinelValue` (#422).
+#: `SentinelValue`.
 _SENTINELS_21 = frozenset(
     {
         "concept_schemes.concepts[1].core_representation.sentinel_values",
@@ -350,7 +338,7 @@ _SENTINELS_21 = frozenset(
 )
 
 #: **Limit**, declared in `gaps.py`: SDMX-JSON gives a maintainable
-#: `isExternalReference` and no URL to go with it (#422). Every maintainable
+#: `isExternalReference` and no URL to go with it. Every maintainable
 #: in the fixture that JSON writes, so read off the message, not listed.
 _EXTERNAL_URLS_JSON = frozenset(
     f"{field.name}.{url}"
@@ -363,7 +351,7 @@ _EXTERNAL_URLS_JSON = frozenset(
 
 
 #: **Limit**, declared in `gaps.py`: SDMX-ML 3.1's `isPartialLanguage` and
-#: `evolvingStructure` (#422), which 2.1 and 3.0 have no attribute for. Every
+#: `evolvingStructure`, which 2.1 and 3.0 have no attribute for. Every
 #: maintainable carries the first, so the paths are read off the message —
 #: less the artefacts a version does not write at all.
 def _sdmx_31_only(*unwritten: str) -> frozenset[str]:
@@ -378,7 +366,7 @@ def _sdmx_31_only(*unwritten: str) -> frozenset[str]:
 
 
 #: **Limit**, declared in `gaps.py`: SDMX-ML 2.1's alone, which 3.x and
-#: SDMX-JSON removed (#422).
+#: SDMX-JSON removed.
 _2_1_ONLY = frozenset(
     {
         "structure_maps.is_extension",
@@ -390,7 +378,7 @@ _2_1_ONLY = frozenset(
 )
 
 #: **Limit**, declared in `gaps.py`: what SDMX 3.x adds that 2.1's types do
-#: not declare (#422).
+#: not declare.
 _3X_ONLY_21 = frozenset(
     {
         "concept_schemes.concepts[3].min_occurs",
@@ -414,7 +402,7 @@ _3X_ONLY_21 = frozenset(
 )
 
 #: **Limit**, declared in `gaps.py`: 2.1's `IdentifiableType` has no
-#: `<com:Link>`, so every link the fixture sets is dropped (#422).
+#: `<com:Link>`, so every link the fixture sets is dropped.
 _LINKS_21 = frozenset(
     {
         "agency_schemes.agencies[0].links",
@@ -477,7 +465,7 @@ _LINKS_21 = frozenset(
 
 #: **Limit**, declared in `gaps.py`: an annotation URL's URN and type are
 #: SDMX-JSON's, on the link that spells it; SDMX-ML's `AnnotationURLType` is a
-#: URI and an `xml:lang` (#422). The fixture sets both on every annotation's
+#: URI and an `xml:lang`. The fixture sets both on every annotation's
 #: second URL. 2.1 is not listed: it loses that URL whole (`_ANNOTATION_URLS`).
 _ANNOTATION_URL_DETAIL = frozenset(
     f"{annotations}[0].urls[1].{attribute}"
@@ -559,7 +547,7 @@ _ANNOTATION_URL_DETAIL = frozenset(
 )
 
 #: **Limit**, declared in `gaps.py`: a link's language is SDMX-JSON's
-#: `hreflang`; SDMX-ML 3.x's `LinkType` has none (#422). The fixture sets it on
+#: `hreflang`; SDMX-ML 3.x's `LinkType` has none. The fixture sets it on
 #: every first link — 2.1's sites, which lose the link whole, and the 3.x-only
 #: artefacts and components besides.
 _LINK_LANGUAGES = frozenset(
@@ -633,7 +621,7 @@ KNOWN_LOSSES: dict[str, frozenset[str]] = {
             "representation_maps.mappings[0].valid_to",
             # A hierarchy's and the maps' validity, and their external
             # reference, were here until the 2.1 reader gave each its
-            # container's (#421).
+            # container's.
             # **Limit**, declared in `gaps.py`: a 2.1 MSD has no
             # MetadataAttributeList to annotate (#422).
             "metadata_structures.attribute_list_annotations",
@@ -681,7 +669,7 @@ KNOWN_LOSSES: dict[str, frozenset[str]] = {
             "constraints.release_calendar",
             "metadata_constraints.release_calendar",
             # `metadataflows.targets` was here: SDMX-JSON carries them and the
-            # DTO had no field, so they were lost silently. Fixed in #421.
+            # DTO had no field, so they were lost silently.
             # **Bug**, SDMX-JSON only: `uri` on a Category. A Level's was here
             # too and is fixed — `LevelJson` had carried a `links` field all
             # along and its builder never filled it, the one artefact whose
@@ -690,9 +678,9 @@ KNOWN_LOSSES: dict[str, frozenset[str]] = {
     ),
 }
 #: 3.1 loses everything 3.0 does, plus `release_calendar` — a declared limit,
-#: the element was removed from `DataConstraintType` (#345).
+#: the element was removed from `DataConstraintType`.
 #: 3.1 is 3.0's losses plus `release_calendar` (removed from
-#: `DataConstraintType`, #345) and **minus** `dimension_constraint`, which 3.1
+#: `DataConstraintType`) and **minus** `dimension_constraint`, which 3.1
 #: is the only version to have an element for. Derived from 3.0 rather than
 #: restated so the shared entries cannot drift, but the subtraction is the
 #: reminder that 3.1 is not simply 3.0-with-more-gaps.
@@ -815,9 +803,10 @@ def test_the_census_can_tell_every_kind_of_value_apart() -> None:
     `InternationalString` is not a `dict`, so the census walked it as a
     sequence of its *keys*: every name, description and annotation text in the
     model compared equal to any other in the same languages. A 2.1 reader
-    taking a description from `<com:Name>` passed this file; mutation found it
-    (#458). Each pair here differs in one way and must be reported.
+    taking a description from `<com:Name>` passed this file; mutation found it.
+    Each pair here differs in one way and must be reported.
     """
+    # Regression: #458.
     pairs = [
         (InternationalString(en="name"), InternationalString(en="description")),
         (InternationalString(en="a", fr="b"), InternationalString(en="a")),
@@ -852,10 +841,10 @@ def test_the_fixture_populates_every_field() -> None:
     #: agency on all seventeen artefacts while testing nothing.
     skip_fields = {"maintainer"}
     #: Fields only a shape some format *refuses* can set: a substring source
-    #: value, which SDMX-ML 2.1 refuses (#242); a constraint's data sources,
+    #: value, which SDMX-ML 2.1 refuses; a constraint's data sources,
     #: which SDMX-ML 3.1 and SDMX-JSON have none of; and its data sets, an
     #: attribute's attachment groups and a group's attachment constraint,
-    #: which only 2.1 has (#422). The maximal fixture is written in every format, so
+    #: which only 2.1 has. The maximal fixture is written in every format, so
     #: it cannot hold them; the shapes message beside each does, and the
     #: round trips over it are where they are checked. Asserted below, so an
     #: exemption cannot outlive the coverage it points at.
@@ -909,8 +898,8 @@ def test_the_fixture_populates_every_field() -> None:
 #: (a Level's `codingFormat` carrying `decimals` / `isMultiLingual`) validated
 #: perfectly well under 2.0 alone.
 #:
-#: Checking only the vendored schema, rather than the emitted version, is how
-#: #358 was nearly decided from the wrong file.
+#: Checking only the vendored schema, rather than the emitted version, can
+#: settle a question against the wrong file.
 #: XML wire format -> the schema set that validates it. The `"json"` entry the
 #: single map used to carry was a *JSON*-schema version, unreachable from the
 #: branch below and untypable alongside these — `_JSON_SCHEMAS` is where the
@@ -924,19 +913,19 @@ def test_what_the_census_writes_is_schema_valid(fmt: str) -> None:
     """The census compares a round-trip; this asks whether the middle is legal.
 
     A round-trip is blind to output that is wrong in a way our own reader
-    forgives, which is the whole class #345, #356 and #357 belong to. The
-    maximal fixture drives it because it is the one input that reaches every
-    field — and when this check was first pointed at it, that output carried
-    **23 XSD errors in 3.0 and 3.1 and 7 in SDMX-JSON**, none of which anything
-    in the suite could see (#364).
+    forgives. The maximal fixture drives it because it is the one input that
+    reaches every field — and when this check was first pointed at it, that
+    output carried **23 XSD errors in 3.0 and 3.1 and 7 in SDMX-JSON**, none of
+    which anything in the suite could see.
 
     Four of those were real: `enumerationFormat` carrying `decimals` and
     `isMultiLingual`, which every target prohibits, and a Level's
     `startValue` / `endValue` emitted through `str()` where the schema types
-    them `xs:positiveInteger` — the 2.1 bug from #354 recurring verbatim in the
+    them `xs:positiveInteger` — the 2.1 writer bug recurring verbatim in the
     3.0 and 3.1 writers. The rest were the fixture being maximal beyond the
     grammar again.
     """
+    # The class is #345, #356 and #357; the 23 errors are recorded in #364, the 2.1 bug in #354.
     written = FORMATS[fmt][0].write(maximal.message())
     if fmt == "json":
         for version in _JSON_SCHEMAS:
@@ -956,8 +945,9 @@ def test_the_official_2_1_sample_parses() -> None:
     It parses today with no 2.1-specific code, which is the useful finding:
     the reader is keyed on section names and those did not change. What did
     change is that 2.1 *closes* every object, so the burden fell on the writer
-    (#364) rather than here.
+    rather than here.
     """
+    # The writer side is #364.
     sample = ROOT / "tests" / "schemas" / "sdmx_json" / "2.1" / "samples"
     raw = (sample / "structure-constructed-sample.json").read_bytes()
 
@@ -1015,7 +1005,7 @@ def test_the_official_2_1_sample_parses() -> None:
 
 # ── declared limit, or defect? ────────────────────────────────────────────
 
-#: Losses that are **not** declared in `gaps.py` — the real remainder of #355.
+#: Losses that are **not** declared in `gaps.py`: the field-loss defects still open.
 #:
 #: `KNOWN_LOSSES` above mixes two different facts: a field the format cannot
 #: carry, and a field it can carry that we drop. That made the register's size
@@ -1084,7 +1074,8 @@ def test_every_loss_is_a_declared_limit_or_a_listed_defect() -> None:
     )
 
 
-#: Fields the model holds and no SDMX-ML document can carry, by class (GH-23):
+# GH-23 records why the model keeps these.
+#: Fields the model holds and no SDMX-ML document can carry, by class:
 #: a metadata constraint's metadata sets, which 2.1 names with no URN, 3.1 has
 #: no element for, and 3.0's `MetadataSetReferenceType` accepts no URN for.
 _CARRIED_NOWHERE: dict[str, set[str]] = {"MetadataConstraintAttachment": {"metadata_sets"}}

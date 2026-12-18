@@ -41,7 +41,8 @@ def test_legacy_data_schema_compiles(version: str) -> None:
     assert validator is not None
 
 
-#: What the upstream samples get wrong against their own schema (#496): the
+# The upstream defect is recorded in #496.
+#: What the upstream samples get wrong against their own schema: the
 #: 2.0 EXR samples' ``prepared`` has no zone, which the schema requires. Seen
 #: only once formats were checked; exact, so a refreshed sample shows up here.
 _UPSTREAM_SAMPLE_DEFECTS: dict[tuple[str, str], list[str]] = {
@@ -72,7 +73,7 @@ def test_vendored_sample_validates(version: str, sample: str) -> None:
 
 
 def test_unavailable_kind_for_legacy_version() -> None:
-    # 1.0 vendors data and (since #433) structure, not metadata.
+    # 1.0 vendors data and structure, not metadata.
     with pytest.raises(ValueError, match="does not vendor"):
         compile_json_schema("metadata", version="1.0")
 
@@ -96,10 +97,9 @@ _CONFORMANT_XML30_FIXTURES = [
 def test_writer_output_validates_against_v2_1_schema(fixture: str) -> None:
     """Round-trip: parse XML 3.0 fixture → write SDMX-JSON → schema-validate.
 
-    Covers every artefact type modelled today. Brought into conformance
-    in MR !94 (simple maintainables, name/names split, items → named
-    arrays) and this MR closing #129 (DSD components, DataConstraint,
-    StructureSets distribution, RepresentationMap shape, MSD maxOccurs).
+    Covers every artefact type modelled today: simple maintainables, the
+    name/names split, items as named arrays, DSD components, DataConstraint,
+    StructureSets distribution, RepresentationMap shape and MSD maxOccurs.
     """
     from sdmxlib.formats.sdmx_json.writer import write as write_json
     from sdmxlib.formats.sdmx_ml30.reader import read as read30

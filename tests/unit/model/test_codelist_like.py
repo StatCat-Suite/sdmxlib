@@ -1,4 +1,4 @@
-"""`Codelist` and `LazyCodelist` answer the same questions (#398).
+"""`Codelist` and `LazyCodelist` answer the same questions.
 
 `Dimension.resolved_codelist` follows the component's `Ref`. When the DSD came
 from a `LocalRegistry` that ref resolves to a `LazyCodelist`, not a `Codelist`,
@@ -24,14 +24,15 @@ Measured on `CL_GEOGRAPHY`, 579,951 codes:
 | `len()` | 22 ms |
 | `materialize()` | 2,854 ms |
 
-So "just materialise everything" was rejected at 31x and 129x — the cost #378
-removed. It survives as `materialize()`, for the two callers that genuinely
-need each `Code`.
+So "just materialise everything" was rejected at 31x and 129x, the cost of
+building every `Code`. It survives as `materialize()`, for the two callers
+that genuinely need each `Code`.
 
 The parametrisation is the point: every test runs against both classes, and a
 member that only one of them can answer fails here rather than at the call site
 that eventually reaches for it.
 """
+# The protocol is #398; the materialisation cost was removed in #378.
 
 from __future__ import annotations
 
@@ -108,7 +109,7 @@ def test_len_is_the_code_count(both: dict[str, CodelistLike], kind: str) -> None
 
 @pytest.mark.parametrize("kind", ["eager", "lazy"])
 def test_code_map_falls_back_to_the_first_language_held(both: dict[str, CodelistLike], kind: str) -> None:
-    """`M` and `W` have no English name, and appear labelled in a language they hold (GH-499).
+    """`M` and `W` have no English name, and appear labelled in a language they hold.
 
     A label map with holes silently drops rows when a caller joins on it, so
     the fallback is part of the contract rather than a convenience — and the
@@ -130,7 +131,7 @@ def test_code_map_honours_the_language(both: dict[str, CodelistLike], kind: str)
 
 @pytest.mark.parametrize("kind", ["eager", "lazy"])
 def test_codes_for_builds_exactly_the_ids_asked_for(both: dict[str, CodelistLike], kind: str) -> None:
-    """Unknown ids are absent rather than an error, and nothing extra comes back (#410)."""
+    """Unknown ids are absent rather than an error, and nothing extra comes back."""
     found = both[kind].codes_for(["Q", "A", "NOPE"])
     assert sorted(found) == ["A", "Q"]
     assert found["A"] == CODES[0]

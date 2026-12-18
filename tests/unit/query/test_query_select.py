@@ -1,8 +1,7 @@
 """Projection: `select()` collects fan-outs rather than multiplying rows.
 
-The nested shape is the one #280 opened with — "every dataflow x dimension x
-codelist as one frame" — and the reason it is nested by default is that nesting
-cannot silently change anyone's row count while exploding is one polars call
+The nested shape answers "every dataflow x dimension x codelist as one frame",
+and it is nested by default because nesting cannot silently change anyone's row count while exploding is one polars call
 away.
 """
 
@@ -67,7 +66,7 @@ def test_positional_columns_take_their_own_name(reg: sl.LocalRegistry) -> None:
 
     A caller who wrote `q.codelist.id` and got back a frame keyed
     `resource_id` has to learn the schema the path language exists to hide,
-    and `df["id"]` raises `KeyError` (#363).
+    and `df["id"]` raises `KeyError`.
     """
     frame = reg.query(q.codelist).select(q.codelist.id, q.codelist.agency).collect()
     assert frame.columns == ["id", "agency"]
@@ -93,7 +92,7 @@ def test_select_needs_something_to_project(reg: sl.LocalRegistry) -> None:
 
 
 def test_a_collected_fan_out_keeps_one_row_per_parent(reg: sl.LocalRegistry) -> None:
-    """The shape #280 opened with. Three codes, still one row."""
+    """The nested shape: three codes, still one row."""
     frame = reg.query(q.codelist).select(cl=q.codelist.id, codes=q.codelist.codes.id.list()).collect()
     assert frame.height == 3
     row = frame.filter(frame["cl"] == "CL_AREA")
@@ -111,8 +110,9 @@ def test_n_unique_counts_distinct_values(reg: sl.LocalRegistry) -> None:
     from `count(*)` — `CL_AREA` has three codes and two distinct parent ids,
     one of which is `NULL` (its root code has no parent).
 
-    Two, not one: a null is a value here, as it is in polars (#326).
+    Two, not one: a null is a value here, as it is in polars.
     """
+    # The null-counting decision is #326.
     frame = (
         reg.query(q.codelist)
         .select(
@@ -133,10 +133,9 @@ def test_a_parent_with_no_children_collects_to_empty_not_missing(
     """A correlated subquery preserves the row; it does not drop it the way an
     inner join would. And what it collects to is `[]`.
 
-    The assertion used to read `in ([], None)` — an open question written down,
-    with the test's own name claiming "empty not missing" while permitting
-    missing. #341 settled it: `[]`, as polars answers.
+    An empty fan-out collects to `[]`, as polars answers, never to None.
     """
+    # The decision is #341.
     frame = reg.query(q.codelist).select(cl=q.codelist.id, codes=q.codelist.codes.id.list()).collect()
     empty = frame.filter(frame["cl"] == "CL_EMPTY")
     assert empty.height == 1
@@ -170,7 +169,7 @@ def test_multi_column_list_returns_structs(reg: sl.LocalRegistry) -> None:
         .select(
             cl=q.codelist.id,
             # `.alias` because both project as `id` and a struct cannot hold
-            # two fields of one name — the escape #363 added for exactly this,
+            # two fields of one name — the escape for exactly this,
             # since `list` is positional and `select(**named)` cannot reach
             # inside it.
             codes=q.codelist.codes.list(q.codelist.codes.id, q.codelist.codes.parent.id.alias("parent")),
@@ -264,11 +263,7 @@ def test_unique_collects_each_value_once(reg: sl.LocalRegistry) -> None:
 
 
 def test_unique_and_n_unique_agree_about_null(reg: sl.LocalRegistry) -> None:
-    """`len(unique()) == n_unique()`, always — the invariant #326 restored.
-
-    They used to differ by exactly one whenever the fan-out held a null, and
-    this test asserted the gap "so the day it changes this test says so".
-    This is that day.
+    """`len(unique()) == n_unique()`, always.
 
     `unique` compiles to `list(DISTINCT x)`, which keeps a null; `n_unique`
     was `count(DISTINCT x)`, which does not count one — **DuckDB's two
@@ -279,6 +274,7 @@ def test_unique_and_n_unique_agree_about_null(reg: sl.LocalRegistry) -> None:
     where there is a counterpart; this was the case where the name was taken
     and the semantics were not.
     """
+    # Regression: #326.
     frame = (
         reg.query(q.codelist)
         .filter(q.codelist.id == "CL_AREA")
@@ -386,7 +382,7 @@ def test_the_two_uniques_are_different_operations(reg: sl.LocalRegistry) -> None
     assert _ordered(values["parents"].to_list()[0]) == ["W", None]
 
 
-# ── the numeric aggregates (#327) ──────────────────────────────────────────
+# ── the numeric aggregates ─────────────────────────────────────────────────
 
 
 def test_sum_mean_min_and_max_measure_a_fan_out(reg: sl.LocalRegistry) -> None:
@@ -394,7 +390,7 @@ def test_sum_mean_min_and_max_measure_a_fan_out(reg: sl.LocalRegistry) -> None:
 
     `depth` is the only numeric column this fixture offers, and the cookbook is
     right that an average of it says more about how someone drew the codelist
-    than about the data. They exist for the data plane (#297), where the column
+    than about the data. They exist for the observation data plane, where the column
     is an observation value — but they are ordinary aggregates and work here.
     """
     frame = (
@@ -435,7 +431,7 @@ def test_mean_skips_nulls_rather_than_counting_them_as_zero() -> None:
     """`mean` of `[10, NULL]` is 10, not 5.
 
     SQL and polars agree here, which is worth an assertion precisely because
-    #326 was a case where they did not — so "they agree" is a fact about this
+    `n_unique` over a null was a case where they did not — so "they agree" is a fact about this
     operation rather than a general rule to lean on.
 
     The two rules sit side by side here on one column, which is the clearest
@@ -497,8 +493,9 @@ def test_summing_text_is_refused_by_the_database(reg: sl.LocalRegistry) -> None:
 
     The compiler carries no column types, so it cannot reject this at build
     time. DuckDB's message names the function and the type, which is enough to
-    act on — and #327 holds the question of whether we should know better.
+    act on. Whether the compiler should know column types is an open question.
     """
+    # The open question is #327.
     with pytest.raises(duckdb.BinderException, match="sum"):
         reg.query(q.codelist).select(x=q.codelist.codes.id.sum()).collect()
 
@@ -507,7 +504,7 @@ def test_the_window_form_counts_null_the_same_way(reg: sl.LocalRegistry) -> None
     """`n_unique().over()` and `n_unique()` must agree about null.
 
     Two compile sites spell this aggregate — the plain one and the windowed
-    one — and #326 changed the first. A rule that held in a `SELECT` and not
+    one — and the plain one counts null as a value. A rule that held in a `SELECT` and not
     in an `OVER` would be worse than the original disagreement, because the
     caller would have no name to distinguish them by.
     """
@@ -527,13 +524,12 @@ def test_n_unique_matches_the_length_of_unique_on_every_codelist(reg: sl.LocalRe
     """The invariant, over whatever the fixture holds rather than one case.
 
     polars guarantees `len(s.unique()) == s.n_unique()` for any series. That
-    is the property #326 restored, and stating it as a comparison rather than
+    is the property `n_unique` keeps, and stating it as a comparison rather than
     as two numbers means a fixture change cannot quietly stop testing it.
 
-    Held without normalising since #341: an empty fan-out collects to `[]`,
-    so `len(...)` needs no `or []` to be defined. That `or []` was here, and
-    was hiding the fact that the invariant did not actually hold for an empty
-    group.
+    An empty fan-out collects to `[]`, so `len(...)` needs no `or []` to be
+    defined; an `or []` would hide an empty group for which the invariant
+    failed.
     """
     frame = (
         reg.query(q.codelist)
@@ -658,10 +654,8 @@ def test_two_columns_with_the_same_output_name_are_refused(reg: sl.LocalRegistry
     implementation detail of the collision. Refused rather than auto-renamed,
     because only the caller knows which is which.
 
-    The collision is *more* reachable since #363: `q.dataflow.id` and
-    `q.dataflow.dsd.id` used to differ only by both being `resource_id`, and
-    now both spell `id`. Distinct storage names never made them distinct —
-    they collided before too — but a caller now sees why at a glance.
+    The collision is easy to reach: `q.dataflow.id` and `q.dataflow.dsd.id`
+    both project as `id`.
     """
     with pytest.raises(TypeError) as caught:
         reg.query(q.dataflow).select(q.dataflow.id, q.dataflow.dsd.id)
@@ -707,7 +701,7 @@ def test_alias_reaches_inside_list_where_keywords_cannot(reg: sl.LocalRegistry) 
 
     `Many.list` is positional and builds a struct from its columns' projected
     names, so two of them called `id` is a database error with no call-site
-    keyword to reach them (#363).
+    keyword to reach them.
     """
     with pytest.raises(duckdb.BinderException, match='Duplicate named argument "id"'):
         reg.query(q.codelist).select(
@@ -732,18 +726,18 @@ def test_alias_does_not_mutate_the_declaration(reg: sl.LocalRegistry) -> None:
     assert reg.query(q.codelist).select(q.codelist.id).collect().columns == ["id"]
 
 
-# ── #342: a to-many projection refuses where it is written ────────────────
+# ── a to-many projection refuses where it is written ──────────────────────
 
 
 def test_a_to_many_projection_refuses_at_the_call_not_at_collect(reg: sl.LocalRegistry) -> None:
     """Both halves of "what gets refused" now refuse in the same place.
 
-    `select(...).filter(...)` always refused at the call — `Select` has no
-    `filter`, so Python catches the composition. A to-many projection returned
-    a `Select` and raised only when the query ran, so a caller building one
-    interactively got one refusal immediately and the other later, with no rule
-    to predict which (#342).
+    `select(...).filter(...)` refuses at the call — `Select` has no `filter`,
+    so Python catches the composition. A to-many projection refuses at the
+    call too, so a caller building one interactively gets both refusals at the
+    same point.
     """
+    # Regression: #342.
     with pytest.raises(PathError, match="crosses a to-many edge"):
         reg.query(q.code).select(q.code.annotations.title)
 
@@ -780,16 +774,11 @@ def test_an_aggregate_over_a_to_many_path_is_still_accepted(reg: sl.LocalRegistr
     assert rows.height > 0
 
 
-# ── #327: ordered aggregates ──────────────────────────────────────────────
+# ── ordered aggregates ────────────────────────────────────────────────────
 
 
 def _codes_of(reg: sl.LocalRegistry, **projection: Col[CodelistRow] | Agg[CodelistRow]) -> dict[str, Any]:
-    """The one projected row, as a plain dict.
-
-    `-> object` before, which made every `row["k"]` below an index error, and
-    the `**projection: object` it went with needed a suppression to reach
-    `select`. Both say what they are now (#347).
-    """
+    """The one projected row, as a plain dict."""
     frame = reg.query(q.codelist).filter(q.codelist.id == "CL_AREA").select(**projection).collect()
     return frame.to_dicts()[0]
 

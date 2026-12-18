@@ -1,4 +1,4 @@
-"""Nested items are identified by path, not by leaf id (#439).
+"""Nested items are identified by path, not by leaf id.
 
 A `Category`, a `HierarchicalCode` and a `MetadataAttribute` nest, and SDMX
 names a nested item by its dotted path — every XSD identity constraint on them
@@ -12,6 +12,7 @@ the repeat with something only path identity gets right — a different name or
 annotation on the two same-id items — because two *identical* items would
 survive a leaf-keyed implementation that silently kept one of them.
 """
+# The registries swept, and the decision to key by path, are in #439.
 
 from __future__ import annotations
 
@@ -133,7 +134,7 @@ def _msd() -> MetadataStructure:
 
 
 def test_a_leaf_repeated_in_another_branch_is_valid() -> None:
-    """Each builds, and every rule runs as it is built (#492)."""
+    """Each builds, and every rule runs as it is built."""
     _categories()
     _hierarchy()
     _msd()
@@ -183,7 +184,7 @@ def test_each_repeat_is_its_own_item_by_path() -> None:
 )
 def test_a_repeat_among_siblings_is_refused(build: Callable[[], object]) -> None:
     """Discrimination: the one repeat no SDMX version allows, because a path
-    cannot tell the two apart. Refused as it is built (#492)."""
+    cannot tell the two apart. Refused as it is built."""
     with pytest.raises(ValidationError, match="two siblings share the id 'A'"):
         build()
 
@@ -241,7 +242,7 @@ def test_a_category_scheme_with_a_repeat_round_trips(version: SchemaVersion) -> 
 def test_a_2_1_hierarchical_code_reference_names_the_hierarchy_by_container() -> None:
     """2.1 nests a Hierarchy in an HCL and its node reference names both; the
     model's Hierarchy is the container, so it is the URN's id, as the reader
-    names it: ``<hierarchy>@<HCL>`` (#421), or bare in an HCL of its own id."""
+    names it: ``<hierarchy>@<HCL>``, or bare in an HCL of its own id."""
     ref = b'<Ref agencyID="AG" maintainableParentID="%s" maintainableParentVersion="1.0" '
     ref += b'containerID="H_GEO" id="TYPO_METRO.MR" class="HierarchicalCode" package="codelist"/>'
     urn = present(reader_21.ref_el_to_urn(etree.fromstring(ref % b"HCL")))
@@ -262,7 +263,7 @@ def _node_urn(hierarchy_id: str, item_id: str, version: str = "1.0") -> SdmxUrn[
 
 
 def test_a_2_1_hierarchical_code_reference_is_written_with_its_container() -> None:
-    """The reference names the HCL, and the hierarchy by its id inside it (#421)."""
+    """The reference names the HCL, and the hierarchy by its id inside it."""
     urn = _node_urn("H_GEO@HCL", "TYPO_METRO.MR")
     hierarchy_urn = str(attrs.evolve(_hierarchy(), id="H_GEO@HCL").urn)
     with hierarchy_containers({hierarchy_urn: "HCL"}):
@@ -293,7 +294,7 @@ def test_a_2_1_write_names_a_node_by_the_container_it_wrote(version: str) -> Non
     """End to end: the HCL `write` declares is the one its node references name, at its version.
 
     At ``1.0`` an omitted ``maintainableParentVersion`` reads back the same,
-    since that is the schema's default (#476); ``2.0`` tells them apart.
+    since that is the schema's default; ``2.0`` tells them apart.
     """
     hierarchy = attrs.evolve(_hierarchy(), id="H_GEO@HCL", version=version)
     hcl = HierarchicalCodelist(

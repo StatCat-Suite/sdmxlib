@@ -4,13 +4,14 @@ Background: a downstream project shipped codelists with ids like ``..``
 and ``2021S05079320001.00`` (invalid ``IDType`` — ``.`` is only allowed
 in ``NestedIDType`` for agency hierarchies) through reader → registry →
 SDMX-ML 3.0 serialiser without complaint. Only the receiving FMR caught
-it. See issue !147.
+it.
 
-Since #492 such an id cannot be built: the model's fields refuse it as it is
+Such an id cannot be built: the model's fields refuse it as it is
 set (`sdmxlib.model._rules`). What `validate()` and the write boundaries still
 refuse is what needs the whole artefact, so their tests below use a duplicated
 code id.
 """
+# The report and its reproduction are in !147.
 
 from __future__ import annotations
 
@@ -40,7 +41,7 @@ def test_validate_returns_none_on_a_valid_message():
 
 @pytest.mark.parametrize("bad", ["..", "...", "2021S05079320001.00"])
 def test_the_statcan_codes_are_refused_as_they_are_built(bad: str):
-    """StatCan's dotted OBS_STATUS and DGUID codes (!147), each refused by name."""
+    """StatCan's dotted OBS_STATUS and DGUID codes, each refused by name."""
     with pytest.raises(ValidationError) as exc:
         Code(name={"en": bad}, id=bad)
     assert [i.path for i in exc.value.issues] == ["Code.id"]
@@ -63,7 +64,7 @@ def test_components_and_nodes_share_the_idtype_rule(build, path: str):
 
 
 def test_there_is_no_assignment_to_get_past_the_rules():
-    """The model is frozen (#492): `attrs.evolve`, below, is the only way to a changed id."""
+    """The model is frozen: `attrs.evolve`, below, is the only way to a changed id."""
     code = Code(name={"en": "ok"}, id="OK")
     field = "id"  # by name: the checker already refuses the assignment statically
     with pytest.raises(attrs.exceptions.FrozenInstanceError):
@@ -79,7 +80,7 @@ def test_evolve_is_refused_as_construction_is():
 
 # ── A duplicated code id is refused as the codelist is built ─────────────────
 # A rule no one value shows, so it was `validate`'s, and `serialize` and `add`
-# ran it. It runs as the codelist is built now (#492): neither is handed one.
+# ran it. It runs as the codelist is built: neither is handed one.
 
 
 def test_a_duplicated_code_id_is_refused_as_the_codelist_is_built():

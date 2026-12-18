@@ -427,7 +427,7 @@ def test_metadata_round_trip():
     assert rt.metadataflows["MDF_TEST"].targets == msg.metadataflows["MDF_TEST"].targets
 
 
-# ── CodelistExtension (close #109) ────────────────────────────────────────────
+# ── CodelistExtension ─────────────────────────────────────────────────────────
 
 
 def _load_extension() -> StructureMessage:
@@ -496,7 +496,7 @@ def test_codelist_without_extensions_defaults_empty_tuple():
     assert msg.codelists["CL_FREQ"].extensions == ()
 
 
-# ── RepresentationMap value mapping variants (close #107) ─────────────────────
+# ── RepresentationMap value mapping variants ──────────────────────────────────
 
 
 def _load_repmap_variants() -> StructureMessage:
@@ -606,11 +606,12 @@ _N_TO_M = """<?xml version="1.0" encoding="UTF-8"?>
 
 
 def test_an_n_to_m_representation_map_is_read_whole():
-    """Every endpoint, in document order, and every value of every mapping (#422).
+    """Every endpoint, in document order, and every value of every mapping.
 
-    Both were read as their first until #422 — with nothing reporting it — and
-    a mapping with no target value was skipped outright.
+    Reading only the first of each, or skipping a mapping with no target
+    value, would lose data with nothing reporting it.
     """
+    # Regression: #422.
     rm = as_structure(parse(_N_TO_M.encode())).representation_maps["RM"]
     assert [e.urn.id if isinstance(e, Ref) else e for e in rm.sources] == ["CL_A", MapDataType("String")]
     assert [e.urn.id if isinstance(e, Ref) else e for e in rm.targets] == [MapDataType("Integer"), "CL_B"]
@@ -655,7 +656,7 @@ def test_repmap_datatype_endpoint_roundtrips():
     assert rt.representation_maps["RM_DATATYPE"].targets == (MapDataType("Integer"),)
 
 
-# ── HierarchyAssociation (close #108) ─────────────────────────────────────────
+# ── HierarchyAssociation ──────────────────────────────────────────────────────
 
 
 def _load_hassoc() -> StructureMessage:
@@ -776,7 +777,7 @@ def test_multi_hierarchy_fixture_roundtrips():
     assert rt_stat.descendants("ON") == []
 
 
-# ── Annotations on non-DSD maintainables (close #96) ──────────────────────────
+# ── Annotations on non-DSD maintainables ──────────────────────────────────────
 
 
 def _load_complete() -> StructureMessage:
@@ -848,7 +849,7 @@ def test_annotations_round_trip_on_all_non_dsd_maintainables():
             )
 
 
-# ── Attribute attachment levels: Group + Dataset (close #98) ──────────────────
+# ── Attribute attachment levels: Group + Dataset ──────────────────────────────
 
 
 def test_attribute_group_attachment_parsed():
@@ -888,7 +889,7 @@ def test_attribute_attachment_levels_round_trip():
     assert rt_dsd.attributes["CONF_STATUS"].related_dimensions == ["FREQ", "CURRENCY"]
 
 
-# ── Contact multi-field (close #99) ───────────────────────────────────────────
+# ── Contact multi-field ───────────────────────────────────────────────────────
 
 
 def test_contact_all_fields_parsed():
@@ -919,7 +920,7 @@ def test_contact_round_trip_preserves_every_field():
     assert rt_press == orig
 
 
-# ── Multi-language tag round-trip (close #100) ────────────────────────────────
+# ── Multi-language tag round-trip ─────────────────────────────────────────────
 
 
 def test_codelist_name_carries_non_en_fr_tags():
@@ -931,8 +932,8 @@ def test_codelist_name_carries_non_en_fr_tags():
 
 
 def test_region_coded_language_tags_are_read_lowercase():
-    """Region-coded tags (pt-BR, zh-Hans, es-419) are stored lowercase (GH-280),
-    and found under any case."""
+    """Region-coded tags (pt-BR, zh-Hans, es-419) are stored lowercase, and found under any case."""
+    # The lowercase decision is GH-280.
     code = _load_complete().codelists["CL_FREQ"].codes["A"]
     assert code.name["pt-BR"].text == "Anual"
     assert code.name["zh-Hans"].text == "每年"
@@ -954,7 +955,7 @@ def test_region_coded_tags_round_trip_verbatim():
         assert rt_a.name[tag] == orig_a.name[tag]
 
 
-# ── ReleaseCalendar round-trip (close #101) ───────────────────────────────────
+# ── ReleaseCalendar round-trip ────────────────────────────────────────────────
 
 
 def test_data_constraint_release_calendar_parsed():

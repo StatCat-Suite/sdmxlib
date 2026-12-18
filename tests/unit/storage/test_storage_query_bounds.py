@@ -1,24 +1,22 @@
 """Regression bounds for SQL round-trips in the storage layer.
 
-These tests guard the three perf fixes landed against issues #72, #73,
-and #74:
+These tests guard three bounds:
 
-- Item-bearing readers (Codelist, ConceptScheme, Hierarchy, …) used to
-  call ``_read_annotations`` per item, so a single read of a 300-item
-  scheme issued 300+ queries. The fix bulk-loads annotations once per
-  artefact subtree.
+- Item-bearing readers (Codelist, ConceptScheme, Hierarchy, …) bulk-load
+  annotations once per artefact subtree. Calling ``_read_annotations`` per
+  item made a single read of a 300-item scheme issue 300+ queries.
 
-- ``RefResolution.resolve_refs`` used to issue one SQL probe per Ref. A
-  60k-node Hierarchy with every node referencing the same Codelist
-  thus loaded that Codelist 60k times. The fix collects Refs across the
-  graph, deduplicates by URN, and groups item URNs by parent scheme so
-  the scheme is read once per call.
+- ``RefResolution.resolve_refs`` collects Refs across the graph,
+  deduplicates by URN, and groups item URNs by parent scheme so the scheme
+  is read once per call. One SQL probe per Ref made a 60k-node Hierarchy
+  with every node referencing the same Codelist load that Codelist 60k
+  times.
 
-- The per-call memo from the #72 fix didn't persist between
-  ``reg.get()`` calls. Iterating N MetadataSets that share one MSD
-  re-loaded the MSD N times — 5x slower than v0.27.0 for a downstream
-  service's 293-set listing. The fix adds a bounded LRU resolver cache
-  on the LocalRegistry, populated across calls and invalidated by mutations.
+- A bounded LRU resolver cache on the LocalRegistry, populated across
+  ``reg.get()`` calls and invalidated by mutations, carries resolved
+  artefacts between calls. With a per-call memo alone, iterating N
+  MetadataSets that share one MSD loaded the MSD N times — 5x slower than
+  v0.27.0 for a downstream service's 293-set listing.
 
 We assert *bounded* query counts (small constants), not wall-clock
 times, since the contract we care about is "round-trips do not grow
@@ -58,7 +56,7 @@ _NAME = InternationalString(en="Test")
 
 
 def _text(sql: duckdb.Statement | str) -> str:
-    """The SQL text a call ran: a cached store read arrives parsed (GH-39)."""
+    """The SQL text a call ran: a cached store read arrives parsed."""
     return sql.query if isinstance(sql, duckdb.Statement) else sql
 
 
@@ -67,8 +65,8 @@ class CountingCursor:
 
     Wraps a DuckDB connection (or cursor) and counts ``execute`` calls
     made directly on it AND on every cursor it spawns via ``cursor()``.
-    Read paths in the LocalRegistry now create per-call cursors via
-    ``conn.cursor()`` (issue #75), so the proxy must follow those
+    Read paths in the LocalRegistry create per-call cursors via
+    ``conn.cursor()``, so the proxy must follow those
     cursors to keep the round-trip counts meaningful.
     """
 
@@ -122,7 +120,7 @@ def _instrument(reg: LocalRegistry) -> CountingCursor:
     underlying connection (used by read paths via ``conn.cursor()``)
     with proxies that funnel into a single counter, so tests asserting
     round-trip counts see every read regardless of which handle path
-    the registry took. Drops the thread-local cursor cache (#80) so
+    the registry took. Drops the thread-local cursor cache so
     subsequent reads create fresh cursors via the instrumented proxy.
     """
     import threading
@@ -284,19 +282,17 @@ def test_resolve_refs_loads_each_parent_scheme_once_for_dsd(dsd):
 
 
 def test_resolve_refs_reads_the_codes_asked_for_not_the_whole_codelist():
-    """N node → Code refs resolve in one batched read of *those* codes (#378).
+    """N node → Code refs resolve in one batched read of *those* codes.
 
-    This asserted `cl_loads == 1` until #378 — "the Codelist is loaded once for
-    all N refs, not N times", which was the #72 fix and the right bound at the
-    time. It is now **zero**, because loading the scheme was itself the cost: a
-    28-node hierarchy over `CL_GEOGRAPHY` read all 579,951 codes to resolve 28
-    refs.
+    The codelist is loaded **zero** times, because loading the scheme was
+    itself the cost: a 28-node hierarchy over `CL_GEOGRAPHY` read all 579,951
+    codes to resolve 28 refs.
 
-    The property the old assertion was reaching for — no per-ref fan-out — is
-    kept and tightened. One read, not N; and it must be a read *of the URNs
-    asked for*, not of the codelist, which is the part `cl_loads == 1` could
-    not distinguish and which is the whole of #378.
+    The test also pins the absence of per-ref fan-out: one read, and a read *of
+    the URNs asked for*. A bound of `cl_loads == 1` cannot tell that read from
+    a read of the whole codelist.
     """
+    # Regression: #378.
     n_nodes = 300
     cl = Codelist(
         id="CL_TARGET",
@@ -367,12 +363,13 @@ def test_resolve_refs_reads_the_codes_asked_for_not_the_whole_codelist():
 
 
 def test_a_cached_lazy_codelist_does_not_answer_item_refs_one_by_one(make_dsd):
-    """A warm cache reads a hierarchy's codes in one batch, as a fresh registry does (GH-150).
+    """A warm cache reads a hierarchy's codes in one batch, as a fresh registry does.
 
     Reading a data structure caches its codelist as a `LazyCodelist`. Served
     from that facade, each node's code ref was one subscript query: on the
     census bundle a 499,138-node hierarchy took 337 s instead of 0.8 s.
     """
+    # Regression: GH-150.
     n_nodes = 300
     cl = Codelist(
         id="CL_TARGET",
@@ -581,9 +578,9 @@ def test_resolve_cache_invalidated_on_drop() -> None:
 
 
 def test_resolve_cache_fifo_eviction() -> None:
-    """A bound of two floor-weight entries must evict the oldest (#386).
+    """A bound of two floor-weight entries must evict the oldest.
 
-    Stated as `2 * ITEM_FLOOR` rather than as `2`, because the bound is now in
+    Stated as `2 * ITEM_FLOOR` rather than as `2`, because the bound is in
     *items*: these structures hold no `ItemList`, so each weighs the floor, and
     a bound of literally 2 would refuse every one of them as over-weight.
     """
@@ -735,7 +732,7 @@ def _metadata_set_with_targets() -> tuple[Codelist, MetadataStructure, Metadataf
 
 
 def test_an_eager_read_resolves_refs_in_a_plain_list() -> None:
-    """`MetadataSet.targets` is `list[Ref]`, and nothing resolved it (#392).
+    """`MetadataSet.targets` is `list[Ref]`, and an eager read resolves it.
 
     Both walkers descended into `ItemList` and nothing else, so a `Ref` in a
     plain container matched neither the `Ref` arm nor the container one. On
@@ -796,7 +793,7 @@ def test_only_the_fields_declared_as_ref_containers_take_that_path() -> None:
 def test_an_unstorable_artefact_is_refused_with_a_reason() -> None:
     """A bare "Unsupported artefact type: X" reads as *malformed*, and it is
     not: the reader parsed the artefact and the model holds it fine. What is
-    missing is a storage kind (#395), which has a different fix.
+    missing is a storage kind, which has a different fix.
     """
     from sdmxlib.model.constraint import AttachmentConstraint
 
@@ -817,7 +814,7 @@ def test_an_unstorable_artefact_is_refused_with_a_reason() -> None:
 
 
 def test_it_is_refused_rather_than_silently_skipped() -> None:
-    """The property #394 is really about.
+    """An artefact the store has no kind for is refused, never dropped.
 
     Before `all_artefacts()` was completed, ingesting a message dropped these
     two **silently** — a `HierarchicalCodelist` named "Geographic hierarchy"
@@ -849,7 +846,7 @@ def test_it_is_refused_rather_than_silently_skipped() -> None:
 
 def test_a_structure_set_round_trips_with_both_ref_lists() -> None:
     """`StructureSet` carries two independent ref lists, and one table holds
-    both — `artefact_ref.role` is what keeps them apart (#395).
+    both — `artefact_ref.role` is what keeps them apart.
 
     The test a single-list container would not have caught: write `maps` and
     `related_structures`, read them back separately.

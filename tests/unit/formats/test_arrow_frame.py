@@ -1,4 +1,4 @@
-"""The data writers convert each batch with `pl.from_arrow`, not the constructor (#427).
+"""The data writers convert each batch with `pl.from_arrow`, not the constructor.
 
 4f65fd7 swapped `pl.from_arrow(batch)` for `pl.DataFrame(batch)` in both data
 writers for its return type. The frames are identical, so every output test

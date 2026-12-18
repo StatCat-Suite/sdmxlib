@@ -1,10 +1,10 @@
-"""Hostile filter values across every string position in both DSLs (#250).
+"""Hostile filter values across every string position in both DSLs.
 
 Document fuzzing covers the readers (`test_fuzz_readers.py`). The analogue for
 a query compiler is not a mutated document — it is a **hostile predicate
 value**, and nothing exercised that.
 
-We had one confirmed instance: #222, an unescaped ``_`` reaching SQL ``LIKE``
+The first confirmed instance was an unescaped ``_`` reaching SQL ``LIKE``
 and behaving as a single-character wildcard, so ``code.id.contains("REF_AREA")``
 silently found nothing. It was fixed with one targeted test covering one
 metacharacter in one predicate. The two DSLs have roughly a dozen string
@@ -18,7 +18,7 @@ and neither implies the other:
 **Semantic** — the hostile value must select the rows literal Python matching
 selects, compared against `tests/support/oracle`. This catches wildcard
 leakage without anyone enumerating which characters DuckDB's ``LIKE`` treats
-as special. Had it existed, it would have caught #222 on the first run.
+as special. It would have caught the unescaped ``_`` on the first run.
 
 **Structural** — the emitted SQL must be *byte-identical* to the same query
 built with a benign value, with the hostile value appearing only in the binds.
@@ -28,7 +28,7 @@ the statement, it does not matter whether the rows happen to come out right.
 ## What the data side has to look like
 
 SDMX ids are validated to ``A-Za-z0-9_@$-``, so an id can only ever hold one
-LIKE metacharacter: ``_``. That is exactly why #222 was a live defect rather
+LIKE metacharacter: ``_``. That is exactly why the unescaped ``_`` was a live defect rather
 than a theoretical one, and it means an id-only fixture cannot exercise the
 rest of the class. Labels are unconstrained on both sides, so the hostile
 *data* lives there — see `hostile_labelled_codelists`.
@@ -38,10 +38,11 @@ rest of the class. Labels are unconstrained on both sides, so the hostile
 Running this suite when written found **no new defects**: escaping and binding
 were already correct at every position, including the folded variants. That is
 the outcome worth having from a fuzz campaign, and the properties stay as the
-guard — the class has now bitten twice (#222 in `code_query`, and again in
-`artefact.has_metadata` during #281, caught only because the author had just
-read #222).
+guard — the class has bitten twice, in `code_query` and in
+`artefact.has_metadata`.
 """
+
+# The first instance is #222; the second surfaced during #281.
 
 import pytest
 from hypothesis import assume, given, settings
@@ -132,7 +133,7 @@ def test_folded_positions_agree_with_the_oracle(cl: Codelist, needle: str, data:
     """The folded strengths, where the escaping interacts with normalisation.
 
     `.folded` strips punctuation, so a punctuation-only needle folds to the
-    empty string and would match everything — #255 added a guard for exactly
+    empty string and would match everything — a guard exists for exactly
     that, and this is where a regression in it would show.
     """
     assume("\x00" not in needle)  # rejected outright; see the named regression below
@@ -167,7 +168,7 @@ def test_is_in_agrees_with_the_oracle(cl: Codelist, needle: str):
         )
 
 
-# ── Structural: folded to `test_sql_ast_invariants` (#257) ───────────────────
+# ── Structural: folded to `test_sql_ast_invariants` ──────────────────────────
 #
 # This file used to carry a byte-identity check — build the query with a benign
 # value and again with a hostile one, require the SQL to match — over fifteen
@@ -178,7 +179,7 @@ def test_is_in_agrees_with_the_oracle(cl: Codelist, needle: str):
 # count would satisfy the old check and fail the new one.
 #
 # The `.folded` empty-needle exception the old check had to special-case is
-# gone with it: the AST form does not care that #255 emits a different clause
+# gone with it: the AST form does not care that the folded match emits a different clause
 # for an empty needle, only that no value was spliced.
 #
 # What stays here is the semantic half, which the AST says nothing about: a
@@ -247,11 +248,12 @@ def test_nul_in_a_filter_value_is_a_clear_error(needle: str, strength: str) -> N
     which names the wrong cause. The same value against a plain `ILIKE`
     succeeded, so the behaviour was inconsistent as well as misleading.
 
-    #250 allows a driver-level rejection *if it is a clear error rather than
-    silent truncation*. This was neither, so `match_sql` rejects it at the one
+    The hostile-value rule allows a driver-level rejection *if it is a clear
+    error rather than silent truncation*. This was neither, so `match_sql` rejects it at the one
     place every string match is built — and for every strength, so plain and
     folded do not disagree about the same value.
     """
+    # The rule is in #250.
     cl = Codelist(
         id="CL_NUL",
         maintainer="AG",

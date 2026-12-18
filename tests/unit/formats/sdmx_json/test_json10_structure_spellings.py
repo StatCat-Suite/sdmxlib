@@ -1,4 +1,4 @@
-"""SDMX-JSON 1.0's spellings, read as 2.0's (GH-30).
+"""SDMX-JSON 1.0's spellings, read as 2.0's.
 
 FMR 12.4.2 serves a DSD in SDMX-JSON 1.0 with 1.0's vocabulary, which the
 reader, knowing only 2.0's, refused whole:

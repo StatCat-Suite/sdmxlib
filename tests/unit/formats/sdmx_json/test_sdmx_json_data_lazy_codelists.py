@@ -1,6 +1,6 @@
-"""The SDMX-JSON data writers over a DSD read from a `LocalRegistry` (#410).
+"""The SDMX-JSON data writers over a DSD read from a `LocalRegistry`.
 
-Such a DSD's components resolve to `LazyCodelist`s. Since #398 the writer had
+Such a DSD's components resolve to `LazyCodelist`s. The writer once
 called `materialize()` on each one per message — every code of every
 enumerated component, however few the message observed. With a 200k-code
 geography and 12 small codelists that was 1.4 s to write one observation,
@@ -13,6 +13,8 @@ moved and it did not. These tests reach the lazy path the way a user does —
 through a registry — and assert the property directly: one lookup per
 component, over the observed ids, and no materialisation.
 """
+
+# Regression: #410, which records the timings above.
 
 from __future__ import annotations
 
@@ -196,7 +198,7 @@ def test_no_codelist_is_materialised(
 def test_one_lookup_per_component_kind_over_the_observed_ids(
     writer: Callable[..., Iterator[bytes]], lazy_dsd: sl.DataStructure, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The count, not the clock: one batched lookup for the dimensions, one for the attributes (#441).
+    """The count, not the clock: one batched lookup for the dimensions, one for the attributes.
 
     The writer keeps one component table per kind, and each resolves its own
     observed codes in one call. Exact on both axes. More calls means the
@@ -226,7 +228,7 @@ def test_one_lookup_per_component_kind_over_the_observed_ids(
 def test_a_message_reads_codes_and_annotations_once(
     writer: Callable[..., Iterator[bytes]], lazy_dsd: sl.DataStructure, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """One code read and one annotation read per component kind, however many components (#441).
+    """One code read and one annotation read per component kind, however many components.
 
     Two kinds, dimensions and attributes, so two of each per message. Asked per
     component, this DSD's three enumerated components made three of each, and

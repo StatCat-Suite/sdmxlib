@@ -432,7 +432,7 @@ def test_dimension_pattern_match():
 
 
 def test_time_dimension_defaults():
-    """No format stated is the default every SDMX format gives one (#507)."""
+    """No format stated is the default every SDMX format gives one."""
     td = TimeDimension(concept=concept_ref("X"))
     assert td.id == "TIME_PERIOD"
     assert td.representation == Facet(type="ObservationalTimePeriod")
@@ -1272,7 +1272,7 @@ def test_the_builder_and_the_property_differ_on_version_default() -> None:
 def test_the_property_recovers_the_type_where_artefact_urn_cannot() -> None:
     """`artefact_urn` takes a `SupportsUrn` and returns `SdmxUrn[object]`; the
     property has `type(self)` and returns `SdmxUrn[Self]`. Same URN, and only
-    one of them tells a consumer what it names (#399)."""
+    one of them tells a consumer what it names."""
     from sdmxlib.model.ref import artefact_urn
 
     codelist = Codelist(id="CL_FREQ", maintainer="SDMX", version="1.0", name={"en": "f"})
@@ -1295,7 +1295,7 @@ def test_all_artefacts_covers_every_slot():
     consequences pulled opposite ways: `validate_references` never checked
     either type, while `parse(xml, registry=…)` **silently dropped** them —
     a `HierarchicalCodelist` named "Geographic hierarchy" ceased to exist on
-    ingest, which is the name #239 added the container to stop losing.
+    ingest, the very loss the container exists to stop.
 
     Written as a comparison so a *new* slot cannot be added without a
     decision. The same shape `test_the_plan_holds_the_question_and_the_query_holds_the_binding`

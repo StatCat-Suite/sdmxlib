@@ -1,4 +1,4 @@
-"""`sl.allowed_codes` and the registries' `allowed_codes`: the codes Allowed constraints leave (GH-491)."""
+"""`sl.allowed_codes` and the registries' `allowed_codes`: the codes Allowed constraints leave."""
 
 from collections.abc import Iterator
 from datetime import date

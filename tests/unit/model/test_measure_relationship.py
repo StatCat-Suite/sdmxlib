@@ -1,4 +1,4 @@
-"""An attribute's measure relationship names a measure, or is unset (#497).
+"""An attribute's measure relationship names a measure, or is unset.
 
 The IM relates an attribute "to one or more Measures", and the lack of a
 relationship "defaults to a relationship to all Measures" (SDMX 3.1, Section 2,

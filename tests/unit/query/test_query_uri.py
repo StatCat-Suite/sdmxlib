@@ -1,8 +1,7 @@
-"""`uri` is a query path on every relation the store keeps it for (#444).
+"""`uri` is a query path on every relation the store keeps it for.
 
-#442 kept `uri` on every item table and the artefact spine, and `collect()`
-returned it, but no path reached it: filtering on it meant collecting and
-filtering in Python. Each root's `uri` is checked against the model it was
+The store keeps `uri` on every item table and the artefact spine, and a path
+reaches it, so filtering on it runs in SQL rather than in Python. Each root's `uri` is checked against the model it was
 stored from — the maximal fixture, which sets one nearly everywhere — so a
 path wired to the wrong column fails here. `q.code.uri` and `q.hcode.uri` are
 also differential properties against the oracles.

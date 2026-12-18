@@ -1,4 +1,4 @@
-"""`bundle()` must open a bundle wherever it now is (#387).
+"""`bundle()` must open a bundle wherever it now is.
 
 A DuckLake catalog records the data path it was *written* with. A bundle is a
 directory that gets built in one place and read in another — copied, unpacked,
@@ -20,6 +20,8 @@ The fixture below writes its catalog from inside the parent directory, which is
 what makes DuckLake record a relative path — building it any other way produces
 an absolute one and tests nothing.
 """
+
+# Regression: #387.
 
 import os
 import pathlib

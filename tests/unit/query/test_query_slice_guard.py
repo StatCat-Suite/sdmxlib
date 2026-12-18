@@ -1,4 +1,4 @@
-"""Refusing `filter()` / `order_by()` on an already-sliced query (#296, #293).
+"""Refusing `filter()` / `order_by()` on an already-sliced query.
 
 Every clause compiles into one ``SELECT``, so a `filter` added after a `limit`
 lands in the ``WHERE`` and runs *before* it. That is not a refinement of the
@@ -9,8 +9,7 @@ query it was added to — it is a different query:
 
 Which makes it a hard violation of the refinement principle rather than merely
 a surprise, and it was found by the property that states the principle, not by
-reading the code. #296 was filed as follow-up work and pulled forward into #293
-once the property proved the principle was false without it.
+reading the code.
 
 Both readings are defensible — "filter the whole set, then cap" and "of the
 first n, the ones matching" — so the DSL refuses instead of picking one
@@ -22,6 +21,8 @@ The properties live in `test_properties_query_laws`. This file pins what a
 generator cannot: the message content, and that the spelling it recommends
 actually runs.
 """
+
+# The guard is #296; the property that showed it was needed is in #293.
 
 import pytest
 
@@ -99,17 +100,15 @@ def test_the_legal_orders_are_untouched(codes) -> None:
 def test_slicing_a_sliced_query_is_still_allowed(codes) -> None:
     """`limit` and `offset` after a slice are refinements and stay legal.
 
-    They are what paging is made of, so refusing them would defeat #264.
+    They are what paging is made of, so refusing them would defeat paging.
     """
     assert codes.limit(2).limit(1).ids() == ["A"]
     assert codes.offset(1).offset(2).ids() == ["C"]
     assert codes.offset(1).limit(1).ids() == ["B"]
 
 
-# `test_annotation_hydration_after_a_slice_is_allowed` went with
-# `with_annotations` (#306). Hydration is no longer a query clause at all —
-# `collect()` always returns whole objects — so there is nothing left to
-# mistake for a row clause.
+# Hydration is not a query clause — `collect()` always returns whole objects —
+# so there is nothing to mistake for a row clause after a slice.
 
 
 # ── The message ──────────────────────────────────────────────────────────────
@@ -172,7 +171,6 @@ def test_the_hierarchy_dsl_is_guarded() -> None:
         assert nodes.filter(q.hcode.id == "N1").limit(1).ids() == ["N1"]
 
 
-# `test_the_artefact_spine_is_guarded` went with `ArtefactQuery` (#306).
 # The path language refuses filter-after-slice in `Query` itself, checked
 # by the other tests in this file.
 def test_the_metadata_dsl_is_guarded() -> None:
@@ -205,7 +203,7 @@ def test_the_metadata_dsl_is_guarded() -> None:
     with LocalRegistry(":memory:") as reg:
         for artefact in (described, msd, mdf, mds):
             reg.add(artefact)
-        # The generic query since #306. Its refusal is `SliceError`, a
+        # The generic query. Its refusal is `SliceError`, a
         # `ValueError` — the same guarantee spelled by a different class, and
         # the message still names the fix.
         values = reg.reported_attributes()

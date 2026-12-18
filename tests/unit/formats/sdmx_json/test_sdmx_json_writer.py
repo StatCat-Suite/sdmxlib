@@ -117,7 +117,7 @@ def test_roundtrip_dataflow_structure_resolved(fixture: str):
 
 
 def test_is_final_does_not_survive_json_round_trip():
-    """SDMX-JSON 2.1 doesn't carry ``isFinal`` (#128); the field drops on
+    """SDMX-JSON 2.1 doesn't carry ``isFinal``; the field drops on
     round-trip and the reader defaults it to False."""
     orig = _load_json("minimal")
     rt = roundtrip_json(orig)
@@ -295,8 +295,7 @@ def test_constraint_json_roundtrip():
 
     SDMX-JSON follows the 3.0 model, which unified 2.1's two constraint
     artefacts into one. So an `AttachmentConstraint` is written as the
-    equivalent `DataConstraint` rather than dropped — this test previously
-    asserted only ``["CC_TEST"]`` came back, which encoded the drop (#244).
+    equivalent `DataConstraint` rather than dropped.
     """
     orig = read_xml21((_XML21_FIXTURES / "minimal.xml").read_bytes())
     rt = read_json(write_json(orig))

@@ -37,7 +37,7 @@ def _registry(
 
     The list used to be stashed on the registry as an undeclared attribute,
     which needed a suppression to write and made every `seen` an attribute
-    error (#347). Yielding the pair says the same thing, declared.
+    error. Yielding the pair says the same thing, declared.
     """
     seen: list[httpx2.Request] = []
 

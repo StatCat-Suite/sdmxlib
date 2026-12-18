@@ -315,13 +315,13 @@ def test_a_window_function_is_unusable_before_over(reg: sl.LocalRegistry) -> Non
     assert hasattr(unframed, "over")
 
 
-# ── the windowed forms the #304 mutation triage found unexercised ──────────
+# ── the windowed forms the mutation triage found unexercised ───────────────
 
 
 def test_a_windowed_count_counts_values_not_rows(reg: sl.LocalRegistry) -> None:
     """`count()` over a column skips that column's NULLs.
 
-    This emitted `count(*)` for every windowed count until #304's triage,
+    This emitted `count(*)` for every windowed count until the mutation triage,
     which dropped the counted column from the SQL entirely while still
     emitting its bind parameters — so counting a *label* raised `Parameter
     argument/count mismatch`, and counting any nullable column silently
@@ -331,6 +331,7 @@ def test_a_windowed_count_counts_values_not_rows(reg: sl.LocalRegistry) -> None:
     and `count(id)` agree. No codelist in this fixture has a description, so
     here they cannot: `count(*)` is four and two, `count(description)` zero.
     """
+    # Regression: #304.
     frame = (
         reg.query(q.codelist)
         .order_by(q.codelist.id, q.codelist.version)
@@ -409,7 +410,7 @@ def test_lead_takes_an_offset(reg: sl.LocalRegistry) -> None:
     }
 
 
-# ── a window inside a computed expression (#328) ───────────────────────────
+# ── a window inside a computed expression ──────────────────────────────────
 
 
 def test_a_windowed_value_divides_correctly(reg: sl.LocalRegistry) -> None:
@@ -422,7 +423,7 @@ def test_a_windowed_value_divides_correctly(reg: sl.LocalRegistry) -> None:
     project's differential tests exist to catch, reached here by a route
     nothing had exercised.
 
-    Found while enabling percent-of-total for observations (#297), but it is a
+    Found while enabling percent-of-total for observations, but it is a
     structural bug and shipped as one, which is why the regression test lives
     here rather than beside the data plane.
     """

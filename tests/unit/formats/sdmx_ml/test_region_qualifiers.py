@@ -1,4 +1,4 @@
-"""A cube region's values and value sets carry their qualifiers (#422).
+"""A cube region's values and value sets carry their qualifiers.
 
 A value is a `RegionValue` — the code plus its cascade, language and validity —
 and a value set carries 3.x's `removePrefix` and, for a dimension, a validity

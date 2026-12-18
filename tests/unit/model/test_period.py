@@ -1,4 +1,4 @@
-"""`period_bounds` and `period_range`: the calendar extent of SDMX time periods (GH-392)."""
+"""`period_bounds` and `period_range`: the calendar extent of SDMX time periods."""
 
 import pytest
 

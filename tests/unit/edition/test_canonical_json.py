@@ -1,4 +1,4 @@
-"""`canonical_json`: the defined text of a model object that a fingerprint hashes (GH-126).
+"""`canonical_json`: the defined text of a model object that a fingerprint hashes.
 
 Equal content must give equal bytes however it was built, and any change to
 any field must change them. The goldens pin the text per artefact class; the

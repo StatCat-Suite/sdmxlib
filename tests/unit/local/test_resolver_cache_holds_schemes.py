@@ -1,4 +1,4 @@
-"""Scheme items must not evict the schemes from the resolver cache (#378).
+"""Scheme items must not evict the schemes from the resolver cache.
 
 `docs/design/performance.md` §Layer 3 describes a bounded cache of resolved
 targets shared across `get` calls, so that many artefacts referencing one heavy
@@ -16,6 +16,8 @@ than 256 items, which is every artefact the cache exists for.
 
 These tests hold the fix from both sides: schemes survive, items never enter.
 """
+
+# The measurement is in #378.
 
 from collections.abc import Iterator
 

@@ -1,4 +1,4 @@
-"""Many bundles in one DuckDB engine (GH-133).
+"""Many bundles in one DuckDB engine.
 
 Each publication attaches under a prefix of its own, its handles read its own
 ``sdmx`` catalog, and its binding's ``lake`` role reads its own lake, so a

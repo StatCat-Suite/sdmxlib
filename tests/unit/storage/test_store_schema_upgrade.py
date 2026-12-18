@@ -1,4 +1,4 @@
-"""`upgrade_schema`: a store at 2.52 or 2.53 upgraded to the current schema in place (GH-510).
+"""`upgrade_schema`: a store at 2.52 or 2.53 upgraded to the current schema in place.
 
 The stores under `tests/fixtures/stores/` were written by sdmxlib 0.95.0
 (2.52) and by commit 54acc82c (2.53) from the SDMX-ML 3.0 fixtures, with

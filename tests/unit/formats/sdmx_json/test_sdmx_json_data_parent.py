@@ -1,4 +1,4 @@
-"""A hierarchical codelist keeps its edges through the data writers — #365.
+"""A hierarchical codelist keeps its edges through the data writers.
 
 `parent` is a first-class property of a dimension value in the SDMX-JSON data
 schema for **1.0, 2.0 and 2.1**, and the writers never emitted it. The resolved

@@ -1,4 +1,4 @@
-"""`xs:boolean` is read one way everywhere: ``1`` and ``0`` are booleans too (#458).
+"""`xs:boolean` is read one way everywhere: ``1`` and ``0`` are booleans too.
 
 Mutation on the 2.1 reader left `leveled`'s default untouched by any test, and
 reading why found four rules for the same schema type. ``leveled="1"`` read

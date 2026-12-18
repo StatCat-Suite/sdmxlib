@@ -1,4 +1,4 @@
-"""The MeasureDimension remodels: a dimension enumerated by a codelist, or one measure per concept (GH-429)."""
+"""The MeasureDimension remodels: a dimension enumerated by a codelist, or one measure per concept."""
 
 import attrs
 import pytest
@@ -153,7 +153,8 @@ def _with_taken_codelist(msg: sl.StructureMessage) -> sl.StructureMessage:
 
 
 def _with_reused_ids(msg: sl.StructureMessage, *ids: str) -> sl.StructureMessage:
-    """*msg* whose measure-dimension scheme also holds *ids*, as .Stat's CCEI:GHG_IPCC_TABLE does (GH-433)."""
+    """*msg* whose measure-dimension scheme also holds *ids*, as .Stat's CCEI:GHG_IPCC_TABLE does."""
+    # The CCEI case is GH-433.
     scheme = msg.concept_schemes["AG:CS_MEASURES"]
     widened = attrs.evolve(scheme, concepts=[*scheme.concepts, *(sl.Concept(id=c, name={"en": c}) for c in ids)])
     return attrs.evolve(msg, header=msg.header, concept_schemes=[msg.concept_schemes["AG:CS"], widened])
@@ -223,7 +224,7 @@ def _answers(plan: Plan, *choices: str) -> dict[str, str]:
 
 
 def test_two_dsds_remodelled_as_dimensions_share_one_codelist():
-    # GH-448: each DSD's option adds the scheme's codelist; apply makes it once.
+    # Each DSD's option adds the scheme's codelist; apply makes it once.
     plan = sl.migration.plan(_with_second_version(_message()), target=_TARGET, policy=_POLICY)
     migrated = plan.apply(_answers(plan, "dimension", "dimension"), partial=True).message
     assert [str(c.urn) for c in migrated.codelists if c.id == "CL_CS_MEASURES"] == [

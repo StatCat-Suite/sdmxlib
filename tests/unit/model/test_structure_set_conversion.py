@@ -1,4 +1,4 @@
-"""2.1's StructureSet and 3.x's top-level maps, converted both ways (#421).
+"""2.1's StructureSet and 3.x's top-level maps, converted both ways.
 
 2.1 nests every map in a StructureSet; 3.0 made each map maintainable and
 removed the set. Read from 2.1, a map is named ``<map>@<set>``, the rule a

@@ -1,4 +1,4 @@
-"""`Plan.apply` reports what it did with each artefact, and the old to new URN map (GH-478)."""
+"""`Plan.apply` reports what it did with each artefact, and the old to new URN map."""
 
 import pytest
 

@@ -1,4 +1,4 @@
-"""A code whose parent is not an NCName id cannot be written as SDMX-ML 3.0.0 (#432).
+"""A code whose parent is not an NCName id cannot be written as SDMX-ML 3.0.0.
 
 3.0.0 types `<Code><Parent>` as `SingleNCNameIDType` while a code's own `@id`
 is any `IDType`, so `<Code id="_T">` is valid and a child of it is not. 3.1.0
@@ -8,7 +8,7 @@ and the writer emitted it invalid. It is refused for 3.0 now, pointing at 3.1.
 
 .Stat NSI serves such parents in 3.0.0 and FMR accepts them, so a caller can
 write them on purpose with `allow={"non-ncname-parent"}`, which skips this one
-check (GH-398).
+check.
 """
 
 from collections.abc import Collection

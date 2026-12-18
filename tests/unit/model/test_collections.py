@@ -164,15 +164,13 @@ def test_itemlist_equality():
 
 
 def test_itemlist_is_unhashable():
-    """Its contents are mutable, so it is not a key (#290).
+    """Its contents are mutable, so it is not a key.
 
-    This asserted `hash(a) == hash(b)` and passed — but only because the `Item`
-    double at the top of this module *was* a `@dataclass(frozen=True)`. Every
-    real domain item is an attrs `@define`, so the test exercised hashability
-    with input no caller has. The behaviour it confirmed did not exist for any
-    type the class is used with. The double is unfrozen now (#347), which makes
-    it resemble the real thing in that respect too.
+    The `Item` double at the top of this module is unfrozen: a
+    `@dataclass(frozen=True)` double made `hash(a) == hash(b)` pass with input
+    no caller has.
     """
+    # Regression: #290; the frozen double is recorded in #347.
     with pytest.raises(TypeError, match="unhashable type: 'ItemList'"):
         hash(ItemList(_items()))
 

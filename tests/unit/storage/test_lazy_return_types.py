@@ -1,4 +1,4 @@
-"""What `LocalRegistry.get` returns for the two lazy roots (#397).
+"""What `LocalRegistry.get` returns for the two lazy roots.
 
 `get` is declared `get[T](target: SdmxUrn[T] | Ref[T]) -> T | None`, so a
 `SdmxUrn[Hierarchy]` used to give `Hierarchy | None` while a `LazyHierarchy`
@@ -41,7 +41,7 @@ pytestmark = pytest.mark.unit
 #: refused by name. All four are class-level (a classmethod builder or a
 #: message-slot marker), so no instance a caller holds can reach them — which
 #: is why they need no message rather than having been overlooked.
-#: `parse_urn` (#399) is `urn_for`'s parsing half: a constructor on the class,
+#: `parse_urn` is `urn_for`'s parsing half: a constructor on the class,
 #: typed `SdmxUrn[Self]`. A lazy facade copying it would answer
 #: `SdmxUrn[LazyCodelist]`, naming a class no URN denotes.
 CLASS_LEVEL_ONLY = {"msg_field", "parse_rest_ref", "parse_urn", "urn_for"}

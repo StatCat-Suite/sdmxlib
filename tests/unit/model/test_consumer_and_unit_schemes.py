@@ -1,4 +1,4 @@
-"""The data consumer scheme and the organisation unit scheme, modelled (#469).
+"""The data consumer scheme and the organisation unit scheme, modelled.
 
 They were refused on read by name: the SDMX global registry publishes a
 `DATA_CONSUMERS` scheme the 2026-10-19 sweep could not read. What is pinned

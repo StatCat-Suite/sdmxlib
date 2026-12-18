@@ -1,7 +1,7 @@
 """SDMX-ML 3.0 round-trip tests for MetadataStructure (MSD) and Metadataflow.
 
 MetadataSet is intentionally NOT covered here — it belongs in a
-GenericMetadata message, not a Structure message. See issue #44.
+GenericMetadata message, not a Structure message.
 """
 
 import pytest

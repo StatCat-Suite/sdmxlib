@@ -1,4 +1,4 @@
-"""`RestRegistry.allowed_codes`: the constraints on a flow, its DSD and its agreements, read over REST (GH-491).
+"""`RestRegistry.allowed_codes`: the constraints on a flow, its DSD and its agreements, read over REST.
 
 A provider answers ``references=all`` on a dataflow with what refers to the
 flow, its constraints and provision agreements, and what it references. A

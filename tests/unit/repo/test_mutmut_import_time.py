@@ -1,4 +1,4 @@
-"""Mutants of code that runs at import are tried against the tests that can see them (#458).
+"""Mutants of code that runs at import are tried against the tests that can see them.
 
 mutmut credits a function to the tests that were running when it was hit. A
 factory called while a module imports — `formats/gaps.py` builds its 289-row
@@ -11,6 +11,8 @@ fresh run of `test_field_coverage` kills the first of them outright.
 test and credits each to every test reaching its module at run time. mutmut
 3.8 still credits the old way.
 """
+
+# The 28 surviving mutants are measured in #458.
 
 import importlib.util
 import sys
@@ -140,7 +142,8 @@ def test_the_stats_run_credits_what_collection_hit(monkeypatch: pytest.MonkeyPat
 
 
 def test_fork_mode_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Fork mode runs the suite in the forking parent, which is #314."""
+    """Fork mode runs the suite in the forking parent."""
+    # The failure that causes is #314.
     monkeypatch.setattr(forksafe, "config", lambda: _Isolation(ProcessIsolation.FORK))
     with pytest.raises(SystemExit, match="forkserver"):
         forksafe.mutant_runner(4)
@@ -148,7 +151,7 @@ def test_fork_mode_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.mark.parametrize("warmup", [ForkServerWarmup.COLLECT, ForkServerWarmup.IMPORT])
 def test_a_fork_server_warm_up_is_refused(monkeypatch: pytest.MonkeyPatch, warmup: ForkServerWarmup) -> None:
-    """One imports the code before a mutant is set: import-time mutants never run (#458)."""
+    """One imports the code before a mutant is set: import-time mutants never run."""
     monkeypatch.setattr(forksafe, "config", lambda: _Isolation(ProcessIsolation.FORKSERVER, warmup))
     with pytest.raises(SystemExit, match="forkserver_warmup"):
         forksafe.mutant_runner(4)
@@ -175,7 +178,7 @@ def _broken_import(_self: object, *, mutant_name: str | None, tests: object) -> 
 
 
 def test_a_mutant_that_breaks_collection_is_killed(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The fork server books any exception as exit 255, a timeout; it is a kill (#458)."""
+    """The fork server books any exception as exit 255, a timeout; it is a kill."""
     monkeypatch.setattr(forksafe.PytestRunner, "run_tests", _broken_import)
     assert forksafe.CreditingRunner().run_tests(mutant_name="m.x_f__mutmut_1", tests=[]) == 1
 

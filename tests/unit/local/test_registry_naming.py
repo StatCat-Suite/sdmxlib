@@ -1,6 +1,6 @@
 """The three registry names mean three different things, and prose says which.
 
-`sl.Registry` became `sl.LocalRegistry` in the §6 step 6c rename (!372), which
+`sl.Registry` became `sl.LocalRegistry` in the §6 step 6c rename, which
 was mechanical across 124 files. Mechanical is the point of a rename and also
 its hazard: the substitution ran through *prose*, and four docstrings had said
 "Registry" meaning something else. They came out as
@@ -17,7 +17,7 @@ The three:
 
 * `LocalRegistry` — DuckDB-backed, persistent, on disk or `:memory:`.
 * `InMemoryRegistry` — artefacts in a dict with interned `Ref`s. What the
-  format readers intern into, and a usable federation source (#333).
+  format readers intern into, and a usable federation source.
 * `RegistryReader` — the Protocol both satisfy.
 
 So "in-memory LocalRegistry" names no type, and neither does "the LocalRegistry

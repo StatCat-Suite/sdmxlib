@@ -1,4 +1,4 @@
-"""A document must survive a hop through another SDMX-ML version (#246).
+"""A document must survive a hop through another SDMX-ML version.
 
 `test_document_fidelity` asserts the *same-version* rule: `D -> model -> D`.
 This asserts the harder one — `D -> other version -> D` — where the
@@ -20,11 +20,13 @@ the table a burn-down rather than documentation.
 
 The distinction the milestone turns on is which blocks are **fundamental** and
 which are **ours**. SDMX 3.0 mostly relocated or unified what it dropped —
-`AttachmentConstraint` folded into `DataConstraint` (#244), MSD targets moved
+`AttachmentConstraint` folded into `DataConstraint`, MSD targets moved
 to `Metadataflow` — and those conversions are ours to implement. The grouping
 containers are the genuine wall: `StructureSet` and `HierarchicalCodelist`
 assert "these artefacts belong together", and 3.x has no way to say it.
 """
+
+# The hop rule is #246; the AttachmentConstraint conversion is #244.
 
 import pytest
 
@@ -86,8 +88,7 @@ _BLOCKED: dict[tuple[str, str, str], str] = {
 _ATTRIBUTE_MULTILINGUAL = "2.1 prohibits isMultiLingual on an attribute; 3.0 defaults it true"
 
 _LOSSY: dict[tuple[str, str, str], str] = {
-    # The four ECB entries here were `@uri`, carried since #238. What is left
-    # is a real format gap rather than a library one.
+    # Each entry is a real format gap rather than a library one.
     ("3.0", "2.1", "sdmx_ml30/with_codelist_extension.xml"): "2.1 has no CodelistExtension",
     # A 3.0 attribute's text format is multilingual unless it says otherwise;
     # 2.1 gives an attribute the simple format, which cannot say so (#503).
@@ -118,7 +119,7 @@ _LOSSY: dict[tuple[str, str, str], str] = {
     ("3.0", "2.1", "sdmx_ml30/with_hierarchy_association.xml"): "2.1 has no HierarchyAssociation",
     ("3.1", "2.1", "sdmx_ml31/with_hierarchy_association.xml"): "2.1 has no HierarchyAssociation",
     ("3.0", "2.1", "sdmx_ml30/with_multiple_hierarchies.xml"): "2.1 has no HierarchyAssociation",
-    # The maps cross since #242; the declared set around them is the grouping
+    # The maps cross; the declared set around them is the grouping
     # SDMX 3.0 deleted, refused until #421 left it out. Contrast the 3.0
     # fixture, whose map has no declared set: it survives 3.0 -> 2.1 -> 3.0
     # intact, because the wrapper the 2.1 leg invents is marked synthetic and
@@ -201,11 +202,12 @@ def test_adjacent_versions_mostly_convert():
     structural had broken rather than one artefact gaining a constraint.
 
     The known differences are `Categorisation/@version` (prohibited in 3.1),
-    `AttachmentConstraint` (absent from both, converted since #244), and
+    `AttachmentConstraint` (absent from both, and converted), and
     `DataConstraint`'s `@role` and `<ReleaseCalendar>`, which 3.1 removed —
     the role written as an `AvailabilityConstraint` where it fits and refused
-    where it does not (#246, #421), the calendar a declared gap (#421).
+    where it does not, the calendar a declared gap.
     """
+    # The role and calendar decisions are in #246 and #421.
     adjacent = [(h, v, n) for h, v, n in _hops() if {h, v} == {"3.0", "3.1"}]
     blocked = [key for key in adjacent if key in _BLOCKED]
     assert len(blocked) <= len(adjacent) // 4, (

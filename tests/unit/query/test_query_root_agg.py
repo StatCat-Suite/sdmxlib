@@ -1,4 +1,4 @@
-"""Several aggregates over a whole query in one scan — `Query.agg` (#414).
+"""Several aggregates over a whole query in one scan — `Query.agg`.
 
 SDMX-REST's `/availability` needs the distinct values each dimension takes
 under a filter, plus the observation count. The DSL could express that as a
@@ -136,7 +136,7 @@ def test_a_sorted_unique_comes_back_sorted(obs: ObsQuery) -> None:
 
 
 def test_the_sidecar_is_joined_only_when_an_aggregate_reads_it(obs: ObsQuery) -> None:
-    """#388's join elision holds here too: the join is the expensive part of the scan."""
+    """The sidecar join elision holds here too: the join is the expensive part of the scan."""
     assert "JOIN" not in obs.agg(SEX=obs.col("SEX").unique(), n=sl.len()).to_sql().sql
     assert "LEFT JOIN" in obs.agg(band=obs.col("AGE_BAND").unique()).to_sql().sql
 

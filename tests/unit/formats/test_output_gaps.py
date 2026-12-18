@@ -54,7 +54,7 @@ def test_a_field_the_target_can_carry_is_not() -> None:
 
 
 def test_an_unset_field_is_not_a_gap() -> None:
-    """A 2.1 `isFinal` the version agrees with is carried by the version (#420).
+    """A 2.1 `isFinal` the version agrees with is carried by the version.
 
     Reporting every artefact of a type as lossy would make the check noise,
     and a noisy check is one nobody runs.
@@ -180,11 +180,9 @@ def _msd_with_a_report_structure() -> MetadataStructure:
 
 def test_the_store_declares_the_msd_2_1_layer() -> None:
     """The store holds the 3.x MSD; the 2.1 target and report layer is
-    converted on ingest by #421, so it gets no table (#442). Storing it with
+    converted on ingest, so it gets no table. Storing it with
     one anyway reads back as nothing, silently — the same shape as a wire
     format's drop, one layer down.
-
-    This was `codes[].uri` until #442 gave every item table a `uri` column.
     """
     (gap,) = unrepresentable(_msd_with_a_report_structure(), "storage")
     assert gap.field == "report_structures"
@@ -192,7 +190,7 @@ def test_the_store_declares_the_msd_2_1_layer() -> None:
 
 
 def test_an_item_uri_is_no_longer_a_store_gap() -> None:
-    """#442 stores `uri` on every item table, so a code's uri is not declared."""
+    """The store holds `uri` on every item table, so a code's uri is not declared."""
     with_uri = _codelist(codes=[sl.Code(id="A", name={"en": "a"}, uri="http://example.test/a")])
     assert unrepresentable(with_uri, "storage") == ()
 
@@ -230,11 +228,12 @@ def test_the_message_does_not_call_the_store_an_sdmx_ml_version() -> None:
 
 
 def test_a_tracked_defect_is_not_declared_as_a_gap() -> None:
-    """`level.coding_format` is not persisted (#159 B) and *should* be.
+    """`level.coding_format` is not persisted and *should* be.
 
     Declaring it here would tell an author the loss is permanent and invite
     them to design around it, which is exactly wrong for a bug someone means
     to fix.
     """
+    # The defect is #159 Table B.
     declared = {(target, field) for target, _type, field, _reason in declared_gaps()}
     assert ("storage", "levels[].coding_format") not in declared

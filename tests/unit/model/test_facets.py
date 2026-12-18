@@ -1,4 +1,4 @@
-"""A value against a text format: `sdmxlib.model._facets.FacetChecker` (GH-297).
+"""A value against a text format: `sdmxlib.model._facets.FacetChecker`.
 
 The checker reads each SDMX text type from ``src/sdmxlib/model/_facet_types.xsd``,
 which holds SDMXCommon.xsd's definitions without their documentation. These

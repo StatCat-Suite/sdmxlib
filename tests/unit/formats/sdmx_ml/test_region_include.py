@@ -1,4 +1,4 @@
-"""A cube region's value set can exclude its values (#422).
+"""A cube region's value set can exclude its values.
 
 SDMX's `@include` on a `KeyValue` / `Component` (SDMX-JSON `include`) is a
 value set's own flag, distinct from the region's: an included region may still

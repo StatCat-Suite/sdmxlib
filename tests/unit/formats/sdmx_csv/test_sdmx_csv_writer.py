@@ -158,9 +158,10 @@ def test_each_of_sdmx_csv_2_0s_actions_is_written(action: CsvAction) -> None:
 
 @pytest.mark.parametrize("action", ["M", "X", "Information", ""])
 def test_an_action_sdmx_csv_2_0_lacks_is_refused(action: str) -> None:
-    """GH-284: any string was written, so `"M"` (2.1's Merge) or a typo made a
-    2.0 file no conformant reader accepts. The `cast` stands in for an
+    """An action SDMX-CSV 2.0 lacks is refused: `"M"` (2.1's Merge) or a typo would
+    make a 2.0 file no conformant reader accepts. The `cast` stands in for an
     untyped caller."""
+    # Regression: GH-284.
     batch = _make_batch([{"FREQ": "A", "REF_AREA": "CA", "OBS_VALUE": 1.0}])
     with pytest.raises(ValueError, match=r"ACTION must be one of I, A, R, D"):
         list(write_sdmx_csv([batch], _make_dsd(), structure_id="TEST:DF(1.0)", action=cast("CsvAction", action)))

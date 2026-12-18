@@ -1,7 +1,7 @@
-"""SDMX-JSON 2.0 writes a cube region's and a key value's ``include`` only when false (GH-412).
+"""SDMX-JSON 2.0 writes a cube region's and a key value's ``include`` only when false.
 
 Absent is true, the schema's default, and writers state nothing at its
-default (#503). The comment on `CubeRegionJson.include` said the opposite;
+default. The comment on `CubeRegionJson.include` said the opposite;
 this pins the written shape so the comment and the writer cannot drift apart
 again. A consumer mapping 2.0 to 1.0's ``isIncluded`` applies the default.
 """

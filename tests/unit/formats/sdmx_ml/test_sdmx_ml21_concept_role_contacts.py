@@ -1,4 +1,4 @@
-"""SDMX-ML 2.1 concept_role + organisation Contact round-trip (#159 Table B).
+"""SDMX-ML 2.1 concept_role + organisation Contact round-trip.
 
 The 2.1 writer previously omitted `<str:ConceptRole>` on components and
 `<str:Contact>` on Agency/DataProvider entirely; the reader parsed

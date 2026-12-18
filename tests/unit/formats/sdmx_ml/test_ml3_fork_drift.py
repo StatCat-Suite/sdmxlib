@@ -1,15 +1,15 @@
-"""`sdmx_ml30` and `sdmx_ml31` share one implementation; this guards that — #346.
+"""`sdmx_ml30` and `sdmx_ml31` share one implementation; this guards that.
 
 The 3.1 package began as a copy of the 3.0 one — its reader's own header said
 *"Forked from the 3.0 reader at parity"* — and the cost was that **every fix to
 a shared code path had to be applied twice, by someone who knew to look.** When
-nobody knew, the result was #345: two branches present in one reader and absent
+nobody knew, the result was two branches present in one reader and absent
 in the other, with the round-trip guard passing because the fixture had been
 trimmed to match.
 
 This file used to compare the two packages function by function and require
-each difference to be a declared wire-format divergence. That guard (option 2,
-!434) did its job: under it the pair converged to 30/30 identical readers and
+each difference to be a declared wire-format divergence. That guard (option 2)
+did its job: under it the pair converged to 30/30 identical readers and
 47/50 identical writers, which is the evidence that made option 1 worth doing.
 
 Both halves are now merged:
@@ -28,6 +28,8 @@ surviving divergences live in one flag set that agrees with `formats/gaps.py`.
 Re-forking either half is a small edit that would otherwise silently restore
 ~2,300 duplicated lines.
 """
+
+# The merge is #346; the drift it stops is #345; the function-by-function guard was !434.
 
 from __future__ import annotations
 
@@ -96,8 +98,8 @@ def _module_constants(path: Path) -> dict[str, str]:
     """Every module-level `UPPER_CASE` binding, as a normalised value.
 
     Module-level data is outside any function comparison, so a namespace map
-    edited on one side is exactly the shape of #345 and would otherwise pass
-    every assertion here.
+    edited on one side is exactly the shape of a reader drifting from its twin
+    and would otherwise pass every assertion here.
     """
     tree = ast.parse(path.read_text())
     out: dict[str, str] = {}
@@ -127,8 +129,9 @@ def test_neither_package_reimplements_the_shared_module(module: str, entries: li
     forwarding functions only, the two are trivially identical, so a re-fork
     would pass every comparison while restoring a thousand duplicated lines.
     The writer has two entry points: `write`, and `write_kept` for `serialize`,
-    which has already left out what the generation cannot hold (#464).
+    which has already left out what the generation cannot hold.
     """
+    # `write_kept` is #464.
     shared = "V3Reader" if module == "reader.py" else "V3Writer"
     for package in (_ML30, _ML31):
         path = package / module
@@ -177,8 +180,8 @@ def test_every_generation_flag_has_a_matching_gaps_row() -> None:
     """The writer's capability set and `formats.gaps` are one fact, stated twice.
 
     `V3Generation` tells the *writer* what to emit; `gaps` tells a *caller*
-    what will be lost. Two statements of one fact drifting apart is how #345
-    happened, and this pass found exactly that: 3.1 dropped
+    what will be lost. Two statements of one fact drift apart, and this pass
+    found exactly that: 3.1 dropped
     `DataConstraint/@role` and `gaps` said nothing, so a constraint written as
     `Actual` came back `Allowed` and `unrepresentable()` reported no loss.
     """

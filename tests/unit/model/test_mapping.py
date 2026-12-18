@@ -95,11 +95,12 @@ def _untyped(text: str) -> tuple[str, ...]:
     ],
 )
 def test_a_bare_string_is_refused_where_a_tuple_is_expected(build: Callable[[], object]):
-    """A `str` iterates as its characters — `sources="AB"` would read as two values (#261).
+    """A `str` iterates as its characters — `sources="AB"` would read as two values.
 
     pyrefly's `string-as-iterable` refuses the call statically; this is the
     runtime half, for a caller no checker reads.
     """
+    # Regression: #261.
     with pytest.raises(TypeError, match="got the string"):
         build()
 

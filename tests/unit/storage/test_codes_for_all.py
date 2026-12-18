@@ -1,4 +1,4 @@
-"""Several codelists' codes in one read: `codes_for_all` and `resolve.codes_by_ids` (#441).
+"""Several codelists' codes in one read: `codes_for_all` and `resolve.codes_by_ids`.
 
 The SDMX-JSON data writer asks every enumerated component's codelist for the
 ids a message observed. Asked one codelist at a time from a store that was

@@ -3,5 +3,5 @@
 # needs a reason in its PR. See tools/quality_metrics.py.
 58 bench
 2 fuzz
-1621 tests
+369 tests
 43 tools

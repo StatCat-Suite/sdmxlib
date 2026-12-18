@@ -1,7 +1,7 @@
-"""The reader ref-resolution witness (#177) is a runtime guard, not decorative.
+"""The reader ref-resolution witness is a runtime guard, not decorative.
 
 `resolve_urn` / `resolve_ref` take a `type[T]` witness = the artefact class the
-target field expects. A reference is bound to the document's index (#492) and
+target field expects. A reference is bound to the document's index and
 finds what its URN names there on access; a URN naming another class is
 carried unbound, so it never resolves to a mistyped artefact (policy (a)).
 This tests the policy via the canonical `_resolve.resolve_urn` helper; the ML
@@ -62,9 +62,9 @@ def test_wrong_type_in_index_falls_through_to_unresolved() -> None:
 
 
 def test_the_any_artefact_path_accepts_any_indexed_type() -> None:
-    """`resolve_any_urn` is what an `object` witness used to be (#399).
+    """`resolve_any_urn` takes the place of an `object` witness.
 
-    `resolve_urn` now parses on its class (`cls.parse_urn`), which `object`
+    `resolve_urn` parses on its class (`cls.parse_urn`), which `object`
     has not got, so a reference that may name any artefact says so by name.
     """
     urn, index = _codelist_in_index()

@@ -114,7 +114,7 @@ def test_a_key_dimension_membership_pushes_on_both(obs: Observations) -> None:
 
 
 def test_time_membership_separates_the_versions_too(obs: Observations) -> None:
-    """The version difference nobody expects (#337).
+    """The version difference nobody expects.
 
     SDMX-REST 1.5 puts the time dimension *outside* the dotted key — sdmx1
     skips it when serialising a key for the same reason — so there is no
@@ -125,6 +125,7 @@ def test_time_membership_separates_the_versions_too(obs: Observations) -> None:
     2.2.2 made time a key dimension, so it has a segment and the segment takes
     `+`-joined values.
     """
+    # The version difference is recorded in #337.
     assert _verdicts(obs, obs["TIME_PERIOD"].is_in(["2019", "2021"])) == (False, True)
 
 
@@ -259,7 +260,7 @@ def test_the_sigil_stops_an_unrolled_column_named_after_a_role(dsd: DataStructur
 def test_30_adds_exactly_what_2_2_2_changed() -> None:
     """Two changes, and the pair should differ by those and nothing else:
     `c[…]` reaching components outside the key, and the time dimension
-    becoming a key dimension (#337)."""
+    becoming a key dimension."""
     added = SDMX_REST_DATA_30.pushes[()] - SDMX_REST_DATA_21.pushes[()]
     assert {(s.kind, s.column) for s in added} == {
         ("Compare", f"{ROLE_SIGIL}attribute"),

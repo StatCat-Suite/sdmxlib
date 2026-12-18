@@ -1,4 +1,4 @@
-"""The static ref-shape must agree with a fresh reflective walk (#376).
+"""The static ref-shape must agree with a fresh reflective walk.
 
 `model/_refshape.py` decides from **declared types** which fields a
 `Ref`-hunting walk needs to read, and whether a class can reach a `Ref` at all.
@@ -6,9 +6,9 @@ That replaced three runtime walks that decided the same thing from the
 **values in front of them**, and it is what makes `_collect_refs` skip a `Code`
 outright — 52% of a large eager read.
 
-Trading a value-based answer for a type-based one is an assumption, and #376
-says so plainly: a field annotated `str | None` that somehow held a `Ref` would
-silently stop resolving. These tests are what stops that being a promise.
+Trading a value-based answer for a type-based one is an assumption: a field
+annotated `str | None` that somehow held a `Ref` would silently stop resolving.
+These tests are what stops that being a promise.
 
 The oracle is `_reflective_shape` below — the walk `_refshape` replaced,
 rewritten here from its behaviour rather than imported, so a change to the
@@ -20,7 +20,7 @@ than the dynamic one — `Level.coding_format` is walked though a `Facet` holds
 no `Ref` — and that costs a wasted `getattr`. It must never be *narrower*, and
 narrower is what these assert against.
 
-**With exactly one exception**, added by #383: a field marked
+**With exactly one exception**: a field marked
 `derived_view()` is skipped deliberately, because its contents are reachable
 through another field of the same object — `Hierarchy._codes` is
 `_flatten_nodes(self.tree)`, the same objects. Reflection has no way to know
@@ -34,6 +34,7 @@ populated graph that a marked field holds nothing an unmarked one does not
 already reach. Loosening this file without that one would have made the marker
 a way to hide an edge from resolution, interning and validation at once.
 """
+# The assumption and the measurement are in #376; the `derived_view()` exception is #383.
 
 import enum
 import inspect
@@ -60,9 +61,10 @@ def _model_attrs_classes() -> list[type[object]]:
     """Every attrs class reachable from `sdmxlib.model`.
 
     Discovered rather than listed, so a new artefact is covered on the day it
-    lands. #148's comment records the opposite failure: a hand-listed recursion
+    lands. The opposite failure is a hand-listed recursion
     that covered two types while the model grew past a dozen.
     """
+    # That failure is recorded in #148.
     found: dict[str, type[object]] = {}
     for info in pkgutil.walk_packages(sdmxlib.model.__path__, prefix="sdmxlib.model."):
         module = import_module(info.name)
@@ -83,7 +85,7 @@ def _derived_fields(cls: type) -> set[str]:
 def _reflective_shape(obj: object) -> set[str]:
     """Fields the *old* walk would have read something interesting from.
 
-    The oracle. This is `_collect_refs` as it was before #376 — look at every
+    The oracle. This is the value-based `_collect_refs` walk — look at every
     field of the object in front of you, and note the ones holding a `Ref`, an
     `ItemList`, or another attrs instance. Restated here rather than imported,
     because an oracle that shares code with its subject can be wrong the same
@@ -143,7 +145,7 @@ def _default_instance(cls: type) -> object | None:
     """An instance of *cls* built from its own defaults, or None if it needs args.
 
     A maintainable's id, maintainer and name have no defaults, and a
-    `TimeRange` needs one bound (#492), so each is given the least it needs
+    `TimeRange` needs one bound, so each is given the least it needs
     before being routed elsewhere.
 
     Deliberately crude. A class that cannot be default-constructed is covered
@@ -305,7 +307,8 @@ def test_code_cannot_reach_a_ref():
 
 
 def test_a_hierarchical_code_walks_only_the_fields_that_can_carry_one():
-    """Two of ten fields, not ten. The other half of #376's measurement."""
+    """Two of ten fields, not ten. The other half of the ref-shape measurement."""
+    # The measurement is in #376.
     from sdmxlib.model.hierarchy import HierarchicalCode
 
     fields = set(walk_fields(HierarchicalCode))

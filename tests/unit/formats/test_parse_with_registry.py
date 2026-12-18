@@ -54,7 +54,7 @@ def test_parse_21_artefacts_queryable_by_urn():
 
 
 def test_parse_21_ref_on_the_stored_artefact_is_bound_to_the_registry():
-    """After parse with registry, the registry's copy references through the registry (#492).
+    """After parse with registry, the registry's copy references through the registry.
 
     Its references were interned into canonical `Ref`s; a `Ref` is frozen now,
     and `add` stores a copy whose references look their targets up in it.
@@ -141,21 +141,18 @@ def test_parse_auto_detect_json_with_registry():
 
 
 def test_a_2_1_message_with_a_hierarchy_ingests() -> None:
-    """The shape that had no test, and broke without one (#395).
+    """A 2.1 message carrying a hierarchy ingests, its container stored.
 
     SDMX-ML 2.1 has no way to write a `<str:Hierarchy>` except inside a
     `<str:HierarchicalCodelist>`, so *every* 2.1 document carrying a hierarchy
-    carries the container too. Nothing here parsed one into a registry, so:
-
-    - before #394 the container was **dropped silently** — its name, which
-      #239 added it to preserve, vanished on ingest;
-    - #394 turned that into a refusal, which broke ingest for the whole
-      document;
-    - #395 stores it, and both problems go.
+    carries the container too. Nothing here parsed one into a registry, so
+    the container was once **dropped silently**, its name vanishing on ingest,
+    and then refused, which broke ingest for the whole document.
 
     A fixture rather than a hand-built message, because the point is the
     document shape a real 2.1 producer emits.
     """
+    # Regression: #394 and #395.
     xml = (ROOT / "tests/fixtures/sdmx_ml21/with_hierarchy.xml").read_bytes()
     with LocalRegistry(":memory:") as reg:
         msg = as_structure(parse(xml, registry=reg))
@@ -167,11 +164,12 @@ def test_a_2_1_message_with_a_hierarchy_ingests() -> None:
 
 
 def test_the_container_round_trips_with_its_own_name() -> None:
-    """#239's case, now surviving storage as well as parsing.
+    """A container keeps its own name through storage as well as parsing.
 
     A codelist named "Geographic hierarchy" containing a hierarchy named
     "Canada → provinces → cities" used to come back with only the second.
     """
+    # Regression: #239.
     xml = (ROOT / "tests/fixtures/sdmx_ml21/with_hierarchy.xml").read_bytes()
     with LocalRegistry(":memory:") as reg:
         msg = as_structure(parse(xml, registry=reg))

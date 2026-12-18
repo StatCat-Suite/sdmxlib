@@ -1,11 +1,12 @@
-"""Every model datetime is held tagged UTC (#440).
+"""Every model datetime is held tagged UTC.
 
-The store returned datetimes tagged UTC (`_time.from_storage`, #321) while the
+The store returned datetimes tagged UTC (`_time.from_storage`) while the
 model held whatever a reader gave it — naive for an unqualified
 `xs:dateTime` — so a constraint parsed from OECD (`validFrom` with no zone)
 was not equal to itself read back from `LocalRegistry`. The model now applies
 the store's reading at its own boundary: a naive value is UTC.
 """
+# Regression: #440.
 
 from datetime import UTC, datetime, timedelta, timezone
 
@@ -40,7 +41,7 @@ def test_every_model_datetime_is_normalised_on_construction() -> None:
 
 
 def test_a_parsed_constraint_equals_itself_read_back_from_the_store() -> None:
-    """The identity #440 was about: `parse(...) == registry.get(...)`."""
+    """The identity this file pins: `parse(...) == registry.get(...)`."""
     constraint = DataConstraint(
         id="CC",
         maintainer="AG",

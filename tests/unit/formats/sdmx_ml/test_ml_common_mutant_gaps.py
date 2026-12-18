@@ -1,4 +1,4 @@
-"""What mutation found the tests of the shared SDMX-ML helpers could not see (#458).
+"""What mutation found the tests of the shared SDMX-ML helpers could not see.
 
 `formats/sdmx_ml/_common.py`, `_read_helpers.py` and `_write_helpers.py` hold
 what the 2.1 and 3.x readers and writers share. The triage of the rest
@@ -101,7 +101,7 @@ def test_a_wrong_class_enumeration_names_the_element(version: str) -> None:
 
 
 def test_a_2_1_core_representation_without_package_or_class_is_a_codelist() -> None:
-    """Both are optional with a fixed value (#240), on this path as on the indexed one."""
+    """Both are optional with a fixed value, on this path as on the indexed one."""
     root = _doc("2.1")
     ref = present(_one(root, "str:Concept/str:CoreRepresentation/str:Enumeration").find("Ref"))
     expected = (ref.get("agencyID"), ref.get("id"), ref.get("version"))
@@ -282,7 +282,7 @@ def test_a_queryable_data_source_s_false_flags_are_written_false(version: str) -
 
 def test_a_final_organisation_scheme_writes_no_is_final_in_2_1() -> None:
     """2.1 fixes it `false` there; the writer, called directly, does not check the version first."""
-    # Unchecked: refused as it is built (#492); the writer, called directly, is the subject.
+    # Unchecked: refused as it is built; the writer, called directly, is the subject.
     with unchecked():
         scheme = attrs.evolve(maximal.message().agency_schemes[0], version="1.0.0")
     assert scheme.is_final, "the case lost its subject"
@@ -296,7 +296,7 @@ def test_a_final_organisation_scheme_writes_no_is_final_in_2_1() -> None:
 def test_an_unwritable_version_names_its_artefact(write: Callable[[StructureMessage], bytes], version: str) -> None:
     """2.1 rewrites a 3.0 version it can, so only one in neither grammar reaches its guard.
 
-    Such a version is refused as it is set (#492), so it is built unchecked:
+    Such a version is refused as it is set, so it is built unchecked:
     the guard is for a caller who got one past that.
     """
     with unchecked():
@@ -334,7 +334,7 @@ def test_an_enumeration_format_drops_what_its_type_prohibits() -> None:
     dsd = msg.data_structures[0]
     dimension = dsd.dimensions[0]
     widened = attrs.evolve(present(dimension.enumeration_format), decimals=2, is_multilingual=True)
-    # Unchecked: refused as it is built (#492); the writer, called directly, is the subject.
+    # Unchecked: refused as it is built; the writer, called directly, is the subject.
     with unchecked():
         dsd = attrs.evolve(dsd, dimensions=[attrs.evolve(dimension, enumeration_format=widened), *dsd.dimensions[1:]])
     root = _rewritten(attrs.evolve(msg, data_structures=sl.ArtefactList([dsd])))
@@ -357,7 +357,7 @@ def test_a_coding_format_without_a_type_writes_none() -> None:
 
 
 def test_a_concept_with_a_text_format_writes_no_enumeration_format() -> None:
-    """`ConceptRepresentation` puts one beside an `Enumeration` only (#422)."""
+    """`ConceptRepresentation` puts one beside an `Enumeration` only."""
     msg = _maximal_30()
     (scheme,) = (cs for cs in msg.concept_schemes if any(c.enumeration_format for c in cs.concepts))
     fmt = next(c.enumeration_format for c in scheme.concepts if c.enumeration_format)
@@ -365,7 +365,7 @@ def test_a_concept_with_a_text_format_writes_no_enumeration_format() -> None:
         attrs.evolve(c, enumeration_format=fmt) if isinstance(c.core_representation, sl.Facet) else c
         for c in scheme.concepts
     ]
-    # Unchecked: refused as it is built (#492); the writer, called directly, is the subject.
+    # Unchecked: refused as it is built; the writer, called directly, is the subject.
     with unchecked():
         scheme = attrs.evolve(scheme, concepts=concepts)
     root = _rewritten(attrs.evolve(msg, concept_schemes=sl.ArtefactList([scheme])))
@@ -382,7 +382,7 @@ def test_a_value_in_several_languages_is_written_in_order_untagged_first() -> No
     key = region.keys[0]
     values = frozenset(sl.RegionValue(value="A", lang=lang) for lang in ("fr", None, "en"))
     region = attrs.evolve(region, keys=(attrs.evolve(key, values=values), *region.keys[1:]))
-    # Unchecked: refused as it is built (#492); the writer, called directly, is the subject.
+    # Unchecked: refused as it is built; the writer, called directly, is the subject.
     with unchecked():
         constraint = attrs.evolve(constraint, regions=(region, *constraint.regions[1:]))
     root = _rewritten(attrs.evolve(msg, constraints=sl.ArtefactList([constraint])))
@@ -434,7 +434,8 @@ def test_an_empty_simple_data_source_and_key_value_read_empty() -> None:
 
 
 def test_a_2_1_urn_without_a_version_resolves_to_nothing() -> None:
-    """An omitted version never means "whatever is latest" (#476): a reference so written stays unresolved."""
+    """An omitted version never means "whatever is latest": a reference so written stays unresolved."""
+    # The decision is in #476.
     root = _doc("2.1")
     structure = _one(root, "str:Dataflow/str:Structure")
     ref = present(structure.find("Ref"))

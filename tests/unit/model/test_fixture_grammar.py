@@ -1,4 +1,4 @@
-"""The maximal fixture must obey SDMX's `<xs:choice>` groups — #359.
+"""The maximal fixture must obey SDMX's `<xs:choice>` groups.
 
 `tests/support/maximal.py` exists to set every field of every artefact, so the
 field census can prove a round-trip loses nothing. "Every field" and "a document
@@ -9,9 +9,9 @@ and books a loss that was never real.
 
 That has now cost three separate investigations — `Level.coding_format` (a
 *restriction* of the ordinary facet type), `date`-vs-`datetime` and wildcard
-URNs in #354, and twenty register entries in #359, where the fixture set every
+URNs, and twenty register entries, where the fixture set every
 member of `AttributeRelationship` and `ConstraintAttachment` at once. All twenty
-were noise. #359 closed with "any XSD `<xs:choice>` is a place the fixture can
+were noise. That investigation closed with "any XSD `<xs:choice>` is a place the fixture can
 lie — worth a sweep of the remaining register for the same shape." This is that
 sweep, kept.
 
@@ -47,6 +47,7 @@ The lesson worth carrying: a choice modelled as one field plus a mode enum
 cannot be lied about, and one modelled as N nullable siblings can. That is an
 argument about the model, not about the fixture.
 """
+# The investigations are #354 and #359; the quoted closing note is #359's.
 
 from __future__ import annotations
 
@@ -150,8 +151,9 @@ def test_no_instance_sets_two_members_of_a_choice(choice: _Choice) -> None:
     """The lie itself: one object claiming two branches of an either/or.
 
     A writer handed this emits one branch, correctly, and the census books the
-    others as losses. Twenty entries in #359 came from exactly this.
+    others as losses. Twenty register entries came from exactly this.
     """
+    # Those twenty entries are recorded in #359.
     offenders = [
         f"{path}: {sorted(set_members)}"
         for path, obj in _instances(choice.owner)

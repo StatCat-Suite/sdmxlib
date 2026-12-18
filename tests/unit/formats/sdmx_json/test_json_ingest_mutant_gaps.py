@@ -1,4 +1,4 @@
-"""What mutation found the SDMX-JSON structure reader's tests could not see (#458).
+"""What mutation found the SDMX-JSON structure reader's tests could not see.
 
 The triage of the rest — equivalent, and why — is in
 `docs/design/evidence/mutation-runs.md`.
@@ -84,7 +84,7 @@ def _all_texts(msg: StructureMessage) -> dict[str, InternationalString]:
 
 
 def test_a_singular_text_without_its_map_is_read() -> None:
-    """A producer may send `name` alone; it reads in the message's one language (`ingest_istr`, GH-280)."""
+    """A producer may send `name` alone; it reads in the message's one language (`ingest_istr`)."""
     full = as_structure(sl.parse(_written()))
     doc = json.loads(_written())
     dropped = _strip_maps(doc)
@@ -379,7 +379,7 @@ def test_a_position_out_of_document_order_is_refused_by_name() -> None:
     [("dimensionList", "dimensions", "DIM"), ("measureList", "measures", "OBS_VALUE")],
 )
 def test_a_component_without_an_id_takes_its_concepts(list_key: str, member_key: str, component_id: str) -> None:
-    """The schema's default (#477): absent, a component's id is its concept's.
+    """The schema's default: absent, a component's id is its concept's.
 
     Everything that names the component by id is renamed to the concept's id
     with it, so the document stays self-consistent.

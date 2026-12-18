@@ -1,4 +1,4 @@
-"""Version ordering — `1.9` before `1.10`, which text ordering gets wrong (#311).
+"""Version ordering — `1.9` before `1.10`, which text ordering gets wrong.
 
 `artefact.version` is text, so every ordering over it was lexicographic and
 "the latest version" — one of the most common catalogue questions — returned
@@ -13,14 +13,15 @@ code and only the first is obvious:
 * `rank().over(...)` — the window's own `ORDER BY`, built in `_window`
 * `after()` paging — `_order_terms`, which must agree with `_Scope.order` or a
   cursor compares one column while the sort used another and rows are skipped
-* `min()` / `max()` — `_agg_body_from`. Missed originally (#351): the aggregate
-  path took the raw column, so `agg(version.max())` answered `1.9` over `1.10`
-  while `order_by(version.desc())` answered correctly, and the library
-  contradicted itself about which version was latest.
+* `min()` / `max()` — `_agg_body_from`. Over the raw column,
+  `agg(version.max())` answers `1.9` over `1.10` while
+  `order_by(version.desc())` answers correctly, and the library contradicts
+  itself about which version is latest.
 
 Comparison is deliberately *not* affected: `version == "1.10"` reads what the
 registry published. Only ordering wants the key.
 """
+# Regression: #311; the aggregate path is #351.
 
 from __future__ import annotations
 
@@ -47,7 +48,7 @@ pytestmark = pytest.mark.unit
 
 
 def test_numeric_parts_compare_numerically() -> None:
-    """#311's headline. `1.10` is a perfectly ordinary version."""
+    """The headline case. `1.10` is a perfectly ordinary version."""
     assert sorted(["1.10", "1.9", "1.2"], key=version_key) == ["1.2", "1.9", "1.10"]
 
 
@@ -69,7 +70,7 @@ def test_leading_zeros_do_not_change_the_version() -> None:
 
 
 def test_more_numeric_parts_than_three_still_order() -> None:
-    """2.1 permits unlimited parts and `_check_version` accepts them (#319).
+    """2.1 permits unlimited parts and `_check_version` accepts them.
 
     The first cut of the key truncated to three, so `1.2.3.4` and `1.2.3.9`
     produced the *same* key and sorted equal — a silent tie in the middle of
@@ -149,7 +150,7 @@ def test_rank_picks_the_latest_version(reg: sl.LocalRegistry) -> None:
     """The window's `ORDER BY` is built by `_window`, not `_Scope.order`.
 
     Two separate code paths, so fixing one left this returning `1.9` — which
-    is the exact query #311 names and the headline example in
+    is the exact query the version-ordering report names and the headline example in
     `cookbook/discovery.md`.
     """
     latest = q.codelist.version.rank(descending=True).over(q.codelist.agency, q.codelist.id) == 1
@@ -288,7 +289,7 @@ def test_a_plain_string_column_still_aggregates_as_text() -> None:
         assert "arg_max" not in sql, "a plain text column should not be rerouted"
 
 
-# ── ordered comparison, which was absent entirely (#352-adjacent) ────────────
+# ── ordered comparison ────────────
 
 
 @pytest.mark.parametrize(
@@ -332,7 +333,8 @@ def test_version_compares_on_the_sort_key(op: str, bound: str, expected: list[st
 
 def test_comparison_agrees_with_ordering() -> None:
     """The two must not disagree — they are the same question asked twice, and
-    `agg(max())` disagreeing with `order_by` is exactly what #351 was."""
+    `agg(max())` disagreeing with `order_by` is the defect this pins."""
+    # Regression: #351.
     with _versioned("1.9", "1.10", "2.0") as reg:
         ordered = reg.query(q.codelist).order_by(q.codelist.version).select(v=q.codelist.version)
         ascending = ordered.collect()["v"].to_list()
@@ -364,5 +366,5 @@ def test_comparing_against_a_non_string_says_what_to_write() -> None:
 
 
 def test_the_public_key_sorts_as_the_store_does() -> None:
-    """`sl.version_key` is the key the store bakes, so a caller sorts as the store does (GH-405)."""
+    """`sl.version_key` is the key the store bakes, so a caller sorts as the store does."""
     assert sorted(["1.10.0", "1.9.0", "1.10.0-draft"], key=sl.version_key) == ["1.9.0", "1.10.0-draft", "1.10.0"]

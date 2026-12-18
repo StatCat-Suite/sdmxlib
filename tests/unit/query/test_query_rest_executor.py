@@ -223,7 +223,7 @@ def _rest_with(service: FakeRestService) -> sl.RestRegistry:
 def test_the_rest_registry_answers_the_same_query_the_local_one_does(
     reference: sl.LocalRegistry, service: FakeRestService
 ) -> None:
-    """One language, two backends — the claim #306 asserted and %17 owed."""
+    """One language, two backends, one answer."""
     predicates = (
         q.dataflow.agency == "ESTAT",
         q.dataflow.dsd.agency == "ESTAT",
@@ -240,7 +240,7 @@ def test_two_terminals_on_the_same_question_fetch_once(service: FakeRestService)
     """Keyed on `canonical_key`, so it is the *question* that is cached.
 
     `filter(a).filter(b)` and `filter(b).filter(a)` mean the same thing and
-    must share a fetch — which is what #270 built that key for, and the reason
+    must share a fetch — which is what that key is for, and the reason
     a plain object identity check would not do.
     """
     predicates = (q.dataflow.agency == "ESTAT", q.dataflow.dsd.agency == "ESTAT")
@@ -310,7 +310,7 @@ def test_projection_and_aggregation_work_over_rest(service: FakeRestService) -> 
         rest.close()
 
 
-# ── a projection reaches what it reads (GH-271) ──────────────────────────
+# ── a projection reaches what it reads ───────────────────────────────────
 
 
 def _projected(

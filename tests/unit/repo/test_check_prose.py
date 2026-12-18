@@ -1,4 +1,4 @@
-"""Tests for `tools/check_prose.py`, the writing-style gate (GH-84).
+"""Tests for `tools/check_prose.py`, the writing-style gate.
 
 A gate that finds nothing reports the same green whether the tree is clean or
 the gate is broken, so each check is shown catching its own violation, and each

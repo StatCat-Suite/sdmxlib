@@ -1,18 +1,20 @@
-"""Every bad code, with a count — the report #408 asked for, two ways.
+"""Every bad code, with a count, two ways.
 
 An Enum-typed read refuses a value its codelist does not list, and it refuses
 on the *first* one: a file with 400 bad codes across three columns reports one.
-Two questions, two answers, and #408 was right that both are wanted:
+Two questions, two answers, and both are wanted:
 
 * *Is this file usable at all?* — the `pl.Enum` schema. Cheap, fails fast, and
   the right default for a pipeline. `ObsQuery.frame()` types this way.
 * *What exactly is wrong with it, and how much?* — a read that lets the bad
   values in, so a report can name every one with a count. `obs.validate()`
-  reads the raw rows for this (#516); a frame read with polars directly gets
+  reads the raw rows for this; a frame read with polars directly gets
   the same from `schema(dsd, coded_as="string")` and `validation_report`.
 
 The report's row order is not what these compare — they compare sets.
 """
+
+# The report is the one #408 asked for.
 
 from pathlib import Path
 
@@ -88,7 +90,7 @@ def _violations(report: pl.DataFrame) -> set[tuple[str, str, int]]:
 
 
 def test_a_typed_read_fails_fast_on_a_bad_code(registry: sl.LocalRegistry, csv_path: Path) -> None:
-    """The behaviour #408 calls correct for a pipeline: the read refuses."""
+    """The behaviour that is correct for a pipeline: the read refuses."""
     with pytest.raises(ValueError, match="does not fit its component's type"):
         registry.scan_csv(csv_path).frame()
 

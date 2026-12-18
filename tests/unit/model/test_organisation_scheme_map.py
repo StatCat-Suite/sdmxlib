@@ -1,4 +1,4 @@
-"""`OrganisationSchemeMap`, modelled (#448).
+"""`OrganisationSchemeMap`, modelled.
 
 SDMX-ML 2.1 (inside a StructureSet), 3.0 and 3.1, and SDMX-JSON all carry it;
 the model had no class, so the 3.x and JSON readers refused it and 2.1
@@ -67,7 +67,7 @@ def test_every_format_reads_back_the_map_it_wrote(version: str) -> None:
 
 
 def test_2_1_names_it_for_its_structure_set() -> None:
-    """The container rule every 2.1 map follows (#421): `<map>@<set>` inside a declared set."""
+    """The container rule every 2.1 map follows: `<map>@<set>` inside a declared set."""
     in_set = attrs.evolve(_MAP, id="OSM@SS")
     structure_set = sl.StructureSet(id="SS", maintainer="AG", name={"en": "set"}, maps=(Ref.to(in_set),))
     msg = StructureMessage(

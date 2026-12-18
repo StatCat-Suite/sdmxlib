@@ -1,10 +1,10 @@
-"""What #442 gave the store: item `uri`, level annotations, value-map validity, `Agency.parent`.
+"""The store's item `uri`, level annotations, value-map validity and `Agency.parent`.
 
 `test_store_round_trip.py` holds each of these over the maximal fixture, but
 only through `get(eager=True)`. A store has more ways out than that — the lazy
 proxies, and `collect()` on the path language — each building items from rows
 in its own reader, and a column read by one of them is not read by the others
-until someone makes it so (#322). These walk every way out.
+until someone makes it so. These walk every way out.
 """
 
 from __future__ import annotations

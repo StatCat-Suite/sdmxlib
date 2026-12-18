@@ -155,7 +155,7 @@ def test_ref_construct_with_arbitrary_object_raises_type_error():
 
 
 def test_ref_construct_with_artefact_is_refused():
-    """`Ref(artefact)` is gone — there is one way in, and it is `Ref.to` (#219).
+    """`Ref(artefact)` is gone — there is one way in, and it is `Ref.to`.
 
     It used to work, identically to `Ref.to`, but could not be typed: the
     field declares `SdmxUrn[T]` while the constructor accepted a union, and

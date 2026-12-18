@@ -1,4 +1,4 @@
-"""Reported reference-metadata queries (#281).
+"""Reported reference-metadata queries.
 
 The 13 hand-written sites are overwhelmingly one shape — everything reported
 about a given artefact — and they all write it as an inner join from
@@ -8,8 +8,8 @@ this file spends its assertions on:
 - **The join is a fan-out risk.** `metadata_target` is keyed
   ``(set_urn, ordinal)``, so a set may list the same artefact twice and the
   consumers' join returns each value row twice. The DSL uses a correlated
-  ``EXISTS``, and the duplicate-target case is asserted below. This is #254 in
-  a different relation.
+  ``EXISTS``, and the duplicate-target case is asserted below. This is the
+  duplicate-row defect of another relation.
 - **`collect()` must equal `metadata_report`.** The typed view has one
   implementation; the query routes through it rather than re-deriving the MSD
   join, so the two agreeing is a real check that the routing is right.
@@ -17,6 +17,7 @@ this file spends its assertions on:
   would silently collapse them, and the SDMX model is explicit that repetition
   is siblings and never a values list.
 """
+# The duplicate-row defect in the other relation is #254.
 
 import pytest
 
@@ -146,13 +147,14 @@ def test_exact_path(catalogue) -> None:
 
 
 def test_underscore_in_a_path_is_not_a_wildcard(catalogue) -> None:
-    """``_`` is a LIKE metacharacter and SDMX ids are full of them (#222).
+    """``_`` is a LIKE metacharacter and SDMX ids are full of them.
 
     Without escaping, ``starts_with("QUALITY_")`` would match ``QUALITY.``
     — one character, any character — and return the whole subtree. The bug is
     invisible on a fixture whose ids have no underscores, which is why this
     test adds one on purpose.
     """
+    # Regression: #222.
     reg, _, _ = catalogue
     set_urn = str(artefact_urn(reg.get_all(MetadataSet)[0]))
     reg.connection.execute(
@@ -222,7 +224,7 @@ def test_collect_equals_metadata_report(catalogue) -> None:
     `collect` goes through `LocalRegistry.metadata_report` rather than re-deriving
     the MSD join, so a divergence here means the query is filtering or ordering
     differently, not that the typing is wrong. The report is in document order,
-    which `ordinal` is (GH-197).
+    which `ordinal` is.
     """
     reg, _, _ = catalogue
     set_urn = artefact_urn(reg.get_all(MetadataSet)[0])
@@ -282,7 +284,7 @@ def test_count(catalogue) -> None:
 
 
 def test_the_metadata_query_does_not_execute_implicitly(catalogue) -> None:
-    """#306, and now the generic query's own refusals."""
+    """Iterating or sizing the query raises, naming `.collect()` and `.count()`."""
     reg, _, _ = catalogue
     query = reg.reported_attributes()
     with pytest.raises(TypeError, match=r"not iterable.*\.collect\(\)"):
@@ -297,8 +299,7 @@ def test_the_metadata_query_does_not_execute_implicitly(catalogue) -> None:
 def _described(reg, path: str | None = None, *, subtree: bool = False) -> list[str]:
     """ "Which codelists have metadata reported about them", as a path.
 
-    The replacement for `sl.artefact.has_metadata()`, retired with
-    `ArtefactQuery` in #306. `subtree` becomes an ordinary prefix match on the
+    The replacement for the retired `sl.artefact.has_metadata()`. `subtree` becomes an ordinary prefix match on the
     attribute path, which is what the predicate compiled to anyway — the
     difference is that it is now visible at the call site.
     """

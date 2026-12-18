@@ -1,4 +1,4 @@
-"""Canonical form: same meaning, same value, same key (#270).
+"""Canonical form: same meaning, same value, same key.
 
 `to_sql()` was order-dependent, so anything keying a cache on it degraded
 silently as query diversity grew. The reviewer's instinct — "hash the IR
@@ -13,13 +13,13 @@ re-deriving a canonical form we are better placed to provide.
 
 ## The trap the issue named, and why it is the important part
 
-`test_every_ordering_either_commutes_or_is_refused` (#293) asserts
+`test_every_ordering_either_commutes_or_is_refused` asserts
 commutativity **by result**:
 
     assert q.filter(a).filter(b).ids() == q.filter(b).filter(a).ids()
 
 That passes forever while the key stays broken — result-equality is not
-identity-equality, and the difference is exactly this issue. So the properties
+identity-equality, and the difference is exactly the canonical key. So the properties
 here assert *identity*, and the test at the bottom of this file pins that the
 stronger claim actually holds everywhere the weaker one does.
 
@@ -33,7 +33,7 @@ Canonical **in the key and not at construction**, which is the one design
 decision here worth arguing with. Sorting when a predicate is built makes the
 IR compare equal directly and is tidier; it also cost 116x on a 5000-element
 `is_in`, 5x on a predicate chain and 2.4x on a single predicate, all measured,
-on the path #271 already flags as hot. So the stored form is what the caller
+on a hot path. So the stored form is what the caller
 wrote and the *key* is canonical.
 
 **Not** canonical: `order_by` keys. Order is the whole meaning there —
@@ -41,6 +41,8 @@ wrote and the *key* is canonical.
 one field where the obvious move is wrong. Asserted below, because a later
 reader "finishing the job" is a realistic way to break it.
 """
+
+# The construction-sort measurements are in #270; #271 flags the path as hot.
 
 import pytest
 
@@ -91,7 +93,7 @@ def test_filter_order_changes_neither_the_value_nor_the_key(codes) -> None:
     # canonical. See `_field_key`.
     assert left.to_sql() != right.to_sql()
     # Compared by *identity* rather than by `==`, which a predicate refuses
-    # (#306) — the claim is only that the stored tuples are not the same
+    # — the claim is only that the stored tuples are not the same
     # objects in the same order.
     assert [id(p) for p in left.predicates] != [id(p) for p in right.predicates]
 
@@ -195,8 +197,8 @@ def test_every_field_that_changes_the_result_changes_the_key(codes) -> None:
         "limited": codes.limit(1),
         "other limit": codes.limit(2),
         "offset": codes.offset(1),
-        # `with_annotations` was the eighth variant and went with `CodeQuery`
-        # (#306). `qualify` and the cursor took its place on the surface, and
+        # `with_annotations` was the eighth variant and went with `CodeQuery`.
+        # `qualify` and the cursor took its place on the surface, and
         # both must key distinctly for the same reason it did.
         "qualified": codes.qualify(q.code.id.rank().over(q.code.depth) == 1),
     }
@@ -206,18 +208,19 @@ def test_every_field_that_changes_the_result_changes_the_key(codes) -> None:
     )
 
 
-# ── The stronger claim, everywhere #293 makes the weaker one ─────────────────
+# ── The stronger claim, by identity ──────────────────────────────────────────
 
 
 def test_commuting_pairs_agree_by_identity_not_only_by_result(codes) -> None:
-    """Closes the trap #270 named in #293's property.
+    """Closes the trap in the commutativity property.
 
-    #293 asserts that every ordering either commutes *by result* or is refused.
+    `test_every_ordering_either_commutes_or_is_refused` asserts that every
+    ordering either commutes *by result* or is refused.
     That passes forever while keys stay broken. Here the same pairs are checked
     by *key*, which is the claim a cache actually needs.
 
     `limit`/`offset` is excluded: it is the one pair that legitimately does not
-    commute (#264), and it has its own property asserting so.
+    commute, and it has its own property asserting so.
     """
     a = q.code.id != "Z"
     clauses = {
@@ -235,7 +238,7 @@ def test_commuting_pairs_agree_by_identity_not_only_by_result(codes) -> None:
                 forward = apply_second(apply_first(codes)).canonical_key()
                 backward = apply_first(apply_second(codes)).canonical_key()
             except ValueError:
-                continue  # refused by the slice guard (#296); #293 covers that
+                continue  # refused by the slice guard; the commutativity property covers that
             assert forward == backward, f"{first} then {second} keys differently than the reverse"
 
 
@@ -270,13 +273,12 @@ def test_the_other_dsls_canonicalise_too() -> None:
         n1, n2 = q.hcode.id != "N9", q.hcode.depth == 0
         assert nodes.filter(n1).filter(n2).canonical_key() == nodes.filter(n2).filter(n1).canonical_key()
 
-        # `ArtefactQuery` used to be asserted here and was retired in #306.
-        # `reg.artefacts()` returns the path language's `Query` now, so its key
-        # is the same one the block below checks.
+        # `reg.artefacts()` returns the path language's `Query`, so its key is
+        # the same one the block below checks.
 
         # The new language's own key, asserted here too because this file is
-        # the cross-DSL statement of #270 and `reg.reported_attributes()` is now
-        # the generic query. `tests/unit/query/test_query_canonical_key.py` has the
+        # the cross-DSL statement of the canonical key and
+        # `reg.reported_attributes()` is the generic query. `tests/unit/query/test_query_canonical_key.py` has the
         # rest of its contract.
         values = reg.reported_attributes()
         m1 = q.reported_attribute.attribute_path != "X"
@@ -316,8 +318,10 @@ def test_the_key_identifies_the_question_not_the_answer() -> None:
     pair — ``(datasource identity and epoch, canonical_key())`` — and the first
     half belongs to the consumer, who alone knows when the store changed.
 
-    Filed as #298: nothing in the store exposes an epoch today.
+    Nothing in the store exposes an epoch today.
     """
+
+    # The missing epoch is #298.
 
     def build(reg, ids):
         reg.add(

@@ -1,4 +1,4 @@
-"""`resolve="all"` and `resolve="parents"`: the artefacts that refer to one (GH-221).
+"""`resolve="all"` and `resolve="parents"`: the artefacts that refer to one.
 
 A ``descendants`` fetch, what `resolve=True` sends, follows an artefact's own
 references and never returns the constraints on a dataflow or the hierarchy
@@ -12,7 +12,7 @@ for.
 
 Stubbed at the transport, as `test_rest_partial.py` is: the point is which
 request goes out. Request-count tests are pinned only, since a `latest` URN is a
-pointer and re-asks every time (#338); the wire tests take both URN kinds.
+pointer and re-asks every time; the wire tests take both URN kinds.
 """
 
 from __future__ import annotations

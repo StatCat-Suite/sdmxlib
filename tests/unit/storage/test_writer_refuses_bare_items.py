@@ -1,4 +1,4 @@
-"""A reference that is not a `Ref` is refused, not written as NULL (#279).
+"""A reference that is not a `Ref` is refused, not written as NULL.
 
 `Dimension.concept` is declared `Ref[Concept] | None`, and attrs accepts a bare
 `Concept` at runtime. The writer's `str(x.urn) if isinstance(x, Ref) else None`
@@ -87,10 +87,10 @@ def test_a_proper_ref_still_writes_and_round_trips() -> None:
 
 
 def test_none_is_still_a_real_answer() -> None:
-    """*Absent* and *malformed* were conflated; each is refused for what it is.
+    """*Absent* and *malformed* are distinct; each is refused for what it is.
 
-    Absent is refused as the DSD is built (#492) — a component with no concept,
-    which no format can write (#419) — not as a bare item.
+    Absent is refused as the DSD is built — a component with no concept,
+    which no format can write — not as a bare item.
     """
     with pytest.raises(ValidationError, match="ConceptIdentity is required"):
         _dsd(None)

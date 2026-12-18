@@ -1,4 +1,4 @@
-"""Manifest 2.0's engine versions, artefact inventory, tiers and md5 (GH-124).
+"""Manifest 2.0's engine versions, artefact inventory, tiers and md5.
 
 A reader refuses, from the manifest alone, a publication whose DuckDB storage
 version is newer than its engine reads or whose DuckLake format is not its
@@ -88,7 +88,8 @@ def test_the_storage_version_is_read_from_the_file_header(tmp_path: Path, storag
 
 
 def test_a_file_in_duckdb_2_0s_own_format_reads_as_69_and_not_999(tmp_path: Path) -> None:
-    """DuckDB 2.0 writes 999 in the main header and the version in the database header (GH-174)."""
+    """DuckDB 2.0 writes 999 in the main header and the version in the database header."""
+    # DuckDB 2.0's header layout is recorded in GH-174.
     path = tmp_path / "x.duckdb"
     duckdb.connect(str(path)).close()
     assert _main_header(path) == 999, "discrimination: the main header must hold the 999 this test is about"
@@ -99,7 +100,7 @@ def test_a_file_in_duckdb_2_0s_own_format_reads_as_69_and_not_999(tmp_path: Path
 def test_a_file_bumped_in_place_reads_as_the_version_it_was_bumped_to(
     tmp_path: Path, bumped_to: str, number: int
 ) -> None:
-    """A bump leaves the main header at the version the file was created with, at most 65 (GH-174)."""
+    """A bump leaves the main header at the version the file was created with, at most 65."""
     path = tmp_path / "x.duckdb"
     _write_at(path, "v1.2.0")
     _write_at(path, bumped_to)
@@ -116,7 +117,8 @@ def test_a_newer_2x_format_reads_as_its_own_number(tmp_path: Path) -> None:
 
 
 def test_a_manifest_recording_999_opens_from_its_files_headers(tmp_path: Path) -> None:
-    """sdmxlib 0.73.0 recorded 999 for a DuckDB 2.0 file; the reader reads the headers instead (GH-174)."""
+    """sdmxlib 0.73.0 recorded 999 for a DuckDB 2.0 file; the reader reads the headers instead."""
+    # Regression: GH-174.
     publication = publish(make_bundle(tmp_path / "b", 10))
     _edit(publication, duckdb_storage_version=999)
     with sl.LocalRegistry.edition(publication) as reg:

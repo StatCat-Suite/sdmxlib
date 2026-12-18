@@ -1,4 +1,4 @@
-"""Every field of every persistable artefact, set and read back (#316).
+"""Every field of every persistable artefact, set and read back.
 
 Three bugs of one shape shipped — `Facet.is_multilingual`, `Concept.parent_id`,
 `DataProvider.contacts` — where the field existed in the model and storage
@@ -71,7 +71,7 @@ _FACTORY: type = type(attrs.fields(_FactoryProbe).items.default)
 #:
 #: **Empty, and that is the current state of the store**: every field of every
 #: persistable artefact survives a write and a read. It opened with sixteen
-#: entries across #320, #322 and #323 — the guard's first run — and each was
+#: entries from the guard's first run, and each was
 #: deleted by the fix rather than by a decision to tolerate it.
 #:
 #: An entry here is a **defect**, not a by-design gap: `formats/gaps.py` is
@@ -159,7 +159,7 @@ _MISSING = _Missing()
 
 def test_every_persistable_type_is_covered_or_explained() -> None:
     """A type this harness cannot build is uncovered, and uncovered silently is
-    the condition #316 exists to end."""
+    the condition this file exists to end."""
     for cls in _persistable():
         if cls.__name__ in CANNOT_BUILD:
             continue

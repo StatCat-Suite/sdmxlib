@@ -85,7 +85,7 @@ def test_the_pair_travels_together(tmp_path) -> None:
 
 
 def test_the_timestamp_is_naive_utc() -> None:
-    """`sdmxlib._time`'s convention (#321): a `TIMESTAMP` column has no zone,
+    """`sdmxlib._time`'s convention: a `TIMESTAMP` column has no zone,
     so an aware value returns a different instant per reader's machine."""
     before = datetime.now(UTC).replace(tzinfo=None)
     with sl.LocalRegistry(":memory:", source_registry="ECB") as reg:

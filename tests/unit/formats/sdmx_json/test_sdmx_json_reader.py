@@ -19,10 +19,11 @@ _FIXTURES = ROOT / "tests" / "fixtures" / "sdmx_json"
 
 _FIXTURE_NAMES = ["minimal", "with_groups", "with_categories"]
 
+# The guard shape is #403.
 #: What each fixture holds, exactly. `>= 1` stood here and passed while
-#: `with_groups` lost two of its three codelists — the shape #403 is about: a
-#: bound on a quantity that is perfectly knowable, so the guard survives its
-#: subject changing underneath it.
+#: `with_groups` lost two of its three codelists: a bound on a quantity that
+#: is perfectly knowable, so the guard survives its subject changing
+#: underneath it.
 _EXPECTED: dict[str, dict[str, int]] = {
     "minimal": {"codelists": 1, "concept_schemes": 1, "data_structures": 1, "dataflows": 1},
     "with_groups": {"codelists": 3, "concept_schemes": 1, "data_structures": 1, "dataflows": 1},
@@ -336,10 +337,9 @@ def test_malformed_envelope_raises_validation_error(blob: bytes):
 
 
 def test_a_malformed_entry_is_refused_naming_its_artefact_and_field():
-    """A malformed entry is refused alone, located by its class and identity (#474).
+    """A malformed entry is refused alone, located by its class and identity.
 
-    It used to fail the whole document with msgspec's path to it. The refusal
-    locates it better: by the artefact it would have been, and the field.
+    The refusal locates it better than msgspec's path to it would: by the artefact it would have been, and the field.
     Asserts on the *field name* — ours — rather than on msgspec's ``$.``
     path syntax, which a version bump could reword.
     """

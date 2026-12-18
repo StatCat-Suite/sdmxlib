@@ -1,4 +1,4 @@
-"""`fmr.next-major` for DSDs, MSDs, flows and agreements, judged on the versions the plan makes (GH-474)."""
+"""`fmr.next-major` for DSDs, MSDs, flows and agreements, judged on the versions the plan makes."""
 
 import attrs
 import pytest
@@ -147,7 +147,7 @@ def test_a_dsd_is_judged_only_for_fmr():
 
 
 def _flows(dsd_policy: str | None) -> Plan:
-    """DSD 1.1 adds a dimension to 1.0; DF and PA 1.1 reference the 1.1 versions where 1.0 references 1.0 (GH-521)."""
+    """DSD 1.1 adds a dimension to 1.0; DF and PA 1.1 reference the 1.1 versions where 1.0 references 1.0."""
     codelist = _codelist("1.0", "AB")
     dsds = [_dsd("1.0", codelist), _dsd("1.1", codelist, "DE")]
     flows = [attrs.evolve(_flow(dsd), version=dsd.version) for dsd in dsds]
@@ -212,7 +212,7 @@ def _key(plan: Plan, kind: str) -> str:
 
 
 def test_a_flow_question_depends_on_its_structure_question_and_an_agreement_on_its_flow_question():
-    """GH-525: each lists the question that can move what its versions reference."""
+    """Each lists the question that can move what its versions reference."""
     plan = _flows(None)
     (flow,) = _asked(plan, "Dataflow")
     (agreement,) = _asked(plan, "ProvisionAgreement")
@@ -221,7 +221,7 @@ def test_a_flow_question_depends_on_its_structure_question_and_an_agreement_on_i
 
 
 def test_keeping_the_dsd_in_its_major_settles_the_flow_and_agreement_questions():
-    """GH-525: a row answer of keep to the DSD leaves DF 1.1 in DSD 1.0's major, so nothing moves."""
+    """A row answer of keep to the DSD leaves DF 1.1 in DSD 1.0's major, so nothing moves."""
     plan = _flows(None)
     flow, agreement = _key(plan, "Dataflow"), _key(plan, "ProvisionAgreement")
     answers = {_key(plan, "DataStructure"): "keep", flow: "major", agreement: "major"}
@@ -234,7 +234,7 @@ def test_keeping_the_dsd_in_its_major_settles_the_flow_and_agreement_questions()
 
 
 def test_keeping_the_flow_settles_only_the_agreement_question():
-    """GH-525: DF 1.1 kept at 1.1.0 is refused, and PA 1.1 then references it in DF 1.0's major."""
+    """DF 1.1 kept at 1.1.0 is refused, and PA 1.1 then references it in DF 1.0's major."""
     plan = _flows(None)
     flow, agreement = _key(plan, "Dataflow"), _key(plan, "ProvisionAgreement")
     assert plan.settled({flow: "keep"}) == {agreement}
@@ -254,9 +254,10 @@ def test_a_flow_question_stands_while_its_dsd_moves_a_major():
 def _metadata_flows(msd_policy: str | None) -> Plan:
     """MSD 1.1 removes an attribute of 1.0; MDF 1.1 and MPA 1.1.0 reference the 1.1 versions, the 1.0s the 1.0s.
 
-    GH-532: FMR 12.5.0 holds a metadata provision agreement to its metadataflow's
+    FMR 12.5.0 holds a metadata provision agreement to its metadataflow's
     major. The agreement is 3.0's alone, so it carries a semantic version.
     """
+    # FMR 12.5.0's behaviour is recorded in GH-532.
     msds = [_msd("1.0", ("D", "String"), ("E", "String")), _msd("1.1", ("D", "String"))]
     flows = [
         sl.Metadataflow(

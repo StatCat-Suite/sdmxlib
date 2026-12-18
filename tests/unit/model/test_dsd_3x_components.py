@@ -1,4 +1,4 @@
-"""SDMX 3.0's additions to a DSD's components are held, not dropped (#422).
+"""SDMX 3.0's additions to a DSD's components are held, not dropped.
 
 The field census (`test_field_coverage`) and the store census prove each field
 survives every format that can carry it, and `gaps.py` declares the 2.1 losses.
@@ -165,7 +165,7 @@ def test_sdmx_json_spells_each_addition_as_the_schema_does() -> None:
 
 
 def test_sdmx_json_counts_positions_from_zero() -> None:
-    """ "Starting at 0", the schema says; the writer counted from 1 until #422."""
+    """ "Starting at 0", the schema says."""
     dims = _at(_dsd_json(_json(_dsd())), "dataStructureComponents", "dimensionList", "dimensions")
     assert isinstance(dims, list)
     assert [_at(d, "position") for d in dims] == [0, 1]
@@ -232,7 +232,7 @@ def test_a_json_position_that_disagrees_refuses_the_dsd() -> None:
 
 
 def test_eurostats_gapped_positions_are_read() -> None:
-    """`ESTAT:DSB_ICTEG01(7.0)` as published: 1, 2, 3, 5, 6 — a dimension removed, order kept (#449)."""
+    """`ESTAT:DSB_ICTEG01(7.0)` as published: 1, 2, 3, 5, 6 — a dimension removed, order kept."""
     check_positions([("freq", "1"), ("indic_is", "2"), ("unit", "3"), ("geo", "5"), ("ind_type", "6")], element="x")
 
 

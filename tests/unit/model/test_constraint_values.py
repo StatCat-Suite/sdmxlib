@@ -1,9 +1,9 @@
-"""A constraint's values are items of the enumeration its DSD gives the component (GH-29).
+"""A constraint's values are items of the enumeration its DSD gives the component.
 
 SDMX 3.1 Section 2, §12.3.3.1 p. 127: "the value in ComponentValue.value and
 MemberValue.value must be consistent with the Representation declared for the
 Component". The representation is another artefact's, so no wire schema can
-check the value, and `validate` warns (#481). The maximal fixture's
+check the value, and `validate` warns. The maximal fixture's
 constraints reach their DSD through a dataflow (`CC`), the DSD itself
 (`CC_data_structures`) and a provision agreement (`CC_provision_agreements`).
 """

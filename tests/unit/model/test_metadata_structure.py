@@ -296,7 +296,8 @@ _MAX_OCCURS: frozenset[StatedDefault] = frozenset({"MetadataAttribute/@maxOccurs
 def test_max_occurs_is_stated_at_its_default_only_when_asked(
     version: Literal["3.0", "3.1"], bounds: tuple[int, int | None], minimal: str, stated: str
 ) -> None:
-    """FMR 12.5.0 reads an absent maxOccurs as unbounded, where the XSD defaults it to 1 (GH-443)."""
+    """FMR 12.5.0 reads an absent maxOccurs as unbounded, where the XSD defaults it to 1."""
+    # FMR's reading is recorded in GH-443.
     msg = _msd(*bounds)
     written = to_xml(msg, version=version).decode()
     asked = to_xml(msg, version=version, stated_defaults=_MAX_OCCURS)

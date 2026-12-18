@@ -1,4 +1,4 @@
-"""Every element SDMX-ML allows has an owner: the writer, the loss register, or the schema (#422).
+"""Every element SDMX-ML allows has an owner: the writer, the loss register, or the schema.
 
 The read-side register (`sdmx_ml._losses.LOSSES`) reports a construct a reader
 drops — but only one somebody listed. A StructureMap's `EpochMap`, a
@@ -302,12 +302,13 @@ def test_the_shapes_are_written_validly_and_read_back(version: SchemaVersion) ->
 
 @pytest.mark.parametrize("version", sorted(_FORMATS))
 def test_a_hierarchy_of_two_levels_is_a_chain(version: SchemaVersion) -> None:
-    """3.x's `Level` holds the next level down, and a hierarchy holds one (#422).
+    """3.x's `Level` holds the next level down, and a hierarchy holds one.
 
     The writer emitted siblings, which the XSD rejects past one level, and the
     reader read siblings — so a conformant document's second level was lost.
     The maximal fixture now has two, which the shapes test validates.
     """
+    # Regression: #422.
     write, read = _FORMATS[version]
     doc = etree.fromstring(write(maximal.message()))
     str_ns = NAMESPACES[version]["str"]
@@ -318,7 +319,7 @@ def test_a_hierarchy_of_two_levels_is_a_chain(version: SchemaVersion) -> None:
 
 
 def test_sdmx_ml_2_1_refuses_a_regex_or_index_value_map() -> None:
-    """2.1 has no form for either: `serialize` refuses them (#242) rather than writing a pattern as a code id.
+    """2.1 has no form for either: `serialize` refuses them rather than writing a pattern as a code id.
 
     The writer alone does not check — it was handed one and wrote XSD-invalid
     output when these variants first entered a fixture — which is why they
@@ -335,13 +336,13 @@ def test_sdmx_ml_2_1_refuses_a_regex_or_index_value_map() -> None:
 
 
 def test_sdmx_ml_2_1_refuses_an_n_to_m_map() -> None:
-    """2.1 maps one to one; cutting an N:M map to its first pair would state a mapping the source never made (#422).
+    """2.1 maps one to one; cutting an N:M map to its first pair would state a mapping the source never made.
 
     One issue per thing that does not fit: the representation map's two
     sources and two targets, each side's data type, both mappings, and the
     structure map's component map. Its reference to the representation map
     is not refused: a 2.1 component map names a map of its own structure set
-    or drops it, declared in `gaps.py` (#422).
+    or drops it, declared in `gaps.py`.
     """
     source = shapes.message()
     message = StructureMessage(
@@ -387,13 +388,14 @@ def test_n_to_m_maps_survive_3x_and_json() -> None:
 
 
 def test_sdmx_ml_2_1_reads_a_reference_spelled_as_a_urn() -> None:
-    """2.1's `ReferenceType` may be a `<URN>` alone, and reads as its `<Ref>` does (#422).
+    """2.1's `ReferenceType` may be a `<URN>` alone, and reads as its `<Ref>` does.
 
     The reader looked only for `<Ref>`: a schema-valid document spelling its
     references the other way lost every one of them, unreported. Every `<Ref>`
     the maximal message's and the 2.1 shapes' forms carry a URN for is respelled, under each
     parent the census classifies as that alternative — no fewer.
     """
+    # Regression: #422.
     write, read = _FORMATS["2.1"]
     respelled: set[str] = set()
     for message in (maximal.message(), shapes.message_21()):
@@ -465,12 +467,13 @@ def _metadata_key_set(constraint: etree._Element) -> None:
 def test_a_2_1_content_constraint_on_metadata_reads_as_a_metadata_constraint(
     make_it_metadata: Callable[[etree._Element], None],
 ) -> None:
-    """2.1 has one class of content constraint for data and metadata alike (GH-23).
+    """2.1 has one class of content constraint for data and metadata alike.
 
     A metadata one was once read as a data constraint, its attachment emptied
-    and its metadata keys dropped (#422), then refused whole. It reads as the
+    and its metadata keys dropped, then refused whole. It reads as the
     `MetadataConstraint` it is.
     """
+    # Regression: GH-23.
     write, read = _FORMATS["2.1"]
     doc = etree.fromstring(write(shapes.message_21()))
     # Under `Constraints`: a group's reference to an attachment constraint
@@ -486,7 +489,8 @@ def test_a_2_1_content_constraint_on_metadata_reads_as_a_metadata_constraint(
 
 
 def test_a_2_1_attachment_constraint_on_metadata_is_refused() -> None:
-    """An attachment constraint on metadata is still refused whole: sdmxlib reads only the data one (#422)."""
+    """An attachment constraint on metadata is still refused whole: sdmxlib reads only the data one."""
+    # The refusal is recorded in #422.
     write, read = _FORMATS["2.1"]
     doc = etree.fromstring(write(shapes.message_21()))
     str_ns = NAMESPACES["2.1"]["str"]

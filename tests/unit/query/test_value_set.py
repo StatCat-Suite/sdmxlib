@@ -1,17 +1,17 @@
-"""A caller-supplied set, registered instead of bound (#271).
+"""A caller-supplied set, registered instead of bound.
 
-The issue reported that a 5000-code `is_in` emits 15 KB of SQL and 5001 binds,
-and framed the cost as statement size, plan quality and cache-key size.
+A 5000-code `is_in` emits 15 KB of SQL and 5001 binds, which suggests the cost
+is statement size, plan quality and cache-key size.
 Measured, it is none of those: it is **parameter binding in DuckDB's Python
 client**, which marshals Python objects one at a time while `register` hands
 over a pointer to an Arrow buffer.
 
 **Re-measured twice, and the two disagreed by 25x — over pandas, not DuckDB.**
-#271 measured ~48 us per bound value and a crossover at about four values. A
+The first measurement found ~48 us per bound value and a crossover at about four values. A
 later re-measure on duckdb 1.5.3 found ~1.9 us and a crossover around 500-1000,
 and concluded DuckDB had got faster. It had not: converting each bound value,
 DuckDB checks whether it is `pandas.NA`/`NaT`, and with pandas absent that check
-retries `import pandas` twice per value and never remembers the failure (#411).
+retries `import pandas` twice per value and never remembers the failure.
 The first measurement ran without pandas, the second with it importable. Median
 of 7, 200k-row table, duckdb 1.5.5:
 
@@ -60,6 +60,8 @@ calls rather than wall-clock, and two tests here already do exactly that —
 `test_bind_count_does_not_grow_with_the_set` pin the mechanism (one bind
 instead of N) in a way that cannot go stale when a dependency gets faster.
 """
+
+# The first measurement is in #271; the pandas probe is #411.
 
 import duckdb
 import pytest
@@ -110,7 +112,7 @@ def test_a_value_set_filters_the_same_rows_as_an_eager_list(reg, codes) -> None:
 
 
 def test_it_needs_no_change_to_is_in(reg, codes) -> None:
-    """`is_in` has accepted a `SqlRelation` since #261.
+    """`is_in` accepts a `SqlRelation`.
 
     What was missing was a way to make one from a plain list — so this feature
     is a constructor, not a new code path through the DSL. Worth pinning: a
@@ -127,9 +129,8 @@ def test_it_needs_no_change_to_is_in(reg, codes) -> None:
 def test_the_values_never_reach_the_parameter_list(reg, codes) -> None:
     """The values reach no bind parameter, counted.
 
-    The eager path binds every element — as one list parameter since #411,
-    one placeholder each before it — and the registered path binds none of
-    them. This is the assertion that would fail if the implementation quietly
+    The eager path binds every element, as one list parameter, and the
+    registered path binds none of them. This is the assertion that would fail if the implementation quietly
     fell back to binding.
     """
     wanted = [f"C{i:04d}" for i in range(50)]
@@ -202,7 +203,7 @@ def test_it_is_freed_when_the_body_raises(reg) -> None:
         with pytest.raises(RuntimeError, match="boom"), active.value_set(["C0001"]):
             raise boom
         # Scoped to value-set views by name: the schema carries a permanent
-        # one of its own (#372), and counting every view made this assert
+        # one of its own, and counting every view made this assert
         # "no views exist" rather than "no value set leaked".
         assert reg.execute("SELECT count(*) FROM duckdb_views() WHERE view_name LIKE '_sl_values_%'")[0][0] == 0
 
@@ -223,12 +224,13 @@ def test_two_value_sets_do_not_collide(reg, codes) -> None:
 
 
 def test_it_uses_the_same_handle_the_dsl_runs_on(reg, codes) -> None:
-    """The failure that motivated #300.
+    """A relation registered on another handle is invisible to the query.
 
     Registered on any other handle — the base connection, or a second
     thread-local cache — the relation is invisible to `codes.filter(...).ids()`
     and the query fails with a catalog error. This is the assertion that would
     catch a regression in the handle consolidation.
     """
+    # Regression: #300.
     with reg.session() as active, active.value_set(["C0001"]) as registered:
         assert codes.filter(q.code.id.is_in(registered)).ids() == ["C0001"]

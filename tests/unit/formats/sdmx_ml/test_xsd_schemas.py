@@ -34,7 +34,7 @@ def test_sdmx_ml30_schema_compiles(sdmx_ml30_schema: etree.XMLSchema) -> None:
 
 
 def test_sdmx_ml31_schema_compiles(sdmx_ml31_schema: etree.XMLSchema) -> None:
-    """v3.1.0 schemas were vendored alongside 3.0 in MR !63."""
+    """The vendored v3.1.0 schemas compile."""
     assert isinstance(sdmx_ml31_schema, etree.XMLSchema)
 
 
@@ -90,10 +90,9 @@ def test_minimal_30_diverges_from_31_on_known_attrs(sdmx_ml31_schema: etree.XMLS
         ``role`` enum is no longer expressed as an attribute.
 
     A new error attribute in this list means upstream changed something
-    else and the 3.1 implementer should audit before continuing. See
-    follow-up issue #103 (3.1 Categorisation un-versioning) and #104
-    (3.1 DataConstraint role removal).
+    else and the 3.1 implementer should audit before continuing.
     """
+    # The follow-ups are #103 (3.1 Categorisation un-versioning) and #104 (3.1 DataConstraint role removal).
     xml = (_FIXTURES_30 / "minimal.xml").read_bytes()
     errors = _validate_against_3_1(xml, sdmx_ml31_schema)
     attrs = sorted(

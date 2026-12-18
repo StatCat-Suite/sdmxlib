@@ -15,7 +15,7 @@ have said so.
 
 **Why this is not a copy of the code properties.** The two relations differ
 where it matters to a compiler: a placement is keyed `(hierarchy_urn, path)`
-— its id may repeat in another branch (#439) — its self-reference is
+— its id may repeat in another branch — its self-reference is
 `parent_path`, and it
 carries `level_id` and an optional `code_urn` that codes have no analogue for.
 Every one of those is a distinct edge or column declaration, and a wrong one
@@ -85,7 +85,7 @@ def test_id_predicates_agree_with_the_oracle(hierarchy: Hierarchy, data: st.Data
 @given(hierarchy=forest_hierarchies(), data=st.data())
 @settings(max_examples=_EXAMPLES, deadline=None)
 def test_uri_predicates_agree_with_the_oracle(hierarchy: Hierarchy, data: st.DataObject) -> None:
-    """`uri` is a path since #444; a node without one is NULL, and `!=` drops it."""
+    """`uri` is a path; a node without one is NULL, and `!=` drops it."""
     rows = _rows(hierarchy)
     target = data.draw(st.sampled_from([r.node.uri for r in rows if r.node.uri is not None] + ["zz"]), label="uri")
     op = data.draw(st.sampled_from(["contains", "starts_with", "ends_with"]), label="op")
@@ -267,7 +267,7 @@ def test_ancestry_agrees_with_a_fresh_traversal(hierarchy: Hierarchy, data: st.D
         found = _ids(reg, q.hcode.ancestors.id == target)
         expected = sorted(r.id for r in rows if target in oracle.ancestor_ids(r.path, rows))
         assert found == expected
-        # The edge itself joins on path (#439): the same walk, by path.
+        # The edge itself joins on path: the same walk, by path.
         path = data.draw(st.sampled_from([r.path for r in rows]), label="path")
         by_path = _ids(reg, q.hcode.ancestors.nested_id == path)
         assert by_path == sorted(r.id for r in rows if path in oracle.ancestors(r.path, rows))
@@ -282,7 +282,7 @@ def test_descendants_are_the_same_edge_read_backwards(hierarchy: Hierarchy, data
         reg.add(hierarchy)
         found = _ids(reg, q.hcode.descendants.id == target)
         # Every node with *some* descendant whose id is the target — a leaf
-        # id may sit in several branches (#439), so this is a union.
+        # id may sit in several branches, so this is a union.
         expected = sorted(
             r.id for r in rows if any(d.id == target and r.path in oracle.ancestors(d.path, rows) for d in rows)
         )

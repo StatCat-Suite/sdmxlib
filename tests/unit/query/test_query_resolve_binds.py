@@ -8,7 +8,7 @@ value. The cost is the binding, and it is the same ~48 µs per value that
 `Session.value_set` exists to avoid and that `docs/cookbook/discovery.md`
 quotes at callers. It is that large only with pandas absent — DuckDB never
 remembers the failed import — which a later re-measure missed by running with
-pandas importable and concluding DuckDB had got 25x faster (#411).
+pandas importable and concluding DuckDB had got 25x faster.
 
 The library was not taking its own advice. `_resolve_code_keys` and
 `fetch_annotations_for` both passed the whole key set as parameters.
@@ -39,6 +39,8 @@ These tests assert the *shape* — that the set is registered, and that the
 result is right at both sides of the threshold — rather than wall-clock, per
 CLAUDE.md: guard the fix with a count, not a timing.
 """
+
+# The pandas probe is #411.
 
 from __future__ import annotations
 
@@ -164,8 +166,8 @@ def test_collect_still_returns_complete_objects(reg: sl.LocalRegistry) -> None:
 def test_the_lazy_collection_matches_the_direct_query_code_for_code(reg: sl.LocalRegistry) -> None:
     """Two routes to the same codes: `codelist.codes` and a query on `q.code`.
 
-    Both are `Query[CodeRow, Code]` since #306, so this is no longer a differential
-    between two DSLs — it is the claim that reaching a relation through a lazy
+    Both are `Query[CodeRow, Code]`, so this is not a differential between two
+    DSLs — it is the claim that reaching a relation through a lazy
     artefact adds nothing but a filter and an order.
 
     Compared as a mapping rather than a sequence, because the two disagree on

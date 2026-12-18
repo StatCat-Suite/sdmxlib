@@ -88,7 +88,7 @@ def test_a_shape_keeps_the_path_it_was_reached_through() -> None:
 
 
 def test_the_fold_is_part_of_the_shape() -> None:
-    """#255 and #222 pinned matching locally. A push escapes that pinning."""
+    """The fold ladder pins matching locally. A push escapes that pinning."""
     (sensitive,) = shapes_of(q.dataflow.id.str.contains("cpi"))
     (caseless,) = shapes_of(q.dataflow.id.str.caseless.contains("cpi"))
     assert sensitive.fold is Fold.NONE
@@ -229,7 +229,7 @@ def test_the_program_counts_round_trips_not_rows() -> None:
     """`pushes` is the cost unit §9.2 says the bound must be stated in.
 
     A program of fixed length is affordable; one whose length grows with the
-    data is #276 again whatever any row-count bound says.
+    data is the N+1 pattern again whatever any row-count bound says.
     """
     program = plan_program(_plan(q.dataflow.agency == "ESTAT"), DUCKDB)
     assert len(program.pushes) == 1

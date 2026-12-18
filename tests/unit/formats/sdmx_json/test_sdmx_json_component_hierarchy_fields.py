@@ -1,6 +1,7 @@
 """SDMX-JSON round-trip for component conceptRoles, hierarchy hasFormalLevels /
 level codingFormat / hierarchical-code validity, and per-mapping validity —
-the #159 Table B gaps closed for the JSON structure layer.
+the Table B gaps of the serializer round-trip audit, closed for the JSON
+structure layer.
 """
 
 from datetime import UTC, date, datetime

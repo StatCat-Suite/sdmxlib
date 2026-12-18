@@ -1,4 +1,4 @@
-"""Each id is checked once per object built from it, and nowhere else (#492).
+"""Each id is checked once per object built from it, and nowhere else.
 
 The id rules run as fields are set (`sdmxlib.model._rules`), so their cost is
 per object built: +1.4% on reading the census bundle's 579,951-code geography

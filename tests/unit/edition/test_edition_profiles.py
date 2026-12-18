@@ -1,4 +1,4 @@
-"""`check_edition`'s ``receive`` and ``open`` profiles, and `check_on_open`'s stamp (GH-130).
+"""`check_edition`'s ``receive`` and ``open`` profiles, and `check_on_open`'s stamp.
 
 ``publish`` hashes everything (`test_edition_check.py`). ``receive`` hashes the
 publication's files and checks ``data/`` by size, or in a blob store by

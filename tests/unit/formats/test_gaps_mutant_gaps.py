@@ -1,4 +1,4 @@
-"""What mutation found `formats/gaps.py`'s tests could not see (#458).
+"""What mutation found `formats/gaps.py`'s tests could not see.
 
 Each test here kills mutants that survived the whole unit suite. They are
 grouped by what was missing rather than by function, and the triage of the

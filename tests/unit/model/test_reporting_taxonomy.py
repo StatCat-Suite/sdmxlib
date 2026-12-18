@@ -1,4 +1,4 @@
-"""`ReportingTaxonomy`: read and written in SDMX-ML 2.1, 3.0 and 3.1 and SDMX-JSON (GH-24).
+"""`ReportingTaxonomy`: read and written in SDMX-ML 2.1, 3.0 and 3.1 and SDMX-JSON.
 
 The maximal fixture carries one through the censuses; these tests pin what
 is particular to it: a category names structures or flows, never both, each

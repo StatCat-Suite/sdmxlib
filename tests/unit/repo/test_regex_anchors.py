@@ -1,4 +1,4 @@
-"""Every validating regex in `src/` ends in \\Z (GH-529).
+"""Every validating regex in `src/` ends in \\Z.
 
 In Python's `re`, `$` matches at the end of the string and also before a final
 newline, so `re.match(r"^1\\.0$", "1.0\\n")` matches. A regex that judges a

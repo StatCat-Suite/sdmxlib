@@ -1,4 +1,4 @@
-"""A reference with no version cannot be written in any format (#233).
+"""A reference with no version cannot be written in any format.
 
 `SdmxUrn.version` defaults to the sentinel `"latest"`, which stringifies with
 **no `(version)` part at all**:
@@ -18,13 +18,13 @@ something nobody had said, so 2.1 refuses too.
 Every strategy in `tests/support/strategies.py` passes an explicit version when
 building a reference, so the `"latest"` path was generated nowhere, and no
 fixture used it either. It was found by hand while writing the MetadataSet
-strategy for #223: the first target URN drawn used the default and both the XSD
+strategy: the first target URN drawn used the default and both the XSD
 and the JSON schema rejected it.
 
 ## Refuse, do not substitute
 
-#233 lists resolving the reference to the artefact's real version at write time
-as an option. That is worse than refusing: it silently changes *which artefact
+Resolving the reference to the artefact's real version at write time is the
+other option. That is worse than refusing: it silently changes *which artefact
 the document names*. `"latest"` is a question — "whatever is newest when you
 read this" — and a serialised reference has to be an answer. So the write stops
 and the caller supplies one.
@@ -33,6 +33,8 @@ The blast radius was measured before choosing, as the issue asked: adding the
 check broke **zero** existing tests, which is the other half of the story —
 nothing in the suite exercised the sentinel on a write path at all.
 """
+
+# Regression: #233, which records the options and the measurement.
 
 import functools
 
@@ -116,8 +118,9 @@ def test_21_refuses_it_because_its_schema_reads_no_version_as_1_0() -> None:
     optional, so a legal document exists. It does — and the XSD documents the
     omitted `version` as *defaulting to 1.0*, so that legal document names 1.0
     to any reader that follows the schema: the silent change this module
-    refuses for 3.0. The exemption went once that was read (#429's review).
+    refuses for 3.0, so 2.1 refuses too.
     """
+    # The reasoning is in #429's review.
     msg = StructureMessage(dataflows=[_dataflow(versioned=False)])
     with pytest.raises(ValidationError, match=r"reads a reference with no version as version 1\.0"):
         serialize(msg, version="2.1")
@@ -210,8 +213,7 @@ def test_the_version_of_a_reference_decides_whether_it_can_be_written(
 ) -> None:
     """One property covering both branches, over generated ids.
 
-    #233 suggested adding ``"latest"`` to `versions()` instead. That would be
-    wrong now the behaviour is decided: artefact versions and *reference*
+    Adding ``"latest"`` to `versions()` instead would be wrong: artefact versions and *reference*
     versions are different things, and seeding the shared strategy would make
     every unrelated 3.0 round-trip property fail rather than cover this path.
     The sentinel is drawn here, where the assertion knows what to expect.

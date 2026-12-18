@@ -1,4 +1,4 @@
-"""The Inventory protocol's conformance suite, against the file protocol and a Delta prototype (GH-252)."""
+"""The Inventory protocol's conformance suite, against the file protocol and a Delta prototype."""
 
 import itertools
 from collections.abc import Callable, Mapping, Sequence
@@ -328,5 +328,5 @@ def test_a_writer_breaking_a_history_rule_fails_its_check(
 
 
 def test_the_checks_write_editions_at_the_current_store_schema() -> None:
-    """A dependent's default `LiveInventory` reads the editions the checks write (GH-509)."""
+    """A dependent's default `LiveInventory` reads the editions the checks write."""
     assert conformance.SCHEMA_VERSION == schema.SCHEMA_VERSION

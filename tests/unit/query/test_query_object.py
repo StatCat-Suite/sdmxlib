@@ -24,10 +24,9 @@ pytestmark = pytest.mark.unit
 def _closed_connection() -> duckdb.DuckDBPyConnection:
     """A connection that raises on any use.
 
-    `None` was passed here before, which `build` does not declare and only
-    tolerates because these tests never touch the connection — the same
-    undeclared-tolerance shape #370 was about. A closed connection makes the
-    same point more strongly: anything that executed would raise
+    `build` does not declare `None` and would only tolerate it because these
+    tests never touch the connection. A closed connection makes the point
+    more strongly: anything that executed would raise
     `ConnectionException` rather than `AttributeError` on `None`.
     """
     conn = duckdb.connect()
@@ -121,8 +120,9 @@ def test_limit_takes_the_minimum(qy: Query[DsdRow, DataStructure]) -> None:
 
 
 def test_offset_raises_the_floor_without_sliding_the_window(qy: Query[DsdRow, DataStructure]) -> None:
-    """#264: storing `(start, length)` and raising `start` alone slides the
+    """Storing `(start, length)` and raising `start` alone would slide the
     window past rows an earlier `limit` had excluded."""
+    # Regression: #264.
     windowed = qy.offset(5).limit(10).offset(8)
     assert windowed.offset_n == 8
     assert windowed.limit_n == 7
@@ -168,8 +168,9 @@ def test_count_ignores_no_rows(qy: Query[DsdRow, DataStructure]) -> None:
 
 
 def test_count_honours_a_slice(qy: Query[DsdRow, DataStructure]) -> None:
-    """#264 again: applying the slice to the aggregate counts every row and
-    then limits the one-row result."""
+    """Applying the slice to the aggregate would count every row and then
+    limit the one-row result."""
+    # Regression: #264.
     assert qy.limit(3).count() == 3
     assert qy.offset(8).count() == 2
 

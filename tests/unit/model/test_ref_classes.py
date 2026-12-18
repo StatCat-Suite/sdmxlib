@@ -1,4 +1,4 @@
-"""A reference must name a class the target format can reference (#430).
+"""A reference must name a class the target format can reference.
 
 A reference is written as its URN's package and class, unchecked. BIS
 categorises Fusion Metadata Registry artefacts SDMX does not define
@@ -6,6 +6,7 @@ categorises Fusion Metadata Registry artefacts SDMX does not define
 them faithfully, and writing them produced 209 categorisations every format
 rejected. They are refused at the write now.
 """
+# Regression: #430.
 
 import pytest
 

@@ -1,4 +1,4 @@
-"""`order_by` replaces, takes several keys, and clears (#294).
+"""`order_by` replaces, takes several keys, and clears.
 
 It used to append, so the **first** caller's key dominated:
 
@@ -84,8 +84,9 @@ def test_the_caller_wins_not_the_helper(codes) -> None:
     """The scenario the defect was reported as, written out.
 
     A helper hands back a sorted query; the caller wants a different order and
-    says so. Before #294 the caller's statement was silently ignored.
+    says so, and the caller's statement wins.
     """
+    # Regression: #294.
 
     def helper(query):
         return query.order_by(q.code.id)  # a unique column — the tiebreak never fires
@@ -140,7 +141,7 @@ def test_no_arguments_clears_the_order(codes) -> None:
 def test_clearing_leaves_the_deterministic_tiebreak(codes) -> None:
     """Clearing removes the caller's keys, not the compiler's total order.
 
-    Paging depends on the order being total and stable across calls (#264), so
+    Paging depends on the order being total and stable across calls, so
     an empty `order_by` must not make the result arbitrary.
     """
     cleared = codes.order_by(q.code.id.desc()).order_by()
@@ -197,7 +198,7 @@ def test_the_removed_keyword_fails_loudly(codes) -> None:
 
 
 def test_sql_queries_say_order_by_and_in_memory_collections_say_sort_by() -> None:
-    """The rename is a *split*, not a global search-and-replace (#295).
+    """The rename is a *split*, not a global search-and-replace.
 
     The SQL DSLs compile a clause, so they use the clause name and the ordering
     is expressed with field references and `.desc()`. `ItemList`,
@@ -213,9 +214,8 @@ def test_sql_queries_say_order_by_and_in_memory_collections_say_sort_by() -> Non
     from sdmxlib.model.collections import ArtefactList, ItemList
     from sdmxlib.query.query import Query as PathQuery
 
-    # `CodeQuery` and `HierarchyNodeQuery` were the last two here and went in
-    # #306. The path language is the only SQL query left, and it kept the
-    # naming split this test exists to protect.
+    # The path language is the only SQL query, and it keeps the naming split
+    # this test exists to protect.
     assert hasattr(PathQuery, "order_by")
     assert not hasattr(PathQuery, "sort_by"), "the SQL query gained the in-memory spelling"
 
@@ -223,11 +223,10 @@ def test_sql_queries_say_order_by_and_in_memory_collections_say_sort_by() -> Non
         assert hasattr(cls, "sort_by"), cls.__name__
         assert not hasattr(cls, "order_by"), f"{cls.__name__} was renamed by mistake"
 
-    # `api.Query` used to sit in the second group, then carried neither verb
-    # (#306), and is now gone entirely (#312): its `sort_by` sorted *after* the
-    # fetch, so it was a materialised collection wearing a query's spelling,
-    # and strict laziness left it with nothing of its own. Asserted as absence
-    # of the class, which subsumes the two `hasattr` checks it replaces.
+    # `api.Query` is gone: its `sort_by` sorted *after* the fetch, so it was a
+    # materialised collection wearing a query's spelling, and strict laziness
+    # left it with nothing of its own. Asserted as absence of the class, which
+    # subsumes the two `hasattr` checks it replaces.
     assert importlib.util.find_spec("sdmxlib.api.query") is None, "and its module went with reg.data() (#516)"
 
 
@@ -255,7 +254,6 @@ def test_the_hierarchy_dsl_replaces_too() -> None:
         assert nodes.order_by(q.hcode.id.desc()).order_by().ids() == nodes.ids()
 
 
-# `test_the_artefact_spine_replaces_too` went with `ArtefactQuery` (#306).
 # The path language's `order_by` replacement is covered by
 # `tests/unit/query/test_query_order.py`.
 def test_an_aggregate_can_be_a_descending_key(codes) -> None:
@@ -269,7 +267,7 @@ def test_an_aggregate_can_be_a_descending_key(codes) -> None:
     assert len(frame) == 1
 
 
-# ── `order_by(None)` declines the total order (#389) ─────────────────────────
+# ── `order_by(None)` declines the total order ────────────────────────────────
 
 
 def test_none_drops_the_order_by_entirely(codes) -> None:
@@ -278,8 +276,9 @@ def test_none_drops_the_order_by_entirely(codes) -> None:
     `order_by()` clears the caller's keys and leaves the root-key tiebreak;
     this drops that too, which is the only way to reach a statement with no
     `ORDER BY` short of `stream()`. On the census bundle that clause was 5.4x the
-    scan it decorated — 337 ms against 62 ms on a 4.26 M-row partition (#389).
+    scan it decorated — 337 ms against 62 ms on a 4.26 M-row partition.
     """
+    # The measurement is in #389.
     assert "ORDER BY" not in codes.order_by(None).to_sql().sql
     assert codes.order_by(None).unordered is True
 
@@ -340,7 +339,7 @@ def test_it_survives_further_refinement(codes) -> None:
 def test_a_window_over_an_unordered_query_is_refused(codes, clause: str) -> None:
     """A `limit` decides *which* rows come back, so it needs the order to be
     total and stable between calls. Declining the tiebreak and then paging
-    would reintroduce #264 silently, so the two are made exclusive."""
+    would make paging unstable silently, so the two are made exclusive."""
     with pytest.raises(SliceError, match="unordered query"):
         getattr(codes.order_by(None), clause)(2)
 
@@ -397,7 +396,7 @@ def test_first_returns_an_arbitrary_match_rather_than_refusing(codes) -> None:
 
 
 def test_an_unordered_query_keys_differently(codes) -> None:
-    """`canonical_key` is what a consumer caches on (#270), and two queries
+    """`canonical_key` is what a consumer caches on, and two queries
     that emit different SQL must not share a key — a cache serving the ordered
     result for the unordered one would be the same class of defect as serving
     one page order for another."""

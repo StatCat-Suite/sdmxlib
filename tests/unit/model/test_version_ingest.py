@@ -1,4 +1,4 @@
-"""Versions only SDMX 2.1 accepts are refused at ingest, unless rewritten (#420, #424).
+"""Versions only SDMX 2.1 accepts are refused at ingest, unless rewritten.
 
 Both registries: the rule is "the model holds 3.x", which a check on one of
 them would make true of the store and false of the graph `parse` fills.

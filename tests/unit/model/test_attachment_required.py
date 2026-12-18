@@ -1,9 +1,9 @@
-"""An attribute says what it attaches to, as it is built (#508).
+"""An attribute says what it attaches to, as it is built.
 
 Every SDMX format requires an attribute's relationship, so one without it has
 no form anywhere. It was accepted by the constructor and by `add`, then
 refused by every writer — a store could hold a structure it could not write,
-the shape #419 says `add` must refuse. `attachment` now has no default, and
+a shape `add` must refuse. `attachment` now has no default, and
 `None` is refused by a field validator, so no path builds one.
 """
 
@@ -50,7 +50,7 @@ def test_every_level_builds(level: sl.AttachmentLevel) -> None:
 
 
 def test_a_store_row_written_without_one_is_refused_on_read() -> None:
-    """A store written before #508 may hold a NULL; it is reported, not built."""
+    """A store written without the rule may hold a NULL; it is reported, not built."""
     concepts = sl.ConceptScheme(
         id="CS",
         maintainer="AG",

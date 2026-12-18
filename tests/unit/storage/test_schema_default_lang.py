@@ -1,4 +1,4 @@
-"""Text with no ``xml:lang`` is English, because every SDMX-ML schema says so (#422).
+"""Text with no ``xml:lang`` is English, because every SDMX-ML schema says so.
 
 `TextType` declares ``<xs:attribute ref="xml:lang" default="en"/>`` in 2.1, 3.0
 and 3.1, so ``<com:Name>Foo</com:Name>`` is a valid English name. The readers
@@ -8,6 +8,8 @@ an artefact named that way lost its name.
 This is the schema's default, applied where the document is parsed. It is not
 a library default language: every API that takes `lang` still requires one.
 """
+
+# Regression: #422.
 
 from collections.abc import Callable
 

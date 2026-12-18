@@ -1,11 +1,11 @@
-"""Generic per-serializer round-trip property guard (#159).
+"""Generic per-serializer round-trip property guard.
 
 For each serializer (SDMX-JSON, SDMX-ML 2.1/3.0, DuckDB storage) this
 builds a *fully populated* artefact, round-trips it, and asserts each
 wire-representable field survives.
 
 Fields that are known to be dropped — the "Table B" symmetric gaps from
-the #159 audit, where neither side of a pair handles the field — are
+the serializer round-trip audit, where neither side of a pair handles the field — are
 marked `xfail(strict=True)`. That does double duty: it documents the
 exact gap, and the moment a gap is closed the case XPASSes, which under
 `strict=True` fails the suite and tells us to delete the marker. New,
@@ -15,6 +15,8 @@ Extend by adding a `Check` to a case (structure formats) or to
 `STORAGE_CHECKS`. Add `(serializer, case_id, field)` to `KNOWN_GAPS`
 when the gap is real and tracked; never to silence a genuine regression.
 """
+
+# The audit and its Table B are in #159.
 
 from __future__ import annotations
 
@@ -72,7 +74,7 @@ STRUCTURE_FORMATS: dict[str, tuple[Callable[[StructureMessage], bytes], Callable
 # XML formats validate the emitted bytes before re-reading. Without this the
 # guard could only catch "the reader undoes the writer" — it stayed green while
 # the hierarchy case emitted a `<Code>` reference carrying a *codelist* URN,
-# which the XSD forbids and our own reader accepted (found via !190).
+# which the XSD forbids and our own reader accepted.
 _XSD_VERSION: dict[str, str] = {"ml21": "2.1", "ml30": "3.0"}
 
 
@@ -403,11 +405,7 @@ KNOWN_GAPS: dict[tuple[str, str, str], str] = {
     #     <Target> element; 3.0 added Target and made it mandatory. So a
     #     metadataflow round-trips through 2.1 with its targets dropped.
     ("ml21", "metadataflow", "targets"): "by design: 2.1 MetadataflowType has no Target element",
-    # DuckDB storage — level codingFormat still not persisted (#159 B). Concept
-    # facet detail, is_multilingual, attribute relationships and contact
-    # faxes/x400s are now persisted (this MR); their entries were removed.
-    # `code.uri` was here as a by-design spine-only boundary (#238) until #442
-    # gave every item and component table a `uri` column, so the case passes.
+    # DuckDB storage — level codingFormat still not persisted (#159 B).
 }
 
 
@@ -448,7 +446,7 @@ _STORAGE_PUT: dict[str, Any] = {
     "concept": put_concept_scheme,
     "dsd": put_data_structure,
     "agency": put_agency_scheme,
-    # Added in the #214 audit. Its absence made the
+    # Its absence made the
     # ("storage", "hierarchy", "level.coding_format") KNOWN_GAPS entry dead:
     # `_storage_params` skips any case not listed here, so the gap was
     # documented but never asserted. A strict xfail that generates no test is

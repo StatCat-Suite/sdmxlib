@@ -1,14 +1,15 @@
-"""A node's id where its path belongs is refused, naming the path (#514).
+"""A node's id where its path belongs is refused, naming the path.
 
-Trees are keyed by path since #439: a node below the roots is ``"CA.ON"``,
-not ``"ON"``. Code written before then still passes the id, and every walk
+Trees are keyed by path: a node below the roots is ``"CA.ON"``,
+not ``"ON"``. Code written for leaf keys still passes the id, and every walk
 answered it as *absent* — ``broader`` ``None``, ``narrower`` empty — which
 reads as a root or a leaf rather than as the stale call it is. `depth_of`
 alone raised, only because it must return an int.
 
 A key that is nobody's id still means absent: the refusal is for the one
-mistake #439 made likely, not a change to what an unknown path means.
+mistake path keys make likely, not a change to what an unknown path means.
 """
+# Regression: #514. Path keys are #439.
 
 from collections.abc import Callable
 

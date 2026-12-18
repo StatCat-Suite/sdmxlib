@@ -1,4 +1,4 @@
-"""`MetadataProvider` reaches the end of every leg — #315.
+"""`MetadataProvider` reaches the end of every leg.
 
 SDMX 3.0 has `MetadataProvider` and `MetadataProviderScheme`, and this library
 modelled neither. The symptom was one column:
@@ -7,17 +7,16 @@ populated on every write, and resolvable by nothing — a foreign key naming a
 relation that did not exist. Its *data* twin was complete, which is why the gap
 read as an accessor someone had forgotten rather than a missing relation.
 
-**One test through the whole chain, not one per leg.** The issue asks for this
-explicitly, citing #307: a per-leg test passes throughout such a bug's life,
-because each leg is individually fine. Model → format → storage → query is
+**One test through the whole chain, not one per leg.** A per-leg test passes
+throughout such a bug's life, because each leg is individually fine. Model → format → storage → query is
 where the break lives, and only a test that walks all four sees it.
 
 The query assertion is the one that matters most. An `Edge` declared against
 the spine compiles, runs, and matches **zero rows** — a provider's urn lives in
 `sdmx.metadata_provider`, never in `sdmx.artefact`. That is exactly how the
-`data_provider` edge was wrong until #306 exposed the hop, and an empty result
-is not an error.
+`data_provider` edge went wrong, and an empty result is not an error.
 """
+# Regression: #315. The one-test-per-chain argument cites #307; the `data_provider` hop is #306.
 
 from __future__ import annotations
 
@@ -122,9 +121,8 @@ def test_sdmx_json_round_trips_the_scheme() -> None:
 def test_sdmx_ml_21_writes_it_as_its_agencys_data_provider_scheme() -> None:
     """2.1 has no `<str:MetadataProviderSchemes>` at all.
 
-    It was refused for that until #421, which writes the scheme the way 2.1
-    provisioned metadata: as the agency's `DATA_PROVIDERS` scheme, marked so
-    the reader turns it back (`formats/sdmx_ml21/_providers.py`).
+    The writer writes the scheme the way 2.1 provisioned metadata: as the
+    agency's `DATA_PROVIDERS` scheme, marked so the reader turns it back (`formats/sdmx_ml21/_providers.py`).
     """
     written = serialize(_message(), version="2.1")
     assert b"<str:MetadataProviderScheme" not in written
@@ -203,7 +201,7 @@ def test_urn_for_builds_the_item_urn_the_storage_key_uses() -> None:
 def test_the_scheme_id_is_pinned_like_its_data_twin() -> None:
     """The XSD fixes it to `METADATA_PROVIDERS`, as it fixes `DATA_PROVIDERS`.
 
-    Refused as it is built (#492), so no document the schema rejects is ever
+    Refused as it is built, so no document the schema rejects is ever
     produced from one.
     """
     with pytest.raises(sl.ValidationError, match="METADATA_PROVIDERS"):

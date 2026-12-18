@@ -1,4 +1,4 @@
-"""Every model class is frozen, and an artefact compares by value but does not hash (#492).
+"""Every model class is frozen, and an artefact compares by value but does not hash.
 
 Artefacts and items were `@define`: mutable, with nothing recording why. The
 mutation they allowed was a `Ref` being filled in and a reader appending

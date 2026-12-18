@@ -196,7 +196,7 @@ def test_parent_id_reaches_one_level(reg: sl.LocalRegistry) -> None:
 
 
 def test_a_node_label_is_its_code_s(reg: sl.LocalRegistry) -> None:
-    """A hierarchical code is identifiable, not nameable: the label it shows is its code's (#419)."""
+    """A hierarchical code is identifiable, not nameable: the label it shows is its code's."""
     found = reg.query(q.hcode).filter(q.hcode.code.name["en"] == "Ontario")
     assert found.ids() == ["ONT", "ONT"], "one placement in each hierarchy"
     assert not hasattr(q.hcode, "name")
@@ -244,8 +244,7 @@ def test_a_node_whose_code_is_not_stored(reg: sl.LocalRegistry) -> None:
     """The code a node places may be in another store, so the edge must LEFT
     join — an INNER would drop the row from its own projection.
 
-    It was a node with no code at all until #419 refused one at `add`: every
-    format requires the reference, so only the referent can be missing.
+    Every format requires the reference, so only the referent can be missing.
     """
     with sl.LocalRegistry(":memory:") as bare:
         bare.add(
@@ -261,7 +260,7 @@ def test_a_node_whose_code_is_not_stored(reg: sl.LocalRegistry) -> None:
 
 
 def test_a_node_without_a_code_is_refused() -> None:
-    """No format can write one (#434), so no store holds one (#419): it cannot be built (#492)."""
+    """No format can write one, so no store holds one: it cannot be built."""
     with pytest.raises(sl.ValidationError, match="must reference the code"):
         Hierarchy(id="H", maintainer=Agency(id="E"), name={"en": "h"}, tree=[HierarchicalCode(id="N")])
 
@@ -326,8 +325,8 @@ def test_the_two_roots_have_different_tiebreaks(reg: sl.LocalRegistry) -> None:
 
 def test_a_hierarchy_association_names_its_three_slots(reg: sl.LocalRegistry) -> None:
     """All three matter: the hierarchy, the object it organises, and the
-    context that application holds in. Never blocked on #308 — the slots were
-    already columns on the extension table, unlike a constraint's attachment.
+    context that application holds in. The slots are columns on the extension
+    table, unlike a constraint's attachment.
     """
     dsd = DataStructure(id="CPI", maintainer=Agency(id="STATCAN"), name={"en": "CPI"})
     reg.add(dsd)
@@ -411,7 +410,7 @@ def test_lazy_include_self_agrees_with_the_eager_walk(reg: sl.LocalRegistry) -> 
 
 
 def test_materialize_builds_no_level_it_then_discards(reg: sl.LocalRegistry) -> None:
-    """A declared level is looked up, not rebuilt per node (#154).
+    """A declared level is looked up, not rebuilt per node.
 
     `levels_by_id.get(id, Level(id=id))` reads as a lookup with a fallback and
     is not one: a default argument is evaluated *eagerly*, so it built a
@@ -433,6 +432,7 @@ def test_materialize_builds_no_level_it_then_discards(reg: sl.LocalRegistry) -> 
     other half, and without it this test passes for a wrong implementation
     that simply drops the fallback.
     """
+    # Regression: #154, which holds the profile.
     built: list[str] = []
     original = Level.__init__
 
@@ -454,9 +454,8 @@ def test_a_stored_node_naming_an_undeclared_level_is_refused(reg: sl.LocalRegist
     """A node may name a level the hierarchy never declared: the writer stores
     `level_id` per node and does not check it against `levels`.
 
-    It used to be read back with a `Level` made up on the spot. No format can
-    write it (#455), so the store now refuses the hierarchy as it builds it
-    (#492), through `materialize()` and `get(eager=True)` alike.
+    No format can write it, so the store refuses the hierarchy as it builds
+    it, through `materialize()` and `get(eager=True)` alike.
     """
     urn = Hierarchy.urn_for(agency="STATCAN", id="GEO", version="1.0")
     reg.sql(
@@ -474,7 +473,7 @@ def test_a_stored_node_naming_an_undeclared_level_is_refused(reg: sl.LocalRegist
     assert [r.urn for r in reg.refused] == [str(urn)]
 
 
-# ── the component an association actually binds (#372) ────────────────────
+# ── the component an association actually binds ───────────────────────────
 
 
 def _flow_with_geo_dimension(reg: sl.LocalRegistry) -> SdmxUrn[object]:

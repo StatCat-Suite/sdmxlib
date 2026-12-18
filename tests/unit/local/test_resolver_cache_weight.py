@@ -1,4 +1,4 @@
-"""The resolver cache is bounded in items, and the bound corresponds to memory (#386).
+"""The resolver cache is bounded in items, and the bound corresponds to memory.
 
 `DEFAULT_RESOLVE_CACHE_SIZE = 256` bounded the cache by **entry count** while
 its entries differed in size by four orders of magnitude. On the census bundle the
@@ -13,6 +13,8 @@ reports rather than on wall memory. The items→bytes correspondence that makes
 the weight meaningful is measured, and lives in `DEFAULT_RESOLVE_CACHE_ITEMS`'s
 comment where the number it justifies is.
 """
+
+# The census measurement is in #386.
 
 from __future__ import annotations
 
@@ -69,7 +71,7 @@ def test_a_small_artefact_weighs_the_floor_rather_than_nothing() -> None:
 
 def test_a_hierarchy_weighs_every_node_and_not_its_roots() -> None:
     """`tree` holds the roots and `codes` the flat index over all of them, and
-    the two are the same objects (#383).
+    the two are the same objects.
 
     Counting `tree` would weigh a 499,143-node hierarchy as 1; counting both
     would double it. This is the one place the probe order in `ITEM_ATTRS`
@@ -118,7 +120,7 @@ def test_the_old_bound_would_have_let_this_through() -> None:
 
     The same ten artefacts under an entry-count bound of 256 stay resident and
     the counter reads `10 / 256` — 4% full, holding 40,000 items. That is the
-    #386 shape in miniature, and stating it here is what keeps the assertion
+    census failure in miniature, and stating it here is what keeps the assertion
     above from reading as a tautology.
     """
     entries = [_codelist(f"CL{i}", 4_000) for i in range(10)]
@@ -283,13 +285,13 @@ def test_the_default_is_stated_in_items() -> None:
 
 
 def test_a_version_latest_ref_puts_a_whole_scheme_in_the_cache() -> None:
-    """The route a large entry takes, which is narrower than #386 assumed.
+    """The route a large entry takes, which is narrower than the census report assumed.
 
     Measured on the census bundle while fixing this: ordinary reads leave the
     cache holding **floor-weight entries only** — a `Metadataflow`, a
-    `MetadataStructure`, a `LazyHierarchy`, 64 apiece. #378 rerouted item
-    resolution to a targeted by-URN read, so resolving a `Ref[Code]` no longer
-    drags in the whole codelist.
+    `MetadataStructure`, a `LazyHierarchy`, 64 apiece. Item resolution is a
+    targeted by-URN read, so resolving a `Ref[Code]` does not drag in the
+    whole codelist.
 
     `_items_from_loaded_scheme` is what remains of the old path, kept for two
     cases its docstring names: a `Concept`, and a `version="latest"` item URN
@@ -302,8 +304,9 @@ def test_a_version_latest_ref_puts_a_whole_scheme_in_the_cache() -> None:
     that, and the eventual size of an entry is not something the cache gets to
     assume. But the 4.4 GB figure in the issue needs this qualification, and it
     is why this test exists rather than an assertion that the default read path
-    fills the cache — which, since #378, it does not.
+    fills the cache — which it does not.
     """
+    # The measurement is in #386; #378 made item resolution a by-URN read.
     codes = [sl.Code(id=f"C{i}", name={"en": f"c{i}"}) for i in range(5_000)]
     codelist = sl.Codelist(id="CL_BIG", maintainer="AG", version="1.0", name={"en": "big"}, codes=codes)
     latest = sl.Code.parse_urn("urn:sdmx:org.sdmx.infomodel.codelist.Code=AG:CL_BIG(latest).C0")

@@ -1,4 +1,4 @@
-"""A codelist's extensions, applied — and written to SDMX-ML 2.1 that way (#421).
+"""A codelist's extensions, applied — and written to SDMX-ML 2.1 that way.
 
 SDMX 3.x lets a codelist inherit another's codes: all or a selection (by id,
 `%` wildcard and cascade), each behind an optional prefix. SDMX-ML 2.1 has no
@@ -69,7 +69,8 @@ def test_whole_codelist_is_inherited_after_the_codelists_own() -> None:
 
 
 def test_own_codes_win_and_a_later_extension_wins() -> None:
-    """IM §4.3.3.2 and FMR agree (#486): the later extension's B, in the place B first took."""
+    """IM §4.3.3.2 and FMR agree: the later extension's B, in the place B first took."""
+    # FMR's behaviour is recorded in #486.
     first = _codelist("CL_FIRST", ("A", None), ("B", None))
     second = _codelist("CL_SECOND", ("A", None), ("B", None), ("C", None))
     own = _codelist("CL_OWN", ("A", None), extensions=(_extending(first), _extending(second)))

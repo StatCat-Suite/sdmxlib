@@ -1,4 +1,4 @@
-"""`fetch_edition`'s refusals that need no network (GH-68).
+"""`fetch_edition`'s refusals that need no network.
 
 The fetch itself is replayed from recorded ECB responses in
 `tests/integration/test_bundle_fetch_live.py`.

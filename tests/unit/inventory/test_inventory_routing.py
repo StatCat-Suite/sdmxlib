@@ -1,4 +1,4 @@
-"""The Inventory's routing fields: ``dataflows``, ``pull_bytes`` and the structure entry's ``artefacts`` (GH-348).
+"""The Inventory's routing fields: ``dataflows``, ``pull_bytes`` and the structure entry's ``artefacts``.
 
 The sharded catalog spec's §6.3 defines them, §7.3 routes from them, and
 §10.3 has ``verify-catalog`` check them against the manifest.

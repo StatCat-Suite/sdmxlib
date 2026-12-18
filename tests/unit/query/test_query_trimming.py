@@ -175,7 +175,7 @@ def test_it_trims_on_every_tree_relation(reg: sl.LocalRegistry) -> None:
 
 
 def test_a_nested_trees_parent_id_is_a_join(reg: sl.LocalRegistry) -> None:
-    """Discrimination for the nested trees (#439): their parent edge joins on
+    """Discrimination for the nested trees: their parent edge joins on
     the *path*, so `parent.nested_id` is the joined key and trims, while the
     parent's leaf `id` is a column of the parent row and needs it."""
     reg.add(

@@ -1,4 +1,4 @@
-"""`Registry.add` refuses what no SDMX format can write (#419).
+"""`Registry.add` refuses what no SDMX format can write.
 
 Each case is a rule SDMX-ML 2.1, 3.0, 3.1 and SDMX-JSON agree on, as a pair:
 the artefact that breaks it, refused by both registries, and the same artefact
@@ -149,7 +149,7 @@ def _assert_names(error: ValidationError, path: str) -> None:
 
 
 def test_each_is_refused_as_it_is_built_naming_its_class() -> None:
-    """Refused where it is built (#492), not later in a batch, so the class names it."""
+    """Refused where it is built, not later in a batch, so the class names it."""
     with pytest.raises(ValidationError) as dsd:
         _dsd(concept=False)
     with pytest.raises(ValidationError) as hierarchy:

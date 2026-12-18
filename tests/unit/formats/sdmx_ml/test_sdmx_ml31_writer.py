@@ -90,11 +90,11 @@ def test_fixture_round_trips_to_an_equal_message(fixture: str) -> None:
     assert list(rt.all_artefacts()) == original
 
 
-# ── 3.1 divergences from 3.0 (close #103, #104) ───────────────────────────────
+# ── 3.1 divergences from 3.0 ──────────────────────────────────────────────────
 
 
 def test_categorisation_emitted_without_version_attribute():
-    """Per the 3.1 Categorisation XSD, @version is prohibited (#103). Even
+    """Per the 3.1 Categorisation XSD, @version is prohibited. Even
     when the model carries version=\"1.0\" (the default), the 3.1 writer
     must not emit a version attribute."""
     out = write(load_xml("3.1", "minimal"))
@@ -105,7 +105,7 @@ def test_categorisation_emitted_without_version_attribute():
 
 
 def test_data_constraint_emitted_without_role_attribute():
-    """Per the 3.1 DataConstraint XSD, @role was removed (#104). Even when
+    """Per the 3.1 DataConstraint XSD, @role was removed. Even when
     the model holds constraint_type=ConstraintType.ALLOWED, the 3.1 writer
     must not emit a role attribute."""
     out = write(load_xml("3.1", "minimal"))

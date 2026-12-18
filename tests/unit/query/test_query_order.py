@@ -3,8 +3,8 @@
 Two things here are not obvious from the clause itself.
 
 **`order_by` replaces rather than appends**, breaking the refinement principle
-every other clause follows. That is deliberate and matches the existing DSLs
-(#294): appending cannot be undone, so a helper that sorted would outrank its
+every other clause follows. That is deliberate and matches the existing DSLs:
+appending cannot be undone, so a helper that sorted would outrank its
 caller, and "by A then by B" is one call with two keys.
 
 **Every query is ordered, sorted or not.** An unsorted query still emits the
@@ -209,8 +209,8 @@ def test_ordering_by_a_fan_out_is_refused(reg: sl.LocalRegistry) -> None:
 
 
 def test_ordering_by_a_predicate_is_refused(reg: sl.LocalRegistry) -> None:
-    """`order_by(q.code.id == "A")` is the plausible slip — #266 in the
-    existing DSLs, and the message names the fix."""
+    """`order_by(q.code.id == "A")` is the plausible slip, and the
+    message names the fix."""
     with pytest.raises(TypeError, match=r"takes a column.*which rows.*\.desc\(\)"):
         reg.query(q.code).order_by(q.code.id == "A")  # pyrefly: ignore[bad-argument-type]
 

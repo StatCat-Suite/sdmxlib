@@ -1,4 +1,4 @@
-"""A codelist cut down to some codes and their ancestors (GH-12).
+"""A codelist cut down to some codes and their ancestors.
 
 SDMX-REST returns one for ``detail=referencepartial``, keeping the codes a
 dataflow's constraints name, and for ``/availability`` references, keeping the

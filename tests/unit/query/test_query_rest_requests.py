@@ -156,7 +156,7 @@ def test_the_request_count_is_a_property_of_the_plan() -> None:
     )
 
 
-# ── detail= (#318) ────────────────────────────────────────────────────────
+# ── detail= ───────────────────────────────────────────────────────────────
 
 
 def test_a_listing_asks_for_stubs_only_when_it_is_a_projection() -> None:
@@ -237,7 +237,7 @@ def test_the_membership_reference_defeats_a_stub_even_for_a_projection() -> None
 
 
 def test_projected_paths_join_the_root_scan_only() -> None:
-    """GH-271: a `Select`'s paths are over the root scan's rows, which
+    """A `Select`'s paths are over the root scan's rows, which
     `plan_program` emits last, after any §9.1 sub-scan."""
     plain = plan_program(Plan(root=scanned(q.dataflow), predicates=(q.dataflow.agency == "ESTAT",)), SDMX_REST)
     assert requests_for(plain)[0].references == "none"

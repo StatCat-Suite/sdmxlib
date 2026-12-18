@@ -1,6 +1,6 @@
-"""Every `Ref`-typed field takes a `Ref` or `SdmxUrn`, and refuses URN text (#418).
+"""Every `Ref`-typed field takes a `Ref` or `SdmxUrn`, and refuses URN text.
 
-#418 reported one field, `CodelistExtension.codelist`, storing a URN string
+A report named one field, `CodelistExtension.codelist`, storing a URN string
 or a bare `SdmxUrn` that the SDMX-ML 3.0 writer then failed on with an
 `AttributeError` naming neither the artefact nor the field. A sweep found the
 class, not the instance: 33 of the 34 `Ref`-typed fields the maximal fixture
@@ -12,12 +12,13 @@ The rule now, one mechanism for all of them (`model/ref.py`):
   `to_refs`, or the field's own converter, which already did this);
 - a `str` is refused with a `TypeError` naming the field and the parse that
   fixes it (`refuse_urn_text`), on construction and on `attrs.evolve`. Converting
-  text was declined, as `get()` declined it in #370: the typed URN is the API.
+  text was declined, as `get()` declines it: the typed URN is the API.
 
 Two kinds of check, because each misses what the other sees. The static one
 covers every field of every model class, including the ones no fixture builds;
 the behavioural one proves the mechanism does what the static one assumes.
 """
+# Regression: #418. `get()` declined URN text in #370.
 
 from __future__ import annotations
 
@@ -124,7 +125,7 @@ def _first(value: object) -> object:
     [pytest.param(*row, id=f"{type(row[0]).__name__}.{row[1]}") for row in _maximal_instances()],
 )
 def test_text_is_refused_and_an_urn_is_wrapped(instance: attrs.AttrsInstance, name: str, value: object) -> None:
-    """Through `attrs.evolve`, which runs the same converter and validator as `__init__` (frozen since #492)."""
+    """Through `attrs.evolve`, which runs the same converter and validator as `__init__`."""
     sample = _first(value)
     if not isinstance(sample, Ref):
         pytest.skip(f"{type(instance).__name__}.{name} holds a {type(sample).__name__} here, not a Ref")
@@ -149,12 +150,13 @@ def test_the_behavioural_sweep_reaches_most_fields() -> None:
 
 
 def test_the_reported_case() -> None:
-    """#418's two spellings, both accepted until now and both fatal to the 3.0 writer.
+    """The reported two spellings, each fatal to the 3.0 writer.
 
     Through `attrs.evolve` with the field held in a variable, because the
     checker already refuses both at a direct call — which is the point, and
     leaves only the runtime to test.
     """
+    # Regression: #418.
     ext = CodelistExtension(codelist=Codelist.parse_urn(_URN))
     field_name = "codelist"
     with pytest.raises(TypeError, match=r"Codelist\.parse_urn\(text\)"):

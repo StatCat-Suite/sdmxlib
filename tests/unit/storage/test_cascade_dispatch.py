@@ -1,13 +1,13 @@
-"""The cascade clears every table its artefact's writer wrote to (#144).
+"""The cascade clears every table its artefact's writer wrote to.
 
-`_delete_artefact_cascade` used to run all 40 `DELETE`s for every artefact,
+An undispatched `_delete_artefact_cascade` runs all 40 `DELETE`s for every artefact,
 which was slow but could not be *wrong*: whatever a writer touched, the
 cascade cleared. Dispatching on the type is faster and introduces a failure
 mode — a writer that starts using a table the type's entry does not name
 leaves rows behind, and a re-ingest either duplicates them or trips a
 constraint.
 
-That is not hypothetical. #395 added `concept_scheme_map`,
+That is not hypothetical. The map storage kinds added `concept_scheme_map`,
 `category_scheme_map`, `structure_map`, `item_map` and `component_map`, and
 none reached the cascade. Its round-trip tests added each artefact once, so
 nothing noticed until a re-ingest raised `ConstraintException: Duplicate key`.
@@ -17,6 +17,8 @@ watches which tables gained rows, and requires the cascade to clear exactly
 those** — the truth derived from the writers rather than restated beside
 them. A new table reaches this test the moment a writer uses it.
 """
+
+# The dispatch is #144; the tables that missed the cascade came with #395.
 
 from __future__ import annotations
 
@@ -239,7 +241,7 @@ def test_every_cascade_entry_names_a_real_table() -> None:
 
 
 def test_a_dispatched_cascade_is_much_shorter_than_the_undispatched_one() -> None:
-    """The point of #144, as a count rather than a duration.
+    """The point of the dispatch, as a count rather than a duration.
 
     A Codelist ran 40 `DELETE`s before, of which ~34 could not match a row.
     The bound is deliberately loose — this guards the order of magnitude, not

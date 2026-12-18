@@ -1,4 +1,4 @@
-"""A cube region's time ranges and component value sets (#433).
+"""A cube region's time ranges and component value sets.
 
 OECD's constraints carry `KeyValue/TimeRange` (1,453) and `CubeRegion/Attribute`
 (758). The model had a field for neither, so a key with a time range came back
@@ -83,7 +83,7 @@ def test_a_selection_with_values_and_a_time_range_is_invalid_everywhere() -> Non
 
 
 def test_a_time_range_with_no_bound_is_refused_as_it_is_built() -> None:
-    """No format can write one, so it cannot be built (#492)."""
+    """No format can write one, so it cannot be built."""
     with pytest.raises(ValidationError, match=r"TimeRange — a time range needs a start, an end, or both"):
         TimeRange()
 

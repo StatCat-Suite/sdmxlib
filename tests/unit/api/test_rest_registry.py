@@ -285,7 +285,9 @@ def test_client_collection_url_with_no_agency(endpoint: str, api: str, expected:
 
 
 def test_a_data_provider_scheme_is_requested_as_dataproviderscheme():
-    """GH-465: a registry refused `dataproviderorganisationscheme` with a 422."""
+    """A data provider scheme is requested as `dataproviderscheme`; a registry refused
+    `dataproviderorganisationscheme` with a 422."""
+    # Regression: GH-465.
     with SdmxClient("https://example.com/sdmx/v2", api="3.0") as v3:
         url = v3._resource_url("DataProviderScheme", "IMF", "DATA_PROVIDERS", "1.0")
         assert url == "https://example.com/sdmx/v2/structure/dataproviderscheme/IMF/DATA_PROVIDERS/1.0"
@@ -344,7 +346,7 @@ def _modelled_structure_classes() -> set[str]:
 def test_every_modelled_class_requests_a_resource_its_api_names(
     api: Literal["2.1", "3.0"], endpoint: str, spec: tuple[str, ...], absent: frozenset[str]
 ):
-    """GH-465: each class's path is a resource the REST spec lists, or the class is absent there."""
+    """Each class's path is a resource the REST spec lists, or the class is absent there."""
     classes = _modelled_structure_classes()
     assert absent <= classes, f"{sorted(absent - classes)} are no longer modelled"
     with SdmxClient(endpoint, api=api) as client:
@@ -408,6 +410,6 @@ def test_client_forwards_every_cookies_spelling():
     ],
 )
 def test_fmr_registry_reads_through_the_api_it_is_given(api: str, url: str):
-    """FMR serves 3.0 at /sdmx/v2, which reads a migration back as it was sent (GH-442)."""
+    """FMR serves 3.0 at /sdmx/v2, which reads a migration back as it was sent."""
     with sl.FmrRegistry("https://fmr.example.org/sdmx/v2", api=api) as fmr:
         assert fmr._client._resource_url("Codelist", "AG", "CL", "1.0.0") == url

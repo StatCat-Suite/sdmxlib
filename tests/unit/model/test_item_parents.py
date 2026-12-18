@@ -1,10 +1,11 @@
-"""An item's ``parent_id`` names another item of its scheme, and no chain of them loops (#453).
+"""An item's ``parent_id`` names another item of its scheme, and no chain of them loops.
 
 A code pointing at a parent its codelist does not hold validated cleanly and
 serialised, and `roots` / `children_of` then gave a forest with orphans; a
 strict registry refused it (18,207 such codes in the bundle's CL_GEOGRAPHY).
 A self-parent or a cycle passed the same way, and leaves no root at all.
 """
+# Regression: #453.
 
 from collections.abc import Callable
 

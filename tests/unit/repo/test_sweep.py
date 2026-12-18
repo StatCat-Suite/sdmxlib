@@ -175,7 +175,7 @@ def test_rule_key_drops_a_counted_findings_examples():
 def test_issue_key_drops_the_artefact_and_item_ids_from_the_path():
     assert issue_key("DataConstraint:CPI_IDX.constraint_type", "x") == "DataConstraint.constraint_type: x"
     assert issue_key("Hierarchy.codes[AG]", "duplicate node id 'AG'") == "Hierarchy.codes[]: duplicate node id <q>"
-    # As `Registry.add` labels it (#419), with a nested agency.
+    # As `Registry.add` labels it, with a nested agency.
     added = issue_key("DataStructure:IMF.STA.DS:DSD_X.time_dimension.type", "x")
     assert added == "DataStructure.time_dimension.type: x"
 
@@ -311,7 +311,7 @@ def _underscore_parent(*, parent: str) -> bytes:
 
 
 def test_a_refused_write_is_not_counted_as_a_read_loss():
-    """The census measures the reader: a codelist 3.0 refuses (#432) was still read whole."""
+    """The census measures the reader: a codelist 3.0 refuses was still read whole."""
     totals = Totals("3.0")
     totals.take(_underscore_parent(parent="_T"), 0)
     report = DocumentReport()
@@ -330,7 +330,7 @@ def test_a_written_codelist_is_censused_once():
     assert sum(refused.written.values()) == sum(accepted.written.values())
 
 
-# ── schema defaults and the 2.1 alias form (GH-36) ───────────────────────
+# ── schema defaults and the 2.1 alias form ───────────────────────────────
 
 _FLAGS = b"""<m:Structure xmlns:m="M" xmlns:s="S"><m:Structures><s:MetadataStructures>
 <s:MetadataStructure id="MSD" agencyID="X" version="1.0">
@@ -364,8 +364,9 @@ def test_a_default_is_derivable_and_its_opposite_is_lost():
 
 
 def test_a_default_the_writer_spells_out_is_a_derivable_gain():
-    """GitLab #503's mirror: a writer adding `usage="optional"` the source omitted
+    """The minimal-output rule's mirror: a writer adding `usage="optional"` the source omitted
     gains nothing, and adding a `true` it did not say gains something."""
+    # The minimal-output rule is #503.
     written = _FLAGS.replace(b'<s:MetadataAttribute id="A"', b'<s:MetadataAttribute id="A" usage="optional"').replace(
         b'<s:KeyValue id="AREA"', b'<s:KeyValue id="AREA" include="false"'
     )

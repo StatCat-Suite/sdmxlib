@@ -1,4 +1,4 @@
-"""A caller's own migration rules, and `omit_agencies` (GH-427)."""
+"""A caller's own migration rules, and `omit_agencies`."""
 
 import re
 from collections.abc import Callable, Iterator

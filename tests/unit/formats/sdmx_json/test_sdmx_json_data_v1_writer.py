@@ -41,7 +41,7 @@ def _build_dsd(*, with_attribute: bool = False) -> tuple[DataStructure, Dataflow
     """The shared FREQ x REF_AREA data shape, with this module's codes.
 
     Two FREQ codes rather than three, and unnamed status codes. The
-    divergence from the v2 module predates #211 and is undocumented.
+    divergence from the v2 module has no recorded reason.
     """
     return data_dsd(
         freq_codes=FREQ_CODES_NAMED[:2],
@@ -210,9 +210,8 @@ def test_init_does_not_walk_full_codelist() -> None:
     that writing succeeds anyway; the only acceptable use of the codelist is
     an O(1) ``codes.get(code_id)`` per *observed* code, at ``to_json()``.
 
-    Eager only, and that is how it stayed green through #410: on an eager
-    `Codelist` `materialize()` returns ``self`` and iterates nothing, so this
-    passed while every lazy codelist was read in full per message. The lazy
+    Eager only: on an eager `Codelist` `materialize()` returns ``self`` and
+    iterates nothing, so this passed while every lazy codelist was read in full per message. The lazy
     half is `tests/unit/formats/sdmx_json/test_sdmx_json_data_lazy_codelists.py`.
     """
     from sdmxlib.formats.sdmx_json._data_common import AnnotationPool, ComponentTable

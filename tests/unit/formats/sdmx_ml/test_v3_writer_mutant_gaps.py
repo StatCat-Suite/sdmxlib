@@ -1,4 +1,4 @@
-"""What mutation found the SDMX-ML 3.x writer's tests could not see (#458).
+"""What mutation found the SDMX-ML 3.x writer's tests could not see.
 
 The triage of the rest — equivalent, and why — is in
 `docs/design/evidence/mutation-runs.md`.
@@ -134,7 +134,7 @@ def test_back_links_without_a_base_are_refused() -> None:
 
 
 def test_back_links_skip_an_availability_constraint() -> None:
-    """It has no identity to be linked by; asking for its URN is a crash (#421)."""
+    """It has no identity to be linked by; asking for its URN is a crash."""
     msg = _message("3.1")
     assert msg.availability_constraints, "the case lost its subject"
     flow = msg.dataflows[0]
@@ -162,7 +162,7 @@ def test_a_metadata_attributes_occurrence_bounds_of_two_are_written(version: str
 
 
 def test_an_actual_constraint_that_misfits_stays_a_data_constraint() -> None:
-    """Actual is not enough: two regions have no availability form (#421)."""
+    """Actual is not enough: two regions have no availability form."""
     full = _message("3.1")
     actual = attrs.evolve(full.constraints[0], constraint_type=ConstraintType.ACTUAL)
     assert actual.availability_misfits() == [], "the case lost its subject"

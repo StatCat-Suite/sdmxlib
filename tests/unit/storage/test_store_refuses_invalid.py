@@ -1,6 +1,6 @@
-"""A store read refuses what `add` would, and reads on (#492).
+"""A store read refuses what `add` would, and reads on.
 
-A store read used to trust its rows. The census bundle was written straight
+A store read once trusted its rows. The census bundle was written straight
 into DuckDB by its builder, bypassing `add`, and 498,786 blank code names sat
 in it unchecked until a write found them. Each artefact the store builds is now
 checked as `add` checks it: `get` raises for one it refuses, and every other
@@ -44,7 +44,7 @@ def _dsd(id_: str, *, concept: bool) -> sl.DataStructure:
 
 
 def _invalid_dsd(id_: str) -> sl.DataStructure:
-    """Built unchecked: the model refuses a component without a concept as it is built (#492)."""
+    """Built unchecked: the model refuses a component without a concept as it is built."""
     with unchecked():
         return _dsd(id_, concept=False)
 

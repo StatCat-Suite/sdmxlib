@@ -14,8 +14,7 @@ Three places handed that order straight to a caller:
   values are discovered from the data (`unique`);
 - `pivot()`'s rows (a lazy `pivot`, default `maintain_order=False`).
 
-`pivot` was `Dataset`'s and is now `ObsQuery`'s (#516); the guarantees moved
-with it.
+`pivot` is `ObsQuery`'s.
 
 Each test feeds enough rows, in a deliberately unsorted order, that the
 unordered result differs from the promised one — `_the_engine_really_reorders`

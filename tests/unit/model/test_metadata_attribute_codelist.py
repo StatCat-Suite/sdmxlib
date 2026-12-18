@@ -1,4 +1,4 @@
-"""An enumerated metadata attribute uses a Codelist, and its occurrences are a range (GH-28).
+"""An enumerated metadata attribute uses a Codelist, and its occurrences are a range.
 
 IM §7.3.4.1 p. 98, of a MetadataAttribute: "If the Representation is
 enumerated, then is must use a Codelist", and it is "mandatory (minOccurs=1

@@ -1,4 +1,4 @@
-"""A data file read through a registry is an `ObsQuery` (#516).
+"""A data file read through a registry is an `ObsQuery`.
 
 `reg.scan_csv(source)` and `reg.scan_json(source)` answer with the query a store's own observations do,
 so a file gets `pivot`, `validate`, the sinks and labels through one surface

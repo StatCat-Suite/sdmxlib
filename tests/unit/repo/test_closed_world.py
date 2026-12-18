@@ -1,4 +1,4 @@
-"""An SDMX-ML artefact holding an element its schema allows nowhere is refused (#436).
+"""An SDMX-ML artefact holding an element its schema allows nowhere is refused.
 
 The readers fetch the children they know by qualified name, so anything else
 vanished. Eurostat's 3.0 AgencyScheme names itself with ``<str:Name>`` where
@@ -61,7 +61,7 @@ _STR = {
 
 
 #: What Eurostat's 3.0 AgencyScheme also carries: 3.0 fixes an organisation
-#: scheme's version and removed ``isFinal``, so prohibits both (#446).
+#: scheme's version and removed ``isFinal``, so prohibits both.
 _EUROSTAT_ATTRIBUTES = ' version="1.0" isFinal="false"'
 
 
@@ -320,7 +320,7 @@ def test_the_table_knows_the_cases_that_matter() -> None:
 @pytest.mark.parametrize("version", ["3.0", "3.1"])
 @pytest.mark.parametrize("child", ["ConceptIdentity", "LocalRepresentation"])
 def test_a_prohibited_child_is_refused(version: str, child: str) -> None:
-    """An element the schema forbids at maxOccurs="0" is refused, not read past (#422)."""
+    """An element the schema forbids at maxOccurs="0" is refused, not read past."""
     writer = {"3.0": ml30_writer, "3.1": ml31_writer}[version]
     doc = etree.fromstring(writer.write(maximal.message()))
     (usage, *_) = doc.iter(f"{{{_STR[version]}}}MetadataAttributeUsage")
@@ -421,10 +421,10 @@ def _container_attribute(doc: etree._Element, ns: dict[str, str]) -> None:
     ],
 )  # fmt: skip
 def test_the_frame_refuses_by_place(version: str, mutate: _Mutate, cls: str, place: str, reason: str) -> None:
-    """Outside any artefact, a stray is refused by where it is, once, with the schema's reason (#447).
+    """Outside any artefact, a stray is refused by where it is, once, with the schema's reason.
 
-    Before, these vanished, or were refused as a class "sdmxlib does not model"
-    or, for a misplaced artefact, as a reader defect.
+    Without the frame check these vanish, or are refused as a class "sdmxlib
+    does not model" or, for a misplaced artefact, as a reader defect.
     """
     msg = as_structure(parse(_framed(version, mutate), strict=False))
     (refusal,) = msg.refused
@@ -438,7 +438,7 @@ def test_a_stray_in_the_frame_fails_a_strict_parse() -> None:
 
 
 def test_the_frame_refusals_come_from_the_frame_check(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Sabotage: without `frame_refusals` an empty unknown container vanishes, as it did before #447."""
+    """Sabotage: without `frame_refusals` an empty unknown container vanishes."""
     monkeypatch.setattr(_losses, "frame_refusals", lambda _structures: ([], set()))
     assert as_structure(parse(_framed("3.0", _empty_container), strict=False)).refused == ()
 

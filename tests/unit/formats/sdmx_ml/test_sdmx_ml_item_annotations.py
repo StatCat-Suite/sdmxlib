@@ -1,5 +1,5 @@
 """SDMX-ML writers must emit annotations on items/components, not just
-maintainables. Sibling to the SDMX-JSON gap (#157).
+maintainables, as the SDMX-JSON writer does.
 
 Both XML readers parse item-level annotations (codes, concepts, categories
 via the shared ``_common`` reader; dimensions / attributes / measures /
@@ -40,7 +40,7 @@ def _annotated[T: attrs.AttrsInstance](items: Iterable[T], type_: str) -> list[T
 
 
 def _seeded(msg: StructureMessage) -> StructureMessage:
-    """`msg` with one annotation on each item and component — a copy, the model being frozen (#492)."""
+    """`msg` with one annotation on each item and component — a copy, the model being frozen."""
 
     def dsd_seeded(dsd: DataStructure) -> DataStructure:
         time = dsd.time_dimension

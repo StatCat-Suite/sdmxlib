@@ -1,4 +1,4 @@
-"""The constraint builders give the DSD's time dimension as a `TimeRange` (GH-392)."""
+"""The constraint builders give the DSD's time dimension as a `TimeRange`."""
 
 from collections.abc import Sequence
 from datetime import UTC, datetime

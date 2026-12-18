@@ -202,7 +202,7 @@ def test_hop_exposes_the_edge_it_walked() -> None:
 def test_the_reachable_list_is_the_hops_of_this_relation_only() -> None:
     """`_hops_available` decides what a mistyped hop is offered instead.
 
-    Found by mutation (#304): five mutants of this function survived the whole
+    Found by mutation: five mutants of this function survived the whole
     of this file. Every one produced a *wrong* suggestion list — inverting
     `e.source == table` offers the hops of every relation except the one you
     are on — and nothing noticed, because the tests asserted that `PathError`
@@ -217,6 +217,7 @@ def test_the_reachable_list_is_the_hops_of_this_relation_only() -> None:
     Derived from `EDGES` rather than hand-listed, so a new edge on `code`
     appears here without anyone remembering to add it.
     """
+    # The mutation triage is #304.
     from sdmxlib.query._joins import _hops_available
     from sdmxlib.storage._edges import EDGES
 
@@ -267,7 +268,7 @@ def test_the_message_lists_what_is_reachable() -> None:
     assert message.index("ancestors") < message.index("parent"), "sorted, so the list is stable"
 
 
-# ── the root's schema is a property of the plan, not a literal (#297) ──────
+# ── the root's schema is a property of the plan, not a literal ─────────────
 
 
 def test_the_root_carries_its_own_schema() -> None:
@@ -275,7 +276,7 @@ def test_the_root_carries_its_own_schema() -> None:
 
     It was an assumption: that everything this compiler can reach lives in one
     schema of ours. A dataflow's observations do not — a binding names them
-    `<database_role>.<table_location>` — and #297's data-plane vocabulary
+    `<database_role>.<table_location>` — and the data-plane vocabulary
     needs this compiler over them.
     """
     plan = plan_joins("artefact", [()], root_alias="s0")
@@ -308,7 +309,7 @@ def test_a_hop_is_structural_whatever_the_root_is() -> None:
     assert all(line.split()[1].startswith("sdmx.") for line in joined)
 
 
-# ── the USING shape, for the data plane's sidecar (#297 step 2) ────────────
+# ── the USING shape, for the data plane's sidecar ──────────────────────────
 
 
 def test_a_using_join_names_its_columns() -> None:
@@ -341,7 +342,7 @@ def test_a_structural_hop_still_qualifies_itself() -> None:
     assert join.to_sql() == "JOIN sdmx.codelist s1 ON s1.urn = s0.codelist_urn"
 
 
-# ── a root's identity is read from the instance (#297 step 3.5) ────────────
+# ── a root's identity is read from the instance ────────────────────────────
 
 
 def test_a_root_may_carry_its_table_per_instance() -> None:
@@ -353,7 +354,7 @@ def test_a_root_may_carry_its_table_per_instance() -> None:
     observations are not: the table comes from a *binding*, so two roots of
     the same class name two different tables. Reading the instance costs
     nothing for the singletons — a class attribute is visible on the instance
-    — and is what lets #297 step 4 have a root at all.
+    — and is what lets the observation root exist at all.
 
     Asserted here rather than in the data plane because that is where the
     behaviour lives, and because it must keep holding after the data plane

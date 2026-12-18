@@ -1,4 +1,4 @@
-"""A 3.x MSD written to SDMX-ML 2.1 with a marked reporting layer (#421).
+"""A 3.x MSD written to SDMX-ML 2.1 with a marked reporting layer.
 
 2.1 requires every MSD to carry a MetadataTarget and a ReportStructure; SDMX
 3.0 removed both. A 3.x MSD is written with one target of any object and one

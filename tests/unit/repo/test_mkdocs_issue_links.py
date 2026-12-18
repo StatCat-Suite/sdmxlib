@@ -1,4 +1,4 @@
-"""`tools/mkdocs_issue_links.py`: the docs site links the tracker references the source keeps bare (GH-85).
+"""`tools/mkdocs_issue_links.py`: the docs site links the tracker references the source keeps bare.
 
 Each case is an exact before and after, so a reference linked twice, linked
 inside code, or linked inside a link's target fails as surely as one missed.

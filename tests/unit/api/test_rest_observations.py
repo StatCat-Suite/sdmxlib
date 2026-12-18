@@ -109,7 +109,7 @@ def test_a_time_bound_becomes_a_period_parameter(reg, requests) -> None:
 
 
 def test_a_filter_nothing_narrows_is_refused_before_any_request(reg, requests) -> None:
-    """A measure filter alone would fetch the whole flow to filter it here (#515).
+    """A measure filter alone would fetch the whole flow to filter it here.
 
     `/data/…/all` with every observation the provider holds, for a filter that
     could only be applied afterwards — the §5 rule, refused before the request
@@ -146,9 +146,10 @@ def test_an_unfiltered_query_asks_for_everything_and_gets_it(reg, requests) -> N
 
 
 def test_an_unpinned_dataflow_is_fetched_at_the_version_it_resolved_to(reg, requests) -> None:
-    """GH-51: the data URL named ``latest``, which BIS and OECD refuse with a
+    """The data URL named ``latest``, which BIS and OECD refuse with a
     400 (ECB and Eurostat let it pass). The dataflow was fetched to read its
     structure, so its version is known; the request names it."""
+    # Regression: GH-51.
     latest = sl.Dataflow.urn_for(agency="ECB", id="EXR")
     assert reg.obs(latest).frame().height == 3
     assert requests[-1] == ("data/ECB,EXR,1.0/all", {})

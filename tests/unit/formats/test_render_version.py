@@ -1,4 +1,4 @@
-"""The render version moves exactly when a writer's output does (GH-132).
+"""The render version moves exactly when a writer's output does.
 
 Two links, each a test: a writer's output is its golden file, and the golden
 file's digest is its render version. A writer change fails the first until

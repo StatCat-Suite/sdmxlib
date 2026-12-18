@@ -1,9 +1,9 @@
-"""Rules the IM states and no wire schema enforces warn, and build anyway (#481).
+"""Rules the IM states and no wire schema enforces warn, and build anyway.
 
 `sl.ImRuleWarning` carries every such rule an artefact breaks, one warning per
 artefact, pointed at the caller's line. The rules: a facet's sequence
-attributes go together (IM §3.6.3.3, #482), and a data constraint holds cube
-regions or key sets, not both (§12.3.3.1, #491). The census cites each per
+attributes go together (IM §3.6.3.3), and a data constraint holds cube
+regions or key sets, not both (§12.3.3.1). The census cites each per
 rule.
 """
 
