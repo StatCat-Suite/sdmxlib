@@ -27,7 +27,7 @@ from tests.support.factories import concept_ref
 pytestmark = pytest.mark.unit
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def registry():
     """Two codelists used by a dimension, one used by nothing.
 

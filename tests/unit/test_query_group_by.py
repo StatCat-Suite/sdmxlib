@@ -38,7 +38,7 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.unit
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def reg() -> Iterator[sl.LocalRegistry]:
     """Two agencies with an uneven split, and codelists of different sizes.
 

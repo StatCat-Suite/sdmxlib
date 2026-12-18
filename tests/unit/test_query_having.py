@@ -23,7 +23,7 @@ from sdmxlib.query.accessors import q
 pytestmark = pytest.mark.unit
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def registry():
     """Three flows under AG, one under BG — so a `> 1` predicate keeps one
     group and drops one. A fixture where every group survived would pass

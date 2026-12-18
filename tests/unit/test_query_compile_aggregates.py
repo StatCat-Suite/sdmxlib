@@ -27,7 +27,7 @@ from tests.support.factories import concept_ref
 pytestmark = pytest.mark.unit
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def reg() -> Iterator[sl.LocalRegistry]:
     """One DSD with dataflows at 1.9 and 1.10, where text order and version order disagree."""
     dsd = sl.DataStructure(

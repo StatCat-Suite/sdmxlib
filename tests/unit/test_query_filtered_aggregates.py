@@ -38,7 +38,7 @@ _NAME = {"en": "x"}
 _C = q.dsd.components
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def reg() -> Iterator[sl.LocalRegistry]:
     """A DSD with all three component roles, and a codelist with annotations.
 

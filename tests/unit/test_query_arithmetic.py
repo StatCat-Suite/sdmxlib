@@ -30,7 +30,7 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.unit
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def reg() -> Iterator[sl.LocalRegistry]:
     """Ids of differing length and a hierarchy, so `len()` and `position`
     both discriminate."""

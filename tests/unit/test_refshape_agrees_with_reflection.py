@@ -56,14 +56,14 @@ from sdmxlib.model.ref import Ref
 pytestmark = pytest.mark.unit
 
 
-def _model_attrs_classes() -> list[type]:
+def _model_attrs_classes() -> list[type[object]]:
     """Every attrs class reachable from `sdmxlib.model`.
 
     Discovered rather than listed, so a new artefact is covered on the day it
     lands. #148's comment records the opposite failure: a hand-listed recursion
     that covered two types while the model grew past a dozen.
     """
-    found: dict[str, type] = {}
+    found: dict[str, type[object]] = {}
     for info in pkgutil.walk_packages(sdmxlib.model.__path__, prefix="sdmxlib.model."):
         module = import_module(info.name)
         for _, obj in inspect.getmembers(module, inspect.isclass):
@@ -168,8 +168,25 @@ def _default_instance(cls: type) -> object | None:
 # ── the one-way agreement ─────────────────────────────────────────────────────
 
 
-@pytest.mark.parametrize("cls", _CLASSES, ids=lambda c: c.__qualname__)
-def test_walk_fields_covers_everything_reflection_finds(cls):
+#: The classes `_default_instance` can build. The others are covered by
+#: `test_walk_fields_covers_a_populated_graph`; filtering here, at collection,
+#: keeps them out of the skip report, which then lists only real skips.
+_CONSTRUCTIBLE: list[tuple[type[object], object]] = [
+    (cls, obj) for cls in _CLASSES if (obj := _default_instance(cls)) is not None
+]
+
+
+def test_the_constructible_classes_are_counted() -> None:
+    """42 of the model's 116 attrs classes construct from the attempts above.
+
+    A change to either number means a class was added or a constructor changed;
+    say which, and update both counts.
+    """
+    assert (len(_CONSTRUCTIBLE), len(_CLASSES)) == (42, 116)
+
+
+@pytest.mark.parametrize(("cls", "obj"), _CONSTRUCTIBLE, ids=[cls.__qualname__ for cls, _ in _CONSTRUCTIBLE])
+def test_walk_fields_covers_everything_reflection_finds(cls: type[object], obj: object) -> None:
     """No field the dynamic walk cared about may be missing from the static set.
 
     Uses a default-constructed instance where one exists. That is a weak
@@ -178,9 +195,6 @@ def test_walk_fields_covers_everything_reflection_finds(cls):
     weight. It is here because it covers *every* class rather than the ones a
     fixture happens to build.
     """
-    obj = _default_instance(cls)
-    if obj is None:
-        pytest.skip(f"{cls.__qualname__} cannot be default-constructed; covered by the populated graph")
     missing = _reflective_shape(obj) - set(walk_fields(cls)) - _derived_fields(cls)
     assert not missing, f"{cls.__qualname__}: reflection reads {sorted(missing)}, walk_fields does not"
 

@@ -88,6 +88,10 @@ strict = true
 # `httpx2`, so we did. Zero entries below, and that is the point — an ignore
 # list is where this decays.
 filterwarnings = ["error"]
+# pytest-randomly shuffles the order of every run it is loaded into. Off by
+# default, so a run's order is the file's; `-p randomly` turns it on, as the
+# conversion of a fixture to a wider scope requires (docs/design/quality-pass.md).
+addopts = ["-p", "no:randomly"]
 markers = [
   "unit: fast unit tests (no I/O)",
   "docs: tests that verify documentation examples",
@@ -167,6 +171,9 @@ dev = [
   "zizmor>=1.31.1,<1.32",
   # Dead code (`just check-dead`), bounded like the checkers above.
   "vulture>=2.16,<2.17",
+  # Shuffles test order on request (`-p randomly`), to show that a test leans
+  # on state another test left behind; `addopts` keeps it off otherwise.
+  "pytest-randomly>=3.16,<4",
   # 3.8: `process_isolation = "forkserver"`, which `tools/mutmut_forksafe.py`
   # builds on, and the `state()` its import-time credit reads.
   "mutmut>=3.8,<4",

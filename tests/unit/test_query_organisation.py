@@ -53,7 +53,7 @@ def _provider_urn(scheme: str, item_id: str) -> SdmxUrn[DataProvider]:
     )
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def reg() -> Iterator[sl.LocalRegistry]:
     """Two providers, a nested agency scheme, and two agreements over one flow.
 
