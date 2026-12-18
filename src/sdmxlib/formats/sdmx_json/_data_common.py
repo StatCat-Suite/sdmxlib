@@ -11,7 +11,7 @@ deltas.
 
 import calendar
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from datetime import datetime, timedelta
 from typing import Literal, NamedTuple, TypedDict
 
@@ -707,6 +707,97 @@ def display_names(
         if descs_map:
             out["descriptions"] = descs_map
     return out
+
+
+def stream_data_set(
+    batches: Iterable[pa.RecordBatch],
+    dsd: DataStructure,
+    dataflow: Ref[Dataflow],
+    *,
+    lang: str,
+    action: str,
+    opening: Callable[[DisplayNamesJson], bytes],
+    data_set_fields: Mapping[str, object],
+    closing: Callable[[bytes], bytes],
+) -> Iterator[bytes]:
+    """Stream one data set's observations inside a version's envelope.
+
+    SDMX-JSON 1.0 and 2.0 write the same data set and the same structure
+    block; they differ only around them, so each version passes three parts:
+
+    - *opening*, given the display names: the envelope up to and including
+      the ``[`` that opens the data sets (``{"header":…,"dataSets":[`` in 1.0,
+      ``{"meta":…,"data":{"dataSets":[`` in 2.0);
+    - *data_set_fields*: fields the data set carries after ``action``
+      (``{"structure": 0}`` in 2.0);
+    - *closing*, given the encoded structure block: the bytes after the
+      data sets' ``],`` (``"structure":…}`` in 1.0, ``"structures":[…]}}`` in
+      2.0).
+
+    The structure block is written last, so the value tables hold every code
+    the scan met. *lang* is a normalised tag.
+
+    Yields:
+        The opening up to ``"observations":{``, one chunk per record batch,
+        then the close of the data set and *closing*.
+    """
+    dim_cols, dim_phys, attr_cols, attr_phys, _measure_id, measure_col = resolve_columns(dsd)
+
+    time_dim_id = dsd.time_dimension.id if dsd.time_dimension is not None else "TIME_PERIOD"
+    freq_dim_id = frequency_dimension_id(dsd)
+    # One pool for the whole structure block — the two tables emit integer
+    # indices into it, and an index is meaningless without knowing which array
+    # it indexes (#366).
+    annotations = AnnotationPool()
+    # Registered first, so its indices are fixed before the dataSet head is written.
+    flow_annotations = dataflow_annotations(annotations, dataflow)
+    dim_lookup = ComponentTable(
+        dim_cols,
+        dsd,
+        kind="dimension",
+        lang=lang,
+        annotations=annotations,
+        time_dim_id=time_dim_id,
+        freq_dim_id=freq_dim_id,
+    )
+    attr_lookup = ComponentTable(attr_cols, dsd, kind="attribute", lang=lang, annotations=annotations)
+
+    names = display_names(dataflow, dsd, lang)
+    data_set_head: dict[str, object] = {"action": action, **data_set_fields, **names}
+    if flow_annotations:
+        data_set_head["annotations"] = flow_annotations
+    # ``"action":…,[name:…,names:…,]"links":[…],`` — the head without its closing `}`.
+    head_bytes = ENCODER.encode(data_set_head)[:-1] + b',"links":[' + dataflow_link(dataflow) + b"],"
+    yield opening(names) + head_bytes + b'"observations":{'
+
+    first_obs = True
+    for batch in batches:
+        yield encode_batch(
+            batch,
+            dim_cols=dim_cols,
+            dim_phys=dim_phys,
+            attr_cols=attr_cols,
+            attr_phys=attr_phys,
+            measure_col=measure_col,
+            dim_lookup=dim_lookup,
+            attr_lookup=attr_lookup,
+            first_obs=first_obs,
+        )
+        first_obs = False
+
+    structure_block: dict[str, object] = {
+        **names,
+        "dimensions": {"observation": dim_lookup.to_json()},
+        "attributes": {"observation": attr_lookup.to_json()},
+    }
+    # After both `to_json()` calls: those are what populate the pool, and a
+    # dict literal evaluating them in the right order is too implicit to rely
+    # on. Omitted entirely when nothing registered — an empty `annotations: []`
+    # is noise in every message that has none.
+    if annotations:
+        structure_block["annotations"] = annotations.to_json()
+    # Close the observations map, the data set and the data sets array.
+    yield b"}}]," + closing(ENCODER.encode(structure_block))
 
 
 # ── reader-side helpers ──────────────────────────────────────────────────────

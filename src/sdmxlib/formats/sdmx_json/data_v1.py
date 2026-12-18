@@ -43,17 +43,11 @@ import polars as pl
 import pyarrow as pa
 
 from sdmxlib.formats.sdmx_json._data_common import (
-    AnnotationPool,
-    ComponentTable,
     DataSetBlockJson,
+    DisplayNamesJson,
     StructureBlockJson,
-    dataflow_annotations,
-    dataflow_link,
-    display_names,
-    encode_batch,
-    frequency_dimension_id,
     read_data_sets,
-    resolve_columns,
+    stream_data_set,
 )
 from sdmxlib.formats.sdmx_json._dto import ENCODER, _camel_rename, prepared_text
 from sdmxlib.model.dataflow import Dataflow
@@ -117,72 +111,24 @@ def write_sdmx_json_data(
             measure (multi-measure DSDs are deferred to a follow-up).
     """
     lang = normalize_tag(lang)
-    dim_cols, dim_phys, attr_cols, attr_phys, _measure_id, measure_col = resolve_columns(dsd)
 
-    time_dim_id = dsd.time_dimension.id if dsd.time_dimension is not None else "TIME_PERIOD"
-    freq_dim_id = frequency_dimension_id(dsd)
-    # One pool for the whole structure block — the two tables emit integer
-    # indices into it, and an index is meaningless without knowing which array
-    # it indexes (#366).
-    annotations = AnnotationPool()
-    # Registered first, so its indices are fixed before the dataSet head is written.
-    flow_annotations = dataflow_annotations(annotations, dataflow)
-    dim_lookup = ComponentTable(
-        dim_cols,
+    def opening(names: DisplayNamesJson) -> bytes:
+        header = {"id": message_id, "prepared": prepared_text(prepared), "sender": {"id": sender_id}, **names}
+        return ENCODER.encode({"header": header})[:-1] + b',"dataSets":['
+
+    def closing(structure: bytes) -> bytes:
+        return b'"structure":' + structure + b"}"
+
+    yield from stream_data_set(
+        batches,
         dsd,
-        kind="dimension",
+        dataflow,
         lang=lang,
-        annotations=annotations,
-        time_dim_id=time_dim_id,
-        freq_dim_id=freq_dim_id,
+        action=action,
+        opening=opening,
+        data_set_fields={},
+        closing=closing,
     )
-    attr_lookup = ComponentTable(attr_cols, dsd, kind="attribute", lang=lang, annotations=annotations)
-
-    names = display_names(dataflow, dsd, lang)
-    header = {
-        "id": message_id,
-        "prepared": prepared_text(prepared),
-        "sender": {"id": sender_id},
-        **names,
-    }
-    head = ENCODER.encode({"header": header})
-    dataset_head: dict[str, object] = {"action": action, **names}
-    if flow_annotations:
-        dataset_head["annotations"] = flow_annotations
-    dataset_head_bytes = ENCODER.encode(dataset_head)[:-1] + b',"links":[' + dataflow_link(dataflow) + b"],"
-    # Strip trailing `}` and splice in the dataSets opener.
-    yield head[:-1] + (b',"dataSets":[' + dataset_head_bytes + b'"observations":{')
-
-    first_obs = True
-    for batch in batches:
-        chunk = encode_batch(
-            batch,
-            dim_cols=dim_cols,
-            dim_phys=dim_phys,
-            attr_cols=attr_cols,
-            attr_phys=attr_phys,
-            measure_col=measure_col,
-            dim_lookup=dim_lookup,
-            attr_lookup=attr_lookup,
-            first_obs=first_obs,
-        )
-        first_obs = False
-        yield chunk
-
-    structure_block: dict[str, object] = {
-        **names,
-        "dimensions": {"observation": dim_lookup.to_json()},
-        "attributes": {"observation": attr_lookup.to_json()},
-    }
-    # After both `to_json()` calls: those are what populate the pool, and a
-    # dict literal evaluating them in the right order is too implicit to rely
-    # on. Omitted entirely when nothing registered — an empty `annotations: []`
-    # is noise in every message that has none.
-    if annotations:
-        structure_block["annotations"] = annotations.to_json()
-    # Close observations + dataSet + dataSets array, then emit the
-    # shared structure block and the envelope's closing brace.
-    yield b"}}]," + b'"structure":' + ENCODER.encode(structure_block) + b"}"
 
 
 def read_observations(source: bytes | str | Path) -> tuple[pl.DataFrame, str | None]:
