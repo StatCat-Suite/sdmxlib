@@ -25,7 +25,7 @@ which they were declared on the structure.
 Performance: rows are serialised via Polars' Rust CSV writer
 (``pl.from_arrow(batch).write_csv``) rather than Python's `csv`,
 which makes the writer fast enough that bulk SDMX-CSV downloads are
-network-bound rather than writer-bound (#61).
+network-bound rather than writer-bound.
 
 Example:
     from sdmxlib.formats.sdmx_csv import write_sdmx_csv
@@ -39,6 +39,8 @@ Example:
         for b in chunks:
             f.write(b)
 """
+
+# The writer measurement is in #61.
 
 import io
 from collections.abc import Iterable, Iterator

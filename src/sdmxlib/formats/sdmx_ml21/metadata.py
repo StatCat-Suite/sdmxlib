@@ -1,4 +1,4 @@
-"""SDMX-ML 2.1 GenericMetadata reader and writer (GH-25).
+"""SDMX-ML 2.1 GenericMetadata reader and writer.
 
 SDMX 2.1 reports reference metadata in a layer SDMX 3.0 removed: a
 ``MetadataSet`` holds one or more ``Report``s, each with one ``Target`` and one
@@ -32,7 +32,7 @@ attribute tree per set, so a 2.1 report and a 3.0 set are the same thing:
 
 A metadata provider is a 2.1 data provider in its agency's ``DATA_PROVIDERS``
 scheme, and a metadata provision agreement a 2.1 ``ProvisionAgreement``, as
-the 2.1 structure writer writes them (#421).
+the 2.1 structure writer writes them.
 """
 
 from collections.abc import Iterator
@@ -124,7 +124,7 @@ def read(data: bytes) -> MetadataMessage:
 
 
 def _with_provider(root: etree._Element, header: MetadataHeader | None) -> MetadataHeader | None:
-    """*header* with the 2.1 ``DataProvider`` read as the metadata provider it stands for (#421)."""
+    """*header* with the 2.1 ``DataProvider`` read as the metadata provider it stands for."""
     el = root.find(f"{_m('Header')}/{_m('DataProvider')}")
     urn = _reference(el, MetadataProvider) if el is not None else None
     if header is None or urn is None:
@@ -341,7 +341,7 @@ class _Layer:
     reference_value: str
 
 
-#: The layer the 2.1 structure writer invents for a 3.x MSD (#421).
+#: The layer the 2.1 structure writer invents for a 3.x MSD.
 _SYNTHETIC = _Layer(SYNTHETIC_REPORT_ID, SYNTHETIC_TARGET_ID, SYNTHETIC_TARGET_OBJECT[0])
 
 
@@ -392,7 +392,7 @@ def _top_level(msd: MetadataStructure) -> dict[str, str]:
 
 
 def metadata_constraint_layer(mc: MetadataConstraint) -> list[_Layer] | str:
-    """The report and metadata target each of *mc*'s regions names in 2.1, or why there are none (GH-23).
+    """The report and metadata target each of *mc*'s regions names in 2.1, or why there are none.
 
     From the MSD it attaches to, directly or through a metadataflow or metadata
     provision agreement, as `msd_layer` reads it for the attributes each region

@@ -189,14 +189,15 @@ def parse_dt(s: str | None) -> datetime | None:
     return to_datetime(s, what="a validity timestamp") if s else None
 
 
-#: What ingest holds for a construct a document omits and the model cannot
-#: (#474). `_losses.ASSUMPTIONS` declares each, so the read records it.
+# Recording assumed values is #474.
+#: What ingest holds for a construct a document omits and the model cannot.
+#: `_losses.ASSUMPTIONS` declares each, so the read records it.
 ASSUMED_VERSION = "1.0"
 ASSUMED_EPOCH_PERIOD = "day"
 
 
 def version_of(dto: MaintainableJson) -> str:
-    """`dto`'s version; un-versioned, which SDMX-JSON 2.0 allows and the model cannot hold, as 1.0 (#474)."""
+    """`dto`'s version; un-versioned, which SDMX-JSON 2.0 allows and the model cannot hold, as 1.0."""
     return ASSUMED_VERSION if dto.version is None else dto.version
 
 
@@ -220,9 +221,10 @@ class _SpineKwargs(TypedDict, closed=True):
 def _spine_kwargs(dto: MaintainableJson, maintainer: Agency) -> _SpineKwargs:
     """Every maintainable field *dto* carries, so no builder can construct an artefact missing one.
 
-    The JSON counterpart of `storage.readers._spine_kwargs`, which exists
-    because seven storage readers once forgot the same two fields (#320).
+    The JSON counterpart of `storage.readers._spine_kwargs`, which exists so
+    that no storage reader can forget a field.
     """
+    # Regression: #320, where seven storage readers forgot the same two fields.
     return {
         "id": dto.id,
         "maintainer": maintainer,
@@ -396,7 +398,7 @@ def from_enumeration_format(rep: Representation | None) -> Facet | None:
 
 
 def resolve_enumeration(urn_val: str) -> Ref[Codelist] | Ref[ValueList] | None:
-    """An ``AnyCodelistReferenceType`` URN, resolved as the class it names (#422)."""
+    """An ``AnyCodelistReferenceType`` URN, resolved as the class it names."""
     if urn_val.split("=", 1)[0].endswith(".ValueList"):
         return resolve_urn(urn_val, ValueList)
     return resolve_urn(urn_val, Codelist)
@@ -529,8 +531,7 @@ def _role_ids(role_urns: list[str] | None) -> tuple[str, ...]:
     """ConceptRoles URN strings → tuple of role item ids (inverse of the write).
 
     Raises:
-        SdmxConformanceError: If a role is not a concept's URN. It was skipped,
-            and the role silently lost (#458).
+        SdmxConformanceError: If a role is not a concept's URN.
     """
     if not role_urns:
         return ()
@@ -552,20 +553,21 @@ def from_attachment(
 ) -> tuple[AttachmentLevel, list[str] | None, frozenset[str], str | None]:
     """AttributeRelationship DTO → (level, related_dimensions, optional_dimensions, related_group).
 
-    The observation branch yields no measure id (#360). SDMX-JSON follows the
-    3.0 information model, where an attribute relationship has no measure
-    reference to read — this returned a hard-coded ``"OBS_VALUE"``.
+    The observation branch yields no measure id. SDMX-JSON follows the 3.0
+    information model, where an attribute relationship has no measure
+    reference to read.
     """
+    # Regression: #360, where this returned a hard-coded "OBS_VALUE".
     if ar is None:
         # Required by the schema; one a document omits varies with nothing,
-        # read as dataset-level as the SDMX-ML readers read it (#421).
+        # read as dataset-level as the SDMX-ML readers read it.
         return AttachmentLevel.DATASET, None, frozenset(), None
     if ar.observation is not None or ar.primary_measure is not None:
         return AttachmentLevel.OBSERVATION, None, frozenset(), None
     if ar.dataflow is not None or ar.none is not None:
         return AttachmentLevel.DATASET, None, frozenset(), None
     if ar.dimensions:
-        # `areDimensionsOptional` is parallel to `dimensions` (#422).
+        # `areDimensionsOptional` is parallel to `dimensions`.
         flags = ar.are_dimensions_optional or []
         optional = frozenset(d for d, flag in zip(ar.dimensions, flags, strict=False) if flag)
         return AttachmentLevel.SERIES, list(ar.dimensions), optional, None
@@ -575,7 +577,7 @@ def from_attachment(
 
 
 def _occurs(rep: Representation | None) -> tuple[int, int | None]:
-    """A representation's `minOccurs` / `maxOccurs` (#422); None is unbounded."""
+    """A representation's `minOccurs` / `maxOccurs`; None is unbounded."""
     if rep is None:
         return 1, 1
     min_occurs = 1 if rep.min_occurs is None else rep.min_occurs
@@ -593,11 +595,12 @@ def _occurs(rep: Representation | None) -> tuple[int, int | None]:
 
 
 def component_id_of(stated: str | None, concept: Ref[Concept] | None, where: str) -> str:
-    """A component's id, or its concept's when it states none: the schema's rule (#477).
+    """A component's id, or its concept's when it states none: the schema's rule.
 
     Raises:
         SdmxConformanceError: If the component states neither an id nor a concept to take one from.
     """
+    # The schema's rule, and the readers that refused it, are in #477.
     if stated is not None:
         return stated
     if concept is not None and concept.urn.item_id:
@@ -621,10 +624,10 @@ def from_dimension(d: DimensionJson) -> Dimension:
 
 
 def from_time_dimension(td: TimeDimensionJson) -> TimeDimension:
-    """A time dimension; refused without the concept the schema requires (#474).
+    """A time dimension; refused without the concept the schema requires.
 
-    A missing format is not refused: its type has a default the model holds
-    (#507), and `_losses.ASSUMPTIONS` records that the read supplied it.
+    A missing format is not refused: its type has a default the model holds,
+    and `_losses.ASSUMPTIONS` records that the read supplied it.
 
     Raises:
         SdmxConformanceError: If the concept is missing.
@@ -897,7 +900,7 @@ def from_data_consumer_scheme(s: DataConsumerSchemeJson) -> DataConsumerScheme:
 
 
 def from_organisation_unit_scheme(s: OrganisationUnitSchemeJson) -> OrganisationUnitScheme:
-    """An organisation unit scheme, refused at a version SDMX-JSON does not allow it (#469).
+    """An organisation unit scheme, refused at a version SDMX-JSON does not allow it.
 
     Raises:
         SdmxConformanceError: If its version is not ``1.0``. SDMX-JSON derives
@@ -938,7 +941,7 @@ def from_provision_agreement(pa: ProvisionAgreementJson, maintainer: Agency) -> 
 
 
 def from_constraint_attachment(ca: ConstraintAttachmentJson | None) -> ConstraintAttachment:
-    """Every alternative and artefact of a `constraintAttachment` (#422), the data sources included."""
+    """Every alternative and artefact of a `constraintAttachment`, the data sources included."""
     if ca is None:
         return ConstraintAttachment()
     return ConstraintAttachment(
@@ -965,7 +968,7 @@ def _from_bound(bound: TimePeriodRangeJson | None) -> TimeBound | None:
 
 
 def from_time_range(time_range: TimeRangeJson | None) -> TimeRange | None:
-    """`afterPeriod` is a start, `beforePeriod` an end, as in SDMX-ML (#433)."""
+    """`afterPeriod` is a start, `beforePeriod` an end, as in SDMX-ML."""
     if time_range is None:
         return None
     return TimeRange(
@@ -977,7 +980,7 @@ def from_time_range(time_range: TimeRangeJson | None) -> TimeRange | None:
 
 
 def from_wire_value(value: WireRegionValue) -> RegionValue:
-    """A region value, bare or in its object form (#422)."""
+    """A region value, bare or in its object form."""
     if isinstance(value, str):
         return RegionValue(value)
     return RegionValue(
@@ -1001,7 +1004,7 @@ def _cascade(value: ValueJson) -> CascadeSelection | None:
 
 
 def from_component_value_set(c: ComponentValueSetJson) -> ComponentValueSet:
-    """A component's value set — a cube region's or a data key's (#422)."""
+    """A component's value set — a cube region's or a data key's."""
     return ComponentValueSet(
         component_id=c.id,
         values=frozenset(from_wire_value(v) for v in c.values),
@@ -1012,7 +1015,7 @@ def from_component_value_set(c: ComponentValueSetJson) -> ComponentValueSet:
 
 
 def from_cube_region(r: CubeRegionJson) -> CubeRegion:
-    """One cube region; a value set's ``include: false`` excludes its values (#422)."""
+    """One cube region; a value set's ``include: false`` excludes its values."""
     keys = [
         KeyValue(
             dimension_id=kv.id,
@@ -1059,7 +1062,7 @@ def from_data_constraint(cc: DataConstraintJson, maintainer: Agency) -> DataCons
 
 
 def from_metadata_constraint(mc: MetadataConstraintJson, maintainer: Agency) -> MetadataConstraint:
-    """A ``MetadataConstraintType`` (GH-23), every attachment alternative 2.0 allows."""
+    """A ``MetadataConstraintType``, every attachment alternative 2.0 allows."""
     attach = mc.constraint_attachment
     attachment = (
         MetadataConstraintAttachment()
@@ -1112,8 +1115,7 @@ def _hcode_ref(urn_val: str | None) -> Ref[Code] | None:
     names it; one that is present but not a code's URN is refused here.
 
     Raises:
-        SdmxConformanceError: If the code is not a code's URN. It was skipped
-            with a warning, and the node read as placing nothing (#458).
+        SdmxConformanceError: If the code is not a code's URN.
     """
     if urn_val is None:
         return None
@@ -1265,7 +1267,7 @@ def from_metadata_provision_agreement(
 
 
 def parse_date(s: str | None, *, element: str) -> date | None:
-    """A map's validity ``date-time`` → the date it starts, at midnight UTC (#496).
+    """A map's validity ``date-time`` → the date it starts, at midnight UTC.
 
     The inverse of the writer's `map_validity`. The model holds SDMX-ML 3.0's
     ``xs:date``, so any other instant, a bare date, or a timestamp with no zone
@@ -1280,7 +1282,7 @@ def parse_date(s: str | None, *, element: str) -> date | None:
 
 
 def from_map_endpoints(eps: list[MapEndpointJson] | None) -> tuple[MapEndpoint, ...]:
-    """A RepresentationMap's source or target array → its endpoints, in order (#422).
+    """A RepresentationMap's source or target array → its endpoints, in order.
 
     Each entry is a codelist (or value list) URN or a data type.
     """
@@ -1370,7 +1372,7 @@ def from_reporting_taxonomy_map(rtm: ReportingTaxonomyMapJson, maintainer: Agenc
 
 
 class _DateMapKwargs(TypedDict, closed=True):
-    """What `EpochMap` and `DatePatternMap` share — `DateMapType`'s content (#422)."""
+    """What `EpochMap` and `DatePatternMap` share — `DateMapType`'s content."""
 
     id: str
     component_maps: tuple[tuple[str, str], ...]

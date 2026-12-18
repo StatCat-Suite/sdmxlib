@@ -227,7 +227,7 @@ def _write_data_provider_scheme(parent: etree._Element, scheme: DataProviderSche
 
 
 def _write_organisation(parent: etree._Element, tag: str, item: DataConsumer | OrganisationUnit) -> None:
-    """One organisation item: annotations, names, a unit's `<Parent>`, then contacts, in the schema's order (#469)."""
+    """One organisation item: annotations, names, a unit's `<Parent>`, then contacts, in the schema's order."""
     el = etree.SubElement(parent, _s(tag))
     el.set("id", item.id)
     _helpers.write_uri(el, item)
@@ -265,7 +265,7 @@ def _write_organisation_unit_scheme(parent: etree._Element, scheme: Organisation
 
 
 def _write_metadata_provision_agreement(parent: etree._Element, mpa: MetadataProvisionAgreement) -> None:
-    """A metadata provision agreement as 2.1 provisioned metadata: an agreement over a metadataflow (#421).
+    """A metadata provision agreement as 2.1 provisioned metadata: an agreement over a metadataflow.
 
     Its provider is named as the data provider of the same id, which is where
     `with_providers_merged` writes it.
@@ -321,10 +321,10 @@ def _write_time_dimension(parent: etree._Element, td: TimeDimension, position: i
     ``position`` is 1-based over the whole dimension list. 2.1 states it
     explicitly because the time dimension is a *separate element* from the
     ordinary dimensions, so its place in the key cannot be read off document
-    order the way theirs can. The writer computed positions for dimensions and
-    the measure dimension and omitted this one, so a document stating
-    ``position="6"`` came back without it (#237).
+    order the way theirs can. Left out, a document stating ``position="6"``
+    would come back without it.
     """
+    # Regression: #237.
     el = etree.SubElement(parent, _s("TimeDimension"))
     el.set("id", td.id)
     _helpers.write_uri(el, td)
@@ -348,7 +348,7 @@ def _write_attribute_relationship(parent: etree._Element, attr: Attribute) -> No
             # which is why `Attribute` carries no `related_measure`
             # for this to fall back from (#360). Imported rather than
             # re-spelled: `_write_measure` names the measure by the same
-            # constant (#421), and two copies of the literal could drift into
+            # constant, and two copies of the literal could drift into
             # disagreeing about what 2.1 permits.
             ref.set("id", PRIMARY_MEASURE_ID_21)
         case AttachmentLevel.SERIES:
@@ -372,7 +372,7 @@ def _write_attribute_relationship(parent: etree._Element, attr: Attribute) -> No
 
 def _write_attribute(parent: etree._Element, attr: Attribute) -> None:
     # 2.1 reserves the id for its `ReportingYearStartDay`, so an attribute by
-    # that id is one; `validate` refuses one 2.1 cannot write (#422).
+    # that id is one; `validate` refuses one 2.1 cannot write.
     tag = "ReportingYearStartDay" if attr.id == REPORTING_YEAR_START_DAY else "Attribute"
     el = etree.SubElement(parent, _s(tag))
     el.set("id", attr.id)
@@ -395,7 +395,7 @@ def _write_attribute(parent: etree._Element, attr: Attribute) -> None:
 def _write_measure(parent: etree._Element, measure: Measure) -> None:
     el = etree.SubElement(parent, _s("PrimaryMeasure"))
     # 2.1 pins the id, so a 3.x measure named anything else is written under
-    # it — a conversion `formats.gaps` declares (#421). `validate` has already
+    # it — a conversion `formats.gaps` declares. `validate` has already
     # refused a DSD with more than one, so this cannot merge two measures.
     el.set("id", PRIMARY_MEASURE_ID_21)
     _helpers.write_uri(el, measure)
@@ -537,7 +537,7 @@ def _write_attachment_constraint(parent: etree._Element, ac: AttachmentConstrain
 
 
 def _write_metadata_constraint(parent: etree._Element, mc: MetadataConstraint) -> None:
-    """A `MetadataConstraint` as 2.1's ``ContentConstraint`` on metadata (GH-23).
+    """A `MetadataConstraint` as 2.1's ``ContentConstraint`` on metadata.
 
     Each region names the report structure and metadata target it restricts,
     which 2.1 requires and 3.x has no place for, so they come from the MSD the
@@ -576,7 +576,7 @@ def _write_metadata_constraint(parent: etree._Element, mc: MetadataConstraint) -
 
 
 def _write_metadata_attachment(parent: etree._Element, attachment: MetadataConstraintAttachment) -> None:
-    """2.1's ``ContentConstraintAttachmentType`` for metadata: a provider as the data provider it is in 2.1 (#421)."""
+    """2.1's ``ContentConstraintAttachmentType`` for metadata: a provider as the data provider it is in 2.1."""
     if attachment.is_empty or attachment.alternatives == ("metadata_sets",):
         return
     att_el = etree.SubElement(parent, _s("ConstraintAttachment"))
@@ -699,7 +699,7 @@ def _write_local_component_ref(parent: etree._Element, component_id: str, where:
 
 @frozen
 class _LocalMaps:
-    """What a structure map's component maps can name from inside one ``<str:StructureSet>`` (#422).
+    """What a structure map's component maps can name from inside one ``<str:StructureSet>``.
 
     Attributes:
         codelist_maps: URN → id of each codelist map written into the same
@@ -720,12 +720,13 @@ def _write_structure_map(
     The element is ``StructureMap`` whatever the source artefact is —
     ``StructureSetType`` names exactly one such child and the Source/Target
     references say what is being mapped. ``<DataStructureMap>`` and
-    ``<DataflowMap>`` exist nowhere in SDMX-ML 2.1 (#226).
+    ``<DataflowMap>`` exist nowhere in SDMX-ML 2.1.
 
     A dataflow source gets the ComponentMaps the XSD requires at least one of,
     like a structure: a dataflow stands in for the structure it publishes, so
-    its components are that structure's (#242).
+    its components are that structure's.
     """
+    # The wire-conformance defects are in #226; the dataflow source is #242.
     el = etree.SubElement(parent, _s("StructureMap"))
     el.set("id", sm.id)
     if sm.is_extension:
@@ -746,7 +747,7 @@ def _write_structure_map(
         m_el = etree.SubElement(el, _s("ComponentMap"))
         _helpers.write_annotations(m_el, comp_map.annotations)
         src_el = etree.SubElement(m_el, _s("Source"))
-        # One of each: `check_writable` refuses an N:M map for 2.1 (#422).
+        # One of each: `check_writable` refuses an N:M map for 2.1.
         source_id, target_id = comp_map.sources[0], comp_map.targets[0]
         _write_local_component_ref(
             src_el,
@@ -763,7 +764,7 @@ def _write_structure_map(
 
 
 def _write_representation_mapping(parent: etree._Element, comp_map: ComponentMap, local: _LocalMaps) -> None:
-    """A component map's ``<RepresentationMapping>``, when 2.1 can say it (#422).
+    """A component map's ``<RepresentationMapping>``, when 2.1 can say it.
 
     A codelist map written into the same structure set is named locally; a
     value map the 2.1 reader built goes back inline as the ``<ValueMap>`` it
@@ -808,7 +809,7 @@ def _write_set_members(
 ) -> None:
     """Write one set's maps, its codelist maps nameable by its structure maps.
 
-    Each by its id inside the set (#421): ``CLM`` for ``CLM@SS`` in ``SS``,
+    Each by its id inside the set: ``CLM`` for ``CLM@SS`` in ``SS``,
     which a reader turns back into ``CLM@SS``. `set_id` is None for a set this
     library invents, inside which a map keeps its own id.
     """
@@ -846,7 +847,7 @@ def _write_structure_sets(parent: etree._Element, msg: StructureMessage) -> None
 
     A `StructureSet` in the message is written as itself — its own id, name,
     validity dates and grouping — because 2.1 makes the container a
-    maintainable and discarding it would change the document (#239).
+    maintainable and discarding it would change the document.
 
     Maps belonging to no declared set still need a home, since 2.1 has nowhere
     else to put them: those are grouped by agency and version into a synthetic
@@ -905,7 +906,7 @@ def _synthetic_sets(orphans: list[_Map]) -> list[tuple[StructureSet, list[_Map]]
 
     2.1 has nowhere else to put a map. One wrapper per agency, version,
     validity and external reference: what a 2.1 reader gives a map is its
-    set's, so a map's own come back only from a set that carries them (#421).
+    set's, so a map's own come back only from a set that carries them.
     A second wrapper of one agency and version gets a numbered id.
     """
     groups: dict[tuple[object, ...], list[_Map]] = {}
@@ -997,25 +998,19 @@ def _write_hierarchical_code(parent: etree._Element, hc: HierarchicalCode) -> No
 def _write_coding_format(cf_el: etree._Element, cf: Facet) -> None:
     """Set the attributes ``CodingTextFormatType`` permits on a Level format.
 
-    It restricts SimpleComponentTextFormatType, but far less than this writer
-    once assumed: textType, isSequence, interval, startValue, endValue,
-    minLength, maxLength, minValue, maxValue and pattern are all allowed, and
-    only ``decimals`` and the three time facets are prohibited. The writer
-    emitted the first four and dropped the rest behind a comment claiming they
-    "aren't permitted" — they are, and the 3.0 writer had been emitting them
-    all along, so one hierarchy lost facets in 2.1 and kept them in 3.0 (#230).
-
-    **#230 half-landed**, which #354's field census found: it restored
-    minLength / maxLength / pattern and left ``minValue`` / ``maxValue`` out,
-    so those two kept the exact loss #230 was about. They are `use="optional"`
-    on `CodingTextFormatType` like the rest.
+    It restricts SimpleComponentTextFormatType only a little: textType,
+    isSequence, interval, startValue, endValue, minLength, maxLength,
+    minValue, maxValue and pattern are all allowed, each `use="optional"`, and
+    only ``decimals`` and the three time facets are prohibited. The 3.0 writer
+    emits them all, so writing fewer here would make one hierarchy lose facets
+    in 2.1 and keep them in 3.0.
 
     The bounds go through `xsd_num`, not ``str``. `CodingTextFormatType` types
     them ``xs:positiveInteger``, so ``str(1.0)`` emits ``"1.0"`` — rejected by
-    the XSD *and* by this library's own reader. That is #243's finding about
-    `EnumerationFormat` recurring verbatim here, on a code path it did not
-    reach.
+    the XSD *and* by this library's own reader, as on `EnumerationFormat`.
     """
+    # Regressions: #230 (the dropped facets; #354's field census found minValue /
+    # maxValue still missing) and #243 (the float bound on EnumerationFormat).
     for name, value in coding_format_attrs(cf).items():
         cf_el.set(name, value)
 
@@ -1100,7 +1095,7 @@ def _write_hierarchy_body(hcl_el: etree._Element, h: Hierarchy, hcl_id: str) -> 
     """Emit the nested ``<str:Hierarchy>`` inside the open container `hcl_id`.
 
     With the id it has inside that container: ``H`` for ``H@HCL_AGE`` in
-    ``HCL_AGE``, which a reader turns back into ``H@HCL_AGE`` (#421).
+    ``HCL_AGE``, which a reader turns back into ``H@HCL_AGE``.
     """
     hier_el = etree.SubElement(hcl_el, _s("Hierarchy"))
     hier_el.set("id", inner_id(h.id, hcl_id) or h.id)
@@ -1144,7 +1139,7 @@ def _write_metadataflow(parent: etree._Element, mdf: Metadataflow) -> None:
     than the 3.0 form, which also requires one or more ``<Target>`` elements —
     2.1 has no Target here at all, so a metadataflow's targets have no 2.1
     representation and are dropped. `validation` records that rather than
-    letting it pass unremarked (#225).
+    letting it pass unremarked.
     """
     el = etree.SubElement(parent, _s("Metadataflow"))
     _helpers.write_maintainable_attrs(el, mdf)
@@ -1180,7 +1175,7 @@ def _write_metadata_attribute(parent: etree._Element, attr: MetadataAttribute) -
 
 
 def _write_target_object(parent: etree._Element, obj: TargetObject) -> None:
-    """One target object of a ``<str:MetadataTarget>``, as the element its kind names (#422)."""
+    """One target object of a ``<str:MetadataTarget>``, as the element its kind names."""
     kind_el = etree.SubElement(parent, _s(obj.kind))
     kind_el.set("id", obj.id)
     if obj.uri is not None:
@@ -1203,7 +1198,7 @@ def _write_metadata_structure(parent: etree._Element, msd: MetadataStructure) ->
 
     An MSD with no reporting layer — one built for 3.0, or read from it — is
     written with one invented and marked (`_synthetic_report_layer`), which a
-    2.1 reader drops again (#421).
+    2.1 reader drops again.
     """
     el = etree.SubElement(parent, _s("MetadataStructure"))
     _helpers.write_maintainable_attrs(el, msd)
@@ -1240,7 +1235,7 @@ def _write_metadata_structure(parent: etree._Element, msd: MetadataStructure) ->
 
 
 def _synthetic_report_layer(msd: MetadataStructure) -> tuple[tuple[MetadataTarget], tuple[ReportStructure]]:
-    """The 2.1 reporting layer for an MSD that has none: any object, every attribute (#421).
+    """The 2.1 reporting layer for an MSD that has none: any object, every attribute.
 
     Marked, so the reader drops it and a 3.x MSD comes back as itself.
     """
@@ -1300,7 +1295,7 @@ _SECTIONS: list[tuple[str, list[SectionEntry]]] = [
     ("MetadataStructures", [section_entry(lambda m: m.metadata_structures, _write_metadata_structure)]),
     ("DataStructures", [section_entry(lambda m: m.data_structures, _write_data_structure)]),
     # After the StructureSets written beside `DataStructures`, as 2.1's
-    # `StructuresType` sequences them (GH-24).
+    # `StructuresType` sequences them.
     ("ReportingTaxonomies", [section_entry(lambda m: m.reporting_taxonomies, _helpers.write_reporting_taxonomy)]),
     (
         "Constraints",
@@ -1330,7 +1325,7 @@ def write(msg: StructureMessage, *, pretty_print: bool = False) -> bytes:
         xml_bytes = write(msg, pretty_print=True)  # indented output
 
     A draft (`1.0.0-draft`) has no 2.1 form and is left out, with whatever in
-    the message references it; `sdmxlib.dropped(msg, "2.1")` names each (#424).
+    the message references it; `sdmxlib.dropped(msg, "2.1")` names each.
     """
     return write_kept(without_dropped(msg, "2.1"), pretty_print=pretty_print)
 
@@ -1339,13 +1334,14 @@ def write_kept(msg: StructureMessage, *, pretty_print: bool = False) -> bytes:
     """`write` for a message `without_dropped` has already narrowed to SDMX-ML 2.1.
 
     `serialize` leaves out what 2.1 cannot hold before it validates, then
-    calls this: through `write`, the same walk ran twice, and it was half the
-    cost of a 2.1 DSD write (#464).
+    calls this: through `write`, the same walk would run twice, at half the
+    cost of a 2.1 DSD write.
 
     Raises:
         ValidationError: If a metadata constraint has regions and no resolved
             metadata structure to take their 2.1 report and target from.
     """
+    # The measurement is in #464.
     unlayered = [
         ValidationIssue(path=f"MetadataConstraint:{mc.id}.regions", message=f"no SDMX-ML 2.1 report layer: {found}")
         for mc in msg.metadata_constraints
@@ -1354,12 +1350,12 @@ def write_kept(msg: StructureMessage, *, pretty_print: bool = False) -> bytes:
     if unlayered:
         raise ValidationError(unlayered)
     # 2.1 has no codelist extension: an extending codelist is written with the
-    # codes it inherits (#421). `validate` refuses one whose extended codelists
+    # codes it inherits. `validate` refuses one whose extended codelists
     # cannot be found, before any of this runs.
     codelists = [_plain(codelist).apply_extensions(msg.codelists) for codelist in msg.codelists]
     msg = evolve(msg, codelists=ArtefactList(codelists))
     # 2.1 has no metadata provider: an agency's are written in its data
-    # provider scheme, marked for the reader to take back out (#421).
+    # provider scheme, marked for the reader to take back out.
     msg = with_providers_merged(msg)
     with hierarchy_containers(_hcl_of(msg)):
         return _write_document(msg, pretty_print=pretty_print)
@@ -1371,7 +1367,7 @@ def _plain(codelist: Codelist) -> Codelist:
     2.1 has no geographic codelist and writes one as a plain `Codelist`
     anyway, which `formats.gaps` declares. Converting first is what lets it
     inherit codes that are not geographic, as 3.x allows: a
-    `GeographicCodelist` itself holds only feature-set codes (#421).
+    `GeographicCodelist` itself holds only feature-set codes.
     """
     if type(codelist) is Codelist or not codelist.extensions:
         return codelist
@@ -1382,7 +1378,7 @@ def _hcl_of(msg: StructureMessage) -> dict[str, str]:
     """Hierarchy URN → the declared HierarchicalCodelist that claims it.
 
     What `_write_hierarchical_codelists` nests each hierarchy in, so a node
-    reference names the container the document actually has (#439).
+    reference names the container the document actually has.
     """
     return {str(ref.urn): hcl.id for hcl in msg.hierarchical_codelists for ref in hcl.hierarchies}
 

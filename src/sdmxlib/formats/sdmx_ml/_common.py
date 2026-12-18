@@ -25,14 +25,14 @@ from sdmxlib.model.representation import Facet
 from sdmxlib.model.validation import SdmxConformanceError
 
 #: ``<com:AnnotationType>`` the 2.1 writer puts on a ``ContentConstraint`` that
-#: constrains metadata when nothing else in it says so (GH-23): one attached to a
+#: constrains metadata when nothing else in it says so: one attached to a
 #: provider or an agreement, with no region, reads the same as a data constraint.
 #: The reader reads a marked one as a `MetadataConstraint` and drops the mark.
 METADATA_CONSTRAINT_TYPE = "sdmxlib:metadata-constraint"
 
 
 #: Why a 2.1 attachment constraint on metadata is refused (`ReaderHelpers.constrains_metadata`). A
-#: 2.1 content constraint on metadata reads as a `MetadataConstraint` (GH-23).
+#: 2.1 content constraint on metadata reads as a `MetadataConstraint`.
 METADATA_CONSTRAINT = (
     "a 2.1 attachment constraint on metadata, which sdmxlib does not read; a content constraint on "
     "metadata reads as a MetadataConstraint"
@@ -63,9 +63,10 @@ class SectionEntry(NamedTuple):
     Storage erases the artefact type to `Any`, but entries are built through
     `section_entry`, which binds the two sides to one type variable — so the
     erasure happens *after* the pairing has been checked, at the one place the
-    mistake is actually made. See #210.
+    mistake is actually made.
     """
 
+    # The design is argued in #210.
     # Erased per-entry type parameter — see the sibling in sdmx_json/writer.py.
     # One section also passes the *message* itself (SDMX-ML 2.1 wraps
     # hierarchies in a single container), so no artefact bound would fit.
@@ -100,8 +101,8 @@ def xsd_num(value: float | None) -> str | None:
     Formats via `Decimal` rather than ``str`` because the XSD types these
     bounds ``xs:decimal``, which forbids exponent notation — and Python's
     ``str`` switches to it below about 1e-4 and above 1e16. ``str(3.36e-33)``
-    produced ``"3.359122329597789e-33"``, which every SDMX-ML version rejects
-    (#224). ``Decimal(str(v))`` round-trips the float's repr exactly, so
+    produced ``"3.359122329597789e-33"``, which every SDMX-ML version rejects.
+    ``Decimal(str(v))`` round-trips the float's repr exactly, so
     ordinary values are unchanged.
 
     Args:
@@ -110,11 +111,12 @@ def xsd_num(value: float | None) -> str | None:
     An integral value is rendered without a fractional part. That is not
     cosmetic: ``EnumerationFormat`` restricts ``startValue`` / ``endValue`` to
     ``xs:integer`` where ``TextFormat`` allows ``xs:decimal``, so ``0.0``
-    is rejected there and ``0`` is accepted by both (#243).
+    is rejected there and ``0`` is accepted by both.
 
     Returns:
         A decimal literal without an exponent, or None.
     """
+    # Regressions: #224 (exponent notation) and #243 (``0.0`` as an ``xs:integer``).
     if value is None:
         return None
     number = Decimal(str(value))
@@ -122,7 +124,7 @@ def xsd_num(value: float | None) -> str | None:
 
 
 #: How a text format's ``isMultiLingual`` applies, by the type its context
-#: gives it (#503): a basic component's (`BasicComponentTextFormatType`) may
+#: gives it: a basic component's (`BasicComponentTextFormatType`) may
 #: be multilingual, defaulting as `MULTILINGUAL_DEFAULT` says; every other
 #: text format prohibits it.
 type TextKind = Literal["basic", "other"]
@@ -137,13 +139,14 @@ _BASIC: dict[str, frozenset[str]] = {
 }
 
 
+# Minimal output is #503; the FMR ``maxOccurs`` misreading is GH-443.
 #: An SDMX-ML 3.x attribute a writer states at its schema default when asked,
-#: for a consumer that reads its absence wrongly. Output is otherwise minimal
-#: (#503), so each name here is a consumer's misreading, recorded:
+#: for a consumer that reads its absence wrongly. Output is otherwise minimal,
+#: so each name here is a consumer's misreading, recorded:
 #:
 #: - ``"MetadataAttribute/@maxOccurs"``: FMR 12.5.0 reads a metadata
 #:   attribute with no ``maxOccurs`` as unbounded, where the XSD defaults it
-#:   to 1, and serves ``0..1`` back as ``0..unbounded`` (GH-443).
+#:   to 1, and serves ``0..1`` back as ``0..unbounded``.
 type StatedDefault = Literal["MetadataAttribute/@maxOccurs"]
 
 
@@ -151,12 +154,12 @@ type StatedDefault = Literal["MetadataAttribute/@maxOccurs"]
 STATED_DEFAULTS: frozenset[StatedDefault] = frozenset({"MetadataAttribute/@maxOccurs"})
 
 
-#: What ``TextFormatType`` defaults ``isMultiLingual`` to: SDMX 3.1 flipped it (#503).
+#: What ``TextFormatType`` defaults ``isMultiLingual`` to: SDMX 3.1 flipped it.
 MULTILINGUAL_DEFAULT: dict[str, bool] = {"2.1": True, "3.0": True, "3.1": False}
 
 
 #: The element that owns a ``TextFormat`` → the ``textType`` its type defaults
-#: or fixes (#503). A reader fills it in when absent, and a writer leaves it out.
+#: or fixes. A reader fills it in when absent, and a writer leaves it out.
 _TEXT_TYPE: dict[str, dict[str, str]] = {
     "2.1": {
         "Concept": "String",
@@ -194,7 +197,7 @@ def _owner(tag: str, holder: etree._Element) -> str:
 
 
 def text_kind(version: str, tag: str, holder: etree._Element) -> TextKind:
-    """Whether the text format `tag` under `holder` is a basic component's, which may be multilingual (#503).
+    """Whether the text format `tag` under `holder` is a basic component's, which may be multilingual.
 
     Read off the tree, so the reader and the writer, which is building the
     same tree, agree without being told. A 2.1 ``ToTextFormat`` is typed
@@ -206,7 +209,7 @@ def text_kind(version: str, tag: str, holder: etree._Element) -> TextKind:
 
 
 def text_type_default(version: str, tag: str, holder: etree._Element) -> str | None:
-    """The ``textType`` the text format `tag` under `holder` defaults or fixes; None if it has none (#503)."""
+    """The ``textType`` the text format `tag` under `holder` defaults or fixes; None if it has none."""
     owner = _owner(tag, holder)
     if owner == "ToTextFormat":
         return "String"
@@ -217,7 +220,7 @@ def core_enumeration_format(concept: Concept) -> Facet | None:
     """A concept's `enumeration_format`, where its core representation can carry one.
 
     ``ConceptRepresentation`` puts ``EnumerationFormat`` beside an
-    ``Enumeration`` only; a text format leaves nowhere to write it (#422).
+    ``Enumeration`` only; a text format leaves nowhere to write it.
     """
     return concept.enumeration_format if isinstance(concept.core_representation, Ref) else None
 
@@ -228,8 +231,8 @@ def coding_format_attrs(facet: Facet) -> dict[str, str]:
     A restriction of the ordinary text format: `decimals`, `isMultiLingual` and
     the three time facets are prohibited, and `gaps.py` reports them. The
     numeric bounds go through `xsd_num`, because the type makes them
-    ``xs:positiveInteger`` and ``str(1.0)`` is ``"1.0"``, which it rejects
-    (#243, #364). Shared by the 2.1 and 3.x writers, which each had a copy.
+    ``xs:positiveInteger`` and ``str(1.0)`` is ``"1.0"``, which it rejects.
+    Shared by the 2.1 and 3.x writers.
     """
     attrs_out: dict[str, str | None] = {
         "textType": str(facet.type) if facet.type is not None else None,
@@ -268,7 +271,7 @@ class ReferenceFields(TypedDict):
 
 
 class ReferenceAttrs(ReferenceFields, closed=True):
-    """The external-reference keywords every maintainable's constructor takes (#422).
+    """The external-reference keywords every maintainable's constructor takes.
 
     Closed (PEP 728): unpacked into constructors, and only a closed TypedDict
     is known to hold no other key.
@@ -276,7 +279,7 @@ class ReferenceAttrs(ReferenceFields, closed=True):
 
 
 def component_id(el: etree._Element, concept: Ref[Concept] | None) -> str:
-    """A component's ``@id``, or its concept's: the schema's default when it is omitted (#477).
+    """A component's ``@id``, or its concept's: the schema's default when it is omitted.
 
     ``ComponentBaseType`` makes the id optional in 2.1, 3.0 and 3.1: "if this
     identifier is not supplied, then it is assumed to be the same as the
@@ -317,8 +320,8 @@ def hierarchy_containers(hcl_of: Mapping[str, str]) -> Generator[None]:
 
 
 #: `xs:boolean`'s lexical space: ``1`` and ``0`` are as valid as the words.
-#: Read inline at a dozen sites, four rules had grown up, and ``leveled="1"``
-#: read false while ``isInclusive="0"`` read true (#458).
+#: Every boolean attribute is read through this one table, so ``leveled="1"``
+#: and ``isInclusive="0"`` read as the schema says.
 _XS_BOOLEAN = {"true": True, "1": True, "false": False, "0": False}
 
 
@@ -334,7 +337,7 @@ def required_flag(el: etree._Element, attribute: str) -> bool:
 
 
 def node_level(levels_by_id: Mapping[str, Level], level_id: str) -> Level | None:
-    """The level a hierarchical code names, or None when its hierarchy defines no such level (#501).
+    """The level a hierarchical code names, or None when its hierarchy defines no such level.
 
     A reference to nothing cannot be held, so the node is read with no level.
     It is not dropped silently: `_losses.LOSSES` counts each such reference, so

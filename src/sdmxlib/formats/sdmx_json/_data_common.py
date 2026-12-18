@@ -36,7 +36,7 @@ from .structure_values import AnnotationJson, annotation_dict
 ComponentKind = Literal["dimension", "attribute"]
 
 
-# ── FREQ-driven multi-period bounds (issue #149) ──────────────────────────────
+# ── FREQ-driven multi-period bounds ──────────────────────────────────────────
 #
 # A bare TIME_PERIOD id like ``"2021"`` is only a *start anchor*; the period's
 # length comes from the FREQ dimension's code (``A`` = 1 year, ``A5`` = 5 years,
@@ -158,7 +158,7 @@ def _bounds_from_anchor(period_id: str, duration: _Duration | None) -> tuple[str
 
 
 class AnnotationPool:
-    """The message's ``structure.annotations``, and the indices into it (#366).
+    """The message's ``structure.annotations``, and the indices into it.
 
     SDMX-JSON does not repeat an annotation object on every value that carries
     it. The structure block holds one array of annotation *objects*, and each
@@ -236,10 +236,12 @@ class ComponentTable:
     Calling `materialize` here instead read every code of every enumerated
     component on every message once the DSD came from a `LocalRegistry` —
     1.4 s to write one observation against a 200k-code geography, where the
-    same DSD with eager codelists took 3 ms (#410). Looking each code up as it
+    same DSD with eager codelists took 3 ms. Looking each code up as it
     arrived would be one round trip per distinct value, which is the same
     mistake at the other end of the scale.
     """
+
+    # The measurement is in #410.
 
     def __init__(
         self,
@@ -263,7 +265,7 @@ class ComponentTable:
         self._lang = normalize_tag(lang)
         self._kind = kind
         self._time_dim_id = time_dim_id
-        # FREQ-driven period bounds (issue #149): the frequency dimension id,
+        # FREQ-driven period bounds: the frequency dimension id,
         # its observed codes' annotation-derived duration overrides (filled
         # by `_resolve_codes`, alongside their labels), and the accumulated
         # TIME_PERIOD id → set of co-occurring FREQ ids seen while streaming.
@@ -341,11 +343,12 @@ class ComponentTable:
         """Fill each observed value's name, ``parent`` and annotations.
 
         Every enumerated component's codes in one `codes_for_all`, over the ids
-        this message observed, which is why it is deferred to here (#410). For
-        a DSD from a store that is one read, not three statements per component
-        (#441). Annotations are registered in position order, so the pool's
+        this message observed, which is why it is deferred to here. For
+        a DSD from a store that is one read, not three statements per component.
+        Annotations are registered in position order, so the pool's
         indices are deterministic for a given input.
         """
+        # The one-read measurement is in #441.
         requests = {cid: (cl, self._codes[cid].keys()) for cid, cl in self._codelists.items() if self._codes[cid]}
         for component_id, found in codes_for_all(requests).items():
             entries = self._codes[component_id]
@@ -362,7 +365,7 @@ class ComponentTable:
     def _fill_entry(self, entry: dict[str, object], code: Code) -> None:
         """Write one resolved *code*'s name, ``parent`` and annotations into *entry*."""
         entry["name"] = code.name._text_or_any(self._lang) or code.id
-        # A value's hierarchy edge (#365). `parent` is a first-class property of
+        # A value's hierarchy edge. `parent` is a first-class property of
         # this object in the 1.0, 2.0 and 2.1 data schemas, and omitting it made
         # every hierarchical codelist arrive flat: the .Stat Data Explorer groups
         # row headers with
@@ -382,7 +385,7 @@ class ComponentTable:
         # clean-looking document with a silently missing hierarchy.
         if code.parent_id is not None:
             entry["parent"] = code.parent_id
-        # The code's annotations, as indices into the shared pool (#366). This
+        # The code's annotations, as indices into the shared pool. This
         # is how a consumer gets a value's ORDER, NOT_DISPLAYED and the rest —
         # the *type* vocabulary is the annotation creator's, not SDMX's ("the
         # types are not enumerated, as these can be specified by the user or
@@ -747,7 +750,7 @@ def stream_data_set(
     freq_dim_id = frequency_dimension_id(dsd)
     # One pool for the whole structure block — the two tables emit integer
     # indices into it, and an index is meaningless without knowing which array
-    # it indexes (#366).
+    # it indexes.
     annotations = AnnotationPool()
     # Registered first, so its indices are fixed before the dataSet head is written.
     flow_annotations = dataflow_annotations(annotations, dataflow)
@@ -1069,7 +1072,7 @@ def _wire_position(raw: object, *, what: str) -> int:
     rather than `list[Any]` forces, and the narrowing is worth having on its
     own: `int(raw)` on a payload whose slot is an array raised a bare
     `TypeError` straight out of `sdmxlib.formats.parse`, which is the very
-    thing `formats/_coerce` exists to stop (#247). A malformed payload is a
+    thing `formats/_coerce` exists to stop. A malformed payload is a
     parse failure, and now says so.
     """
     if isinstance(raw, str):

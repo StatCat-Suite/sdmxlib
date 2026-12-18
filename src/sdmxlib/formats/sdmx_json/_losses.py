@@ -1,4 +1,4 @@
-"""What an SDMX-JSON read could not hold, declared and detected (#422).
+"""What an SDMX-JSON read could not hold, declared and detected.
 
 The SDMX-JSON twin of `formats/sdmx_ml/_losses.py`. JSON is read through typed
 `msgspec` structs, and a struct ignores every key it does not declare, so each
@@ -17,12 +17,12 @@ of the two halves needs its own way to see what was skipped:
   caught — which hand-written rows were not, as the element census showed.
 
 SDMX-ML's third shape — content a reader decodes and the model cannot hold —
-has no JSON counterpart: every key a DTO declares is held (#422), and the JSON
+has no JSON counterpart: every key a DTO declares is held, and the JSON
 census (`tests/unit/formats/sdmx_json/test_json_census.py`) fails on one that is declared and
 never written, so a struct cannot grow a field the model drops.
 
 What a read *supplies* is declared here too, as in SDMX-ML: `ASSUMPTIONS`,
-each counted on the DTO that decoded an artefact (#474).
+each counted on the DTO that decoded an artefact.
 """
 
 import functools
@@ -131,8 +131,9 @@ def _declared(struct: type[msgspec.Struct]) -> dict[str, str]:
 
     Cached on the class, which is fixed: `msgspec.structs.fields` per object
     was most of the walk's cost — a 100,000-code codelist read in 8.7 s took
-    16.8 s with it (#422).
+    16.8 s with it.
     """
+    # The measurement is in #422.
     return dict(zip(struct.__struct_encode_fields__, struct.__struct_fields__, strict=True))
 
 
@@ -169,7 +170,7 @@ def _singular(key: str) -> str:
 
 @frozen
 class Assumption:
-    """One required construct the reader fills in when a document omits it (#474).
+    """One required construct the reader fills in when a document omits it.
 
     SDMX-ML's `Assumption`, counted on the DTO rather than with an XPath.
 
@@ -205,7 +206,7 @@ def _unrelated_usages(dto: MaintainableJson) -> int:
 
 
 def _dimensions_matched_by_case(dto: MaintainableJson) -> int:
-    """A DSD's relationship dimensions that are no dimension's id but name exactly one ignoring case (#454)."""
+    """A DSD's relationship dimensions that are no dimension's id but name exactly one ignoring case."""
     if not isinstance(dto, DataStructureJson) or dto.data_structure_components is None:
         return 0
     components = dto.data_structure_components

@@ -137,7 +137,7 @@ def _write_metadata_set(parent: etree._Element, ms: MetadataSet) -> None:
     # GenericMetadataType); its children are in the metadata-generic namespace.
     el = etree.SubElement(parent, _m("MetadataSet"))
     _write_maintainable_attrs(el, ms)
-    # `MetadataSetBaseType`'s links come before its name (#422).
+    # `MetadataSetBaseType`'s links come before its name.
     for link in ms.links:
         link_el = etree.SubElement(el, f"{{{COM}}}Link")
         link_el.set("rel", link.rel)
@@ -167,11 +167,12 @@ def _write_metadata_set(parent: etree._Element, ms: MetadataSet) -> None:
         _write_attribute(el, attr)
 
 
+# Regression: #234, where a metadataflow URN sat in <com:Structure>.
 #: Artefact class of a header URN -> the ``<com:…>`` element that may carry it.
 #: ``GenericMetadataStructureType`` is a *choice* of three, each restricted to
 #: one artefact kind by a pattern facet, so the element name is not free: a
 #: metadataflow URN inside ``<com:Structure>`` fails validation because that
-#: slot is typed ``MetadataStructureReferenceType`` (#234).
+#: slot is typed ``MetadataStructureReferenceType``.
 _HEADER_ELEMENT = {
     "MetadataStructure": "Structure",
     "Metadataflow": "StructureUsage",
@@ -350,7 +351,7 @@ def _read_metadata_set(el: etree._Element) -> MetadataSet:
     )
 
 
-#: The ``SetAttributeGroup`` attributes `MetadataSet` has no field for (GH-25).
+#: The ``SetAttributeGroup`` attributes `MetadataSet` has no field for.
 _UNMODELLED = ("action", "reportingBegin", "reportingEnd", "publicationYear", "publicationPeriod")
 
 

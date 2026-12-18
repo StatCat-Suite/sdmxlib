@@ -1,4 +1,4 @@
-"""A dimension's stated position must agree with document order (#422, #449).
+"""A dimension's stated position must agree with document order.
 
 SDMX-ML 3.x's `Dimension/@position` and SDMX-JSON's `position` are both
 optional and both "must be consistent with the position of the dimension in
@@ -12,10 +12,12 @@ A gap is not. Eurostat's SDMX 3.0 registry numbers 802 of its DSDs with a
 number missing — `ESTAT:DSB_ICTEG01(7.0)` says 1, 2, 3, 5, 6, a dimension
 removed and the rest left where they were — and the order is intact. Since
 order is all the model holds, accepting the gap loses nothing, and refusing
-it lost all 802 (#449). For the same reason the base is not fixed:
+it would lose all 802. For the same reason the base is not fixed:
 SDMX-JSON counts from 0, producers of SDMX-ML from 1, and either is
 consistent.
 """
+
+# The Eurostat count and the decision to accept gaps are in #449.
 
 from sdmxlib.model.validation import SdmxConformanceError
 

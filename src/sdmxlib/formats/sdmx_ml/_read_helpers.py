@@ -81,7 +81,7 @@ from sdmxlib.model.validation import SdmxConformanceError
 from sdmxlib.model.valuelist import ValueItem, ValueList
 from sdmxlib.model.version import is_final
 
-#: Why an Actual 2.1 content constraint on metadata is refused (GH-23).
+#: Why an Actual 2.1 content constraint on metadata is refused.
 ACTUAL_METADATA_CONSTRAINT = (
     "an Actual 2.1 content constraint on metadata, which states what metadata is held; SDMX 3.x's "
     "MetadataConstraint is Allowed only, so it has no form there"
@@ -126,8 +126,10 @@ class ReaderHelpers:
     with 210 statements, and that score was earned rather than an artifact: it
     erased signatures behind ``Callable[...]`` fields and needed three Protocol
     classes — `_ResolveRef`, `_ResolveRefText`, `_ReadRepresentation` — to
-    express generic members a method gets for free. Those are now gone. See #209.
+    express generic members a method gets for free.
     """
+
+    # The measurement (no performance cost) is in #209.
 
     def __init__(self, *, com: str, str_: str, has_is_final: bool, has_links: bool) -> None:
         """Bind the common and structure namespace URIs and pre-build the hot tags.
@@ -148,7 +150,7 @@ class ReaderHelpers:
         self._ns = {"com": com, "str": str_}
 
     def read_reference_attrs(self, el: etree._Element) -> ReferenceAttrs:
-        """A maintainable's ``isExternalReference``, ``serviceURL`` and ``structureURL`` (#422)."""
+        """A maintainable's ``isExternalReference``, ``serviceURL`` and ``structureURL``."""
         return {
             "is_external_reference": flag(el, "isExternalReference"),
             "service_url": el.get("serviceURL"),
@@ -158,11 +160,11 @@ class ReaderHelpers:
         }
 
     def read_is_partial(self, el: etree._Element) -> bool:
-        """An item scheme's ``isPartial`` (#422)."""
+        """An item scheme's ``isPartial``."""
         return flag(el, "isPartial")
 
     def read_legacy_is_final(self, el: etree._Element) -> bool | None:
-        """2.1's `@isFinal` where it disagrees with the version, else None (#424).
+        """2.1's `@isFinal` where it disagrees with the version, else None.
 
         Finality is derived from the version (`MaintainableArtefact.is_final`),
         so the attribute is only information when it says something else — a
@@ -172,10 +174,10 @@ class ReaderHelpers:
         An absent attribute is `false`, the 2.1 XSD's default. A 3.x document
         has no `isFinal` at all, so it is not read there.
 
-        Every maintainable that 2.1 gives an `isFinal` needs this. Six read it
-        and eleven did not, so a `isFinal="true"` codelist round-tripped and an
-        otherwise identical concept scheme silently came back false (#357).
+        Every maintainable that 2.1 gives an `isFinal` needs this, or a
+        `isFinal="true"` artefact silently comes back false.
         """
+        # Regression: #357, where a concept scheme lost its isFinal.
         if not self.has_is_final:
             return None
         stated = flag(el, "isFinal")
@@ -190,8 +192,9 @@ class ReaderHelpers:
         An empty element is read as the empty text it is, never skipped: a
         blank name is the validator's to refuse, as it is when SDMX-JSON
         spells it ``""``, rather than vanishing in one format and not the
-        other (#452).
+        other.
         """
+        # The argument is in #452.
         return xml_texts(el.findall(f"{prefix}:{child_tag}", namespaces=self._ns), child_tag)
 
     @staticmethod
@@ -212,7 +215,7 @@ class ReaderHelpers:
         return text_type_default(sdmx_ml_version(tf_el), etree.QName(tf_el).localname, holder)
 
     def read_occurs(self, rep_el: etree._Element | None) -> tuple[int, int | None]:
-        """A representation's `minOccurs` / `maxOccurs` (#422), 1 when absent; None is unbounded."""
+        """A representation's `minOccurs` / `maxOccurs`, 1 when absent; None is unbounded."""
         if rep_el is None:
             return 1, 1
         max_text = rep_el.get("maxOccurs")
@@ -220,12 +223,12 @@ class ReaderHelpers:
         return self.read_int(rep_el, "minOccurs", default=1), max_occurs
 
     def read_child_uri(self, el: etree._Element | None, child_tag: str) -> str | None:
-        """The ``@uri`` of `el`'s ``str:`` child `child_tag` — a component list's (#422)."""
+        """The ``@uri`` of `el`'s ``str:`` child `child_tag` — a component list's."""
         child = None if el is None else el.find(f"str:{child_tag}", namespaces=self._ns)
         return None if child is None else child.get("uri")
 
     def read_links(self, el: etree._Element) -> tuple[Link, ...]:
-        """`el`'s ``<com:Link>`` children, in order — SDMX 3.x's; a 2.1 element has none (#422)."""
+        """`el`'s ``<com:Link>`` children, in order — SDMX 3.x's; a 2.1 element has none."""
         if not self.has_links:
             return ()
         return tuple(
@@ -239,7 +242,7 @@ class ReaderHelpers:
         )
 
     def read_child_links(self, el: etree._Element | None, child_tag: str) -> tuple[Link, ...]:
-        """The links of `el`'s ``str:`` child `child_tag` — a component list's (#422)."""
+        """The links of `el`'s ``str:`` child `child_tag` — a component list's."""
         child = None if el is None else el.find(f"str:{child_tag}", namespaces=self._ns)
         return () if child is None else self.read_links(child)
 
@@ -257,7 +260,7 @@ class ReaderHelpers:
         for ann_el in anns_el.findall("com:Annotation", namespaces=self._ns):
             title_el = ann_el.find("com:AnnotationTitle", namespaces=self._ns)
             type_el = ann_el.find("com:AnnotationType", namespaces=self._ns)
-            # Every non-empty one, with its language (#422). Empty elements carry
+            # Every non-empty one, with its language. Empty elements carry
             # nothing — Eurostat ships ~830,000 of them — and are not a URL.
             urls = [
                 AnnotationURL(url_el.text, optional_xml_tag(url_el, "AnnotationURL"))
@@ -265,7 +268,7 @@ class ReaderHelpers:
                 if url_el.text and url_el.text.strip()
             ]
             # 3.0 added AnnotationValue; a 2.1 document has no such element, so
-            # `find` returns None and this needs no version branch (#368).
+            # `find` returns None and this needs no version branch.
             value_el = ann_el.find("com:AnnotationValue", namespaces=self._ns)
             text_els = [t for t in ann_el.findall("com:AnnotationText", namespaces=self._ns) if t.text]
             items.append(
@@ -287,8 +290,9 @@ class ReaderHelpers:
         ``int(el.get(...))`` on document text raises a bare ``ValueError`` for
         anything that is not a numeral, which escaped `parse` as itself — an
         empty ``minOccurs=""`` was enough. The value comes from the payload, so
-        a bad one means the payload cannot be read (#247).
+        a bad one means the payload cannot be read.
         """
+        # The fuzzing that found it is #247.
         raw = el.get(attr)
         if raw is None:
             return default
@@ -322,12 +326,12 @@ class ReaderHelpers:
                 fallback.
 
         **``@package`` and ``@class`` are optional, and omitting them is not a
-        malformed document** (#240). Across the 2.1 schemas `package` is
+        malformed document.** Across the 2.1 schemas `package` is
         optional on 97 ref types and required on 10, and 83 of them declare a
         ``fixed=`` value — XSD's way of saying "you may leave this out, the
-        schema supplies it". This required both and returned `None` without
-        them, so the caller stored `None` and the reference vanished: no
-        exception, no warning, and a document that validates.
+        schema supplies it". Requiring both would return `None` without them,
+        and the reference would vanish from a document that validates, with no
+        exception and no warning.
 
         `expected` is that ``fixed=``, in Python. It is the same witness
         `resolve_ref` already uses as a conformance guard, so supplying the
@@ -339,6 +343,7 @@ class ReaderHelpers:
         behaviour. That is right: those must self-describe, because nothing
         else knows what they point at.
         """
+        # Regression: #240, where a <Ref> without @package was dropped.
         # Required on every 2.1 maintainable and item ref type; read as "",
         # the reference was silently dropped (#474).
         agency = required(ref_el, "agencyID")
@@ -359,7 +364,7 @@ class ReaderHelpers:
             # 3.0, where the Hierarchy is the maintainable and owns the node —
             # so the parent is the hierarchy, with the HCL's agency and version
             # and the id `member_id` gives it, exactly as `_read_hierarchies`
-            # builds it (#439, #421).
+            # builds it.
             parent_id = member_id(container, parent_id)
         if parent_id:
             # Item URN: id_ is the item, parent_id is the maintainable container
@@ -388,7 +393,7 @@ class ReaderHelpers:
         the artefact class the containing field expects (``Concept``,
         ``Codelist``, ``DataStructure``, …), so the returned ``Ref[T]`` carries
         a real type rather than ``Ref[object]``. The parsed URN is
-        ``SdmxUrn[object]``, as ``SdmxUrn.parse`` returns it (#399); callers
+        ``SdmxUrn[object]``, as ``SdmxUrn.parse`` returns it; callers
         only see ``Ref[T]``. Genuinely heterogeneous refs (a categorisation
         source, a metadata target) pass ``object``, which disables the guard.
         See ``docs/design/phantom-generics.md``.
@@ -406,7 +411,7 @@ class ReaderHelpers:
 
         def _checked(urn: SdmxUrn[Any], tag: str) -> Ref[T]:
             _require_urn_class(urn, cls, tag)
-            # Bound to the document's index, which the reader names (#492): it
+            # Bound to the document's index, which the reader names: it
             # finds what the URN names on access, wherever the document defines it.
             return Ref.unresolved(urn)
 
@@ -428,9 +433,10 @@ class ReaderHelpers:
 
         3.x writes it as the element's own text. 2.1's `ReferenceType` is a
         choice of ``<Ref>``, ``<Ref>`` then ``<URN>``, or ``<URN>`` alone —
-        and the reader looked only for ``<Ref>``, so a schema-valid document
-        using the last lost every reference in it with nothing reported (#422).
+        and all three are read: reading only ``<Ref>`` would lose every
+        reference in a schema-valid document using the last, with nothing reported.
         """
+        # Regression: #422.
         urn_el = container_el.find("URN")
         holder = container_el if urn_el is None else urn_el
         return (holder.text or "").strip()
@@ -458,9 +464,10 @@ class ReaderHelpers:
 
         Under its versioned URN alone. A version-less "latest" key too would
         bind a 2.1 ``<URN>`` that omits the version to whichever version the
-        message holds, where #476 says an omitted version never means latest;
-        such a reference stays unresolved.
+        message holds, where an omitted version never means latest; such a
+        reference stays unresolved.
         """
+        # The 2.1 XSD defaults an omitted version to 1.0: #476.
         package = artefact_type.sdmx_package
         cls = artefact_type.sdmx_class
         urn = SdmxUrn.make(
@@ -510,7 +517,7 @@ class ReaderHelpers:
             self.index_artefact(index, obj, artefact_type)
 
     def read_text_format(self, tf_el: etree._Element) -> Facet:
-        """`tf_el` as a `Facet`; an absent ``isMultiLingual`` is its type's default, where it has one (#503).
+        """`tf_el` as a `Facet`; an absent ``isMultiLingual`` is its type's default, where it has one.
 
         An absent ``textType`` is its context's default or fixed value, as
         an absent ``isMultiLingual`` is.
@@ -542,7 +549,7 @@ class ReaderHelpers:
             time_interval=tf_el.get("timeInterval"),
             start_time=tf_el.get("startTime"),
             end_time=tf_el.get("endTime"),
-            # SDMX 3.x only (#422); a 2.1 format has none, and finds none.
+            # SDMX 3.x only; a 2.1 format has none, and finds none.
             sentinel_values=tuple(
                 SentinelValue(
                     value=required(sentinel_el, "value"),
@@ -613,8 +620,8 @@ class ReaderHelpers:
         """`read_representation` for a component a codelist *or* a `ValueList` may enumerate.
 
         SDMX 3.x types the ``<Enumeration>`` as ``AnyCodelistReferenceType``,
-        which admits a ``codelist.ValueList=`` URN beside a ``Codelist`` one
-        (#422); the URN's class says which this is. SDMX-ML 2.1 has no value
+        which admits a ``codelist.ValueList=`` URN beside a ``Codelist`` one;
+        the URN's class says which this is. SDMX-ML 2.1 has no value
         list, so there a ValueList URN is refused as `read_representation`
         refuses any wrong class.
         """
@@ -635,7 +642,7 @@ class ReaderHelpers:
         return text.startswith("urn:") and text.split("=", 1)[0].endswith(".ValueList")
 
     def read_iso_concept_reference(self, concept_el: etree._Element) -> ISOConceptReference | None:
-        """A concept's ``<str:ISOConceptReference>``, its three children required (#422)."""
+        """A concept's ``<str:ISOConceptReference>``, its three children required."""
         iso_el = concept_el.find("str:ISOConceptReference", namespaces=self._ns)
         if iso_el is None:
             return None
@@ -652,11 +659,10 @@ class ReaderHelpers:
         id; SDMX 2.1 wraps it in a child `<Ref>`. Both mean the same thing, so
         both are accepted here rather than in each caller.
 
-        Shared by codes and concepts. It was inline in `read_codelists` and
-        concepts simply had no equivalent — the element was parsed by nobody
-        and the parent silently lost (#307). One reader means the next item
-        type that gains a parent cannot quietly get a different one.
+        Shared by codes and concepts. One reader means the next item type that
+        gains a parent cannot quietly get a different one.
         """
+        # Regression: #307, where a concept's parent was silently lost.
         parent_el = el.find("str:Parent", namespaces=self._ns)
         if parent_el is None:
             return None
@@ -744,7 +750,7 @@ class ReaderHelpers:
     def read_value_lists(
         self, structures: etree._Element, agencies: dict[str, Agency], refused: list[Refusal]
     ) -> list[ValueList]:
-        """Every SDMX 3.x ``<str:ValueList>`` (#422). 2.1 has none, and finds nothing."""
+        """Every SDMX 3.x ``<str:ValueList>``. 2.1 has none, and finds nothing."""
         container = structures.find("str:ValueLists", namespaces=self._ns)
         if container is None:
             return []
@@ -795,7 +801,7 @@ class ReaderHelpers:
             # `DimensionConstraint` is 3.1's alone; 2.1 and 3.0 documents have
             # no such element, so this finds nothing there and needs no version
             # branch. Read here rather than in the 3.1 reader because all three
-            # share this method (#355).
+            # share this method.
             dc_el = df_el.find("str:DimensionConstraint", namespaces=self._ns)
             dimension_constraint = (
                 ()
@@ -870,7 +876,7 @@ class ReaderHelpers:
         )
 
     def read_reporting_categories(self, parent_el: etree._Element) -> list[ReportingCategory]:
-        """Nested ``ReportingCategory`` elements, each with the structures or flows it names (GH-24)."""
+        """Nested ``ReportingCategory`` elements, each with the structures or flows it names."""
 
         def refs(cat_el: etree._Element, tag: str) -> tuple[Ref[object], ...]:
             found = (self.resolve_ref(el, object) for el in cat_el.findall(tag, namespaces=self._ns))
@@ -894,7 +900,7 @@ class ReaderHelpers:
     def read_reporting_taxonomies(
         self, structures: etree._Element, agencies: dict[str, Agency], refused: list[Refusal]
     ) -> list[ReportingTaxonomy]:
-        """``str:ReportingTaxonomies``, in every SDMX-ML version (GH-24)."""
+        """``str:ReportingTaxonomies``, in every SDMX-ML version."""
         container = structures.find("str:ReportingTaxonomies", namespaces=self._ns)
         if container is None:
             return []
@@ -1004,7 +1010,7 @@ class ReaderHelpers:
             )
 
         # One over a metadataflow is 2.1's metadata provision agreement, which
-        # the 2.1 reader builds as one (#421).
+        # the 2.1 reader builds as one.
         elements = [
             el
             for el in container.findall("str:ProvisionAgreement", namespaces=self._ns)
@@ -1016,7 +1022,7 @@ class ReaderHelpers:
         """Whether a ``<str:ProvisionAgreement>`` is over a metadataflow: 2.1's form of metadata provisioning.
 
         Only 2.1 can say so, its ``StructureUsage`` naming a dataflow or a
-        metadataflow; 3.x has an element of its own for each (#421).
+        metadataflow; 3.x has an element of its own for each.
         """
         usage = pa_el.find("str:StructureUsage", namespaces=self._ns)
         if usage is None:
@@ -1025,7 +1031,7 @@ class ReaderHelpers:
         if ref_el is not None:
             # Its class is all this needs. The rest of the ref is the build's
             # to check: this runs before any build, outside the catch that
-            # refuses one artefact rather than failing the document (#474).
+            # refuses one artefact rather than failing the document.
             return ref_el.get("class") == "Metadataflow"
         text = self.urn_text(usage)
         return text.startswith("urn:") and SdmxUrn.parse(text).artefact_class == "Metadataflow"
@@ -1068,7 +1074,7 @@ class ReaderHelpers:
                 core_rep = None
                 enumeration_format = None
                 core_rep_el = concept_el.find("str:CoreRepresentation", namespaces=self._ns)
-                # SDMX 3.x's; a 2.1 core representation has none, so 1, 1 (#422).
+                # SDMX 3.x's; a 2.1 core representation has none, so 1, 1.
                 min_occurs, max_occurs = self.read_occurs(core_rep_el)
                 if core_rep_el is not None:
                     core_rep = self.read_enumerated_representation(core_rep_el)
@@ -1110,11 +1116,12 @@ class ReaderHelpers:
         return build_each_xml(container.findall("str:ConceptScheme", namespaces=self._ns), one, ConceptScheme, refused)
 
     def read_data_key_sets(self, el: etree._Element) -> tuple[DataKeySet, ...]:
-        """Every ``<str:DataKeySet>`` child, each with its required ``isIncluded`` (#479).
+        """Every ``<str:DataKeySet>`` child, each with its required ``isIncluded``.
 
-        Read flat, the keys of an excluded set came back as allowed, the
-        opposite of the document, and nothing reported it.
+        Read flat, the keys of an excluded set would come back as allowed, the
+        opposite of the document, and nothing would report it.
         """
+        # Regression: #479.
         return tuple(
             DataKeySet(
                 is_included=required_flag(ks_el, "isIncluded"),
@@ -1161,7 +1168,7 @@ class ReaderHelpers:
         return el.findall(f"str:{name}", namespaces=self._ns) + el.findall(f"com:{name}", namespaces=self._ns)
 
     def _read_time_range(self, selection_el: etree._Element) -> TimeRange | None:
-        """`TimeRange`: `BeforePeriod` | `AfterPeriod` | `StartPeriod` + `EndPeriod` (#433)."""
+        """`TimeRange`: `BeforePeriod` | `AfterPeriod` | `StartPeriod` + `EndPeriod`."""
         found = self._either(selection_el, "TimeRange")
         if not found:
             return None
@@ -1180,7 +1187,7 @@ class ReaderHelpers:
         )
 
     def _values(self, selection_el: etree._Element) -> frozenset[RegionValue]:
-        """A value set's values with their qualifiers (#422): cascade, language, validity."""
+        """A value set's values with their qualifiers: cascade, language, validity."""
         return frozenset(
             RegionValue(
                 value=v.text,
@@ -1228,7 +1235,7 @@ class ReaderHelpers:
         )
 
     def _read_component_value_set(self, el: etree._Element) -> ComponentValueSet:
-        """One ``<Component>`` — a cube region's or, in 3.x, a data key's (#422)."""
+        """One ``<Component>`` — a cube region's or, in 3.x, a data key's."""
         return ComponentValueSet(
             component_id=required(el, "id"),
             values=self._values(el),
@@ -1240,13 +1247,14 @@ class ReaderHelpers:
     def constrains_metadata(self, cc_el: etree._Element) -> bool:
         """`constrains_metadata`, kept as the method the 2.1 reader calls.
 
-        A 2.1 one was once read as a *data* constraint, its attachment and
-        metadata regions dropped, and nothing reported (#422).
+        Read as a *data* constraint, a 2.1 one would lose its attachment and
+        metadata regions, and nothing would report it.
         """
+        # Regression: #422.
         return constrains_metadata(cc_el)
 
     def read_constraint_attachment(self, att_el: etree._Element | None) -> ConstraintAttachment:
-        """A ``<str:ConstraintAttachment>``, every alternative and every artefact in it (#422).
+        """A ``<str:ConstraintAttachment>``, every alternative and every artefact in it.
 
         What is read is not checked for the schema's choice; `validate` does that.
         """
@@ -1361,7 +1369,7 @@ class ReaderHelpers:
     def read_metadata_constraints(
         self, structures: etree._Element, agencies: dict[str, Agency], refused: list[Refusal]
     ) -> list[MetadataConstraint]:
-        """SDMX-ML 3.x's ``<str:MetadataConstraints>`` (GH-23), each refused alone as an artefact is."""
+        """SDMX-ML 3.x's ``<str:MetadataConstraints>``, each refused alone as an artefact is."""
         container = structures.find("str:MetadataConstraints", namespaces=self._ns)
         elements = container.findall("str:MetadataConstraint", namespaces=self._ns) if container is not None else []
 
@@ -1394,11 +1402,11 @@ class ReaderHelpers:
     def read_content_metadata_constraints(
         self, structures: etree._Element, agencies: dict[str, Agency], refused: list[Refusal]
     ) -> list[MetadataConstraint]:
-        """SDMX-ML 2.1's content constraints on metadata, read as `MetadataConstraint`s (GH-23).
+        """SDMX-ML 2.1's content constraints on metadata, read as `MetadataConstraint`s.
 
         Its attachment reads as 3.x's, a data provider as the metadata provider
         it stands for and a provision agreement as a metadata provision
-        agreement (#421). A region's report and metadata target are 2.1's
+        agreement. A region's report and metadata target are 2.1's
         report layer, which the writer takes back from the MSD; its key values
         on target objects, a metadata key set and a metadata-set attachment
         have no 3.x form, and `formats.sdmx_ml._losses` records them. An Actual
@@ -1451,7 +1459,7 @@ class ReaderHelpers:
         provider_el = att_el.find("str:DataProvider", namespaces=ns)
         provider = self.resolve_ref(provider_el, object) if provider_el is not None else None
         return MetadataConstraintAttachment(
-            # The metadata provider of the same id, as `sdmx_ml21._providers` maps it (#421); not
+            # The metadata provider of the same id, as `sdmx_ml21._providers` maps it; not
             # imported from there, whose package imports this module.
             metadata_provider=None
             if provider is None
@@ -1518,9 +1526,9 @@ class ReaderHelpers:
     def read_availability_constraints(
         self, structures: etree._Element, refused: list[Refusal]
     ) -> list[AvailabilityConstraint]:
-        """SDMX-ML 3.1's ``<str:AvailabilityConstraints>`` (#421).
+        """SDMX-ML 3.1's ``<str:AvailabilityConstraints>``.
 
-        Each is refused alone, as an artefact is (#435), and named by its
+        Each is refused alone, as an artefact is, and named by its
         position: it has no id, agency or version to name it by.
         """
         container = structures.find("str:AvailabilityConstraints", namespaces=self._ns)
@@ -1572,8 +1580,9 @@ def _read_constraint_type(cc_el: etree._Element) -> ConstraintType:
     Absent, the value is each version's own: 2.1's ``@type`` is optional with
     ``default="Actual"`` (`SDMXStructureConstraint.xsd`). 3.1 has no ``@role``
     at all, its Actual content moving to `AvailabilityConstraint`, so a
-    `DataConstraint` there is Allowed. 3.0 requires ``@role``, so a missing one is an assumption, #474's to record.
+    `DataConstraint` there is Allowed. 3.0 requires ``@role``, so a missing one is an assumption.
     """
+    # Recording assumed values is #474.
     absent = "Actual" if BY_STRUCTURE_NS.get(etree.QName(cc_el).namespace or "") == "2.1" else "Allowed"
     role = cc_el.get("role") or cc_el.get("type", absent)
     try:

@@ -1,4 +1,4 @@
-"""SDMX-JSON's ``meta`` object as a message's `Header` (#480).
+"""SDMX-JSON's ``meta`` object as a message's `Header`.
 
 ``meta`` holds a message's id, test flag, preparation time, sender, receivers
 and names. It has no source, no sender time zone, and none of a metadata
@@ -41,8 +41,10 @@ class MetaJson(WireStruct, rename=_camel_rename):
 
     `schema` comes first because readers recognise a message by it, and some
     look only at the start of the document: pysdmx reads the first 350
-    characters (#465).
+    characters.
     """
+
+    # The pysdmx failure is #465.
 
     schema: str | None = None
     id: str | None = None

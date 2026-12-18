@@ -1,11 +1,12 @@
-"""Refuse an SDMX-ML artefact holding an element its schema allows nowhere there (#436).
+"""Refuse an SDMX-ML artefact holding an element its schema allows nowhere there.
 
 The readers fetch the children they know by qualified name and never look at
-the rest, so an element they do not expect vanished silently. Eurostat's 3.0
-AgencyScheme ships ``<str:Name>`` where the schema requires ``<com:Name>``: the
-reader found no name, and ``validate()`` then refused the scheme for having
-none — reporting the symptom two steps from its cause. An injected
-``<str:Bogus>`` disappeared the same way, without even that.
+the rest, so without this check an element they do not expect would vanish
+silently. Eurostat's 3.0 AgencyScheme ships ``<str:Name>`` where the schema
+requires ``<com:Name>``: the reader would find no name, and ``validate()``
+would then refuse the scheme for having none — reporting the symptom two
+steps from its cause. An injected ``<str:Bogus>`` would disappear the same
+way, without even that.
 
 `check_children` closes the world: every element in an artefact's subtree must
 be one the schema allows under its parent, per `_allowed_children` — a table
@@ -13,9 +14,9 @@ generated from the vendored XSDs. It is lenient where the schema is
 context-sensitive (a parent name's children are the union over every context
 that declares it), so what it refuses is an element *no* context allows.
 
-The same walk closes it for attributes (#446): an attribute the schema allows
-on that element nowhere refuses the artefact, as an element does. A misspelt
-optional one (``validfrom``) was read past, the value lost. ``xsi:``
+The same walk closes it for attributes: an attribute the schema allows on that
+element nowhere refuses the artefact, as an element does, so a misspelt
+optional one (``validfrom``) is refused rather than read past. ``xsi:``
 attributes are always allowed; an element with ``xs:anyAttribute`` admits any.
 
 Nothing under a parent the table does not know is checked. Under a known
@@ -26,8 +27,10 @@ the schema deliberately leaves free, so its whole subtree goes unchecked too.
 `check_children` walks artefact subtrees — what `build_each_xml` hands over.
 The frame around them, the message header and the ``Structures`` containers
 between, has no artefact to refuse, so `frame_refusals` checks it separately
-and names what it refuses by its place (#447).
+and names what it refuses by its place.
 """
+
+# The Eurostat case is #436; the attribute walk is #446 and the frame #447.
 
 from typing import Literal
 
@@ -112,7 +115,7 @@ def check_artefact(el: etree._Element) -> None:
 
 
 def frame_refusals(structures: etree._Element) -> tuple[list[Refusal], set[etree._Element]]:
-    """What the frame around the artefacts holds that its schema allows nowhere (#447).
+    """What the frame around the artefacts holds that its schema allows nowhere.
 
     The frame is the message header and the ``Structures`` containers. A stray
     element there is inside no artefact, so it is refused by its place, as
@@ -250,12 +253,12 @@ def _compact(el: etree._Element, version: SdmxMlVersion) -> str:
 
 
 def required(el: etree._Element, attribute: str) -> str:
-    """`el`'s `attribute`, which the schema requires; its absence refuses the artefact (#474).
+    """`el`'s `attribute`, which the schema requires; its absence refuses the artefact.
 
-    Reading it with a default (``el.get(attribute, "")``) built the artefact
-    with an empty value nothing downstream noticed: a link with no url, an
-    epoch map with no base period. There is no value worth assuming for these,
-    so the artefact is refused, as #435 refuses any other schema contradiction.
+    Reading it with a default (``el.get(attribute, "")``) would build the
+    artefact with an empty value nothing downstream notices: a link with no
+    url, an epoch map with no base period. There is no value worth assuming for
+    these, so the artefact is refused, as any other schema contradiction is.
     Where there is one worth assuming, the reader keeps its default and
     `_losses.ASSUMPTIONS` declares it.
 

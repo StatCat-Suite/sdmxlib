@@ -1,4 +1,4 @@
-"""The ``<mes:Header>`` of every SDMX-ML version, read and written (#480).
+"""The ``<mes:Header>`` of every SDMX-ML version, read and written.
 
 `StructureHeaderType` and `GenericMetadataHeaderType` share their elements up
 to ``Name`` and from ``Source``; the metadata header puts its ``Structure``

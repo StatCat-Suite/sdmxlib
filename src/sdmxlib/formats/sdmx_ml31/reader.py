@@ -1,7 +1,7 @@
 """SDMX-ML 3.1 reader: lxml → domain model.
 
 The implementation is `sdmxlib.formats.sdmx_ml._v3_reader.V3Reader`, shared
-with 3.0 (#346). This module binds it to the 3.1 namespace URIs and exposes
+with 3.0. This module binds it to the 3.1 namespace URIs and exposes
 `read`.
 
 On the read path 3.1 differs from 3.0 only by omitting attributes 3.0 emits

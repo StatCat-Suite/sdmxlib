@@ -1,4 +1,4 @@
-"""An attribute's related dimensions, matched to the DSD's when only their case differs (#454).
+"""An attribute's related dimensions, matched to the DSD's when only their case differs.
 
 SDMX ids are case-sensitive, and an attribute attached at series level names
 dimensions of its own DSD. Eurostat's SDMX-ML 3.0 publishes 14 DSDs whose

@@ -104,7 +104,7 @@ def ingest_istr(name: str | None, names: dict[str, str] | None, field: str) -> I
     """An ``InternationalString`` from a wire ``(name, names)`` pair.
 
     The ``names`` map is the text, one entry per language, each tag
-    normalised (GH-280). A singular ``name`` with no ``names`` states no
+    normalised. A singular ``name`` with no ``names`` states no
     language, though the schemas allow it, and the information model holds
     every text under its locale. It takes the message's language when
     ``meta.contentLanguages`` declares exactly one
@@ -112,11 +112,11 @@ def ingest_istr(name: str | None, names: dict[str, str] | None, field: str) -> I
     Empty when neither is present.
 
     Rejects text XML cannot represent. JSON permits ``\u0000`` in a string and
-    XML does not, so without this check the two readers disagreed about what a
-    valid SDMX message is: SDMX-ML input was rejected by the parser while the
-    same content arrived intact through SDMX-JSON, producing an artefact that
-    could never be written back as SDMX-ML. Strict at the read boundary, as
-    #190 established for non-conformant references.
+    XML does not, so without this check the two readers would disagree about
+    what a valid SDMX message is: SDMX-ML input rejected by the parser would
+    arrive intact through SDMX-JSON, producing an artefact that could never be
+    written back as SDMX-ML. Strict at the read boundary, as for non-conformant
+    references.
 
     Args:
         name: The singular field, such as ``name``, if present.
@@ -181,7 +181,7 @@ class WireStruct(msgspec.Struct, omit_defaults=True, gc=False):
 
 
 def one_of(where: str, **given: object) -> None:
-    """Raise unless exactly one of `given` is set: the schema's ``oneOf`` over required keys (#474).
+    """Raise unless exactly one of `given` is set: the schema's ``oneOf`` over required keys.
 
     Called from a struct's ``__post_init__``, where msgspec turns the
     `ValueError` into the `msgspec.ValidationError` the reader refuses an
@@ -205,13 +205,13 @@ class Link(WireStruct):
     #: (e.g. the ``rel="metadata"`` back-link to a MetadataSet report).
     urn: str | None = None
     #: The language of the linked resource — an annotation URL's ``xml:lang``
-    #: in SDMX-ML (#422).
+    #: in SDMX-ML.
     hreflang: str | None = None
-    #: The kind of link — SDMX-ML's ``Link/@type`` (#422).
+    #: The kind of link — SDMX-ML's ``Link/@type``.
     type: str | None = None
 
     def __post_init__(self) -> None:
-        """The schema's rule: a ``rel``, and an ``href`` or a ``urn`` (#474).
+        """The schema's rule: a ``rel``, and an ``href`` or a ``urn``.
 
         Raises:
             ValueError: If the link breaks it.
@@ -237,7 +237,7 @@ class Annotation(WireStruct):
     url: str | None = None
     links: list[Link] | None = None
     #: SDMX ``AnnotationValue`` — the non-localised body, distinct from
-    #: ``text``/``texts`` (#368). In the schema for 2.0 and 2.1, absent from 1.0.
+    #: ``text``/``texts``. In the schema for 2.0 and 2.1, absent from 1.0.
     value: str | None = None
 
 
@@ -252,8 +252,10 @@ class Meta(WireStruct):
 
     `schema` comes first because readers recognise a message by it, and some
     look only at the start of the document: pysdmx reads the first 350
-    characters (#465).
+    characters.
     """
+
+    # The pysdmx failure is #465.
 
     schema: str | None = None
     id: str = ""
@@ -262,7 +264,7 @@ class Meta(WireStruct):
 
 
 def prepared_text(prepared: datetime) -> str:
-    """A caller's `prepared` instant as the envelope's ``date-time`` (#496).
+    """A caller's `prepared` instant as the envelope's ``date-time``.
 
     Every SDMX-JSON schema requires ``prepared`` to include a time zone, and a
     naive `datetime` has none to write, so it is refused rather than guessed.
@@ -296,7 +298,7 @@ def _annotation_urls(a: Annotation) -> list[AnnotationURL]:
 
     Every link, whatever its ``rel``: an annotation's links *are* its
     ``AnnotationURL``s, each localised by ``hreflang`` and carrying the
-    link's ``urn`` and ``type`` (#422).
+    link's ``urn`` and ``type``.
     """
     urls = [
         AnnotationURL(link.href, None if link.hreflang is None else tag(link.hreflang, "hreflang"), link.urn, link.type)
@@ -308,9 +310,10 @@ def _annotation_urls(a: Annotation) -> list[AnnotationURL]:
     return urls
 
 
+# The measurement is in #466.
 #: The `Annotations` of everything read with none. It holds an immutable
 #: tuple, so one instance serves them all: building one per item cost ~10 ms
-#: per 100,000 codes (#466).
+#: per 100,000 codes.
 _NO_ANNOTATIONS = Annotations()
 
 

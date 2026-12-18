@@ -17,8 +17,8 @@ def resolve_any_urn(urn_val: object) -> Ref[object] | None:
 
     A categorisation's source and target, or a constraint's attachment, can be
     any maintainable, so there is no class to parse the URN as or to guard the
-    resolved object with. Split from `resolve_urn` when `SdmxUrn.parse` became
-    `SdmxUrn[object]` (#399): the typed path parses on the class
+    resolved object with. Separate from `resolve_urn` because `SdmxUrn.parse`
+    returns `SdmxUrn[object]`: the typed path parses on the class
     (`cls.parse_urn`), which `object` has not got, and saying "any" by name
     here is clearer than an `object` witness there.
     """
@@ -28,12 +28,12 @@ def resolve_any_urn(urn_val: object) -> Ref[object] | None:
         urn = SdmxUrn.parse(urn_val)
     except ValueError, TypeError:
         return None
-    # Bound to the document's index, which the reader names (#492).
+    # Bound to the document's index, which the reader names.
     return Ref.unresolved(urn)
 
 
 def resolve_urn[T: ParsesUrn](urn_val: object, cls: type[T]) -> Ref[T] | None:
-    """Parse a URN string into a `Ref` bound to the document's index (#492).
+    """Parse a URN string into a `Ref` bound to the document's index.
 
     *cls* is both a type witness and a guard: a URN naming another class is
     carried unbound, so it never resolves to a mistyped artefact. See
@@ -49,5 +49,5 @@ def resolve_urn[T: ParsesUrn](urn_val: object, cls: type[T]) -> Ref[T] | None:
         # A URN naming another class in a slot typed for *cls*: carried, never
         # bound, so it cannot resolve to a mistyped artefact (policy (a)).
         return Ref(urn=urn)
-    # Bound to the document's index, which the reader names (#492).
+    # Bound to the document's index, which the reader names.
     return Ref.unresolved(urn)

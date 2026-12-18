@@ -113,8 +113,9 @@ from sdmxlib.model.valuelist import ValueList
 class MaintainableJson(WireStruct, rename=_camel_rename):
     id: str
     agency_id: str
+    # Why an absent version reads as 1.0, and is recorded: #474, #478.
     #: Optional in SDMX-JSON 2.0, which reads its absence as un-versioned;
-    #: ingest holds it as 1.0 and the read records the assumption (#474, #478).
+    #: ingest holds it as 1.0 and the read records the assumption.
     version: str | None = None
     name: str | None = None
     names: dict[str, str] | None = None
@@ -123,21 +124,21 @@ class MaintainableJson(WireStruct, rename=_camel_rename):
     valid_from: str | None = None
     valid_to: str | None = None
     annotations: list[Annotation] | None = None
-    #: `None` when false, so the default is never emitted (#422). SDMX-JSON
+    #: `None` when false, so the default is never emitted. SDMX-JSON
     #: has no ``serviceURL`` or ``structureURL`` to go with it.
     is_external_reference: bool | None = None
-    #: SDMX-JSON 2.1's `isPartialLanguage` (#422); `None` when false.
+    #: SDMX-JSON 2.1's `isPartialLanguage`; `None` when false.
     is_partial_language: bool | None = None
     #: Artefact-level links. Carries the artefact's own URN under
-    #: ``rel="self"`` (#406), its ``@uri`` under ``rel="describedby"``
-    #: (#238), and the SDMX 3.0 ``rel="metadata"`` back-links to
-    #: reference-metadata reports, which the writer appends (#191). ``None``
-    #: (omitted) when there are none of the three.
+    #: ``rel="self"``, its ``@uri`` under ``rel="describedby"``, and the
+    #: SDMX 3.0 ``rel="metadata"`` back-links to reference-metadata reports,
+    #: which the writer appends. ``None`` (omitted) when there are none of the
+    #: three.
     links: list[Link] | None = None
 
 
 class ItemSchemeJson(MaintainableJson):
-    """`MaintainableJson` plus ``isPartial``, which the schema gives every item scheme (#422)."""
+    """`MaintainableJson` plus ``isPartial``, which the schema gives every item scheme."""
 
     #: `None` when false, so the default is never emitted.
     is_partial: bool | None = None
@@ -152,7 +153,7 @@ class MaintFields(TypedDict, closed=True):
 
     Keys mirror `MaintainableJson`'s fields — snake_case; the shared
     ``rename=_camel_rename`` maps them to wire names. ``links`` carries the
-    artefact's ``@uri`` (#238); the writer *appends* its ``rel="metadata"``
+    artefact's ``@uri``; the writer *appends* its ``rel="metadata"``
     back-links to whatever is here rather than replacing them.
     """
 
@@ -171,6 +172,7 @@ class MaintFields(TypedDict, closed=True):
     links: list[Link] | None
 
 
+# The rejected request for a top-level ``urn`` property is #406.
 #: The ``rel`` SDMX-JSON carries an artefact's **own URN** under.
 #:
 #: The schema says so itself, on the ``rel`` property of a link item: "Use
@@ -180,10 +182,10 @@ class MaintFields(TypedDict, closed=True):
 #: This is the form that matters in practice as well as in the spec: the .Stat
 #: Suite client reads ``links[rel=self].urn`` and does not fall back to a
 #: top-level ``urn`` property, so a writer emitting only the property would
-#: still leave its references unresolvable there (#406).
+#: still leave its references unresolvable there.
 #:
-#: **And it is the only conformant form.** #406 asked for a top-level ``urn``
-#: property as well, on the reading that SDMX-JSON accepts either. Neither
+#: **And it is the only conformant form.** A top-level ``urn`` property was
+#: requested as well, on the reading that SDMX-JSON accepts either. Neither
 #: vendored schema defines one: 2.0 and 2.1 both put the self-URN in ``links``
 #: and describe it in those words on `IdentifiableType`. 2.0 tolerates the
 #: extra property because its objects are open; 2.1 closes every object with
@@ -199,7 +201,7 @@ SELF_REL = "self"
 #: the artefact's own URN — which is the identity, not the pointer. ``@uri``
 #: is documented as "a link to a resource with additional information about
 #: the object", which is exactly RFC 5988's ``describedby``; the SDMX-JSON
-#: schema lists it among the permitted relations (#238).
+#: schema lists it among the permitted relations.
 URI_REL = "describedby"
 
 
@@ -221,7 +223,7 @@ def uri_links(obj: object) -> list[Link] | None:
 
 
 def link_to(uri: str | None, links: tuple[ModelLink, ...] = ()) -> list[Link] | None:
-    """`uri_links` for a bare uri and links — a component list's, which no model object carries (#422).
+    """`uri_links` for a bare uri and links — a component list's, which no model object carries.
 
     The uri is a ``describedby`` link, and `read_uri` takes the first one. So
     when the first held ``describedby`` link *is* the uri, carrying more than
@@ -239,7 +241,7 @@ def link_to(uri: str | None, links: tuple[ModelLink, ...] = ()) -> list[Link] | 
 
 
 def _carries_uri(uri: str, links: tuple[ModelLink, ...]) -> bool:
-    """Whether the first ``describedby`` link is `uri`'s, with something besides the ``href`` (#422)."""
+    """Whether the first ``describedby`` link is `uri`'s, with something besides the ``href``."""
     first = next((link for link in links if link.rel == URI_REL), None)
     return (
         first is not None
@@ -284,8 +286,9 @@ def _uri_link(links: list[Link] | None) -> Link | None:
     """The first ``describedby`` link with an ``href``: the one `read_uri` and `read_links` both look for.
 
     A plain loop: these run once per item, and a generator expression's setup
-    cost more than the search on the one-link lists FMR writes (#466).
+    cost more than the search on the one-link lists FMR writes.
     """
+    # The measurement is in #466.
     for link in links or ():
         if link.rel == URI_REL and link.href:
             return link
@@ -293,7 +296,7 @@ def _uri_link(links: list[Link] | None) -> Link | None:
 
 
 def read_links(links: list[Link] | None) -> tuple[ModelLink, ...]:
-    """The model's links from a ``links`` array: all but what other fields hold (#422).
+    """The model's links from a ``links`` array: all but what other fields hold.
 
     The inverse of `uri_links`. A ``self`` link is the artefact's identity and
     the first ``describedby`` link with an ``href`` is its `@uri`, so neither
@@ -369,14 +372,14 @@ class Format(WireStruct, rename=_camel_rename):
     end_value: float | None = None
     is_sequence: bool | None = None
     is_multilingual: bool | None = None
-    #: A sequence's step and a time sequence's step and bounds (#422).
+    #: A sequence's step and a time sequence's step and bounds.
     interval: float | None = None
     time_interval: str | None = None
     start_time: str | None = None
     end_time: str | None = None
-    #: Values with a special meaning (#422) — a text format's alone.
+    #: Values with a special meaning — a text format's alone.
     sentinel_values: list[SentinelValueJson] | None = None
-    #: Read tolerance: SDMX-JSON 1.0's name for `data_type` (GH-30), moved
+    #: Read tolerance: SDMX-JSON 1.0's name for `data_type`, moved
     #: there as it is read so nothing downstream sees two spellings.
     text_type: str | None = None
 
@@ -398,7 +401,7 @@ class SentinelValueJson(WireStruct, rename=_camel_rename):
     descriptions: dict[str, str] | None = None
 
     def __post_init__(self) -> None:
-        """A sentinel is its value; one without is refused (#474).
+        """A sentinel is its value; one without is refused.
 
         Raises:
             ValueError: If the value is missing.
@@ -414,19 +417,19 @@ class Representation(WireStruct, rename=_camel_rename):
     #: Facets constraining the *codes* of an enumerated representation. The
     #: schema declares it on five representation types, and it is a sibling of
     #: `enumeration` rather than an alternative to it — a component may carry
-    #: a codelist and a format together (#243).
+    #: a codelist and a format together.
     enumeration_format: Format | None = None
-    #: A DSD attribute's or measure's occurrence bounds (#422), beside the
+    #: A DSD attribute's or measure's occurrence bounds, beside the
     #: format rather than inside it. `maxOccurs` is `OccurenceType`: a count,
     #: or ``"unbounded"``.
     min_occurs: int | None = None
     max_occurs: int | str | None = None
-    #: Read tolerance: SDMX-JSON 1.0's name for `format` (GH-30), moved there
+    #: Read tolerance: SDMX-JSON 1.0's name for `format`, moved there
     #: as it is read, before the ``oneOf`` below counts it.
     text_format: Format | None = None
 
     def __post_init__(self) -> None:
-        """Every representation type's ``oneOf``: an enumeration or a format (#474).
+        """Every representation type's ``oneOf``: an enumeration or a format.
 
         Raises:
             ValueError: If it has neither, or both.
@@ -448,11 +451,11 @@ def _to_format(f: Facet, *, coded: bool = False, coding: bool = False) -> Format
     closes it, so emitting either produced a document the validator rejects:
     *"Additional properties are not allowed ('decimals', 'isMultiLingual' were
     unexpected)"*. Exactly the restriction `CodedTextFormatType` puts on the
-    XML side, which `_write_helpers._PROHIBITED_ON` handles there (#364).
+    XML side, which `_write_helpers._PROHIBITED_ON` handles there.
 
     `coding=True` for a level's `codingFormat`, which is `coded` and also has
     no time facets — `CodingTextFormatType` declares none, and `gaps.py`
-    reports them (#422).
+    reports them.
     """
     coded = coded or coding
     decimals = None if coded else f.decimals
@@ -498,7 +501,7 @@ def to_representation(
     *enumeration_format* is emitted alongside an enumeration rather than
     instead of it — see `Representation.enumeration_format`. *occurs* is a DSD
     attribute's or measure's ``(min_occurs, max_occurs)``, written where it is
-    not the default 1 (#422).
+    not the default 1.
     """
     encoded = _to_format(enumeration_format, coded=True) if enumeration_format is not None else None
     least, most = occurs
@@ -528,7 +531,7 @@ class CodeJson(WireStruct, rename=_camel_rename):
     descriptions: dict[str, str] | None = None
     parent: str | None = None
     annotations: list[Annotation] | None = None
-    #: Carries this artefact's ``@uri`` under ``rel="describedby"`` (#238).
+    #: Carries this artefact's ``@uri`` under ``rel="describedby"``.
     links: list[Link] | None = None
 
 
@@ -546,7 +549,7 @@ class CodeSelectionJson(WireStruct, rename=_camel_rename):
     member_values: list[str | MemberValueJson] | None = None
 
     def __post_init__(self) -> None:
-        """A selection is its member values (#474).
+        """A selection is its member values.
 
         The schema's alternative, ``wildcardedMemberValues``, is not read, so a
         selection holding only those is refused rather than read as selecting
@@ -745,7 +748,7 @@ def to_value_list(vl: ValueList) -> ValueListJson:
 
 
 class ISOConceptReferenceJson(WireStruct, rename=_camel_rename):
-    """A concept's ``isoConceptReference`` (#422); all three are required."""
+    """A concept's ``isoConceptReference``; all three are required."""
 
     concept_agency: str
     #: ``conceptSchemeID``: the trailing ``ID`` is upper case, as camel renaming
@@ -765,7 +768,7 @@ class ConceptJson(WireStruct, rename=_camel_rename):
     core_representation: Representation | None = None
     iso_concept_reference: ISOConceptReferenceJson | None = None
     annotations: list[Annotation] | None = None
-    #: Carries this artefact's ``@uri`` under ``rel="describedby"`` (#238).
+    #: Carries this artefact's ``@uri`` under ``rel="describedby"``.
     links: list[Link] | None = None
 
 
@@ -779,7 +782,7 @@ def to_concept(c: Concept) -> ConceptJson:
     return ConceptJson(
         id=c.id, name=name, names=names, description=desc, descriptions=descs,
         parent=c.parent_id,
-        # Beside an enumeration only, as `ConceptRepresentation` allows (#422).
+        # Beside an enumeration only, as `ConceptRepresentation` allows.
         core_representation=to_representation(
             c.core_representation,
             enumeration_format=c.enumeration_format if isinstance(c.core_representation, Ref) else None,
@@ -814,7 +817,7 @@ class CategoryJson(WireStruct, rename=_camel_rename):
     descriptions: dict[str, str] | None = None
     categories: list[CategoryJson] | None = None  # recursive nesting
     annotations: list[Annotation] | None = None
-    #: Carries this artefact's ``@uri`` under ``rel="describedby"`` (#238).
+    #: Carries this artefact's ``@uri`` under ``rel="describedby"``.
     links: list[Link] | None = None
 
 
@@ -859,7 +862,7 @@ class ReportingCategoryJson(WireStruct, rename=_camel_rename):
     #: Dataflows and metadataflows, as URNs.
     provisioning_metadata: list[str] | None = None
     annotations: list[Annotation] | None = None
-    #: Carries this artefact's ``@uri`` under ``rel="describedby"`` (#238).
+    #: Carries this artefact's ``@uri`` under ``rel="describedby"``.
     links: list[Link] | None = None
 
 
@@ -934,18 +937,18 @@ class AttributeRelationship(WireStruct, rename=_camel_rename):
     observation: EmptyObject | None = None
     dimensions: list[str] | None = None
     #: Parallel to `dimensions`: which of them a value may be reported
-    #: without (#422).
+    #: without.
     are_dimensions_optional: list[bool] | None = None
     group: str | None = None
     dataflow: EmptyObject | None = None
-    #: Read tolerance, SDMX-JSON 1.0's two spellings (GH-30): ``none`` is
+    #: Read tolerance, SDMX-JSON 1.0's two spellings: ``none`` is
     #: `dataflow` (2.1's ``<str:None/>``, a dataset-level attribute), and
     #: ``primaryMeasure`` is `observation`, naming the measure 2.1 relates it to.
     none: EmptyObject | None = None
     primary_measure: str | None = None
 
     def __post_init__(self) -> None:
-        """The schema's ``oneOf`` (#474).
+        """The schema's ``oneOf``.
 
         Raises:
             ValueError: If it names no attachment, or several.
@@ -976,15 +979,15 @@ def to_attribute_relationship(attr: Attribute | MetadataAttributeUsage) -> Attri
 
 
 class DimensionJson(WireStruct, rename=_camel_rename):
-    #: Optional, as a component's id is: ingest takes the concept's (#477).
+    #: Optional, as a component's id is: ingest takes the concept's.
     id: str | None = None
-    #: Optional in the schema: the model holds order, not position (#474).
+    #: Optional in the schema: the model holds order, not position.
     position: int | None = None
     concept_identity: str | None = None
     local_representation: Representation | None = None
     concept_roles: list[str] | None = None
     annotations: list[Annotation] | None = None
-    #: Carries this artefact's ``@uri`` under ``rel="describedby"`` (#238).
+    #: Carries this artefact's ``@uri`` under ``rel="describedby"``.
     links: list[Link] | None = None
 
 
@@ -997,12 +1000,12 @@ class TimeDimensionJson(WireStruct, rename=_camel_rename):
     concept_identity: str | None = None
     local_representation: Representation | None = None
     annotations: list[Annotation] | None = None
-    #: Carries this artefact's ``@uri`` under ``rel="describedby"`` (#238).
+    #: Carries this artefact's ``@uri`` under ``rel="describedby"``.
     links: list[Link] | None = None
 
 
 class AttributeJson(WireStruct, rename=_camel_rename):
-    #: Optional, as a component's id is: ingest takes the concept's (#477).
+    #: Optional, as a component's id is: ingest takes the concept's.
     id: str | None = None
     usage: str | None = None
     #: Read tolerance: SDMX-JSON 2.0 producers used `assignment_status` for `usage`.
@@ -1010,21 +1013,21 @@ class AttributeJson(WireStruct, rename=_camel_rename):
     concept_identity: str | None = None
     local_representation: Representation | None = None
     attribute_relationship: AttributeRelationship | None = None
-    #: The measures the attribute applies to; absent means all (#422).
+    #: The measures the attribute applies to; absent means all.
     measure_relationship: list[str] | None = None
     concept_roles: list[str] | None = None
     annotations: list[Annotation] | None = None
-    #: Carries this artefact's ``@uri`` under ``rel="describedby"`` (#238).
+    #: Carries this artefact's ``@uri`` under ``rel="describedby"``.
     links: list[Link] | None = None
 
 
 class MetadataAttributeUsageJson(WireStruct, rename=_camel_rename):
-    """`MetadataAttributeUsageType` (#422): no id of its own, as in SDMX-ML."""
+    """`MetadataAttributeUsageType`: no id of its own, as in SDMX-ML."""
 
     metadata_attribute_reference: str
     attribute_relationship: AttributeRelationship | None = None
     annotations: list[Annotation] | None = None
-    #: Carries the usage's ``@uri`` under ``rel="describedby"`` (#422).
+    #: Carries the usage's ``@uri`` under ``rel="describedby"``.
     links: list[Link] | None = None
 
 
@@ -1034,11 +1037,11 @@ class MeasureJson(WireStruct, rename=_camel_rename):
     id: str | None = None
     concept_identity: str | None = None
     local_representation: Representation | None = None
-    #: SDMX 3.x ``usage`` (#422).
+    #: SDMX 3.x ``usage``.
     usage: str | None = None
     concept_roles: list[str] | None = None
     annotations: list[Annotation] | None = None
-    #: Carries this artefact's ``@uri`` under ``rel="describedby"`` (#238).
+    #: Carries this artefact's ``@uri`` under ``rel="describedby"``.
     links: list[Link] | None = None
 
 
@@ -1046,7 +1049,7 @@ class GroupJson(WireStruct, rename=_camel_rename):
     id: str
     group_dimensions: list[str] = msgspec.field(default_factory=list)
     annotations: list[Annotation] | None = None
-    #: Carries this artefact's ``@uri`` under ``rel="describedby"`` (#238).
+    #: Carries this artefact's ``@uri`` under ``rel="describedby"``.
     links: list[Link] | None = None
 
 
@@ -1123,7 +1126,7 @@ class DimensionListJson(WireStruct, rename=_camel_rename):
     dimensions: list[DimensionJson] = msgspec.field(default_factory=list)
     time_dimension: TimeDimensionJson | None = None
     annotations: list[Annotation] | None = None
-    #: Carries the list's ``@uri`` under ``rel="describedby"`` (#422).
+    #: Carries the list's ``@uri`` under ``rel="describedby"``.
     links: list[Link] | None = None
 
 
@@ -1143,7 +1146,7 @@ class MeasureListJson(WireStruct, rename=_camel_rename):
 
 
 class DataStructureComponentsJson(WireStruct, rename=_camel_rename):
-    #: Required by the schema, so non-defaulted (#474).
+    #: Required by the schema, so non-defaulted.
     dimension_list: DimensionListJson
     attribute_list: AttributeListJson | None = None
     measure_list: MeasureListJson | None = None
@@ -1152,9 +1155,9 @@ class DataStructureComponentsJson(WireStruct, rename=_camel_rename):
 
 class DataStructureJson(MaintainableJson):
     data_structure_components: DataStructureComponentsJson | None = None
-    #: The MSD whose attributes the DSD uses, as a URN (#422).
+    #: The MSD whose attributes the DSD uses, as a URN.
     metadata: str | None = None
-    #: SDMX-JSON 2.1's `evolvingStructure` (#422); `None` when false.
+    #: SDMX-JSON 2.1's `evolvingStructure`; `None` when false.
     evolving_structure: bool | None = None
 
 
@@ -1248,7 +1251,7 @@ class OrganisationJson(WireStruct, rename=_camel_rename):
     descriptions: dict[str, str] | None = None
     contacts: list[ContactJson] | None = None
     annotations: list[Annotation] | None = None
-    #: Carries this artefact's ``@uri`` under ``rel="describedby"`` (#238).
+    #: Carries this artefact's ``@uri`` under ``rel="describedby"``.
     links: list[Link] | None = None
 
 
@@ -1296,10 +1299,10 @@ class MetadataProviderSchemeJson(ItemSchemeJson):
 
 
 def to_metadata_provider_scheme(scheme: MetadataProviderScheme) -> MetadataProviderSchemeJson:
-    """The metadata twin of `to_data_provider_scheme` (#315).
+    """The metadata twin of `to_data_provider_scheme`.
 
     Same empty-list treatment: the key is omitted rather than emitted as `[]`,
-    which the schema's `minItems` rejects (#229).
+    which the schema's `minItems` rejects.
     """
     providers = [to_organisation(p) for p in scheme.providers]
     return MetadataProviderSchemeJson(
@@ -1312,7 +1315,7 @@ class DataConsumerSchemeJson(ItemSchemeJson):
 
 
 def to_data_consumer_scheme(scheme: DataConsumerScheme) -> DataConsumerSchemeJson:
-    """A data consumer scheme (#469). An empty one omits `dataConsumers`, which the schema's `minItems` forbids."""
+    """A data consumer scheme. An empty one omits `dataConsumers`, which the schema's `minItems` forbids."""
     consumers = [to_organisation(c) for c in scheme.consumers]
     return DataConsumerSchemeJson(
         **_maint_fields(scheme), is_partial=scheme.is_partial or None, data_consumers=consumers or None
@@ -1320,7 +1323,7 @@ def to_data_consumer_scheme(scheme: DataConsumerScheme) -> DataConsumerSchemeJso
 
 
 class OrganisationUnitJson(OrganisationJson):
-    """An organisation unit: an organisation with a `parent`, the id of another unit of its scheme (#469)."""
+    """An organisation unit: an organisation with a `parent`, the id of another unit of its scheme."""
 
     parent: str | None = None
 
@@ -1342,7 +1345,7 @@ class OrganisationUnitSchemeJson(ItemSchemeJson):
 
 
 def to_organisation_unit_scheme(scheme: OrganisationUnitScheme) -> OrganisationUnitSchemeJson:
-    """An organisation unit scheme (#469), with the same empty-list treatment."""
+    """An organisation unit scheme, with the same empty-list treatment."""
     units = [to_organisation_unit(u) for u in scheme.organisation_units]
     return OrganisationUnitSchemeJson(
         **_maint_fields(scheme), is_partial=scheme.is_partial or None, organisation_units=units or None
@@ -1359,7 +1362,7 @@ def to_categorisation(cat: Categorisation) -> CategorisationJson:
 
 
 class ProvisionAgreementJson(MaintainableJson):
-    # SDMX-JSON 2.1 `dataflow` (#129); legacy sdmxlib used the 2.0 `structureUsage`.
+    # SDMX-JSON 2.1 `dataflow`, where 2.0 has `structureUsage`.
     dataflow: str | None = None
     data_provider: str | None = None
 
@@ -1390,7 +1393,7 @@ class ConstraintAttachmentJson(WireStruct, rename=_camel_rename):
     #: structure kind — and in 2.0 simple data sources, or queryable ones
     #: beside a kind. Both are read; neither is written, since the output
     #: validates against 2.1 too, which removed them — `check_serialisable`
-    #: refuses them, and SDMX-JSON's want of data sets (#422).
+    #: refuses them, and SDMX-JSON's want of data sets.
     data_provider: str | None = None
     simple_data_sources: list[str] | None = None
     data_structures: list[str] | None = None
@@ -1399,7 +1402,7 @@ class ConstraintAttachmentJson(WireStruct, rename=_camel_rename):
     queryable_data_sources: list[QueryableDataSourceJson] | None = None
 
     def __post_init__(self) -> None:
-        """The schema's ``oneOf``: what the constraint attaches to (#474).
+        """The schema's ``oneOf``: what the constraint attaches to.
 
         Raises:
             ValueError: If it attaches to nothing, or to several kinds.
@@ -1455,12 +1458,12 @@ class TimeRangeJson(WireStruct, rename=_camel_rename):
     before_period: TimePeriodRangeJson | None = None
     start_period: TimePeriodRangeJson | None = None
     end_period: TimePeriodRangeJson | None = None
-    #: The range's own validity (#422).
+    #: The range's own validity.
     valid_from: str | None = None
     valid_to: str | None = None
 
     def __post_init__(self) -> None:
-        """The schema's ``oneOf``: after a period, before one, or between two (#474).
+        """The schema's ``oneOf``: after a period, before one, or between two.
 
         Raises:
             ValueError: If the range is none of those, or more than one.
@@ -1479,7 +1482,7 @@ class ValueJson(WireStruct, rename=_camel_rename):
 
     The schema allows a bare string or this, and the reader typed the values
     `list[str]`, so a conformant document using the object form failed to
-    decode at all. It is the wire form of a qualified `RegionValue` (#422);
+    decode at all. It is the wire form of a qualified `RegionValue`;
     an unqualified one is written bare.
     """
 
@@ -1525,7 +1528,7 @@ class KeyValueJson(WireStruct, rename=_camel_rename):
     id: str
     values: list[WireRegionValue] = msgspec.field(default_factory=list)
     time_range: TimeRangeJson | None = None
-    #: False excludes the values (#422); absent is true, and only false is written.
+    #: False excludes the values; absent is true, and only false is written.
     include: bool | None = None
     remove_prefix: bool | None = None
     valid_from: str | None = None
@@ -1544,9 +1547,10 @@ class ComponentValueSetJson(WireStruct, rename=_camel_rename):
 
 
 class CubeRegionJson(WireStruct, rename=_camel_rename):
+    # Nothing is stated at a schema default (#503); the 2.0-to-1.0 consumer mapping is GH-412.
     #: As `KeyValueJson.include`: absent is true, and only false is written,
-    #: since writers state nothing at its schema default (#503). A consumer
-    #: mapping 2.0 to 1.0's ``isIncluded`` applies that default (GH-412).
+    #: since writers state nothing at its schema default. A consumer
+    #: mapping 2.0 to 1.0's ``isIncluded`` applies that default.
     include: bool | None = None
     key_values: list[KeyValueJson] = msgspec.field(default_factory=list)
     components: list[ComponentValueSetJson] = msgspec.field(default_factory=list)
@@ -1594,7 +1598,7 @@ def to_cube_region(region: CubeRegion) -> CubeRegionJson:
 
 
 def to_component_value_set(c: ComponentValueSet) -> ComponentValueSetJson:
-    """A component's value set — a cube region's or a data key's (#422)."""
+    """A component's value set — a cube region's or a data key's."""
     return ComponentValueSetJson(
         id=c.component_id,
         values=_wire_values(c.values),
@@ -1613,7 +1617,7 @@ class DataKeyValueJson(WireStruct, rename=_camel_rename):
 
 class DataKeyJson(WireStruct, rename=_camel_rename):
     key_values: list[DataKeyValueJson] = msgspec.field(default_factory=list)
-    #: The attribute or measure values the key's data has (#422).
+    #: The attribute or measure values the key's data has.
     components: list[ComponentValueSetJson] | None = None
     annotations: list[Annotation] | None = None
     valid_from: str | None = None
@@ -1635,8 +1639,7 @@ class DataKeySetJson(WireStruct, rename=_camel_rename):
 class DataConstraintJson(MaintainableJson):
     constraint_attachment: ConstraintAttachmentJson | None = None
     #: `DataConstraintType` allows selection by whole key as well as by
-    #: region. sdmxlib modelled only the region, so a constraint carrying a
-    #: key set lost it (#241).
+    #: region; key sets are read and written beside the regions.
     data_key_sets: list[DataKeySetJson] | None = None
     cube_regions: list[CubeRegionJson] | None = None
 
@@ -1651,7 +1654,7 @@ def to_data_constraint(cc: DataConstraint) -> DataConstraintJson:
 
 
 def to_data_key_set(key_set: DataKeySet) -> DataKeySetJson:
-    """One key set, with its ``isIncluded`` (#479)."""
+    """One key set, with its ``isIncluded``."""
     return DataKeySetJson(
         is_included=key_set.is_included,
         keys=[
@@ -1670,7 +1673,7 @@ def to_data_key_set(key_set: DataKeySet) -> DataKeySetJson:
 class MetadataConstraintAttachmentJson(WireStruct, rename=_camel_rename):
     #: `MetadataConstraintAttachmentType` is a oneOf: a provider, metadata sets,
     #: simple data sources, or one structure kind with queryable sources beside
-    #: it (GH-23). All are read and written; `check_serialisable` refuses
+    #: it. All are read and written; `check_serialisable` refuses
     #: metadata sets and the data sources before a write, since the output
     #: validates against 2.1 too, which removed them.
     metadata_provider: str | None = None
@@ -1699,7 +1702,7 @@ class MetadataConstraintAttachmentJson(WireStruct, rename=_camel_rename):
 
 
 class MetadataTargetRegionJson(WireStruct, rename=_camel_rename):
-    #: As `CubeRegionJson.include`: only false is written (#503).
+    #: As `CubeRegionJson.include`: only false is written.
     include: bool | None = None
     components: list[ComponentValueSetJson] = msgspec.field(default_factory=list)
     valid_from: str | None = None
@@ -1707,7 +1710,7 @@ class MetadataTargetRegionJson(WireStruct, rename=_camel_rename):
 
 
 class MetadataConstraintJson(MaintainableJson):
-    """``MetadataConstraintType`` (GH-23): Allowed only, so no role is written."""
+    """``MetadataConstraintType``: Allowed only, so no role is written."""
 
     constraint_attachment: MetadataConstraintAttachmentJson | None = None
     metadata_target_regions: list[MetadataTargetRegionJson] | None = None
@@ -1760,7 +1763,7 @@ class HierarchicalCodeJson(WireStruct, rename=_camel_rename):
     hierarchical_codes: list[HierarchicalCodeJson] | None = None
     annotations: list[Annotation] | None = None
     #: Model name/description have no JSON counterpart — intentionally omitted.
-    #: Carries this artefact's ``@uri`` under ``rel="describedby"`` (#238).
+    #: Carries this artefact's ``@uri`` under ``rel="describedby"``.
     links: list[Link] | None = None
 
 
@@ -1789,7 +1792,7 @@ class LevelJson(WireStruct, rename=_camel_rename):
     coding_format: Format | None = None
     level: LevelJson | None = None  # recursive next tier
     annotations: list[Annotation] | None = None
-    #: Carries this artefact's ``@uri`` under ``rel="describedby"`` (#238).
+    #: Carries this artefact's ``@uri`` under ``rel="describedby"``.
     links: list[Link] | None = None
 
 
@@ -1855,7 +1858,7 @@ def to_hierarchy_association(ha: HierarchyAssociation) -> HierarchyAssociationJs
 
 
 class MetadataAttributeJson(WireStruct, rename=_camel_rename):
-    #: Optional, as a component's id is: ingest takes the concept's (#477).
+    #: Optional, as a component's id is: ingest takes the concept's.
     id: str | None = None
     concept_identity: str | None = None
     local_representation: Representation | None = None
@@ -1864,7 +1867,7 @@ class MetadataAttributeJson(WireStruct, rename=_camel_rename):
     is_presentational: bool | None = None
     metadata_attributes: list[MetadataAttributeJson] | None = None
     annotations: list[Annotation] | None = None
-    #: Carries this artefact's ``@uri`` under ``rel="describedby"`` (#238).
+    #: Carries this artefact's ``@uri`` under ``rel="describedby"``.
     links: list[Link] | None = None
 
 
@@ -1891,16 +1894,16 @@ def to_metadata_attribute(attr: MetadataAttribute) -> MetadataAttributeJson:
 
 class MetadataAttributeListJson(WireStruct, rename=_camel_rename, kw_only=True):
     #: Optional in the schema, and fixed: ``MetadataAttributeDescriptor``, as
-    #: SDMX-ML 3.x fixes it. Never read (#474).
+    #: SDMX-ML 3.x fixes it. Never read.
     id: str | None = None
-    #: Required by the schema, so non-defaulted (#474).
+    #: Required by the schema, so non-defaulted.
     metadata_attributes: list[MetadataAttributeJson]
     annotations: list[Annotation] | None = None
     links: list[Link] | None = None
 
 
 class MetadataStructureComponentsJson(WireStruct, rename=_camel_rename):
-    #: Optional in the schema: an MSD with no attributes may omit it (#474).
+    #: Optional in the schema: an MSD with no attributes may omit it.
     metadata_attribute_list: MetadataAttributeListJson | None = None
 
 
@@ -1961,7 +1964,7 @@ class ItemMapJson(WireStruct, rename=_camel_rename):
 
     SDMX-JSON 2.1 types these as ``SingleValueMappingType``, whose fields are
     ``sourceValue`` / ``targetValue`` — *not* ``sourceId`` / ``targetId``,
-    which the schema rejects outright (#226). ``sourceValue`` is a
+    which the schema rejects outright. ``sourceValue`` is a
     ``MappedValueType`` object rather than a bare string, because it can carry
     regex and substring-index qualifiers we do not model.
     """
@@ -1984,22 +1987,22 @@ class ComponentMapJson(WireStruct, rename=_camel_rename):
     source: list[str]
     target: list[str]
     annotations: list[Annotation] | None = None
-    #: A representation, epoch or date-pattern map's URN (#422).
+    #: A representation, epoch or date-pattern map's URN.
     representation_map: str | None = None
 
 
 class MappedComponentJson(WireStruct, rename=_camel_rename):
-    """One (source, target) component pair of a date map (#422)."""
+    """One (source, target) component pair of a date map."""
 
     source: str
     target: str
 
 
 class DateMapJson(WireStruct, rename=_camel_rename):
-    """``DateMapType``'s content, which an epoch and a date-pattern map share (#422)."""
+    """``DateMapType``'s content, which an epoch and a date-pattern map share."""
 
     id: str
-    #: Required by the schema, so non-defaulted (#474).
+    #: Required by the schema, so non-defaulted.
     mapped_components: list[MappedComponentJson]
     resolve_period: str | None = None
     frequency_dimension: str | None = None
@@ -2010,7 +2013,7 @@ class DateMapJson(WireStruct, rename=_camel_rename):
     links: list[Link] | None = None
 
     def __post_init__(self) -> None:
-        """The schema's ``oneOf``: the frequency to map from (#474).
+        """The schema's ``oneOf``: the frequency to map from.
 
         Raises:
             ValueError: If it names neither a frequency dimension nor a target frequency, or both.
@@ -2022,7 +2025,7 @@ class EpochMapJson(DateMapJson, kw_only=True):
     #: Required by the schema, so non-defaulted: `WireStruct` omits a default.
     base_period: str
     #: Required by the schema, with no default; ingest assumes ``day`` and the
-    #: read records it, as SDMX-ML's does (#474).
+    #: read records it, as SDMX-ML's does.
     epoch_period: str | None = None
 
 
@@ -2048,7 +2051,7 @@ class FixedValueMapJson(WireStruct, rename=_camel_rename):
     annotations: list[Annotation] | None = None
 
     def __post_init__(self) -> None:
-        """The schema's ``oneOf`` (#474).
+        """The schema's ``oneOf``.
 
         Raises:
             ValueError: If it names neither a source nor a target, or both.
@@ -2057,7 +2060,7 @@ class FixedValueMapJson(WireStruct, rename=_camel_rename):
 
 
 class _DateMapJsonFields(TypedDict, closed=True):
-    """The `DateMapJson` keywords, which each subclass adds its own beside (#422)."""
+    """The `DateMapJson` keywords, which each subclass adds its own beside."""
 
     id: str
     mapped_components: list[MappedComponentJson]
@@ -2070,7 +2073,7 @@ class _DateMapJsonFields(TypedDict, closed=True):
 
 
 def _date_map_fields(m: EpochMap | DatePatternMap) -> _DateMapJsonFields:
-    """What an epoch and a date-pattern map share on the wire (#422)."""
+    """What an epoch and a date-pattern map share on the wire."""
     return {
         "id": m.id,
         "mapped_components": [MappedComponentJson(source=s, target=t) for s, t in m.component_maps],
@@ -2084,13 +2087,14 @@ def _date_map_fields(m: EpochMap | DatePatternMap) -> _DateMapJsonFields:
 
 
 def map_validity(day: date | None) -> str | None:
-    """A map's validity date as SDMX-JSON's ``date-time``: midnight UTC (#496).
+    """A map's validity date as SDMX-JSON's ``date-time``: midnight UTC.
 
     SDMX-ML 3.0 types a value map's ``validFrom`` / ``validTo`` ``xs:date``;
     both SDMX-JSON schemas type them ``date-time``, which requires a time and
     a zone. The model holds the date, so the instant written is its start in
     UTC, and the reader refuses any other.
     """
+    # The choice of midnight UTC is argued in #496.
     return f"{day.isoformat()}T00:00:00Z" if day is not None else None
 
 
@@ -2230,7 +2234,7 @@ class MapEndpointJson(WireStruct, rename=_camel_rename):
     data_type: str | None = None
 
     def __post_init__(self) -> None:
-        """The schema's ``oneOf`` (#474).
+        """The schema's ``oneOf``.
 
         Raises:
             ValueError: If it names neither a codelist nor a data type, or both.
@@ -2257,7 +2261,7 @@ class MappedValueJson(WireStruct, rename=_camel_rename):
 
 class ValueMappingJson(WireStruct, rename=_camel_rename):
     #: source_values carry the discriminated source; target_values are bare strings.
-    #: Required by the schema, so non-defaulted (#474).
+    #: Required by the schema, so non-defaulted.
     source_values: list[MappedValueJson]
     target_values: list[str] = msgspec.field(default_factory=list)
     valid_from: str | None = None
@@ -2351,7 +2355,7 @@ class StructureMessageJson(WireStruct):
     """
 
     #: Read as untyped here so this module need not import the header's
-    #: DTOs, which import it; `reader` decodes it typed (#480).
+    #: DTOs, which import it; `reader` decodes it typed.
     #: Empty when the document has none: msgspec takes no `Raw | None`.
     meta: msgspec.Raw = msgspec.field(default_factory=msgspec.Raw)
     data: StructureDataJson | None = None

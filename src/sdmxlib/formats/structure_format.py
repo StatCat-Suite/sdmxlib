@@ -1,13 +1,15 @@
-"""The structure formats a registry can serve, named by media type (GH-402).
+"""The structure formats a registry can serve, named by media type.
 
 `DataFormat`'s counterpart for ``/structure``: the value is the ``Accept``
 header to send. A registry's ``Content-Type`` often says only
 ``application/xml`` or ``application/json``, so `sniff` reads the version a
 body is in from its first bytes: the root element's namespace for SDMX-ML, the
 ``meta.schema`` URL for SDMX-JSON. FMR 12.5.0 answers a 2.1 request for some
-artefacts with SDMX-ML 3.0 under ``application/xml`` (GH-400), and the check
+artefacts with SDMX-ML 3.0 under ``application/xml``, and the check
 is what catches it.
 """
+
+# The FMR 12.5.0 behaviour is recorded in GH-400.
 
 import re
 from enum import StrEnum
