@@ -3,15 +3,16 @@
 import json
 from pathlib import Path
 
+import attrs
 import pytest
 
 from sdmxlib.formats import parse, serialize
 from sdmxlib.formats.sdmx_json.reader import read as read_json
 from sdmxlib.formats.sdmx_json.writer import write as write_json
 from sdmxlib.formats.sdmx_ml21.reader import read as read_xml21
-from sdmxlib.model.collections import ItemList
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.ref import Ref
+from tests.support.narrow import present
 from tests.support.roundtrip import as_structure, roundtrip_json
 
 pytestmark = pytest.mark.unit
@@ -80,133 +81,29 @@ def test_empty_message():
 # ── JSON round-trip: parse → write → re-parse ────────────────────────────────
 
 
-@pytest.mark.parametrize("fixture", _JSON_FIXTURE_NAMES)
-def test_roundtrip_codelist_ids(fixture: str):
-    orig = _load_json(fixture)
-    rt = roundtrip_json(orig)
-    assert rt.codelists.ids() == orig.codelists.ids()
+#: How many artefacts each fixture holds, so the comparison below cannot pass
+#: on an empty message.
+_ARTEFACTS = {"minimal": 4, "with_groups": 6, "with_categories": 9}
 
 
 @pytest.mark.parametrize("fixture", _JSON_FIXTURE_NAMES)
-def test_roundtrip_codelist_agency(fixture: str):
+def test_fixture_round_trips_to_an_equal_message(fixture: str) -> None:
+    """Read, write, read again: every artefact comes back equal, field for field and in order."""
     orig = _load_json(fixture)
+    original = list(orig.all_artefacts())
+    assert len(original) == _ARTEFACTS[fixture]
+    assert list(roundtrip_json(orig).all_artefacts()) == original
+
+
+def test_the_round_trip_comparison_sees_one_changed_field() -> None:
+    """The comparison above can fail: one group's dimensions changed in the copy makes the lists differ."""
+    orig = _load_json("with_groups")
     rt = roundtrip_json(orig)
-    for o, r in zip(orig.codelists, rt.codelists, strict=True):
-        assert r.agency_id == o.agency_id
-
-
-@pytest.mark.parametrize("fixture", _JSON_FIXTURE_NAMES)
-def test_roundtrip_codelist_version(fixture: str):
-    orig = _load_json(fixture)
-    rt = roundtrip_json(orig)
-    for o, r in zip(orig.codelists, rt.codelists, strict=True):
-        assert r.version == o.version
-
-
-@pytest.mark.parametrize("fixture", _JSON_FIXTURE_NAMES)
-def test_roundtrip_code_ids(fixture: str):
-    orig = _load_json(fixture)
-    rt = roundtrip_json(orig)
-    for o, r in zip(orig.codelists, rt.codelists, strict=True):
-        assert r.codes.ids() == o.codes.ids()
-
-
-@pytest.mark.parametrize("fixture", _JSON_FIXTURE_NAMES)
-def test_roundtrip_code_names(fixture: str):
-    orig = _load_json(fixture)
-    rt = roundtrip_json(orig)
-    for o_cl, r_cl in zip(orig.codelists, rt.codelists, strict=True):
-        for o_code, r_code in zip(o_cl.codes, r_cl.codes, strict=True):
-            assert r_code.name.get("en") == o_code.name.get("en")
-
-
-@pytest.mark.parametrize("fixture", _JSON_FIXTURE_NAMES)
-def test_roundtrip_concept_scheme_ids(fixture: str):
-    orig = _load_json(fixture)
-    rt = roundtrip_json(orig)
-    assert rt.concept_schemes.ids() == orig.concept_schemes.ids()
-
-
-@pytest.mark.parametrize("fixture", _JSON_FIXTURE_NAMES)
-def test_roundtrip_concept_ids(fixture: str):
-    orig = _load_json(fixture)
-    rt = roundtrip_json(orig)
-    for o, r in zip(orig.concept_schemes, rt.concept_schemes, strict=True):
-        assert r.concepts.ids() == o.concepts.ids()
-
-
-@pytest.mark.parametrize("fixture", _JSON_FIXTURE_NAMES)
-def test_roundtrip_dsd_ids(fixture: str):
-    orig = _load_json(fixture)
-    rt = roundtrip_json(orig)
-    assert rt.data_structures.ids() == orig.data_structures.ids()
-
-
-@pytest.mark.parametrize("fixture", _JSON_FIXTURE_NAMES)
-def test_roundtrip_dimension_ids(fixture: str):
-    orig = _load_json(fixture)
-    rt = roundtrip_json(orig)
-    for o, r in zip(orig.data_structures, rt.data_structures, strict=True):
-        assert r.dimensions.ids() == o.dimensions.ids()
-
-
-@pytest.mark.parametrize("fixture", _JSON_FIXTURE_NAMES)
-def test_roundtrip_dimension_order(fixture: str):
-    orig = _load_json(fixture)
-    rt = roundtrip_json(orig)
-    for o_dsd, r_dsd in zip(orig.data_structures, rt.data_structures, strict=True):
-        assert r_dsd.dimensions.ids() == o_dsd.dimensions.ids()
-
-
-@pytest.mark.parametrize("fixture", _JSON_FIXTURE_NAMES)
-def test_roundtrip_time_dimension(fixture: str):
-    orig = _load_json(fixture)
-    rt = roundtrip_json(orig)
-    for o, r in zip(orig.data_structures, rt.data_structures, strict=True):
-        if o.time_dimension is not None:
-            assert r.time_dimension is not None
-            assert r.time_dimension.id == o.time_dimension.id
-
-
-@pytest.mark.parametrize("fixture", _JSON_FIXTURE_NAMES)
-def test_roundtrip_attribute_ids(fixture: str):
-    orig = _load_json(fixture)
-    rt = roundtrip_json(orig)
-    for o, r in zip(orig.data_structures, rt.data_structures, strict=True):
-        assert r.attributes.ids() == o.attributes.ids()
-
-
-@pytest.mark.parametrize("fixture", _JSON_FIXTURE_NAMES)
-def test_roundtrip_attribute_usage(fixture: str):
-    orig = _load_json(fixture)
-    rt = roundtrip_json(orig)
-    for o_dsd, r_dsd in zip(orig.data_structures, rt.data_structures, strict=True):
-        for o_attr, r_attr in zip(o_dsd.attributes, r_dsd.attributes, strict=True):
-            assert r_attr.usage == o_attr.usage
-
-
-@pytest.mark.parametrize("fixture", _JSON_FIXTURE_NAMES)
-def test_roundtrip_attribute_attachment(fixture: str):
-    orig = _load_json(fixture)
-    rt = roundtrip_json(orig)
-    for o_dsd, r_dsd in zip(orig.data_structures, rt.data_structures, strict=True):
-        for o_attr, r_attr in zip(o_dsd.attributes, r_dsd.attributes, strict=True):
-            assert r_attr.attachment == o_attr.attachment
-
-
-@pytest.mark.parametrize("fixture", _JSON_FIXTURE_NAMES)
-def test_roundtrip_measure_ids(fixture: str):
-    orig = _load_json(fixture)
-    rt = roundtrip_json(orig)
-    for o, r in zip(orig.data_structures, rt.data_structures, strict=True):
-        assert r.measures.ids() == o.measures.ids()
-
-
-@pytest.mark.parametrize("fixture", _JSON_FIXTURE_NAMES)
-def test_roundtrip_dataflow_ids(fixture: str):
-    orig = _load_json(fixture)
-    rt = roundtrip_json(orig)
-    assert rt.dataflows.ids() == orig.dataflows.ids()
+    dsd = rt.data_structures[0]
+    group, *rest = present(dsd.groups)
+    changed_dsd = attrs.evolve(dsd, groups=[attrs.evolve(group, dimension_ids=group.dimension_ids[:-1]), *rest])
+    changed = [changed_dsd if artefact is dsd else artefact for artefact in rt.all_artefacts()]
+    assert changed != list(orig.all_artefacts())
 
 
 @pytest.mark.parametrize("fixture", _JSON_FIXTURE_NAMES)
@@ -217,38 +114,6 @@ def test_roundtrip_dataflow_structure_resolved(fixture: str):
         if o.structure is not None:
             assert r.structure is not None
             assert r.structure.resolved == o.structure.resolved
-
-
-def test_roundtrip_groups():
-    orig = _load_json("with_groups")
-    rt = roundtrip_json(orig)
-    for o, r in zip(orig.data_structures, rt.data_structures, strict=True):
-        o_groups = o.groups or ItemList()
-        r_groups = r.groups or ItemList()
-        assert r_groups.ids() == o_groups.ids()
-        for o_g, r_g in zip(o_groups, r_groups, strict=True):
-            assert r_g.dimension_ids == o_g.dimension_ids
-
-
-def test_roundtrip_category_schemes():
-    orig = _load_json("with_categories")
-    rt = roundtrip_json(orig)
-    assert rt.category_schemes.ids() == orig.category_schemes.ids()
-
-
-def test_roundtrip_nested_categories():
-    orig = _load_json("with_categories")
-    rt = roundtrip_json(orig)
-    o_cs = orig.category_schemes["TEST:DATAFLOWS"]
-    r_cs = rt.category_schemes["TEST:DATAFLOWS"]
-    assert r_cs.categories.ids() == o_cs.categories.ids()
-    assert r_cs.categories["MACRO"].categories.ids() == o_cs.categories["MACRO"].categories.ids()
-
-
-def test_roundtrip_categorisations():
-    orig = _load_json("with_categories")
-    rt = roundtrip_json(orig)
-    assert rt.categorisations.ids() == orig.categorisations.ids()
 
 
 def test_is_final_does_not_survive_json_round_trip():
@@ -266,15 +131,6 @@ def test_roundtrip_enumerated_dimension_resolved():
     assert dim.representation.resolved
     assert isinstance(dim.representation, Ref)
     assert dim.representation().id == "CL_FREQ"
-
-
-def test_roundtrip_multilingual_names():
-    orig = _load_json("with_categories")
-    rt = roundtrip_json(orig)
-    cl = rt.codelists["SDMX:CL_AREA"]
-    eu = cl.codes["EU"]
-    assert eu.name["en"].text == "European Union"
-    assert eu.name["fr"].text == "Union européenne"
 
 
 # ── XML 2.1 → JSON → re-parse ─────────────────────────────────────────────────
