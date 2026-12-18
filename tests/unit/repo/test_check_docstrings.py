@@ -40,11 +40,13 @@ class _Tool(Protocol):
     """The part of `tools/check_docstrings.py` these tests call, typed."""
 
     TARGET: str
+    REFERENCE_TARGETS: tuple[str, ...]
     ARMS: tuple[tuple[str, _Arm], ...]
 
     def rst_markup(self, root: Path) -> list[_Finding]: ...
     def numpy_sections(self, root: Path) -> list[_Finding]: ...
     def style_mismatches(self, root: Path) -> list[_Finding]: ...
+    def issue_references(self, root: Path) -> list[_Finding]: ...
 
 
 def _is_tool(module: ModuleType) -> TypeGuard[_Tool]:
@@ -168,6 +170,50 @@ def test_a_rule_on_the_last_line_does_not_run_off_the_end(tmp_path: Path) -> Non
     assert check_docstrings.numpy_sections(_tree(tmp_path, "# Returns\nReturns")) == []
 
 
+# ── arm 4: issue references ───────────────────────────────────────────────
+
+_REF = "#" + "12"  # built, so this file's own text carries no reference
+
+
+@pytest.mark.parametrize(
+    ("body", "line"),
+    [
+        pytest.param(f'"""Module {_REF}."""\n', 1, id="module_docstring"),
+        pytest.param('def f() -> None:\n    """Function GH-5."""\n', 2, id="function_docstring"),
+        pytest.param('class C:\n    """Class."""\n\n    x = 1\n    """Attribute !3."""\n', 5, id="attribute_docstring"),
+        pytest.param("#: Doc comment %4.\nx = 1\n", 1, id="doc_comment"),
+    ],
+)
+def test_an_issue_reference_in_a_docstring_is_found(tmp_path: Path, body: str, line: int) -> None:
+    """Each tracker form, in each place a reader takes as documentation, at its line."""
+    found = check_docstrings.issue_references(_tree(tmp_path, body))
+    assert [(f[0], f[1]) for f in found] == [("src/pkg/probe.py", line)]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param(f"x = 1  # Regression: {_REF}.\n", id="plain_comment"),
+        pytest.param(f'x = "value {_REF}"\n', id="string_value"),
+        pytest.param('"""Colour #fff, a fragment a/b#1, and &#123;."""\n', id="lookalikes"),
+        pytest.param(f"def broken(:\n    # {_REF}\n", id="file_that_does_not_parse"),
+    ],
+)
+def test_a_reference_outside_a_docstring_is_not_found(tmp_path: Path, body: str) -> None:
+    """A plain comment is where a reference belongs, and a string value is data."""
+    assert check_docstrings.issue_references(_tree(tmp_path, body)) == []
+
+
+@pytest.mark.parametrize("target", ["tests", "tools", "bench", "fuzz", "cli/src"])
+def test_the_reference_arm_reads_every_tree_the_project_writes(tmp_path: Path, target: str) -> None:
+    """The rule covers tests, tools and benchmarks, beyond the published surface the other arms read."""
+    probe = tmp_path / target / "probe.py"
+    probe.parent.mkdir(parents=True)
+    probe.write_text(f'"""Probe {_REF}."""\n', encoding="utf-8")
+    assert [f[0] for f in check_docstrings.issue_references(tmp_path)] == [f"{target}/probe.py"]
+    assert target in check_docstrings.REFERENCE_TARGETS
+
+
 # ── the arms are wired in ─────────────────────────────────────────────────
 
 
@@ -182,6 +228,7 @@ def test_every_arm_is_registered() -> None:
         check_docstrings.rst_markup,
         check_docstrings.numpy_sections,
         check_docstrings.style_mismatches,
+        check_docstrings.issue_references,
     }
 
 

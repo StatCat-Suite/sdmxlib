@@ -34,7 +34,6 @@ class _Tool(Protocol):
     ISSUE_REF: re.Pattern[str]
     RATCHETS: tuple[_Ratchet, ...]
 
-    def doc_issue_refs(self, text: str) -> int: ...
     def comment_issue_refs(self, text: str) -> int: ...
     def suppressions(self, text: str) -> Counter[str]: ...
     def casts(self, text: str) -> int: ...
@@ -82,26 +81,13 @@ def test_issue_ref_ignores_lookalikes(text: str) -> None:
     assert qm.ISSUE_REF.findall(text) == []
 
 
-def test_doc_refs_count_every_docstring_position() -> None:
-    text = (
-        f'"""Module {_REF}."""\n'
-        f'class C:\n    """Class {_REF}."""\n'
-        f'    x: int = 1\n    """Attribute {_REF}."""\n'
-        f'    def f(self) -> None:\n        """Method {_REF}."""\n'
-        f'async def g() -> None:\n    """Coroutine {_REF}."""\n'
-    )
-    assert qm.doc_issue_refs(text) == 5
-
-
-def test_doc_refs_count_hash_colon_comments_and_skip_plain_ones() -> None:
+def test_comment_refs_skip_hash_colon_comments() -> None:
     text = f"#: Attribute doc {_REF}.\nx = 1\n# Plain comment {_REF}.\n"
-    assert qm.doc_issue_refs(text) == 1
     assert qm.comment_issue_refs(text) == 1
 
 
 def test_refs_in_string_values_count_as_neither() -> None:
     text = f'x = "value {_REF}"\ny = f(" # not a comment {_REF}")\n'
-    assert qm.doc_issue_refs(text) == 0
     assert qm.comment_issue_refs(text) == 0
 
 
@@ -150,7 +136,7 @@ def test_unannotated_getattr_counts_plain_three_argument_assignments() -> None:
 def test_counters_survive_a_file_that_does_not_parse() -> None:
     text = f"def broken(:\n    # comment {_REF}\n"
     assert qm.casts(text) == 0
-    assert qm.doc_issue_refs(text) == 0
+    assert qm.comment_issue_refs(text) == 1  # tokenizing needs no parse
     assert qm.count_test_functions(text) == 0
 
 

@@ -2,3 +2,19 @@
 # docstrings or deletes them (GH-574). Use it with
 #   git config blame.ignoreRevsFile .git-blame-ignore-revs
 # GitHub's blame view reads this file by itself.
+# docs(model): move issue references out of docstrings (GH-574)
+a6729db18e298446979fef23e745c95815a953ab
+# docs(formats): move issue references out of docstrings (GH-574)
+fc07e9fde98a880530c7208788dba8d7c6a56dc8
+# docs(storage): move issue references out of docstrings (GH-574)
+949629faf1431ab57d1ed59bb179d2b9fa838cc3
+# docs(query): move issue references out of docstrings (GH-574)
+4fac9dbf1c875938b1109784d12be6494675f324
+# docs(rest): move issue references out of docstrings (GH-574)
+a3448deab70c7d005e7ba79210a1df9e0e33e98e
+# docs(unit): move issue references out of docstrings (GH-574)
+11a7e3ed8e9090733aa749ee913d0ed4a2efdad3
+# docs(other): move issue references out of docstrings (GH-574)
+b03963195f6ca03cabf29d7ef32901126f5813d0
+# docs(tools): move issue references out of docstrings (GH-574)
+cb04a4dfc86a9222f9e9689db162a634568f683d

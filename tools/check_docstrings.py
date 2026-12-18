@@ -1,4 +1,4 @@
-"""Fail when a docstring drifts from plain Google style.
+"""Fail when a docstring drifts from plain Google style or names an issue.
 
 ## Why this exists, when `ruff.toml` already says `convention = "google"`
 
@@ -9,12 +9,11 @@ statcatlib project (then pinax) the same line sat declared and unenforced for
 the life of the file while 98 Sphinx roles and 13 NumPy-sectioned docstrings
 accumulated underneath it.
 
-sdmxlib is at zero on all three arms today, by discipline with nothing checking
-it. That is the shape CLAUDE.md already describes for the basedpyright rules —
-*zero findings when enabled; on as regression guards* — so this costs nothing
-now and stops the drift that cost pinax (now statcatlib) a branch.
+sdmxlib is at zero on all four arms. Each runs as a regression guard, so it
+costs nothing while the tree is clean and stops the drift that cost pinax (now
+statcatlib) a branch.
 
-## The three arms
+## The four arms
 
 1. **No Sphinx/RST roles.** A grep, because no tool in the ecosystem models
    this: pydoclint and griffe both parse ``:class:`X` `` as ordinary prose,
@@ -26,6 +25,11 @@ now and stops the drift that cost pinax (now statcatlib) a branch.
    that a naive ``^-{3,}$`` grep flags.
 3. **pydoclint `DOC003`** — a docstring whose shape is not Google even without
    an underline. Off by default upstream; needs `--check-style-mismatch`.
+4. **No issue reference in a docstring or `#:` doc comment**, over every tree
+   the project writes Python in. A docstring says what the code does; a
+   reference that explains a decision sits in a plain comment beside it
+   (CLAUDE.md, "Where an issue reference may sit"). The pattern is
+   `quality_metrics.ISSUE_REF`, the one its plain-comment count uses.
 
 Only DOC003 is consulted. pydoclint's other codes report 602 findings on this
 tree — 179 `DOC203`, 96 `DOC103`, 93 `DOC101`, 86 `DOC201` and the rest —
@@ -40,9 +44,14 @@ one rule.
     uv run python tools/check_docstrings.py --check   # exit 1 if any
 """
 
+import ast
+import importlib.util
+import io
 import re
 import subprocess
 import sys
+import tokenize
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Annotated
 
@@ -55,6 +64,9 @@ TARGET = "src"
 #: Every tree checked: the library, and the `sdmxlib-cli` workspace member.
 #: One that does not exist under the root is skipped.
 TARGETS = (TARGET, "cli/src")
+#: Every tree the issue-reference arm reads: the docstring rule in CLAUDE.md
+#: covers tests, tools and benchmarks as well as the library.
+REFERENCE_TARGETS = (*TARGETS, "tests", "tools", "bench", "fuzz")
 
 #: Sphinx/RST cross-reference roles. The list is the dialect, not the subset
 #: seen so far — a guard that only bans what already appeared bans nothing.
@@ -113,6 +125,57 @@ def _targets(root: Path) -> list[str]:
 def _python_files(root: Path) -> list[Path]:
     files = (p for target in _targets(root) for p in (root / target).rglob("*.py"))
     return sorted(p for p in files if "__pycache__" not in p.parts)
+
+
+def _issue_ref() -> re.Pattern[str]:
+    """`quality_metrics.ISSUE_REF`, loaded by path: `tools/` is not a package."""
+    spec = importlib.util.spec_from_file_location("quality_metrics", Path(__file__).with_name("quality_metrics.py"))
+    if spec is None or spec.loader is None:
+        msg = "tools/quality_metrics.py did not load"
+        raise ImportError(msg)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    pattern: re.Pattern[str] = module.ISSUE_REF
+    return pattern
+
+
+ISSUE_REF = _issue_ref()
+
+
+def _doc_texts(text: str) -> Iterator[tuple[int, str]]:
+    """Each docstring and `#:` comment in *text*, with the line it starts on."""
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            for statement in node.body:
+                if (
+                    isinstance(statement, ast.Expr)
+                    and isinstance(statement.value, ast.Constant)
+                    and isinstance(statement.value.value, str)
+                ):
+                    yield statement.lineno, statement.value.value
+    for token in tokenize.generate_tokens(io.StringIO(text).readline):
+        if token.type == tokenize.COMMENT and token.string.startswith("#:"):
+            yield token.start[0], token.string[2:]
+
+
+def issue_references(root: Path) -> list[Finding]:
+    """Every issue reference in a docstring or `#:` comment under `REFERENCE_TARGETS`."""
+    found: list[Finding] = []
+    for target in REFERENCE_TARGETS:
+        if not (root / target).is_dir():
+            continue
+        for path in sorted((root / target).rglob("*.py")):
+            if "__pycache__" in path.parts:
+                continue
+            for number, doc in _doc_texts(path.read_text(encoding="utf-8")):
+                found.extend(
+                    (str(path.relative_to(root)), number, f"issue reference {ref}") for ref in ISSUE_REF.findall(doc)
+                )
+    return found
 
 
 def rst_markup(root: Path) -> list[Finding]:
@@ -192,6 +255,7 @@ ARMS = (
     ("Sphinx/RST markup", rst_markup),
     ("NumPy section headers", numpy_sections),
     ("pydoclint DOC003 (not Google style)", style_mismatches),
+    ("Issue references in docstrings", issue_references),
 )
 
 
@@ -215,7 +279,8 @@ def main(*, check: Annotated[bool, typer.Option(help="Exit 1 when any finding is
     if check:
         print(
             f"\n{total} finding(s). CLAUDE.md's convention is pure Google-style "
-            f"docstrings — no RST roles, no NumPy sections. See #374."
+            "docstrings, with no RST roles, no NumPy sections and no issue references. "
+            "A reference that explains a decision moves to a plain comment beside the code."
         )
         raise typer.Exit(1)
 
