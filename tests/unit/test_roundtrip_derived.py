@@ -32,9 +32,23 @@ import attrs
 import pytest
 
 import sdmxlib as sl
-from sdmxlib.model.ref import SupportsUrn
+from sdmxlib.model.category import Categorisation, Category, CategoryScheme
+from sdmxlib.model.codelist import Codelist
+from sdmxlib.model.collections import ItemList
+from sdmxlib.model.constraint import ConstraintAttachment, ConstraintType, CubeRegion, DataConstraint, KeyValue
+from sdmxlib.model.dataflow import Dataflow
+from sdmxlib.model.datastructure import Dimension
+from sdmxlib.model.hierarchy import Hierarchy, HierarchyAssociation
+from sdmxlib.model.mapping import RepresentationMap, RepresentationMapping
+from sdmxlib.model.metadatastructure import MetadataAttribute, MetadataStructure
+from sdmxlib.model.organisation import Agency, AgencyScheme, DataProvider, DataProviderScheme
+from sdmxlib.model.provision import ProvisionAgreement
+from sdmxlib.model.ref import Ref, SupportsUrn
 from sdmxlib.model.registry import artefact_urn
+from sdmxlib.model.representation import Facet
+from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.storage.writers import _WRITER_DISPATCH
+from tests.support.factories import concept_ref
 from tests.support.sentinels import build
 
 pytestmark = pytest.mark.unit
@@ -68,7 +82,9 @@ KNOWN_LOSSES: dict[tuple[str, str], str] = {}
 
 #: Types this guard cannot yet build a full instance of, and why. Listed rather
 #: than filtered silently: an unbuildable type is uncovered, and uncovered is
-#: what this whole guard exists to make visible.
+#: what this whole guard exists to make visible. `AgencyScheme` and
+#: `DataProviderScheme` are compared whole among the shapes at the end of this
+#: file.
 CANNOT_BUILD: dict[str, str] = {
     "MetadataSet": "requires a `structure` argument with no sentinel — needs an MSD to point at",
     "AgencyScheme": "SDMX fixes the id to AGENCIES, which the generic id sentinel violates",
@@ -184,3 +200,203 @@ def test_known_losses_are_defects_not_declared_gaps() -> None:
     """
     for (artefact, field), reason in KNOWN_LOSSES.items():
         assert reason.startswith("#"), f"({artefact}, {field}) has no issue reference"
+
+
+# ── shapes the sentinels cannot build ─────────────────────────────────────
+#
+# `build` sets every scalar field and skips what it cannot construct: item
+# lists, nested items, constraint regions, a `Ref` to an item, facet bounds,
+# a field left at its default, and the schemes whose id SDMX fixes. Each
+# artefact below holds one of those shapes, and the test compares it whole,
+# so every field and every nested item is asserted.
+
+
+def _shapes() -> dict[str, object]:
+    df_urn: SdmxUrn[Dataflow] = SdmxUrn(
+        package="datastructure", artefact_class="Dataflow", agency="TEST", id="DF_X", version="1.0"
+    )
+    h_urn: SdmxUrn[Hierarchy] = SdmxUrn(
+        package="codelist", artefact_class="Hierarchy", agency="TEST", id="H_GEO", version="1.0"
+    )
+    dim_urn: SdmxUrn[Dimension] = SdmxUrn(
+        package="datastructure",
+        artefact_class="Dimension",
+        agency="TEST",
+        id="DSD_X",
+        version="1.0",
+        item_id="REF_AREA",
+    )
+    cat_urn: SdmxUrn[Category] = SdmxUrn(
+        package="categoryscheme", artefact_class="Category", agency="TEST", id="CS_TEST", version="1.0", item_id="A"
+    )
+    dp_urn: SdmxUrn[DataProvider] = SdmxUrn(
+        package="base", artefact_class="DataProvider", agency="SDMX", id="DATA_PROVIDERS", version="1.0", item_id="ECB"
+    )
+    src_urn: SdmxUrn[Codelist] = SdmxUrn(
+        package="codelist", artefact_class="Codelist", agency="A", id="CL_SRC", version="1.0"
+    )
+    tgt_urn: SdmxUrn[Codelist] = SdmxUrn(
+        package="codelist", artefact_class="Codelist", agency="A", id="CL_TGT", version="1.0"
+    )
+    dataflow = Ref[Dataflow].unresolved(df_urn)
+    hierarchy = Ref[Hierarchy].unresolved(h_urn)
+    dimension = Ref[Dimension].unresolved(dim_urn)
+    return {
+        "constraint regions": DataConstraint(
+            id="CC_TEST",
+            maintainer="TEST",
+            version="1.0",
+            name={"en": "Test Constraint"},
+            constraint_type=ConstraintType.ALLOWED,
+            attachment=ConstraintAttachment(dataflows=(dataflow,)),
+            regions=(CubeRegion(include=True, keys=(KeyValue(dimension_id="FREQ", values=frozenset({"A", "Q"})),)),),
+        ),
+        "nested categories": CategoryScheme(
+            id="CS_TEST",
+            maintainer="TEST",
+            version="1.0",
+            name={"en": "Test Categories"},
+            categories=ItemList(
+                [
+                    Category(
+                        id="A",
+                        name={"en": "Top A"},
+                        categories=ItemList([Category(id="A1", name={"en": "Child A1"})]),
+                    ),
+                    Category(id="B", name={"en": "Top B"}),
+                ]
+            ),
+        ),
+        "a target naming an item": Categorisation(
+            id="CAT_X",
+            maintainer="TEST",
+            version="1.0",
+            name={"en": "DF_X under A"},
+            source=dataflow,
+            target=Ref[Category].unresolved(cat_urn),
+        ),
+        "an association with a context": HierarchyAssociation(
+            id="HA_GEO",
+            maintainer="TEST",
+            version="1.0",
+            name={"en": "Default geo hierarchy for DF_X"},
+            linked_hierarchy=hierarchy,
+            linked_object=dimension,
+            context_object=dataflow,
+        ),
+        "an association without a context": HierarchyAssociation(
+            id="HA_GLOBAL",
+            maintainer="TEST",
+            version="1.0",
+            name={"en": "HA_GLOBAL"},
+            linked_hierarchy=hierarchy,
+            linked_object=dimension,
+            context_object=None,
+        ),
+        "the agency scheme": AgencyScheme(
+            id="AGENCIES",
+            maintainer="SDMX",
+            version="1.0",
+            name={"en": "Agency Scheme"},
+            agencies=ItemList([Agency(id="SDMX", name={"en": "SDMX"}), Agency(id="TEST", name={"en": "Test agency"})]),
+        ),
+        "the data provider scheme": DataProviderScheme(
+            id="DATA_PROVIDERS",
+            maintainer="SDMX",
+            version="1.0",
+            name={"en": "Provider Scheme"},
+            providers=ItemList(
+                [
+                    DataProvider(id="ECB", name={"en": "European Central Bank"}),
+                    DataProvider(id="ESTAT", name={"en": "Eurostat"}),
+                ]
+            ),
+        ),
+        "a provider named by item": ProvisionAgreement(
+            id="PA_X",
+            maintainer="TEST",
+            version="1.0",
+            name={"en": "ECB provides DF_X"},
+            dataflow=dataflow,
+            data_provider=Ref[DataProvider].unresolved(dp_urn),
+        ),
+        "mappings in order": RepresentationMap(
+            id="RM_TEST",
+            maintainer="TEST",
+            version="1.0",
+            name={"en": "Source to Target"},
+            sources=(Ref[Codelist].unresolved(src_urn),),
+            targets=(Ref[Codelist].unresolved(tgt_urn),),
+            mappings=(
+                RepresentationMapping(sources=("A",), targets=("X",)),
+                RepresentationMapping(sources=("B",), targets=("Y",)),
+            ),
+        ),
+        "nested metadata attributes and an unbounded max_occurs": MetadataStructure(
+            id="MSD_TEST",
+            maintainer="TEST",
+            version="1.0",
+            name={"en": "Test MSD"},
+            attributes=ItemList(
+                [
+                    MetadataAttribute(id="FOOTNOTE", concept=concept_ref("FOOTNOTE"), min_occurs=0, max_occurs=1),
+                    MetadataAttribute(
+                        id="CONTACT",
+                        concept=concept_ref("CONTACT"),
+                        min_occurs=0,
+                        max_occurs=None,
+                        children=ItemList(
+                            [MetadataAttribute(id="EMAIL", concept=concept_ref("EMAIL"), min_occurs=0, max_occurs=1)]
+                        ),
+                    ),
+                ]
+            ),
+        ),
+        "facet bounds on a metadata attribute": MetadataStructure(
+            id="MSD_FACET",
+            maintainer="TEST",
+            version="1.0",
+            name={"en": "Facet MSD"},
+            attributes=ItemList(
+                [
+                    MetadataAttribute(
+                        id="SCORE",
+                        concept=concept_ref("SCORE"),
+                        min_occurs=0,
+                        max_occurs=1,
+                        representation=Facet(
+                            type="Integer",
+                            min_value=0.0,
+                            max_value=100.0,
+                            # A sequence, as IM 3.6.3.3 requires of a start and an end.
+                            is_sequence=True,
+                            interval=1.0,
+                            start_value=1.0,
+                            end_value=9.0,
+                            decimals=2,
+                        ),
+                    )
+                ]
+            ),
+        ),
+    }
+
+
+@pytest.mark.parametrize("shape", list(_shapes()))
+def test_a_shape_the_sentinels_cannot_build_survives_a_store_and_load(shape: str) -> None:
+    artefact = _shapes()[shape]
+    assert isinstance(artefact, SupportsUrn)
+    with sl.LocalRegistry(":memory:") as registry:
+        registry.add(artefact)
+        assert registry.get(artefact_urn(artefact), eager=True) == artefact
+
+
+def test_the_shape_comparison_sees_one_lost_nested_item() -> None:
+    """The comparison above can fail: a category scheme missing its nested category differs."""
+    scheme = _shapes()["nested categories"]
+    assert isinstance(scheme, CategoryScheme)
+    top = scheme.categories["A"]
+    flattened = attrs.evolve(
+        scheme, categories=ItemList([attrs.evolve(top, categories=ItemList()), *scheme.categories[1:]])
+    )
+    assert flattened != scheme
