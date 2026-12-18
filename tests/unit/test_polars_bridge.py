@@ -91,8 +91,9 @@ def test_schema_enum_codes_sorted():
         dimensions=ItemList([dim]),
         measures=ItemList([Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))]),
     )
-    s = slpl.schema(dsd)
-    assert s["X"].categories.to_list() == ["A", "B", "C"]  # type: ignore[union-attr]
+    dtype = slpl.schema(dsd)["X"]
+    assert isinstance(dtype, pl.Enum)
+    assert dtype.categories.to_list() == ["A", "B", "C"]
 
 
 def test_schema_text_string():
@@ -418,7 +419,9 @@ def test_schema_includes_measure_dimension():
 def test_schema_measure_dimension_enum_codes():
     dsd = _dsd_with_measure_dimension()
     s = slpl.schema(dsd)
-    assert set(s["INDICATOR"].categories.to_list()) == {"EMP", "UNE", "ACT"}  # type: ignore[union-attr]
+    indicator = s["INDICATOR"]
+    assert isinstance(indicator, pl.Enum)
+    assert set(indicator.categories.to_list()) == {"EMP", "UNE", "ACT"}
 
 
 def test_structure_frame_has_measure_dimension_row():

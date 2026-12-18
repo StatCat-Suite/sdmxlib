@@ -125,8 +125,9 @@ def _instrument(reg: LocalRegistry) -> CountingCursor:
     import threading
 
     counter = CountingCursor(reg._conn)
-    reg._conn = counter  # type: ignore[assignment]
-    reg._cursor = counter  # type: ignore[assignment]
+    # A spy cannot subclass DuckDB's C-extension connection, so its type differs.
+    reg._conn = counter  # pyrefly: ignore[bad-assignment]
+    reg._cursor = counter  # pyrefly: ignore[bad-assignment]
     reg._thread_local = threading.local()
     return counter
 

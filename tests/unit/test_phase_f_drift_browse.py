@@ -63,7 +63,7 @@ def _binding(*, structural_version: str = "TEST:DSD_TEST(1.0)") -> DataflowBindi
 def test_drift_issue_is_frozen():
     issue = DriftIssue(kind="x", binding_urn="urn:x", description="why")
     with pytest.raises(AttributeError):
-        issue.kind = "y"  # type: ignore[misc]
+        issue.kind = "y"  # pyrefly: ignore[read-only]  # the frozen write under test
 
 
 def test_drift_issue_carries_kind_urn_description():
