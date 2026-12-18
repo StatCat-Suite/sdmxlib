@@ -23,11 +23,11 @@ import pytest
 
 import sdmxlib as sl
 from sdmxlib.local import LocalRegistry
-from sdmxlib.local.registry import (
-    _ITEM_ATTRS,
+from sdmxlib.local._caches import (
     DEFAULT_RESOLVE_CACHE_ITEMS,
+    ITEM_ATTRS,
     ITEM_FLOOR,
-    _FIFOCache,
+    FIFOCache,
     weigh,
 )
 from tests.support.factories import code_ref
@@ -72,7 +72,7 @@ def test_a_hierarchy_weighs_every_node_and_not_its_roots() -> None:
     the two are the same objects (#383).
 
     Counting `tree` would weigh a 499,143-node hierarchy as 1; counting both
-    would double it. This is the one place the probe order in `_ITEM_ATTRS`
+    would double it. This is the one place the probe order in `ITEM_ATTRS`
     carries a real decision rather than a preference.
     """
     # Above `ITEM_FLOOR`, or the floor would answer and the test would pass
@@ -106,7 +106,7 @@ def test_caching_large_artefacts_does_not_exceed_the_bound() -> None:
     Under the old bound this passed trivially and meant nothing: ten entries is
     ten entries whether they hold ten codes or ten million.
     """
-    cache = _FIFOCache(10_000)
+    cache = FIFOCache(10_000)
     for i in range(10):
         cache[f"urn:{i}"] = _codelist(f"CL{i}", 4_000)
         assert cache.weight <= cache.maxitems, f"over the bound after {i + 1} inserts: {cache.weight}"
@@ -128,7 +128,7 @@ def test_the_old_bound_would_have_let_this_through() -> None:
 
 def test_a_flood_of_small_artefacts_is_still_bounded() -> None:
     """What the floor is for. Without it these weigh zero and never evict."""
-    cache = _FIFOCache(10 * ITEM_FLOOR)
+    cache = FIFOCache(10 * ITEM_FLOOR)
     for i in range(200):
         cache[f"urn:{i}"] = _codelist(f"CL{i}", 0)
     assert cache.weight <= cache.maxitems
@@ -138,7 +138,7 @@ def test_a_flood_of_small_artefacts_is_still_bounded() -> None:
 def test_replacing_an_entry_does_not_inflate_the_weight() -> None:
     """Re-resolving the same URN must not add its weight twice — that would
     evict a cache which was never over its bound."""
-    cache = _FIFOCache(10_000)
+    cache = FIFOCache(10_000)
     for _ in range(20):
         cache["urn:same"] = _codelist("CL", 1_000)
     assert len(cache) == 1
@@ -146,7 +146,7 @@ def test_replacing_an_entry_does_not_inflate_the_weight() -> None:
 
 
 def test_clearing_resets_the_weight() -> None:
-    cache = _FIFOCache(10_000)
+    cache = FIFOCache(10_000)
     cache["urn:a"] = _codelist("CL", 900)
     assert cache.weight == 900
     cache.clear()
@@ -165,7 +165,7 @@ def test_an_entry_heavier_than_the_bound_is_refused() -> None:
     itself, so one over-budget read empties the cache. Refusing keeps the
     resident weight under the bound at every instant.
     """
-    cache = _FIFOCache(1_000)
+    cache = FIFOCache(1_000)
     cache["urn:small"] = _codelist("CL_SMALL", 500)
     cache["urn:huge"] = _codelist("CL_HUGE", 5_000)
 
@@ -187,7 +187,7 @@ def test_refusals_are_reported() -> None:
 def test_an_entry_exactly_at_the_bound_is_admitted() -> None:
     """The boundary is `>`, not `>=`: an artefact that fits exactly is the
     largest thing the cache is for, not the smallest thing it refuses."""
-    cache = _FIFOCache(1_000)
+    cache = FIFOCache(1_000)
     cache["urn:exact"] = _codelist("CL", 1_000)
     assert "urn:exact" in cache
     assert cache.refused == 0
@@ -229,7 +229,7 @@ def test_every_itemlist_bearing_class_is_weighed_or_listed() -> None:
     `weigh` probes attribute *names*, so a class whose items hang off a new one
     would weigh the floor — under-counting the bound rather than failing, which
     is the failure mode this whole issue is about. This fails instead, and the
-    fix is one line in `_ITEM_ATTRS` or one in the map above with a reason.
+    fix is one line in `ITEM_ATTRS` or one in the map above with a reason.
     """
     unreached: dict[str, list[str]] = {}
     for name in dir(sl):
@@ -239,9 +239,9 @@ def test_every_itemlist_bearing_class_is_weighed_or_listed() -> None:
         holds_items = [f.name for f in attrs.fields(cls) if f.type is not None and "ItemList" in str(f.type)]
         if not holds_items:
             continue
-        # `_ITEM_ATTRS` itself, not a hand-copy of it: a name added there must
+        # `ITEM_ATTRS` itself, not a hand-copy of it: a name added there must
         # close a gap here without anyone remembering to update two lists.
-        if _item_names(cls) & set(_ITEM_ATTRS):
+        if _item_names(cls) & set(ITEM_ATTRS):
             continue
         if name in _WEIGHS_THE_FLOOR:
             continue
@@ -249,7 +249,7 @@ def test_every_itemlist_bearing_class_is_weighed_or_listed() -> None:
     assert not unreached, (
         f"these classes hold ItemList fields that `weigh` does not reach, so they would "
         f"weigh ITEM_FLOOR regardless of size: {unreached}. Add the attribute to "
-        f"_ITEM_ATTRS, or the class to _WEIGHS_THE_FLOOR with the reason it is small."
+        f"ITEM_ATTRS, or the class to _WEIGHS_THE_FLOOR with the reason it is small."
     )
 
 
@@ -263,8 +263,8 @@ def test_the_floor_list_has_no_stale_entries() -> None:
             stale.append(f"{name}: no longer a model class")
         elif not any("ItemList" in str(f.type) for f in attrs.fields(cls) if f.type is not None):
             stale.append(f"{name}: no longer holds an ItemList")
-        elif _item_names(cls) & set(_ITEM_ATTRS):
-            stale.append(f"{name}: _ITEM_ATTRS now reaches it, so it does not weigh the floor")
+        elif _item_names(cls) & set(ITEM_ATTRS):
+            stale.append(f"{name}: ITEM_ATTRS now reaches it, so it does not weigh the floor")
     assert not stale, f"_WEIGHS_THE_FLOOR has entries that no longer describe anything: {stale}"
 
 
@@ -326,8 +326,8 @@ def test_a_version_latest_ref_puts_a_whole_scheme_in_the_cache() -> None:
 def test_that_scheme_is_refused_when_it_cannot_fit() -> None:
     """The same read against a bound smaller than the scheme.
 
-    End-to-end rather than on `_FIFOCache` directly, because the refusal has to
-    survive the promote step: entries reach the cache from `_CallScopedMemo`
+    End-to-end rather than on `FIFOCache` directly, because the refusal has to
+    survive the promote step: entries reach the cache from `CallScopedMemo`
     after the call succeeds, and a refusal there must not fail the read.
     """
     codes = [sl.Code(id=f"C{i}", name={"en": f"c{i}"}) for i in range(5_000)]

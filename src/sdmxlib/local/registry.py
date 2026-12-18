@@ -30,7 +30,6 @@ stashes the URI; the DuckDB connection is opened by ``open()`` /
         local.add(...)
 """
 
-import functools
 import hashlib
 import logging
 import re
@@ -43,7 +42,7 @@ from contextlib import contextmanager
 from datetime import date
 from importlib import metadata
 from pathlib import Path
-from typing import ClassVar, Final, Literal, Self, cast, overload, override
+from typing import ClassVar, Literal, Self, cast, overload, override
 
 import attrs
 import duckdb
@@ -54,6 +53,8 @@ from sdmxlib.formats.gaps import TARGETS, describe, unrepresentable
 from sdmxlib.formats.sdmx_csv.reader import resolve_structure
 from sdmxlib.formats.sdmx_json.data import read_observations
 from sdmxlib.local._availability import build_component_availability
+from sdmxlib.local._caches import DEFAULT_RESOLVE_CACHE_ITEMS, CallScopedMemo, FIFOCache, MemoResolver
+from sdmxlib.local._resolution import RefResolution
 from sdmxlib.local._scan import resolve_flow, scan_csv_into, scan_frame_into
 from sdmxlib.local.data_store import DuckDBDataStore, store_path
 from sdmxlib.local.engine import EditionEngine, spill_directory
@@ -61,14 +62,11 @@ from sdmxlib.local.object_store import data_uri, sql_literal
 from sdmxlib.model._binding import binding
 from sdmxlib.model._drift import validate_binding
 from sdmxlib.model._invariants import advise
-from sdmxlib.model._items import find_item, owner_classes
-from sdmxlib.model._refshape import can_reach_ref, walk_plan
 from sdmxlib.model._tree import tree_rows
 from sdmxlib.model.allowed import allowed_codes, attached_constraints
-from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.binding import DataflowBinding, DataflowEntry, DriftError, DriftIssue
 from sdmxlib.model.codelist import Code, Codelist
-from sdmxlib.model.collections import ArtefactList, ItemList, Maintainable
+from sdmxlib.model.collections import Maintainable
 from sdmxlib.model.constraint import AvailabilityConstraint
 from sdmxlib.model.dataflow import Dataflow
 from sdmxlib.model.datastructure import DataStructure, Dimension
@@ -78,7 +76,7 @@ from sdmxlib.model.in_memory_registry import InMemoryRegistry
 from sdmxlib.model.istring import InternationalString
 from sdmxlib.model.metadataset import MetadataSection, MetadataSet, ReportedAttributeValue
 from sdmxlib.model.metadatastructure import MetadataStructure
-from sdmxlib.model.ref import Ref, SupportsUrn, UnresolvedRef, target_urn, urn_of
+from sdmxlib.model.ref import Ref, SupportsUrn, target_urn, urn_of
 from sdmxlib.model.registry import artefact_urn
 from sdmxlib.model.representation import Facet
 from sdmxlib.model.rewrite import (
@@ -109,7 +107,6 @@ from sdmxlib.query.raw import RawSql, prepare
 from sdmxlib.session import SessionFactory, adopt
 from sdmxlib.storage import readers, resolve, writers
 from sdmxlib.storage._kinds import CLASS_TO_NAME
-from sdmxlib.storage._kinds import NAME_TO_CLASS as _TYPE_REGISTRY
 from sdmxlib.storage._layout import refuse_second_unsealed
 from sdmxlib.storage._manifest import (
     DATA_PATH,
@@ -163,173 +160,6 @@ def _declared_path(attribute_path: str) -> str:
     return _SIBLING_INDEX.sub("", attribute_path)
 
 
-#: Item classes with a batched by-URN read, so resolving a few does not load a
-#: whole scheme (#378). A hierarchy node's stored URN carries its path, which
-#: is exactly what a reference to it carries, so it can join the codes (#439).
-_TARGETED_READS: Final[dict[str, Callable[[duckdb.DuckDBPyConnection, Sequence[str]], Mapping[str, object]]]] = {
-    "Code": resolve.codes_by_urn,
-    "HierarchicalCode": resolve.hcodes_by_urn,
-}
-
-
-def _memo_items(parent: object, owner: type, item_urns: list[SdmxUrn[object]], memo: _CallScopedMemo) -> None:
-    """Memoise each of *item_urns* found in *parent*, by path (#439)."""
-    for parsed in item_urns:
-        target = find_item(parent, parsed, owner)
-        if target is not None:
-            memo.set_local(str(parsed), target)
-
-
-def _owner_of(artefact_class: str) -> type[MaintainableArtefact] | None:
-    """The stored scheme class holding items of URN class *artefact_class*.
-
-    Derived from the model (`model._items.owner_classes`), not listed: the
-    resolver kept a two-row table — `Concept` and `Code` — so a reference to a
-    category, a hierarchy node or a metadata attribute was never resolved by a
-    `LocalRegistry` while an `InMemoryRegistry` resolved it (#439). The first
-    owner that storage registers; the model has no item class with two today.
-    """
-    for owner in owner_classes(artefact_class):
-        if _TYPE_REGISTRY.get(owner.__name__) is owner:
-            return owner
-    return None
-
-
-#: Items the resolver cache may hold across calls, and the reason for it.
-#:
-#: **Items, not entries.** The bound used to be 256 *entries*, which said
-#: nothing about memory because entries differ in size by four orders of
-#: magnitude: on the 2021 Census Profile edition the five largest artefacts total ~4.4 GB and
-#: occupy 5 of 256 slots, so a service could sit on 4.4 GB while its counter
-#: read 2% full. `docs/design/caching.md` requires a runtime cache to be
-#: bounded, and that satisfied it on paper only (#386).
-#:
-#: **What an item weighs**, measured on the 2021 Census Profile edition with `tracemalloc`, in
-#: one process so a one-time 4.4 MB warm-up is not charged to each artefact:
-#:
-#: | artefact | items | retained | bytes/item |
-#: | --- | --- | --- | --- |
-#: | `CL_GEOGRAPHY` (`Codelist`) | 579,951 | 404.5 MB | **731** |
-#: | `H_CP_GEO_FED2023` (`Hierarchy`) | 499,143 | 913.1 MB | 1,918 |
-#: | `H_CP_GEO_ADMINISTRATIVE` | 63,404 | 130.6 MB | 2,061 |
-#: | `H_CP_GEO_FSA` | 1,660 | 3.3 MB | ~2,000 |
-#: | `H_CP_GEO_HCCSS` | 28 | 0.07 MB | — |
-#: | `DF_CP_2021` (`Dataflow`) | 0 | 0.08 MB | — |
-#:
-#: So the cost is linear in items *within* a class and the spread *across*
-#: classes is 2.9x, not 10,000x — which is what makes an item count a fair
-#: weigher where an entry count was not.
-#:
-#: **1,000,000 items is therefore 0.7 GB of codes to 2.0 GB of nodes.** It
-#: holds either of that edition's two largest artefacts outright — the codelist
-#: at 0.40 GB or the largest hierarchy at 0.91 GB — but not both at once. A
-#: consumer who needs both raises it; the point of the number is that raising
-#: it is now a memory decision someone can make.
-@functools.lru_cache(maxsize=512)
-def _scheme_urn_for(artefact_class: str, package: str, agency: str, resource_id: str, version: str) -> str | None:
-    """The parent scheme's URN string for an item URN's parts, or None.
-
-    **Keyed on everything but the item id**, which is the point: every item
-    URN in one scheme answers identically, and the readers hand these over in
-    batches of hundreds of thousands — 499,138 on the 2021 Census Profile's
-    `H_CP_GEO_FED`, one per node. Deriving it per item built and stringified
-    an `SdmxUrn` half a million times for one string per codelist.
-
-    The same observation `SdmxUrn.parse_item` makes about the scheme half of
-    an item URN, one level up: there it is the *parse* that re-derives a
-    constant, here it is the *construction*.
-
-    Bounded by count at 512 like `parse_item`'s, and right for the same reason
-    it would be wrong in #386 — the entries are one short string per scheme in
-    play, uniform and tiny.
-
-    Returns:
-        The URN string, or `None` when the item's class has no known parent
-        scheme, or that scheme is not a registered type. Both mean nothing can
-        resolve the item, and the caller drops it.
-    """
-    del package  # The owner's own package, as `scheme_urn_of` takes it — see there.
-    owner = _owner_of(artefact_class)
-    if owner is None:
-        return None
-    return str(
-        SdmxUrn.make(
-            owner,
-            package=owner.sdmx_package,
-            artefact_class=owner.sdmx_class,
-            agency=agency,
-            id=resource_id,
-            version=version,
-        )
-    )
-
-
-DEFAULT_RESOLVE_CACHE_ITEMS = 1_000_000
-
-#: What an artefact retaining no items still weighs.
-#:
-#: Measured above: a zero-item artefact retains 0.00-0.08 MB, which is roughly
-#: what 64 items weigh at ~1 KB each. A pure weigher would call these free and
-#: lose the one thing an entry count was good at — bounding a flood of small
-#: artefacts. At this floor, filling the default budget with nothing but empty
-#: artefacts costs ~15,600 entries and ~1 GB, which is the budget behaving as
-#: written.
-#:
-#: It is also what a *lazy* artefact weighs, and correctly so: `LazyCodelist`
-#: holds a URN and a connection, not 579,951 codes.
-ITEM_FLOOR = 64
-
-#: Attributes that hold an artefact's items, most-populous first.
-#:
-#: Probed in order and the first `ItemList` or `tuple` wins — a tuple because
-#: that is what `Hierarchy.codes` is since a node id stopped naming one node
-#: (#439). Exact-type rather than `isinstance`, which is what keeps a lazy
-#: artefact off this path: a
-#: `LazyCodelist.codes` is a `Query`, and asking it for a length would run SQL
-#: — a weigher that queries the database on every insert is not a weigher.
-#:
-#: `Hierarchy.codes` is the *flat* index over every node, not `tree`, which
-#: holds only the roots. The two are the same objects (#383), so counting both
-#: would double, and counting `tree` alone would weigh a 499,143-node
-#: hierarchy as 1.
-#:
-#: `tests/unit/test_resolver_cache_weight.py` fails when a model class grows an
-#: `ItemList` field this list does not reach, so a new scheme type cannot go
-#: quietly unweighed.
-_ITEM_ATTRS: Final = (
-    "codes",
-    "concepts",
-    "categories",
-    "agencies",
-    "providers",
-    "consumers",
-    "organisation_units",
-    "dimensions",
-    "attributes",
-    "items",
-)
-
-
-def weigh(value: object) -> int:
-    """What one cache entry counts against the bound, in items.
-
-    O(1): a length of an already-built `ItemList`, never a traversal and never
-    a query. `docs/design/caching.md` asks that a cache not pay to know its own
-    size, and an estimate in bytes would cost a walk of the whole graph on
-    every insert.
-
-    Returns:
-        The item count, never below `ITEM_FLOOR`.
-    """
-    for attr in _ITEM_ATTRS:
-        items = getattr(value, attr, None)
-        # `type(...) is` rather than `isinstance`: a subclass could be lazy,
-        # and the point of the check is "already in memory", not "list-like".
-        if type(items) is ItemList or type(items) is tuple:
-            return max(len(items), ITEM_FLOOR)
-    return ITEM_FLOOR
-
-
 _logger = logging.getLogger(__name__)
 """Per-artefact write timings are emitted at DEBUG level.
 
@@ -348,206 +178,6 @@ A ``transaction()`` block emits one summary at exit:
 Default level is WARNING, so production callers see no output and pay
 no measurement cost (the timer is gated on ``isEnabledFor(DEBUG)``).
 """
-
-
-class _FIFOCache(dict[str, object]):
-    """Bounded resolver cache. FIFO eviction, lock-free reads.
-
-    Subclasses `dict` (not ``OrderedDict``) so that ``get`` /
-    ``__contains__`` / ``__getitem__`` are plain dict ops — GIL-atomic
-    in CPython and safe for multiple concurrent reader threads with no
-    locking. Mutations (insert, evict, clear) hold a per-instance
-    `Lock`.
-
-    Eviction is FIFO (insertion order) rather than LRU. FIFO is a
-    deliberate choice over LRU here: tracking recency would require
-    mutating the cache on every hit, which would force every cache hit
-    onto the lock and serialise reader threads. At realistic working-set
-    sizes for SDMX parent-scheme reuse, the hit-rate difference between
-    FIFO and LRU is small; the lock-free read path is more valuable.
-    Documented as a known trade-off in ``docs/design/concurrency.md`` — revisit
-    if ``resolve_cache_info()`` ever shows poor hit rates against a
-    working set that should otherwise fit.
-
-    ``maxitems == 0`` disables caching — inserts are silently dropped.
-
-    **Bounded in items, not entries (#386).** See `DEFAULT_RESOLVE_CACHE_ITEMS`
-    for what an item weighs and why an entry count was not a bound at all. The
-    running total is maintained under the same lock the insert and eviction
-    already held, so reads stay lock-free — the property this class exists for
-    — and the concurrency design is unchanged.
-
-    **An entry heavier than the whole bound is refused, not admitted.**
-    Caffeine and Guava admit such an entry and let the eviction loop remove it
-    again; the cost of that here is that inserting one 3 M-node hierarchy would
-    first evict everything else on its way to evicting itself, so a single
-    over-budget read empties the cache. Refusing keeps the resident weight
-    under the bound at every instant and keeps a giant from displacing the
-    working set it cannot join. `refused` counts them, so a consumer asking
-    "why does this never cache" has somewhere to look.
-
-    Hit/miss counters are best-effort under concurrency: lockless ``+=``
-    on the counter ints races, so under contention the reported numbers
-    may slightly under-count. They remain useful as a diagnostic.
-    """
-
-    def __init__(self, maxitems: int) -> None:
-        super().__init__()
-        if maxitems < 0:
-            msg = f"resolve_cache_items must be >= 0, got {maxitems}"
-            raise ValueError(msg)
-        self.maxitems = maxitems
-        self.hits = 0
-        self.misses = 0
-        self.refused = 0
-        #: Weight per resident key, so eviction can subtract without re-weighing
-        #: a value whose item count may have been mutated since it was stored.
-        self._weights: dict[str, int] = {}
-        self._weight = 0
-        self._lock = threading.Lock()
-
-    @property
-    def weight(self) -> int:
-        """Items currently resident. Never above `maxitems`."""
-        return self._weight
-
-    @override
-    def __setitem__(self, key: str, value: object) -> None:
-        if self.maxitems == 0:
-            return
-        weight = weigh(value)
-        if weight > self.maxitems:
-            # Weighed before the lock: an entry that cannot be admitted needs
-            # no exclusion, and the counter is best-effort like hits/misses.
-            self.refused += 1
-            return
-        with self._lock:
-            # Replacing a resident key: drop its old weight rather than adding
-            # to it, or a re-resolved artefact would inflate the total until
-            # eviction emptied a cache that was never over its bound.
-            self._weight -= self._weights.get(key, 0)
-            super().__setitem__(key, value)
-            self._weights[key] = weight
-            self._weight += weight
-            # Evict insertion-oldest entries past the cap. ``next(iter(self))``
-            # is the first-inserted key for plain dicts in Python 3.7+. The
-            # entry just inserted cannot be evicted here: it is the newest, and
-            # it fits on its own or it was refused above.
-            while self._weight > self.maxitems:
-                oldest = next(iter(self))
-                self._weight -= self._weights.pop(oldest)
-                super().__delitem__(oldest)
-
-    @override
-    def get(self, key: str, default: object = None) -> object:
-        # Lock-free read: plain dict ``__contains__`` / ``__getitem__``
-        # are GIL-atomic in CPython. The counter increments race under
-        # concurrency — accepted (see class docstring).
-        if super().__contains__(key):
-            self.hits += 1
-            return super().__getitem__(key)
-        self.misses += 1
-        return default
-
-    @override
-    def clear(self) -> None:
-        with self._lock:
-            super().clear()
-            self._weights.clear()
-            self._weight = 0
-
-    def reset_stats(self) -> None:
-        self.hits = 0
-        self.misses = 0
-        self.refused = 0
-
-
-class _CallScopedMemo(dict[str, object]):
-    """Per-call resolver memo layered over the persistent FIFO cache.
-
-    Two reasons for the overlay rather than passing the cache directly:
-
-    1. **Correctness under tight cache sizes (incl. ``maxitems=0``).** The
-       resolver writes URN→target during one phase and reads them back in
-       a later phase of the same call. If those writes went straight to
-       the cache, an entry could be evicted before the read — leaving Refs
-       unresolved for callers using a small (or disabled) cache. The
-       overlay holds in-flight entries in an unbounded per-call dict so
-       single-call resolution is independent of cache size.
-    2. **Promote-on-success.** Entries written during the call enter the
-       persistent cache only at the end of the call, via `promote`.
-       That keeps partial-failure semantics clean: if a call raises
-       midway, the persistent cache is unchanged.
-    """
-
-    def __init__(self, cache: _FIFOCache) -> None:
-        super().__init__()
-        self._cache = cache
-        self._local_only: set[str] = set()
-
-    def set_local(self, key: str, value: object) -> None:
-        """Remember for this call only — never promoted to the persistent cache.
-
-        Scheme *items* go here. They are wanted for the rest of the call, and
-        they must not enter the shared cache, because there are hundreds of
-        thousands of them and it holds 256 entries.
-
-        Measured before this existed: reading a 1,660-node hierarchy left the
-        cache holding 256 `Code` entries and **no `Codelist`** — the parent
-        scheme it had just loaded was evicted by the items it had just
-        resolved. So the caching that `docs/design/performance.md` §Layer 3
-        describes was being defeated by its own item memoisation for any
-        artefact with more than 256 items, and every later eager read paid full
-        price again. The items were near-useless in the cache regardless: a
-        different hierarchy wants different codes (#378).
-        """
-        self[key] = value
-        self._local_only.add(key)
-
-    @override
-    def __contains__(self, key: object) -> bool:
-        return super().__contains__(key) or self._cache.__contains__(key)
-
-    @override
-    def get(self, key: str, default: object = None) -> object:
-        if super().__contains__(key):
-            return super().__getitem__(key)
-        return self._cache.get(key, default)
-
-    def promote(self) -> None:
-        """Copy this call's resolved entries into the persistent cache.
-
-        Entries recorded through `set_local` are skipped — see its docstring.
-        """
-        for k, v in self.items():
-            if k not in self._local_only:
-                self._cache[k] = v
-
-
-class _MemoResolver:
-    """What a `Ref` a store read builds finds its target in: that read's memo (#492).
-
-    The memo holds what the read loaded, items included, over the registry's
-    shared cache, so a lookup is a dict hit — `get` would rebuild the target
-    from DuckDB, 1.4 to 2.5 ms each. Once the registry is closed a lookup raises,
-    rather than hand out an artefact whose lazy parts can no longer read.
-    """
-
-    __slots__ = ("_memo", "_registry")
-
-    def __init__(self, registry: EditionRegistry, memo: _CallScopedMemo) -> None:
-        self._registry = registry
-        self._memo = memo
-
-    def lookup(self, urn: SdmxUrn[object], /) -> object | None:
-        """What the read that bound the `Ref` loaded for *urn*, or None.
-
-        Raises:
-            UnresolvedRef: If the registry is closed.
-        """
-        if self._registry.closed:
-            raise UnresolvedRef(urn, f"{urn} cannot be resolved: {self._registry!r} is closed")
-        return self._memo.get(str(urn))
 
 
 def _as_value_key(key: Sequence[object]) -> tuple[str, str, int]:
@@ -656,7 +286,7 @@ class EditionRegistry(SessionFactory):
         self._conn: duckdb.DuckDBPyConnection | None = None
         self._cursor: duckdb.DuckDBPyConnection | None = None
         self._owns_connection = True
-        self._resolve_cache: _FIFOCache = _FIFOCache(resolve_cache_items)
+        self._resolve_cache: FIFOCache = FIFOCache(resolve_cache_items)
         # What a read refused since the store last changed, by URN (#492).
         self._refused: dict[str, Refusal] = {}
         self._in_transaction: bool = False
@@ -859,7 +489,7 @@ class EditionRegistry(SessionFactory):
         instance._conn = conn
         instance._cursor = None
         instance._owns_connection = False
-        instance._resolve_cache = _FIFOCache(resolve_cache_items)
+        instance._resolve_cache = FIFOCache(resolve_cache_items)
         instance._refused = {}
         instance._in_transaction = False
         instance._txn_stats = {}
@@ -1125,8 +755,8 @@ class EditionRegistry(SessionFactory):
         # `get_artefact` dispatches on a runtime artefact-type column, so it
         # returns `Any` by design (CLAUDE.md). The annotation is where that
         # dies: the overloads above are what give a caller a real type back.
-        memo = _CallScopedMemo(self._resolve_cache)
-        with binding(_MemoResolver(self, memo)):
+        memo = CallScopedMemo(self._resolve_cache)
+        with binding(MemoResolver(self, memo)):
             try:
                 result: object = readers.get_artefact(cur, str(urn), eager=eager, lazy_conn=self._conn)
             except SdmxConformanceError as exc:
@@ -1135,7 +765,7 @@ class EditionRegistry(SessionFactory):
             if result is None:
                 return None
             if not isinstance(result, (LazyCodelist, LazyHierarchy)):
-                self._resolve_refs(cur, result, memo=memo)
+                RefResolution(self._conn, self._refused).resolve_refs(cur, result, memo=memo)
         memo.promote()
         if expect is not None and not isinstance(result, expect):
             return None
@@ -1344,9 +974,9 @@ class EditionRegistry(SessionFactory):
         if not urns:
             return []
         cur = self._read_cursor()
-        memo = _CallScopedMemo(self._resolve_cache)
+        memo = CallScopedMemo(self._resolve_cache)
         out: list[T] = []
-        with binding(_MemoResolver(self, memo)):
+        with binding(MemoResolver(self, memo)):
             for urn in urns:
                 # `get_artefact` dispatches on a runtime type column, so no static
                 # type describes its result. The annotation is where that `Any`
@@ -1355,7 +985,7 @@ class EditionRegistry(SessionFactory):
                 if obj is None:
                     continue
                 if not isinstance(obj, (LazyCodelist, LazyHierarchy)):
-                    self._resolve_refs(cur, obj, memo=memo)
+                    RefResolution(self._conn, self._refused).resolve_refs(cur, obj, memo=memo)
                 out.append(obj)
         memo.promote()
         return out
@@ -2053,357 +1683,6 @@ class EditionRegistry(SessionFactory):
                 text_type = str(attr.representation.type)
             out[path] = (text_type, attr.is_presentational)
         return out
-
-    # ── Ref resolution ─────────────────────────────────────────────────
-
-    def _pending_urns(
-        self,
-        pending: list[tuple[object, str | None, Ref[object]]],
-        memo: dict[str, object],
-    ) -> list[SdmxUrn[object]]:
-        """The distinct URNs in *pending* that *memo* cannot already answer."""
-        needed: list[SdmxUrn[object]] = []
-        seen: set[str] = set()
-        for _owner, _name, ref in pending:
-            urn_str = str(ref.urn)
-            if urn_str in memo or urn_str in seen:
-                continue
-            seen.add(urn_str)
-            needed.append(ref.urn)
-        return needed
-
-    def _frontier(
-        self,
-        pending: list[tuple[object, str | None, Ref[object]]],
-        memo: dict[str, object],
-        walked: set[int],
-    ) -> list[object]:
-        """The targets the memo now holds and no round has walked: the next frontier.
-
-        Nothing is written: each `Ref` is bound to this call's memo as it was
-        built (#492), so filling the memo is what resolved it. Following the
-        new targets is what makes transitive references resolve within one
-        call.
-        """
-        frontier: list[object] = []
-        for _owner, _name, ref in pending:
-            target = memo.get(str(ref.urn))
-            if target is not None and id(target) not in walked:
-                frontier.append(target)
-        return frontier
-
-    def _resolve_refs(
-        self,
-        cur: duckdb.DuckDBPyConnection,
-        obj: object,
-        *,
-        memo: _CallScopedMemo | None = None,
-        walked: set[int] | None = None,
-    ) -> None:
-        """Resolve every unresolved ``Ref`` in *obj*'s attrs graph.
-
-        A breadth-first walk whose rounds are three named stages:
-
-        1. `_collect_refs` — recursive Python-only walk recording
-           ``(owner, field_name, Ref)`` for unresolved Refs; no SQL.
-        2. `_pending_urns` + `_resolve_urns` — deduplicate, then bulk-load,
-           populating a shared per-call memo keyed by URN string.
-        3. `_frontier` — the newly reached targets, the next round's work, so
-           transitive references resolve in the same call (a DSD ref resolves
-           to a Codelist whose own Refs also get resolved). Nothing is
-           assigned: every `Ref` built here is bound to the memo (#492).
-
-        Idempotent: already-resolved Refs are skipped. ``memo`` and ``walked``
-        may be passed in to share state across artefacts (`get_all`'s batch
-        path does).
-        """
-        if memo is None:
-            # A memo over a zero-sized cache: per-call only, nothing promoted.
-            # Concrete rather than a plain dict because `_resolve_scheme_items`
-            # needs `set_local` to keep scheme items out of the shared cache
-            # (#378).
-            memo = _CallScopedMemo(_FIFOCache(0))
-        if walked is None:
-            walked = set()
-
-        frontier: list[object] = [obj]
-        while frontier:
-            pending: list[tuple[object, str | None, Ref[object]]] = []
-            for item in frontier:
-                self._collect_refs(item, walked, pending)
-            if not pending:
-                break
-
-            needed = self._pending_urns(pending, memo)
-            if needed:
-                self._resolve_urns(cur, needed, memo)
-
-            frontier = self._frontier(pending, memo, walked)
-
-    def _collect_refs(
-        self,
-        obj: object,
-        walked: set[int],
-        pending: list[tuple[object, str | None, Ref[object]]],
-    ) -> None:
-        """Pure-Python walk that records unresolved Refs into *pending*.
-
-        `can_reach_ref` subsumes the `attrs.has` guard this used to open with,
-        and answers from a per-class cache rather than re-deriving the class's
-        shape per object. For a `Code` it is False, so the walk returns without
-        reading a single field — 579,951 times on the 2021 Census Profile's
-        `CL_GEOGRAPHY`, where this function was 52% of the eager read (#376).
-
-        A class that returns False is deliberately *not* added to `walked`.
-        Marking it would cost a `set` entry per object for a lookup that can
-        only ever short-circuit a call that already returns immediately. The
-        frontier in `_resolve_refs` still terminates: a re-visited object
-        contributes nothing to `pending`, and the next frontier is built from
-        `pending`.
-        """
-        # Bind the class once: `attrs.has` is a TypeGuard, and a guard on a
-        # `type(obj)` *call* lands on the discarded call expression, not on
-        # `obj` — so it cannot be carried to the next use. A local can.
-        # Mirrors `InMemoryRegistry._walk_refs`.
-        cls = type(obj)
-        if isinstance(obj, type) or not can_reach_ref(cls):
-            return
-        oid = id(obj)
-        if oid in walked:
-            return
-        walked.add(oid)
-
-        # One cached lookup, not two: `walk_plan` returns the fields to read
-        # with the container-of-`Ref` ones already removed, so #392's case
-        # costs this walk a branch and no extra call. Three classes in the
-        # model have such a field and this runs once per object in the graph —
-        # 499,138 times on `H_CP_GEO_FED` — so a per-field branch would have
-        # charged every node for a shape almost none of them has.
-        fields, ref_containers = walk_plan(cls)
-        if ref_containers:
-            _drain_ref_containers(obj, ref_containers, pending)
-
-        for name in fields:
-            value = getattr(obj, name, None)
-            if value is None:
-                continue
-            if isinstance(value, Ref):
-                if not value.resolved:
-                    pending.append((obj, name, value))
-            elif isinstance(value, (ItemList, ArtefactList, list, tuple)):
-                for item in value:
-                    self._collect_refs(item, walked, pending)
-            else:
-                # No `attrs.has(...) and not isinstance(value, type)` guard:
-                # `_collect_refs` opens with exactly that pair, so re-asking it
-                # here only decided whether the early return happened at this
-                # frame or the next. Dropping it costs a call on a non-attrs
-                # leaf and buys the branch #392 needs.
-                self._collect_refs(value, walked, pending)
-
-    def _resolve_urns(
-        self,
-        cur: duckdb.DuckDBPyConnection,
-        urns: list[SdmxUrn[object]],
-        memo: _CallScopedMemo,
-    ) -> None:
-        """Bulk-load the targets for *urns*, populating *memo* in place.
-
-        Item URNs (Code, Concept, …) are grouped by their parent scheme URN,
-        so the work is one batched read per distinct scheme rather than one per
-        ref — O(distinct parent schemes) in SQL round-trips, not O(refs), which
-        is what makes large Hierarchies and wide DSDs tractable.
-
-        Since #378 that read fetches *the items asked for* rather than the
-        whole scheme. The grouping still matters — it is what makes a single
-        batched read possible — but the read is now proportional to the answer
-        instead of to the scheme.
-        """
-        item_urns_by_parent, top_urns = self._partition_urns(urns)
-        for parent_urn_str, item_urns in item_urns_by_parent.items():
-            self._resolve_scheme_items(cur, parent_urn_str, item_urns, memo)
-        self._resolve_top_urns(cur, top_urns, memo)
-
-    def _partition_urns(
-        self, urns: list[SdmxUrn[object]]
-    ) -> tuple[dict[str, list[SdmxUrn[object]]], list[SdmxUrn[object]]]:
-        """Split *urns* into item URNs grouped by parent scheme, and top-level URNs.
-
-        Item URNs whose artefact class has no known parent scheme are dropped —
-        nothing can resolve them, so they simply stay absent from the memo.
-
-        Args:
-            urns: The URNs to partition.
-
-        Returns:
-            A ``(item_urns_by_parent, top_urns)`` pair.
-        """
-        item_urns_by_parent: dict[str, list[SdmxUrn[object]]] = {}
-        top_urns: list[SdmxUrn[object]] = []
-        for parsed in urns:
-            if parsed.item_id is None:
-                top_urns.append(parsed)
-                continue
-            parent_urn_str = self._parent_scheme_urn(parsed)
-            if parent_urn_str is None:
-                continue
-            item_urns_by_parent.setdefault(parent_urn_str, []).append(parsed)
-        return item_urns_by_parent, top_urns
-
-    def _resolve_scheme_items(
-        self,
-        cur: duckdb.DuckDBPyConnection,
-        parent_urn_str: str,
-        item_urns: list[SdmxUrn[object]],
-        memo: _CallScopedMemo,
-    ) -> None:
-        """Memoise every requested item, reading as little as possible for it.
-
-        Three routes, in order of cost:
-
-        1. **A scheme already resolved** — free, and covers the caller who
-           genuinely wants the whole thing.
-        2. **A targeted batched read** of exactly the item URNs asked for. This
-           is the #378 fix. The previous behaviour loaded the item's *entire*
-           parent scheme, which is why a 28-node hierarchy over `CL_GEOGRAPHY`
-           cost 2.09 s to read 28 codes out of 579,951. Reading only what was
-           asked for is never slower and up to 178x faster — see
-           `resolve.codes_by_urn` for the measurements.
-        3. **Loading the scheme**, for the two cases (2) cannot serve.
-
-        Any item that turns out not to exist is skipped rather than raising: an
-        absent memo entry is how an unresolvable Ref is expressed.
-
-        Args:
-            cur: Cursor to read through.
-            parent_urn_str: URN of the scheme holding every URN in *item_urns*.
-            item_urns: Item URNs to resolve. Must be non-empty.
-            memo: Resolution memo, mutated in place.
-        """
-        sample = item_urns[0]
-        owner = _owner_of(sample.artefact_class)
-        if owner is None:
-            return
-        if self._items_from_cached_scheme(parent_urn_str, owner, item_urns, memo):
-            return
-        targeted = _TARGETED_READS.get(sample.artefact_class)
-        if targeted is not None and sample.version != "latest":
-            for urn_str, item in targeted(cur, [str(u) for u in item_urns]).items():
-                memo.set_local(urn_str, item)
-            return
-        self._items_from_loaded_scheme(cur, parent_urn_str, owner, sample, item_urns, memo)
-
-    def _items_from_cached_scheme(
-        self,
-        parent_urn_str: str,
-        owner: type,
-        item_urns: list[SdmxUrn[object]],
-        memo: _CallScopedMemo,
-    ) -> bool:
-        """Serve the items from a scheme already built, if there is one.
-
-        Free when it hits, and it is why the targeted read below does not have
-        to worry about a caller who *does* want the whole scheme: if something
-        else in this call (or a recent one) already loaded it, that is used.
-
-        A cached `LazyCodelist` or `LazyHierarchy` does not count: its
-        subscript queries the store once per item, where the targeted read
-        queries once per scheme. A data structure's read caches its codelists
-        as facades, and a 499,138-node hierarchy read after it took 337 s
-        instead of 0.8 s (GH-150).
-        """
-        parent = memo.get(parent_urn_str)
-        if parent is None or isinstance(parent, (LazyCodelist, LazyHierarchy)):
-            return False
-        _memo_items(parent, owner, item_urns, memo)
-        return True
-
-    def _items_from_loaded_scheme(
-        self,
-        cur: duckdb.DuckDBPyConnection,
-        parent_urn_str: str,
-        owner: type,
-        sample: SdmxUrn[object],
-        item_urns: list[SdmxUrn[object]],
-        memo: _CallScopedMemo,
-    ) -> None:
-        """Load the whole parent scheme, then take the items from it.
-
-        The pre-#378 path, kept for the two cases the targeted read cannot
-        serve: a `Concept`, which has no batched by-URN reader (concept schemes
-        are small — 349 concepts in the whole 2021 Census Profile edition — so there is
-        nothing to win by adding one), and a `version="latest"` item URN, whose
-        stored `code_urn` carries a concrete version instead and so cannot be
-        matched directly.
-        """
-        parent = self._load_parent_scheme(cur, parent_urn_str, owner, sample, memo)
-        if parent is None:
-            return
-        _memo_items(parent, owner, item_urns, memo)
-
-    def _resolve_top_urns(
-        self,
-        cur: duckdb.DuckDBPyConnection,
-        top_urns: list[SdmxUrn[object]],
-        memo: dict[str, object],
-    ) -> None:
-        """Load each maintainable URN not already memoized, one round-trip apiece.
-
-        Args:
-            cur: Cursor to load through.
-            top_urns: Maintainable-level URNs (no ``item_id``).
-            memo: Resolution memo, mutated in place.
-        """
-        for parsed in top_urns:
-            urn_str = str(parsed)
-            if urn_str in memo:
-                continue
-            target = readers.get_artefact(cur, urn_str, lazy_conn=self._conn, refused=self._refused)
-            if target is not None:
-                memo[urn_str] = target
-
-    def _parent_scheme_urn(self, parsed: SdmxUrn[object]) -> str | None:
-        """The parent scheme URN string for an item-level URN, or None.
-
-        A thin unpack over `_scheme_urn_for`, which does the work and holds
-        the cache — see there for why there is one.
-        """
-        return _scheme_urn_for(parsed.artefact_class, parsed.package, parsed.agency, parsed.id, parsed.version)
-
-    def _load_parent_scheme(
-        self,
-        cur: duckdb.DuckDBPyConnection,
-        parent_urn_str: str,
-        owner: type,
-        sample: SdmxUrn[object],
-        memo: dict[str, object],
-    ) -> object | None:
-        """Load (eager) a parent scheme for item resolution, memoized.
-
-        Honours the version=``"latest"`` fallback that the previous
-        per-ref resolver used.
-        """
-        # The memo is heterogeneous by construction; annotate on the way out
-        # so the Any does not ride along into the caller.
-        cached: object | None = memo.get(parent_urn_str)
-        if cached is not None:
-            return cached
-        parent = readers.get_artefact(cur, parent_urn_str, eager=True, refused=self._refused)
-        if parent is None and sample.version == "latest":
-            row = first(
-                cur.execute(
-                    """
-                SELECT urn FROM artefact
-                WHERE artefact_type = ? AND agency_id = ? AND resource_id = ?
-                """,
-                    [owner.__name__, sample.agency, sample.id],
-                )
-            )
-            if row:
-                parent = readers.get_artefact(cur, row[0], eager=True, refused=self._refused)
-        if parent is not None:
-            memo[parent_urn_str] = parent
-        return parent
 
     # ── Ref ────────────────────────────────────────────────────────────────
 
@@ -3161,42 +2440,6 @@ class LocalRegistry(EditionRegistry):
         bulk import.
         """
         self.add_all(registry._store.values(), source_registry=source_registry)
-
-
-def _drain_ref_containers(
-    obj: object,
-    ref_containers: frozenset[str],
-    pending: list[tuple[object, str | None, Ref[object]]],
-) -> None:
-    """Record the `Ref`s of every container-of-`Ref` field on *obj* (#392).
-
-    Reached only for the three classes that have such a field; `walk_plan` has
-    already removed them from the fields the caller loops over, so this and
-    that loop cannot double-count.
-    """
-    for name in ref_containers:
-        value = getattr(obj, name, None)
-        if value is not None:
-            _collect_container_refs(obj, value, pending)
-
-
-def _collect_container_refs(
-    owner: object,
-    value: Iterable[object],
-    pending: list[tuple[object, str | None, Ref[object]]],
-) -> None:
-    """Record the unresolved `Ref`s of a container-of-`Ref`s field (#392).
-
-    Reached only for a field `ref_container_fields` names — five in the whole
-    model, each holding a handful of elements — so the `isinstance` here is
-    free. Asking it of *every* container's elements was not: on `CL_GEOGRAPHY`
-    that was 579,951 questions the class already knew the answer to, and the
-    entire measured cost of this fix before the branch moved to the field.
-
-    `None` for the field name because a `Ref` inside a container has no
-    `owner.name`; nothing is assigned to either kind any more (#492).
-    """
-    pending.extend((owner, None, item) for item in value if isinstance(item, Ref) and not item.resolved)
 
 
 def _refuse_annotation_opt_out(*, annotations: bool, root: str) -> None:

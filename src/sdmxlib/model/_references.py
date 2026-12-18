@@ -280,7 +280,7 @@ def collect_refs(artefact: object, prefix: str) -> list[tuple[str, Ref[object]]]
     hand-listed type. Six model fields are bare `list`/`tuple` of `Ref` and
     every one of them was unreachable.
 
-    `walk_fields` is the same per-class shape `local.registry._collect_refs`
+    `walk_fields` is the same per-class shape `local._resolution.RefResolution._collect_refs`
     and `in_memory_registry._walk_refs` already resolve and intern by (#376),
     so this stops being the odd one out. It is conservative where it cannot
     read a declaration, which costs a wasted `getattr` and never a missed ref.

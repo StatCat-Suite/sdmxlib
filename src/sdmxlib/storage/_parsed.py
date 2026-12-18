@@ -60,7 +60,7 @@ class ParsedStatements:
         self._flight = SingleFlight(maxsize=maxsize)
         self.maxsize = maxsize
         #: How many times a text was parsed here. Best-effort under contention,
-        #: like `_FIFOCache`'s counters; exact in a single thread.
+        #: like `FIFOCache`'s counters; exact in a single thread.
         self.parses = 0
 
     def __call__(self, handle: Parses, sql: str) -> duckdb.Statement | str:

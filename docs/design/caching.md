@@ -57,7 +57,7 @@ that matters.
 
 | | **A. Build-time baked** | **B. Physical layout** | **C. Runtime process-local** |
 |---|---|---|---|
-| Examples | `code.depth`, `code.ancestor_ids`; a future `code_label` table | indexes, clustering / sort order, narrow projection tables | `RestRegistry`'s fetch memo (`SingleFlight`), the resolver's `_FIFOCache`, `LazyCodelist`'s per-language `code_map` memo |
+| Examples | `code.depth`, `code.ancestor_ids`; a future `code_label` table | indexes, clustering / sort order, narrow projection tables | `RestRegistry`'s fetch memo (`SingleFlight`), the resolver's `FIFOCache`, `LazyCodelist`'s per-language `code_map` memo |
 | Computed | once, when the bundle is written | once, at write time | lazily, per process, per worker |
 | Invalidation | none — rebuilt with the data | none | **required** (staleness, memory bound, thread-safety) |
 | Multiuser | shared by every worker, even non-Python consumers | shared by everyone | **cold on every new worker** |
@@ -159,8 +159,8 @@ against requirements 1–3 and a lifecycle:
 | --- | --- | --- | --- | --- |
 | `RestRegistry._fetched` | `api/registry.py` | yes, `SingleFlight` | `fetch_cache_size` keys, FIFO | the registry instance; a data fetch that overwrites a dataflow's table evicts the earlier question |
 | `storage._parsed.parsed` (SQL text → parsed `Statement`) | `storage/_parsed.py` | yes, `SingleFlight` | `MAX_TEXTS` (256) texts | never; a module global, keyed on immutable SQL text |
-| `_FIFOCache` (the resolver cache) | `local/registry.py` | **no**: lock-free hits, locked inserts; two threads that miss one URN both read it | `resolve_cache_items` items, FIFO | every write (`add`, `drop`, a transaction) and `clear_resolve_cache()` |
-| `_CallScopedMemo` | `local/registry.py` | per call, so no sharing | none; lives for one call | end of the call, promoting into `_FIFOCache` |
+| `FIFOCache` (the resolver cache) | `local/_caches.py` | **no**: lock-free hits, locked inserts; two threads that miss one URN both read it | `resolve_cache_items` items, FIFO | every write (`add`, `drop`, a transaction) and `clear_resolve_cache()` |
+| `CallScopedMemo` | `local/_caches.py` | per call, so no sharing | none; lives for one call | end of the call, promoting into `FIFOCache` |
 | `LazyCodelist._code_map_cache` | `storage/lazy.py` | double-checked lock, one lock per instance across all languages | languages asked for | the instance's lifetime |
 | `SchemaInspector`'s column, key-count and partition caches | `local/sql.py` | one lock per inspector | tables described | `invalidate` / `invalidate_all` on a lake write |
 | `SdmxClient._freshness` | `api/client.py` | locked writes, not single-flight | `freshness_size`, FIFO | `forget_freshness` |
@@ -175,7 +175,7 @@ against requirements 1–3 and a lifecycle:
 | `istring._SEEN_TAGS` (tags `normalize_tag` has accepted, which it and `LocalisedString` return unchecked) | `model/istring.py` | no: two threads may both check one tag, a repeat of a pure check that costs less than waiting would; `in` and `add` on a set are atomic | `_SEEN_TAGS_MAX` (1,024) tags | itself, when full; set out in the suite design `docs/design/localised-string.md` (StatCat Suite hub), D6 |
 
 New work goes through `SingleFlight` and does not copy the locking of
-`_FIFOCache` or `LazyCodelist`.
+`FIFOCache` or `LazyCodelist`.
 
 Place the cache at the **source** of the cost (e.g. `code_map` /
 `LazyCodelist`), not at one call site, so every caller dedups and the

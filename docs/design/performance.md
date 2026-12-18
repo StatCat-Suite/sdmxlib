@@ -38,11 +38,11 @@ unmemoised resolver re-loads that parent once per child reference.
 │      │                                                           │
 │      ▼                                                           │
 │  ┌─────────────────────────────────────────────────────┐         │
-│  │ _CallScopedMemo (per-call dict over the _FIFOCache) │         │  Layer 3
+│  │ CallScopedMemo (per-call dict over the FIFOCache)   │         │  Layer 3
 │  └─────────────────────────────────────────────────────┘         │  (#74)
 │      │                                                           │
 │      ▼                                                           │
-│  _resolve_refs                                                   │
+│  RefResolution.resolve_refs                                      │
 │      │  collect → batch-resolve by URN → next frontier           │  Layer 2
 │      │  Code / HierarchicalCode by URN; other items by scheme    │  (#72, #378)
 │      ▼                                                           │
@@ -116,8 +116,8 @@ count, not O(items).
 
 ### Layer 2 — batched ref resolution (#72)
 
-**File**: `src/sdmxlib/local/registry.py`, `EditionRegistry` methods
-`_resolve_refs`, `_collect_refs`, `_pending_urns`, `_resolve_urns`,
+**File**: `src/sdmxlib/local/_resolution.py`, `RefResolution` methods
+`resolve_refs`, `_collect_refs`, `_pending_urns`, `_resolve_urns`,
 `_resolve_scheme_items`, `_frontier`, `_load_parent_scheme`.
 
 The old `_resolve_refs` walked the attrs graph depth-first with side
@@ -184,8 +184,8 @@ schemes + distinct top-level URNs)** in the call, not O(refs).
 
 ### Layer 3 — bounded resolver cache (#74, bound corrected in #386)
 
-**File**: `src/sdmxlib/local/registry.py`, classes `_FIFOCache` and
-`_CallScopedMemo`.
+**File**: `src/sdmxlib/local/registry.py`, classes `FIFOCache` and
+`CallScopedMemo`.
 
 Layer 2 collapses fan-out *within* a single `_resolve_refs` call. But
 across calls — `for u in urns: reg.get(u)` — each call had a fresh
@@ -194,10 +194,10 @@ memo, so any shared parent was re-loaded N times.
 Layer 3 promotes the memo from per-call to per-registry, with two
 critical refinements: **bounded** and **per-call overlay**.
 
-#### Bounded in items (`_FIFOCache`)
+#### Bounded in items (`FIFOCache`)
 
 ```python
-class _FIFOCache(dict[str, object]):
+class FIFOCache(dict[str, object]):
     def __init__(self, maxitems: int): ...
     def __setitem__(self, key, value):
         # refuse an over-weight value; else insert and evict
@@ -275,11 +275,11 @@ Weighing is O(1) — the length of an already-built `ItemList`, never a
 traversal and never a query. An estimate in bytes would be more honest
 and would cost a walk of the whole graph on every insert.
 
-#### Per-call overlay (`_CallScopedMemo`)
+#### Per-call overlay (`CallScopedMemo`)
 
 ```python
-class _CallScopedMemo(dict[str, object]):
-    def __init__(self, cache: _FIFOCache): ...
+class CallScopedMemo(dict[str, object]):
+    def __init__(self, cache: FIFOCache): ...
     def __contains__(self, key):
         return super().__contains__(key) or key in self._cache
     def get(self, key, default=None):
@@ -417,7 +417,7 @@ MSD=45ms), that's ~2s instead of ~15s.
 | `src/sdmxlib/storage/resolve.py` (`annotation_rows`) | Layer 1: the two annotation statements, by `owner_artefact_urn`. |
 | `src/sdmxlib/local/registry.py` (`_resolve_refs`, `_collect_refs`, `_resolve_urns`, `_resolve_scheme_items`, `_frontier`, `_load_parent_scheme`, `_MemoResolver`) | Layer 2: collect / batch / transitive frontier; `Ref`s bound to the memo. |
 | `src/sdmxlib/storage/resolve.py` (`codes_by_urn`, `hcodes_by_urn`) | Layer 2: the by-URN item reads (#378). |
-| `src/sdmxlib/local/registry.py` (`_FIFOCache`, `_CallScopedMemo`, `EditionRegistry._resolve_cache`) | Layer 3: bounded FIFO cache + per-call overlay + invalidation. |
+| `src/sdmxlib/local/registry.py` (`FIFOCache`, `CallScopedMemo`, `EditionRegistry._resolve_cache`) | Layer 3: bounded FIFO cache + per-call overlay + invalidation. |
 | `tests/unit/test_storage_query_bounds.py` | Regression bounds. Every fix is guarded by a test asserting *count* of SQL round-trips, not wall-clock time — so future N+1 regressions fail in CI. |
 
 ## Serialization
