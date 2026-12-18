@@ -89,7 +89,7 @@ def _to_texts[T](values: Iterable[T]) -> tuple[T, ...]:
     """Ids or values as a tuple, refusing one bare string.
 
     A `str` is itself an iterable of strings, so ``targets="A"`` would
-    otherwise be read as ``("A",)``'s characters — the defect #261 shipped.
+    otherwise be read as its characters (#261).
     """
     if isinstance(values, str):
         msg = f"expected a tuple of strings, got the string {values!r}; write ({values!r},)"
@@ -198,18 +198,16 @@ class RepresentationMap(MaintainableArtefact):
 
     The 3.x-only shapes — several endpoints, a dataType endpoint, and regex,
     index or N:M mappings — have no 2.1 form and are refused there rather
-    than dropped. They used to
-    be written as plain literal pairs, which restated a regex pattern as a
-    code id: a document asserting a mapping the source never made.
+    than dropped. Written as plain literal pairs, they would restate a regex
+    pattern as a code id: a document asserting a mapping the source never made.
     """
 
     #: ``structuremapping``, not ``structuremap``: the latter is in no SDMX
     #: vocabulary. 3.0 and 3.1 spell it ``structuremapping`` (and the JSON
     #: schema's URN pattern enumerates it), 2.1 spells the package
     #: ``mapping``; the model carries the 3.0 grammar, as it does for the
-    #: renamed component classes (#404). Nothing pinned the old value —
-    #: zero fixtures, zero tests — because nothing put it anywhere a schema
-    #: could read it until the JSON writer emitted a self-URN (#406).
+    #: renamed component classes (#404). The JSON writer's self-URN puts it
+    #: where a schema reads it (#406).
     sdmx_package: ClassVar[str] = "structuremapping"
     sdmx_class: ClassVar[str] = "RepresentationMap"
     msg_field: ClassVar[str] = "representation_maps"

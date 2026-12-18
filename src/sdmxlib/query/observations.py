@@ -218,8 +218,8 @@ class Observations(Cols[ObsRow]):
         #: Every predicate, projection and label in this language names a
         #: component — so a frame whose columns are one producer's physical
         #: names is the single place that leaks. It is also what
-        #: `sdmxlib.polars.label` matches on, which is why labelling a renamed
-        #: binding used to silently do nothing.
+        #: `sdmxlib.polars.label` matches on, so labelling a renamed binding
+        #: works.
         self.__projection__ = tuple(
             (self._table_of(column), column, component_id) for component_id, column in self._columns.items()
         )
@@ -601,8 +601,7 @@ class ObsQuery(Query[ObsRow]):
     def structure(self) -> DataStructure | None:
         """The dataflow's `DataStructure`, or `None` for a query a store built without one.
 
-        What the retired `Dataset` exposed piecemeal — `dimensions`,
-        `measures`, `wide_dimension` — is this structure's to answer:
+        The structure answers for the dimensions and measures:
         ``obs.structure.dimensions.ids()``, ``obs.structure.measure_dimension``.
         A registry's `obs(flow)` always resolves it; only
         `DuckDBDataStore.obs(binding)` without `dsd=` leaves it out.

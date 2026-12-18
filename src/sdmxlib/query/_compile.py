@@ -578,10 +578,10 @@ class _Scope:
         #: Root-join tables something in this statement actually reads.
         #:
         #: A hop join is planned from the paths a predicate names, so it exists
-        #: only where it is needed. A root join has no path, so until #388 it
-        #: was emitted unconditionally — which on the 2021 Census Profile edition made `count()`
-        #: over 1.14 B observations 2600x the scan it decorates, for a join
-        #: nothing selected from. DuckDB will not drop it itself: a `LEFT JOIN`
+        #: only where it is needed. A root join has no path, so it is emitted
+        #: only when something reads it: emitted unconditionally, on the 2021 Census Profile
+        #: edition it made `count()` over 1.14 B observations 2600x the scan it decorates, for a
+        #: join nothing selected from. DuckDB will not drop it itself: a `LEFT JOIN`
         #: is only row-preserving if the right side is unique on the key, and a
         #: DuckLake sidecar declares no such constraint. Measured, and it does
         #: not: adding a `UNIQUE INDEX` on the sidecar's key left the hash join
@@ -590,9 +590,7 @@ class _Scope:
         #: Recorded rather than derived. `_alias_of_join` is the only way an
         #: alias here reaches the SQL, so the set is complete by construction —
         #: where a static pass over the clauses would have to enumerate them and
-        #: could fall behind a new one, which is how `_projected_prefixes` and
-        #: `_qualify_paths` each came by their own docstring about a clause they
-        #: had missed.
+        #: could fall behind a new one.
         self._used: set[str] = set()
         #: The item-scheme join each ranked key column sorts through, keyed by
         #: the column. `LEFT` and row-preserving: the scheme's table is unique
@@ -950,11 +948,9 @@ class _Scope:
     def _grouped_agg_body(self, agg: AnyAgg, *, context: str) -> Sql:
         """A plain aggregate over the group's rows, honouring the column's `.sort()`.
 
-        The order was dropped here until #414: `col.sort().unique()` compiled to
-        `list(DISTINCT col ORDER BY col)` through a fan-out but to an unordered
-        `list(DISTINCT col)` in a `group_by().agg()` — the caller asked for an
-        order and silently did not get one. Read off the column exactly as
-        `_agg_subquery` reads it, so the two readings of an `Agg` agree.
+        `col.sort().unique()` compiles to `list(DISTINCT col ORDER BY col)` here
+        as it does through a fan-out. The order is read off the column exactly
+        as `_agg_subquery` reads it, so the two readings of an `Agg` agree.
         """
         refs = [self._flat_reference(column, context=context) for column in agg.columns]
         order = agg.columns[0]._order if agg.columns else None

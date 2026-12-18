@@ -118,12 +118,11 @@ def _chain(readers: Iterator[pa.RecordBatchReader], schema: pa.Schema) -> pa.Rec
 def typed(frame: pl.DataFrame, root: AnyCols, columns: Mapping[str, str] | None = None) -> pl.DataFrame:
     """`frame` with each component's column typed from the DSD.
 
-    The compiler is structure-agnostic, so a result took whatever DuckDB held —
-    ``VARCHAR`` codes, whatever a producer wrote for values. It is typed from
-    the structure instead: a codelist's codes as `pl.Enum`, a `Facet`'s type
-    as its polars type (`sdmxlib.polars.schema`) — the rule the retired
-    `Dataset` applied to a file (#516). A root with no DSD, every structural one, is
-    unchanged, as is any column that is not a component: an aggregate, an
+    The compiler is structure-agnostic, so DuckDB alone would hand back
+    ``VARCHAR`` codes and whatever a producer wrote for values. The result is
+    typed from the structure instead: a codelist's codes as `pl.Enum`, a
+    `Facet`'s type as its polars type (`sdmxlib.polars.schema`). A root with
+    no DSD, every structural one, is unchanged, as is any column that is not a component: an aggregate, an
     alias of one, an extra column.
 
     **Only what the DSD declares** — a codelist (or a measure dimension's
@@ -329,7 +328,7 @@ class Grouped[R: RowKind, A = object]:
         for name, item in named.items():
             if isinstance(item, Win):
                 msg = (
-                    f"agg({name}=…) got a window, which is computed per row, not per group (#511). "
+                    f"agg({name}=…) got a window, which is computed per row, not per group. "
                     "Select it from the ungrouped query, or aggregate here and rank afterwards."
                 )
                 raise TypeError(msg)
@@ -656,12 +655,11 @@ class Select[R: RowKind, A = object]:
         # different matter — `group_by` refuses it earlier, and `unique()`
         # reports it through `_check_distinct_order`, which names the fix.
         #
-        # `unique()` was missing from this for the same reason it is easy to
-        # miss: the two clauses fail identically and only `group_by` had been
-        # written down. Without it, `cl.codes.select(...).unique()` was
-        # impossible — the default order made it refuse, and `order_by()` with
-        # no arguments clears the caller's keys and falls back to that same
-        # default, so there was no spelling that worked.
+        # `unique()` needs this as much as `group_by`: without it,
+        # `cl.codes.select(...).unique()` is impossible — the default order
+        # makes it refuse, and `order_by()` with no arguments clears the
+        # caller's keys and falls back to that same default, so no spelling
+        # would work.
         row_order = self._query.order_keys if (self.aggregated or self.distinct) else self._query._order
         if self._query.unordered:
             # Drops the grouped and `unique()` tiebreaks along with the row

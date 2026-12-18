@@ -812,7 +812,7 @@ def test_an_unstorable_artefact_is_refused_with_a_reason() -> None:
     message = str(raised.value)
     assert "AttachmentConstraint" in message, "names the type"
     assert "not persisted" in message, "says not-stored rather than not-valid"
-    assert "#395" in message, "points at where that is decided"
+    assert "whose 3.0 form is a DataConstraint" in message, "says why it has no kind"
     assert "registry=" in message, "and names a way to keep the artefact"
 
 

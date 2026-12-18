@@ -57,8 +57,8 @@ class IdentifiableArtefact(AnnotableArtefact):
     #
     # So it is a *pointer*, not an identifier — the URN is the identity, and
     # two artefacts may share a uri or carry none. The ECB's DSD links to its
-    # statistics vocabulary, and nothing was reading or writing it, so every
-    # round-trip dropped it (#238). Optional in all three SDMX-ML versions;
+    # statistics vocabulary; every reader and writer carries it, so a
+    # round-trip keeps it (#238). Optional in all three SDMX-ML versions;
     # ``prohibited`` in exactly one place, ``GroupDimensionBaseType``, which
     # sdmxlib never emits an id on.
     @property
@@ -184,10 +184,7 @@ class MaintainableArtefact(NameableArtefact, ParsesUrn):
         """This artefact's canonical URN.
 
         A property because `Ref[T].urn` is one, and a reader holding either
-        should not have to remember which. It used to be the *builder* — a
-        classmethod — so `flow.urn` on an instance gave back a bound method,
-        and `ref.py`'s own docstring offered `Ref.unresolved(cl_freq.urn)` as
-        an example, which raised. The builder is `urn_for`.
+        should not have to remember which. The builder is `urn_for`.
 
         **Recomputed, not cached.** Artefacts are frozen, so a cache would be
         sound, but none is added until a profile names this line — see
@@ -217,7 +214,7 @@ class MaintainableArtefact(NameableArtefact, ParsesUrn):
     ) -> SdmxUrn[Self]:
         """A typed `SdmxUrn` for this artefact class, from coordinates.
 
-        The building half of what `urn` used to be both of. Named apart from
+        The builder beside the `urn` property. Named apart from
         the property because the two differ in more than receiver: this
         defaults `version` to `"latest"`, which is right for an identity you
         are looking *up*, while an artefact you hold has whatever version it

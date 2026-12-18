@@ -5,17 +5,12 @@ subquery. A 50k-row hierarchy traversal compiles to one ``IN (SELECT …)``
 clause with no parameter explosion, and that is the load-bearing pattern for
 cross-library lazy composition.
 
-`Predicate`, `CompileContext`, `RowKind` and `ColumnSql` were here too, and
-#306 retired all four. They were the seam of the four hand-written DSLs: a
-foreign object exposing ``to_sql(ctx)`` could be handed to ``filter()``, and
-`CompileContext` was the state threaded through the pass it joined. The path
-language has no such seam — `filter()` takes `Pred[R]`, whose row kind is
-checked by the checker and whose compilation is one declared edge graph, so
-there is nothing for a foreign predicate to be assignable to.
+The path language has no predicate seam — `filter()` takes `Pred[R]`, whose
+row kind is checked by the checker and whose compilation is one declared edge
+graph, so there is nothing for a foreign predicate to be assignable to.
 
-That is a real narrowing and worth naming rather than burying: a downstream
-library can no longer inject a *predicate*. It can still inject a *relation*,
-which is the composition that was actually used — `SqlRelation` has consumers
+So a downstream library cannot inject a *predicate*. It can inject a
+*relation*, which is the composition the suite uses — `SqlRelation` has consumers
 in `rest.py`, `is_in`, and statcatlib — and which works precisely because a
 single-column subquery carries no row kind to disagree about.
 

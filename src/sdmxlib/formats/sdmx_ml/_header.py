@@ -132,9 +132,8 @@ def read_header(root: etree._Element, *, com: str) -> tuple[Header | None, ReadG
 
     None, and no loss, when it has none or holds only the placeholders. One
     the model cannot hold (a party with no id, a ``Prepared`` that is no
-    date) is None and a loss: the artefacts are what a read is for, and the
-    header used to be ignored, so it fails nothing, but it is not dropped
-    silently either. The message namespace is `root`'s own.
+    date) is None and a loss: the artefacts are what a read is for, so a
+    header fails nothing, but it is not dropped silently either. The message namespace is `root`'s own.
     """
     el = _header_element(root)
     if el is None or _is_placeholder(el):

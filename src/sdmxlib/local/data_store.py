@@ -255,9 +255,7 @@ class DuckDBDataStore(SessionFactory):
                 `__init__` for accepted keys.
         """
         # `Self`-annotated because `cls.__new__(cls)` is otherwise untyped: the
-        # local would be `Self@__new__` with no field information. (It also
-        # silenced SLF001 before that rule was retired — see CLAUDE.md "The
-        # public / private barrier".)
+        # local would be `Self@__new__` with no field information.
         instance: Self = cls.__new__(cls)
         instance._uri = registry.uri
         instance._attach = attach

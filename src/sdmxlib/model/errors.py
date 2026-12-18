@@ -55,11 +55,11 @@ class SdmxParseError(ValueError):
 class Refusal:
     """One artefact a reader declined to build, and why.
 
-    A document is a batch of independent maintainable artefacts, and one of
-    them contradicting the schema used to lose all of them: registry.sdmx.org's
-    3.0 ``datastructure`` document carries 23 DSDs, three enumerate a
-    dimension with a ConceptScheme, and the reader returned none. The unit of
-    failure is now the artefact — the reader records a `Refusal` and reads on.
+    A document is a batch of independent maintainable artefacts, so the unit
+    of failure is the artefact: the reader records a `Refusal` and reads on.
+    registry.sdmx.org's 3.0 ``datastructure`` document carries 23 DSDs, three
+    of which enumerate a dimension with a ConceptScheme; the reader refuses
+    those three and reads the other 20.
 
     Plain data, so it can be logged, tallied and compared. It carries no
     partial artefact: a refused artefact is never constructed.

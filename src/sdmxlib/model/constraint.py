@@ -59,8 +59,8 @@ def _to_key_pairs(v: Iterable[Sequence[str]]) -> tuple[tuple[str, str], ...]:
     """Attrs converter for `DataKey.values` — a tuple *of tuples*.
 
     A plain ``converter=tuple`` fixes the outer sequence and leaves the pairs
-    as whatever was passed, so ``DataKey(values=[["FREQ", "A"]])`` held a list
-    inside a tuple and the annotation was still false one level down (#371).
+    as whatever was passed, so ``DataKey(values=[["FREQ", "A"]])`` would hold a
+    list inside a tuple and the annotation would be false one level down (#371).
     The only nested declaration in the model, which is why it is the only
     field needing more than the builtin.
     """

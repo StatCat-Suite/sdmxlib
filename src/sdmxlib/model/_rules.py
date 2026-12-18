@@ -1,12 +1,10 @@
 """What a value alone decides, refused as the field is set (#492).
 
 An SDMX id, agency id, version or name, or a facet's bound, is valid or not
-by itself, with no need to see the rest of the artefact. Those rules used to run only in
-`validate()`, which binds only where something calls it: a store read trusted
-its rows, so a value the rules refuse could reach the model and stay there
-until a write found it. As attrs field validators they run on construction,
-and on `attrs.evolve` — the model is frozen, so there is no assignment — so
-no path builds such a value.
+by itself, with no need to see the rest of the artefact. As attrs field
+validators these rules run on construction, and on `attrs.evolve` — the model
+is frozen, so there is no assignment — so no path builds such a value: a store
+read, which trusts its rows, cannot bring one into the model either.
 
 Here, below the model classes, because `sdmxlib.model.validation` imports
 them. What depends on more than one value, such as unique item ids or a parent

@@ -91,10 +91,9 @@ class Request:
         builds is structural. `/data` is not reachable from here at all; that
         is `DataRequest`, whose path has a different shape.
 
-        This said `structure/` for every resource, which was right for eleven
-        of the twelve and wrong for `metadataset`. Since #338 a 404 comes back
-        as "not here", so the wrong path did not raise — it returned an empty
-        result, which is the shape of failure that survives longest.
+        A 404 comes back as "not here", so a wrong path does not raise — it
+        returns an empty result, which is the shape of failure that survives
+        longest.
         """
         return f"{_plane_of(self.resource)}/{self.resource}/{self.agency}/{self.resource_id}/{self.version}"
 

@@ -1,10 +1,8 @@
 """An artefact, with every `Ref` in it bound to a registry (#492).
 
-`Registry.add` used to resolve the references inside the caller's artefact by
-swapping canonical `Ref`s into its fields. A `Ref` is now frozen and finds its
-target through the registry that bound it, so `add` stores a copy whose
-references are bound to its `Resolver` and leaves the caller's object as it
-was built.
+A `Ref` is frozen and finds its target through the registry that bound it,
+so `Registry.add` stores a copy whose references are bound to its `Resolver`
+and leaves the caller's object as it was built.
 
 The copy is as shallow as it can be: a field that holds no `Ref` is shared,
 not copied, and an object none of whose references change is returned

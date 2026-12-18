@@ -556,9 +556,9 @@ class Codelist(MaintainableArtefact):
     def __len__(self) -> int:
         """How many codes this codelist holds.
 
-        `LazyCodelist` has had this since it existed — it is one `COUNT(*)`
-        there rather than a materialised list — and its absence here was the
-        reason a caller counting codes had to know which class it held (#398).
+        `LazyCodelist` has it too — one `COUNT(*)` there rather than a
+        materialised list — so a caller counting codes need not know which
+        class it holds (#398).
         """
         return len(self.codes)
 

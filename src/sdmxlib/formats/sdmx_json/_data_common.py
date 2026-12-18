@@ -124,8 +124,8 @@ def frequency_dimension_id(dsd: DataStructure) -> str | None:
 
     Only the id. The FREQ codes' ``duration`` annotations are read by
     `ComponentTable` from the codes a message actually observed, in the same
-    batched lookup that labels them — this used to materialise the whole FREQ
-    codelist up front, one of the per-message full reads #410 removed.
+    batched lookup that labels them, so the whole FREQ codelist is never read
+    up front.
     """
     freq = _frequency_dimension(dsd)
     return freq.id if freq is not None else None
@@ -1113,9 +1113,8 @@ def _decode_dataset_attrs(
             out.append(None)
             continue
         # A slot that is not int-convertible falls through to the raw value.
-        # The isinstance gate is what ``int(raw)`` raising TypeError used to
-        # express implicitly, now that the slot type is `object` rather than
-        # `Any` — same three outcomes, just checkable.
+        # The isinstance gate narrows the `object` slot to the types
+        # ``int(raw)`` accepts; any other value is not an index.
         if isinstance(raw, (int, str, float)):
             try:
                 out.append(_value_label(attr.values[int(raw)]))

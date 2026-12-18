@@ -89,9 +89,8 @@ from sdmxlib.model.version import compliance
 #: different axis of the same question).
 #:
 #: `json` is SDMX-JSON. It belongs here for the same reason the wire formats
-#: do, and was missing until #358 — so an SDMX-JSON limit had nowhere to be
-#: declared, and the one we had was emitted instead. One target for both 1.0
-#: and 2.0: nothing declared here so far distinguishes them.
+#: do: an SDMX-JSON limit is declared here like a wire format's. One target
+#: for both 1.0 and 2.0: nothing declared here so far distinguishes them.
 #:
 #: `storage` is the DuckDB store, and belongs here for the same reason the
 #: wire formats do: it is somewhere an artefact goes and comes back, and it
@@ -920,7 +919,7 @@ _ENTRIES: tuple[_Entry, ...] = (
     # AttachmentConstraint is written as the DataConstraint it equals — its
     # keys and attachment survive. What does not is the kind: the document
     # does not say which of the two it was, and it reads back as a
-    # DataConstraint. Converted since #244 and undeclared until #421.
+    # DataConstraint.
     _Entry(
         targets=("3.0", "3.1", "json"),
         applies_to=AttachmentConstraint,
@@ -945,9 +944,7 @@ _ENTRIES: tuple[_Entry, ...] = (
     # 3.1 removed `@role` from DataConstraint and gave Actual content an
     # artefact of its own, `AvailabilityConstraint`, which has no identity. An
     # Actual constraint that fits one is written as one (#421); one that does
-    # not is refused by `validate`, so it is not a gap. The role used to be
-    # declared lost here: written without it, Actual read back as Allowed
-    # (#346).
+    # not is refused by `validate`, so it is not a gap.
     _Entry(
         targets=("3.1",),
         applies_to=DataConstraint,
@@ -1111,7 +1108,7 @@ _ENTRIES: tuple[_Entry, ...] = (
     # SDMX 3.x's, which 2.1's types do not declare (#422).
     # 2.1's AttachmentGroup: groups an attribute related to dimensions may
     # also be reported with. 3.x has no form for it; leaving it out narrows
-    # where a value may be reported, and was refused until #421.
+    # where a value may be reported.
     _Entry(
         targets=("3.0", "3.1", "json"),
         applies_to=DataStructure,
@@ -1219,7 +1216,7 @@ _ENTRIES: tuple[_Entry, ...] = (
             targets=("storage",),
             applies_to=MetadataStructure,
             field=field,
-            reason="the store holds the 3.x MSD; the 2.1 target and report layer is converted on ingest (#421)",
+            reason="the store holds the 3.x MSD; the 2.1 target and report layer is converted on ingest",
             carried=_has(field),
         )
         for field in ("targets", "report_structures")
@@ -1234,9 +1231,6 @@ _ENTRIES: tuple[_Entry, ...] = (
         # SDMX-JSON does define `dimensionConstraint`, which is why this is
         # declared for `json` rather than for a JSON version: one target covers
         # both, and 2.0 is what we write.)
-        #
-        # The 3.1 writer did not emit it either until #355, so the field was
-        # unwritable everywhere despite one format having a home for it.
         reason="DimensionConstraint is new in SDMX 3.1; earlier versions have no equivalent",
         carried=_has("dimension_constraint"),
     ),

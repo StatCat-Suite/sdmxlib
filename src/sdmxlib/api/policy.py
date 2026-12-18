@@ -6,15 +6,11 @@ acting on the wrong one is acting on a wrong answer: retrying is right for a
 dead source and pointless for a missing artefact, and falling back to a default
 is right for a missing artefact and dangerous for a dead source.
 
-`FailurePolicy` used to live here with `HARD_FAIL` / `RETURN_NONE`, and
-`RETURN_NONE` did exactly the conflation above — the cookbook described it as
-*"source down or artefact missing — same outcome to the caller"*. It was
-deleted rather than re-scoped. Its stated job was *"whether a federation
-continues past a dead source"*, and `FederatedRegistry` routes each URN to
-exactly one source by agency, so there is no next source to continue to: the
-knob only ever converted an error into a silence.
+No policy knob decides whether a federation continues past a dead source:
+`FederatedRegistry` routes each URN to exactly one source by agency, so there
+is no next source to continue to.
 
-A caller who wants to continue past a dead source now writes the loop that says
+A caller who wants to continue past a dead source writes the loop that says
 so, which cannot mislabel anything:
 
     for urn in urns:

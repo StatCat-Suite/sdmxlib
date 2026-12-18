@@ -469,9 +469,7 @@ class EditionRegistry(SessionFactory):
         on `__init__`.
         """
         # `Self`-annotated because `cls.__new__(cls)` is otherwise untyped: the
-        # local would be `Self@__new__` with no field information. (It also
-        # silenced SLF001 before that rule was retired — see CLAUDE.md "The
-        # public / private barrier".)
+        # local would be `Self@__new__` with no field information.
         instance: Self = cls.__new__(cls)
         if target is not None and target not in TARGETS:
             msg = f"unknown target {target!r}; expected one of {', '.join(TARGETS)}"
@@ -733,12 +731,11 @@ class EditionRegistry(SessionFactory):
         ``expect=Codelist``.
 
         **The two lazy roots are declared, not implied.** A
-        `SdmxUrn[Hierarchy]` used to give `Hierarchy | None` here while a
-        `LazyHierarchy` came back — and that one has no ``codes``, ``tree`` or
-        ``descendants`` at all, so `local.get(h_urn).codes` type-checked and
-        raised `AttributeError`. The overloads above say which class each URN
-        actually produces, in both `eager=` branches: the flag changes the
-        returned type, and one declaration could not describe both.
+        `SdmxUrn[Hierarchy]` gives `LazyHierarchy | None` here, and a
+        `LazyHierarchy` has no ``codes``, ``tree`` or ``descendants``, so
+        `local.get(h_urn).codes` is a type error. The overloads above say which
+        class each URN actually produces, in both `eager=` branches: the flag
+        changes the returned type, and one declaration could not describe both.
 
         Every ``Ref`` on the returned artefact is bound to this store and
         finds its target on access, so standard traversal works:
@@ -748,8 +745,7 @@ class EditionRegistry(SessionFactory):
             dsd.code_map(lang="en")  # works
 
         A `Ref` is accepted for the same reason `RestRegistry.get` accepts one
-        — traversal hands them out. It used to return ``None`` here instead,
-        silently; a `str` used to work here and nowhere else.
+        — traversal hands them out.
         """
         urn = target_urn(target)
         cur = self._read_cursor()
@@ -833,8 +829,8 @@ class EditionRegistry(SessionFactory):
 
         The polymorphic counterpart to the named roots. `reg.query(q.codelist)`
         is the spelling when the type is known at the call site; this is for
-        when it is a *variable*, which is the case `get_all` used to serve by
-        loading and resolving everything:
+        when it is a *variable*, without loading and resolving everything as
+        `get_all` does:
 
             reg.artefacts(sl.Dataflow).filter(q.artefact.agency == "ESTAT").urns()
 
@@ -1298,10 +1294,9 @@ class EditionRegistry(SessionFactory):
         """This registry's data store, over its own connection.
 
         Named for the plane rather than `_store`, because `RestRegistry`'s
-        `store=` now means *a position in the chain* — the `LocalRegistry` a
-        remote one writes through. Two sibling classes with a `_store` meaning
-        different things is the confusion `store=` was renamed to remove, so it
-        is not reintroduced one underscore down.
+        `store=` means *a position in the chain* — the `LocalRegistry` a
+        remote one writes through — and two sibling classes with a `_store`
+        meaning different things would confuse the two.
 
         One connection for artefacts and observations, which is what lets a
         relation-valued filter — `obs.col(X).is_in(reg.query(q.code)…)` — see

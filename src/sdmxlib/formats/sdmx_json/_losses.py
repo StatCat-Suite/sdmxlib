@@ -257,9 +257,7 @@ def _unversioned(dto: MaintainableJson) -> int:
     return int(dto.version is None and not isinstance(dto, _VERSIONLESS))
 
 
-_RELATIONSHIP_REASON = (
-    "read as attached to the dataset, the tolerance SDMX-ML's reader applies to the same omission (#421)"
-)
+_RELATIONSHIP_REASON = "read as attached to the dataset, the tolerance SDMX-ML's reader applies to the same omission"
 
 #: Every required construct the reader fills in when a document omits it. A
 #: row leaves when the reader refuses instead, or the model holds the absence.
@@ -275,7 +273,7 @@ ASSUMPTIONS: tuple[Assumption, ...] = (
         "attributeRelationship.dimensions[]",
         "the dimension of that id in another case",
         "SDMX ids are case-sensitive, but a reference naming exactly one dimension ignoring case can mean only "
-        "that one, as the SDMX-ML readers read Eurostat's (#454)",
+        "that one, as the SDMX-ML readers read Eurostat's",
         _dimensions_matched_by_case,
     ),
     Assumption(
@@ -287,13 +285,13 @@ ASSUMPTIONS: tuple[Assumption, ...] = (
     Assumption(
         "dataStructureComponents.dimensionList.timeDimension.localRepresentation.format",
         "ObservationalTimePeriod",
-        "the schema requires a time dimension's format and defaults its type to ObservationalTimePeriod (#507)",
+        "the schema requires a time dimension's format and defaults its type to ObservationalTimePeriod",
         _time_dimensions_without_format,
     ),
     Assumption(
         "version",
         ASSUMED_VERSION,
-        "SDMX-JSON 2.0 reads an artefact without a version as un-versioned, which the model cannot hold (#478)",
+        "SDMX-JSON 2.0 reads an artefact without a version as un-versioned, which the model cannot hold",
         _unversioned,
     ),
 )

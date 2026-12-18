@@ -302,13 +302,11 @@ def serialize(
     every format requires of an artefact alone is refused as it is built, so
     there is nothing of that left to check here.
 
-    This used to default to ``False``, reasoning that "messages built through
-    the typed model or read back by the parser are already well-formed". That
-    proved untrue often enough to matter — five distinct ways to build a
-    message the SDMX schema rejects were found — and the cost argument does not
-    hold either: validation measures 4-9% of serialisation, the *lower* figure
-    being the larger payload, because the item-id checks vectorise above 64
-    items.
+    It defaults to ``True`` because a message built through the typed model or
+    read back by the parser can still be one the SDMX schema rejects: five
+    distinct ways to build one are known. Validation measures 4-9% of
+    serialisation, the *lower* figure being the larger payload, because the
+    item-id checks vectorise above 64 items.
 
     Pass ``validate=False`` to skip deliberately — e.g. round-tripping a
     message you know is non-conformant in order to repair it.
@@ -342,9 +340,9 @@ def serialize(
     _check_stated_defaults(stated_defaults, msg, version)
     if isinstance(msg, MetadataMessage):
         if validate:
-            # The metadata side used to return here unchecked, so a payload
-            # with no targets — which neither 3.0 nor SDMX-JSON accepts —
-            # serialised silently to an invalid document (#234).
+            # Checked like the structure side: unchecked, a payload with no
+            # targets — which neither 3.0 nor SDMX-JSON accepts — would
+            # serialise silently to an invalid document (#234).
             check_metadata_serialisable(msg, version=version)
         if version == "json":
             return _write_metadata_json(msg, pretty_print=pretty_print)
@@ -569,10 +567,8 @@ def _detect_version(data: bytes) -> str:
     """Detect the wire format from the payload.
 
     JSON is identified by its opening brace; SDMX-ML by the *namespace of the
-    root element*. Both used to be substring searches over a fixed byte prefix,
-    which misrouted any document whose content happened to contain a sentinel
-    token — see #220, where a codelist named "... GenericMetadata" was parsed
-    as an empty MetadataMessage with no error.
+    root element*, so a document whose content contains a sentinel token — a
+    codelist named "... GenericMetadata" — is still read as what its root says.
 
     Args:
         data: Raw payload.

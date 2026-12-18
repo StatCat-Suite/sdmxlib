@@ -15,12 +15,8 @@ from sdmxlib.model.representation import Facet
 #: `"version": {"const": "1.0"}`, from which every organisation-scheme type
 #: derives.
 #:
-#: Format-independent, so checked here rather than per format. It used to be a
-#: per-format check (#230) that covered SDMX-ML only, on the belief that
-#: SDMX-JSON "round-trips the version untouched" — it did, because its writer
-#: checked nothing, and the document was schema-invalid. That check also
-#: predated `MetadataProviderScheme` and never covered it, so its 3.x writer
-#: dropped a non-default version silently and the reader brought back `1.0`.
+#: Format-independent, so checked here once for every format and every
+#: organisation scheme class, `MetadataProviderScheme` included.
 FIXED_SCHEME_VERSION = "1.0"
 #: SDMX's `TimeDataType`: the `textType`s a time dimension may declare. Every
 #: SDMX-ML version types the time dimension's format `TimeTextFormatType`,
@@ -122,10 +118,9 @@ def check_duplicate_maintainables(msg: StructureMessage, issues: list[Validation
     them in 3.0. Together they say the obvious thing: a message is a set of
     distinct artefacts, not a list that may repeat one.
 
-    Unenforced until #231, and invisible for the usual reason — an identity
-    constraint sits beside the element declaration rather than inside the type,
-    so reading `CodelistType` tells you nothing about it. Two codelists with
-    the same id serialised happily and every schema rejected the result.
+    The rule is easy to miss: an identity constraint sits beside the element
+    declaration rather than inside the type, so reading `CodelistType` tells
+    you nothing about it. Every schema rejects two codelists with the same id.
 
     Version-independent: 2.1, 3.0 and 3.1 all state it. The item-level
     ``xs:unique`` over ``@id`` alone — ``<Codelist>``'s own constraint on its

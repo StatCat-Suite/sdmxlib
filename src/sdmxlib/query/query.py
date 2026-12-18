@@ -652,10 +652,6 @@ class Query[R: RowKind, A = object]:
             ranked = reg.query(q.dataflow).qualify(w).select(urn=q.dataflow.urn)
             reg.query(q.dataflow).filter(q.dataflow.urn.is_in(ranked), p)
 
-        This docstring previously claimed the two call orders expressed those
-        two readings. They never did: both emitted byte-identical SQL, so a
-        caller reaching for the second got the first with nothing to say so.
-
         **Why filter-after-qualify is not refused**, unlike filter-after-slice:
         there the two readings return *different rows*, so picking one
         silently is a wrong answer and the guard prevents it. Here they return
@@ -1168,8 +1164,8 @@ class Query[R: RowKind, A = object]:
     def _alias(self) -> str:
         """Alias the compiler gives the root — needed to qualify a column.
 
-        A constant. This used to compile a whole throwaway query to read it
-        back, on every `urns()` / `ids()` / `_key_rows()` call.
+        A constant, so `urns()` / `ids()` / `_key_rows()` compile nothing to
+        read it.
         """
         return ROOT_ALIAS
 
@@ -1209,10 +1205,6 @@ class Query[R: RowKind, A = object]:
         objects is `storage.readers`' job rather than the compiler's. A root
         with none is not a defect — a `dsd_component` row has no object to
         become — so the refusal names the terminals that do not need one.
-
-        Before #306 this asked whether the *root table* was `sdmx.artefact`,
-        which was the same answer for the wrong reason and would have refused
-        `q.code` for ever.
 
         Raises:
             TypeError: If nothing can turn this root's rows into objects.
@@ -1688,7 +1680,7 @@ class Query[R: RowKind, A = object]:
         msg = (
             "a query has no `in` — it is a plan, not a collection, and a test "
             "would run SQL without saying so. Ask it: .filter(q.<root>.id == x).exists(), "
-            "or .get(x) is not None (#511)."
+            "or .get(x) is not None."
         )
         raise TypeError(msg)
 
@@ -1788,9 +1780,8 @@ def build[R: RowKind, A](
 
     `default_order` states the relation's *natural* order — what the rows mean
     when nobody has sorted. A parameter rather than something a caller evolves
-    on afterwards: `LazyCodelist` used to reach in with
-    `attrs.evolve(query, default_order=...)`, which only worked while the plan
-    and the binding were the same object.
+    on afterwards: `attrs.evolve(query, default_order=...)` would only work
+    while the plan and the binding were the same object.
     """
     return Query(
         # `Plan` carries no `A`; `scanned` erases it — see its docstring.

@@ -59,14 +59,12 @@ class ReferenceValidationError(Exception):
 def _collect_known_urns(artefacts: Iterable[MaintainableArtefact]) -> set[str]:
     """Every artefact URN the message carries, scheme-level and item-level.
 
-    **Item URNs are what this adds.** This used to expand items for
-    `ConceptScheme` and nothing else, so every `Code`, `Category`, `Dimension`
-    and `MetadataAttribute` reference failed to resolve against a message
-    plainly containing its target — and `collect_refs`, on the other side of
-    the compare, walks into items correctly (#383, #392), so the two halves
-    disagreed about what an item is. On a real SDMX 3.0 message the check
-    reported 1,388 broken references of which **zero** were broken: a caller
-    could not filter the noise, because there was no signal in it (#404).
+    **Item URNs are what this adds.** Every item class is expanded, so a
+    `Code`, `Category`, `Dimension` or `MetadataAttribute` reference resolves
+    against a message containing its target. `collect_refs`, on the other side
+    of the compare, walks into items the same way (#383, #392); the two halves
+    must agree about what an item is, or the check reports references as broken
+    that are not (#404).
 
     Which fields hold items comes from `item_fields`, which reads the
     `sdmx_package` / `sdmx_class` pair the item classes declare. A table of
@@ -207,12 +205,11 @@ def _versions_present(artefacts: Iterable[MaintainableArtefact]) -> dict[tuple[s
     """`(package, agency, id)` → the versions of it the message carries.
 
     What a version-less reference needs. SDMX writes "no version" for *latest*,
-    and this check registers an artefact under the version it has — so a
-    dataflow pointing at ``DataStructure=AG:DSD1`` read as broken while the DSD
-    sat in the same message at 1.0.0. The readers' own resolution index has
-    always registered both spellings (`_common.index_artefact`); this one
-    registered neither alias, and the symptom was indistinguishable from #404's
-    (a target plainly present, reported missing).
+    and this check registers an artefact under the version it has — so without
+    this map a dataflow pointing at ``DataStructure=AG:DSD1`` would read as
+    broken while the DSD sat in the same message at 1.0.0. The readers' own
+    resolution index registers both spellings (`_common.index_artefact`) for
+    the same reason.
 
     Keyed by the *maintainable's* package, which is also an item URN's package:
     SDMX puts a scheme and its items in one package throughout — `Code` and
@@ -268,21 +265,14 @@ def _alternate_spellings(
 def collect_refs(artefact: object, prefix: str) -> list[tuple[str, Ref[object]]]:
     """Every `(path, ref)` this artefact reaches, however deeply nested.
 
-    **The descent comes from the class, not from a list here (#148).** This
-    used to read the artefact's own `Ref`-typed fields and then hand-descend
-    into `DataStructure` components and `Hierarchy` codes, which meant a `Ref`
-    anywhere else was invisible — and `validate_references` documents itself as
-    a *closed-world* check, so a ref it cannot see is a ref it silently passes.
-
-    Measured before the change: a dangling concept ref on a
-    `MetadataAttribute` was missed whether nested or top-level, and so was
-    `Metadataflow.targets`, because a `Ref` in a plain list is in neither
-    hand-listed type. Six model fields are bare `list`/`tuple` of `Ref` and
-    every one of them was unreachable.
+    **The descent comes from the class, not from a list here (#148).** It
+    reaches a `Ref` wherever the class holds one: nested in an item, a
+    component or a `Hierarchy` code, or in a bare `list`/`tuple` of `Ref`
+    such as `Metadataflow.targets`. `validate_references` documents itself as
+    a *closed-world* check, so a ref this cannot see is a ref it silently passes.
 
     `walk_fields` is the same per-class shape `local._resolution.RefResolution._collect_refs`
-    and `in_memory_registry._walk_refs` already resolve and intern by (#376),
-    so this stops being the odd one out. It is conservative where it cannot
+    and `in_memory_registry._walk_refs` resolve and intern by (#376). It is conservative where it cannot
     read a declaration, which costs a wasted `getattr` and never a missed ref.
 
     The three walkers stay separate deliberately. They want different things

@@ -148,10 +148,10 @@ class Session:
         """Return a cached artefact by URN, or None if not cached.
 
         **A `latest` URN never hits.** It names a *pointer*, not an artefact,
-        and only the authority knows where it points now. This used to answer
-        from a `_latest` index and so served a superseded artefact for the life
-        of the registry — which, for the FastAPI shape this API is built for,
-        is the life of the process (#338).
+        and only the authority knows where it points now. Answering from a
+        cache would serve a superseded artefact for the life of the registry —
+        which, for the FastAPI shape this API is built for, is the life of the
+        process (#338).
 
         The pinned URN a `latest` fetch resolves to *is* cached, forever: a
         pinned version is immutable under SDMX's versioning rules, and no

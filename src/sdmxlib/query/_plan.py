@@ -1,14 +1,9 @@
 """`Plan[R]` — what a query says, separated from how it runs.
 
-`Query` used to hold both: eight fields describing the question and two —
-`_conn`, `_resolve` — describing the DuckDB connection that would answer it.
-That is fine with one backend and impossible with two, because a planner
-deciding *where* a query runs cannot be handed an object that has already
-chosen. So the eight move here and `Query` keeps the two, plus a `Plan`.
-
-This is step 1 of `docs/design/query-pushdown.md` §7, and it is deliberately
-inert: no behaviour changes, and `tests/support/sql_corpus.py` diffing to
-nothing is the whole test.
+A `Plan` holds the eight fields describing the question. `Query` holds a
+`Plan` and the two — `_conn`, `_resolve` — describing the DuckDB connection
+that answers it, because a planner deciding *where* a query runs cannot be
+handed an object that has already chosen (`docs/design/query-pushdown.md` §7).
 
 **There is no separate IR.** §2 of that document argues the case at length; the
 short version is that a `Plan` *is* the IR, arrived at by deleting wiring from
@@ -18,9 +13,7 @@ membership (§9.1) — consumes a `Plan` and produces `Plan`s, so it is closed
 over this type. A transformation whose output could not be written as a `Plan`
 is the thing that would justify a node set instead; none is known.
 
-The module name was earned rather than free: it previously held the *join*
-planner, which resolves paths to hops. That is now `_joins.py`, which is what
-it always did.
+The *join* planner, which resolves paths to hops, is `_joins.py`.
 """
 
 from typing import cast

@@ -263,9 +263,8 @@ def parse_components(
             programmatically). Component ids that match a key-dimension
             id are placed onto ``dimensions``; the rest land on
             ``attributes``. An empty list is kept, and means "no permitted
-            value" — see `ComponentFilter`. It used to be dropped,
-            which silently widened the caller's query to everything and
-            disagreed with what direct construction did with the same input.
+            value" — see `ComponentFilter` — as it does when constructed
+            directly.
         key_dimension_ids: Dimension ids in DSD key order. Used both to
             size the result and to validate the segment count.
 

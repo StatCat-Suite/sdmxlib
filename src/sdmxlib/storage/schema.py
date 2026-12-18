@@ -150,8 +150,8 @@ from sdmxlib._duckdb import first
 #: ``target_id`` become the lists ``sources`` / ``targets``. A representation
 #: map's endpoints move to ``representation_map_source`` / ``_target``, data
 #: types included, and ``value_map`` becomes ``representation_mapping`` —
-#: ordered, every source value's flags held, so regex and index mappings are
-#: no longer dropped on write.
+#: ordered, every source value's flags held, so regex and index mappings
+#: survive a write.
 #:
 #: 2.40 holds a constraint attachment whole (#422). The dataflow, DSD and
 #: provision agreement slots become the ordered ``data_constraint_dataflow`` /
@@ -222,12 +222,10 @@ SCHEMA_VERSION = "2.54"
 #: into every table that carries one** (`concept`, `dsd_component`,
 #: `metadata_attribute`).
 #:
-#: Three hand-written copies is what this replaces, and they had already
-#: drifted twice: `concept` prefixed every column `repr_` while the other two
-#: did not, and `metadata_attribute` was missing `is_multilingual` entirely —
-#: so a `MetadataAttribute` carrying a multilingual facet round-tripped as
-#: `None` while a `Concept` and a `Dimension` kept it. Neither drift was
-#: visible from any one table.
+#: Three hand-written copies would drift apart, and no one table shows the
+#: drift: a copy that prefixes every column `repr_`, or one that lacks
+#: `is_multilingual`, so a `MetadataAttribute` carrying a multilingual facet
+#: round-trips as `None` while a `Concept` and a `Dimension` keep it.
 #:
 #: `repr_kind` discriminates the two arms of
 #: `Representation = Ref[Codelist] | Facet | None`: `"enumeration"` uses
@@ -271,7 +269,7 @@ FACET_COLUMN_NAMES: tuple[str, ...] = tuple(
 #: than in the facet columns, which are the free-text arm of the
 #: representation and which the query language and raw SQL read as exactly
 #: that. The same fields, prefixed, derived from `_FACET_COLUMNS` so the two
-#: groups cannot drift. DSD components, metadata attributes and — since #422 —
+#: groups cannot drift. DSD components, metadata attributes and
 #: concepts carry one; a level's representation has no enumerated arm.
 _ENUMERATION_FORMAT_COLUMNS = "\n".join(f"    enum_{line.strip()}" for line in _FACET_COLUMNS.strip().splitlines()[2:])
 
@@ -1283,10 +1281,10 @@ CREATE TABLE IF NOT EXISTS data_key_set (
     PRIMARY KEY (constraint_urn, set_idx)
 );
 
--- A constraint's explicit observation keys, lost by the store until #437: one
--- row per key, so a key survives with no values, and one per value in its
--- dimension order. `key_idx` counts across the constraint, so the value and
--- component tables key a key alone; `set_idx` places it in its set.
+-- A constraint's explicit observation keys: one row per key, so a key
+-- survives with no values, and one per value in its dimension order.
+-- `key_idx` counts across the constraint, so the value and component
+-- tables key a key alone; `set_idx` places it in its set.
 CREATE TABLE IF NOT EXISTS data_key (
     constraint_urn  TEXT NOT NULL,
     key_idx         INT NOT NULL,
@@ -1779,7 +1777,7 @@ def check_scan_integrity(conn: duckdb.DuckDBPyConnection) -> None:
     msg = (
         f"this store holds {total:,} artefacts but a filtered scan finds only "
         f"{probed:,} of them, so reads from it silently lose rows — the row "
-        f"data is intact, the statistics the scan prunes with are not (#400). "
+        f"data is intact, the statistics the scan prunes with are not. "
         f"Rebuild it: read every artefact out with "
         f"`SET disabled_optimizers='filter_pushdown'` and write them to a fresh "
         f"store. Reading without that setting bakes the loss in."

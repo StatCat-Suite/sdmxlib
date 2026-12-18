@@ -131,10 +131,10 @@ def _classes_in(annotation: object, depth: int = 0) -> Iterator[type | None]:
         return
     if annotation is Ellipsis:
         # The `...` in `tuple[X, ...]`. It is a *shape* marker — "homogeneous,
-        # any length" — and carries no type, so reading it as an unresolvable
-        # annotation and answering `None` made every homogeneous tuple field
-        # conservatively walkable. `Metadataflow.targets` is `tuple[str, ...]`
-        # and was walked on the strength of the ellipsis alone (#392).
+        # any length" — and carries no type. Read as an unresolvable annotation
+        # answering `None`, it would make every homogeneous tuple field
+        # conservatively walkable, `Metadataflow.targets: tuple[str, ...]`
+        # included (#392).
         return
     origin = get_origin(annotation)
     if origin in (Union, types.UnionType):

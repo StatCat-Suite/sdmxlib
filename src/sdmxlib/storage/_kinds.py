@@ -7,8 +7,8 @@ from one list so the two halves can't drift.
 The remaining function-dispatch maps (class → writer in writers.py,
 name → reader in readers.py) live next to the functions they
 dispatch to — they can't be hoisted here without a circular import.
-But they no longer carry their own class/name entries; they look the
-key up from this module.
+They carry no class/name entries of their own; they look the key up
+from this module.
 """
 
 from attrs import frozen

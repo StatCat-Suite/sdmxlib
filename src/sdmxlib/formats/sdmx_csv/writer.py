@@ -89,15 +89,13 @@ def write_sdmx_csv(
         structure_id: The ``AGENCY:ID(VERSION)`` identifier emitted in the
             ``STRUCTURE_ID`` column on every row — or the artefact itself, in
             which case both this and ``structure`` are read off it. Passing the
-            artefact is the point of #409: every caller was formatting the short
-            URN by hand while `parse_dataflow_id` owned reading it.
+            artefact spares the caller formatting the short URN by hand.
         structure: Value emitted in the ``STRUCTURE`` column. SDMX-CSV allows
             ``"dataflow"``, ``"datastructure"`` or ``"dataprovision"``, and the
-            field guide's wording is exactly those three. This said
-            ``"provisionagreement"`` until #409 — that is SDMX-JSON's RFC 5988
-            link relation, a different vocabulary, and a caller who followed it
-            wrote a file no conformant reader accepts. Ignored when
-            ``structure_id`` is an artefact.
+            field guide's wording is exactly those three.
+            ``"provisionagreement"`` is SDMX-JSON's RFC 5988 link relation, a
+            different vocabulary, and no conformant reader accepts it here.
+            Ignored when ``structure_id`` is an artefact.
         action: Value emitted in the ``ACTION`` column, SDMX-CSV 2.0's
             action for every row: ``I`` (Information, the default), ``A``
             (Append), ``R`` (Replace) or ``D`` (Delete).

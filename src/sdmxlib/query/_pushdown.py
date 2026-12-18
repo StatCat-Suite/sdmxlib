@@ -123,8 +123,7 @@ def root_key(root: AnyCols) -> str:
     a maintainable's `__constraint__`, which carries its artefact type, and that
     type *is* the SDMX REST resource — `/structure/dataflow/…`. Otherwise the
     table name, for an item relation that has neither; a backend not listing it
-    is saying "I have no endpoint for these", which is the truth REST could not
-    previously express.
+    is saying "I have no endpoint for these".
 
     **Read off the instance, not the type.** Every other consumer does
     (`_compile` uses `root.__table__`), and while every root was a module

@@ -244,9 +244,8 @@ class V3Reader:
 
     def _read_organisation_schemes(self, structures: etree._Element, refused: list[Refusal]) -> _OrganisationSchemes:
         # SDMX-ML 3.0 splits 2.1's `OrganisationSchemes` into a container per
-        # scheme class. This used to read the unified container as well, which
-        # the closed-world check refuses before this runs (#435). Under
-        # `strict=False` its schemes then came back both refused and read (#458).
+        # scheme class, and only those are read: the closed-world check refuses
+        # the unified container before this runs (#435).
 
         def items(el: etree._Element, tag: str) -> list[etree._Element]:
             return el.findall(f"str:{tag}", namespaces=self._ns)
@@ -496,9 +495,8 @@ class V3Reader:
     def _read_groups(self, components_el: etree._Element) -> list[Group]:
         """Read Group elements: ``<GroupDimension><DimensionReference>DIM_ID</...></...>``.
 
-        2.1's nested ``<Ref>`` and a draft's ``@dimensionRef`` used to be read
-        too. The closed-world check refuses both before this runs (#435), so
-        those branches were dead (#458).
+        2.1's nested ``<Ref>`` and a draft's ``@dimensionRef`` are not read: the
+        closed-world check refuses both before this runs (#435).
         """
         result: list[Group] = []
         for group_el in components_el.findall("str:Group", namespaces=self._ns):

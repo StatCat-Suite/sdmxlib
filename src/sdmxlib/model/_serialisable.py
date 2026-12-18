@@ -364,7 +364,7 @@ def _check_metadataflow_targets(
     ``()``, which serialises to a document the schema rejects (#225).
 
     A flow read from SDMX-ML 2.1 has none, because 2.1 declares them in the
-    metadata structure. Since #421 the writer derives them from it
+    metadata structure. The writer derives them from it
     (`Metadataflow.with_derived_targets`), so only a flow whose structure
     cannot give them is refused. SDMX-ML 2.1 has no Target element at all,
     so none of this applies there.
@@ -493,13 +493,12 @@ def _check_constraint_in_31(dc: DataConstraint, version: str, issues: list[Valid
     and says something the input did not. So it is refused rather than dropped
     (#246); a caller who wants the downgrade anyway can pass ``validate=False``.
 
-    Since #421 an Actual constraint that fits 3.1's `AvailabilityConstraint`
-    is written as one, so only one that does not fit is refused.
+    An Actual constraint that fits 3.1's `AvailabilityConstraint` is written
+    as one, so only one that does not fit is refused.
 
-    3.1 removed ``<ReleaseCalendar>`` too, and that was refused here as well
-    until #421. A calendar says when data is released; leaving it out loses
-    that and asserts nothing false, so it is a declared gap (`formats.gaps`),
-    as it always was for SDMX-JSON.
+    3.1 removed ``<ReleaseCalendar>`` too. A calendar says when data is
+    released; leaving it out loses that and asserts nothing false, so it is a
+    declared gap (`formats.gaps`), as it is for SDMX-JSON.
     """
     if version != "3.1":
         return
@@ -669,7 +668,7 @@ def _check_dsd_21_only(dsd: DataStructure, prefix: str, version: str, issues: li
     """What of a DSD only SDMX-ML 2.1 has, and how 2.1 restricts it (#422).
 
     Constraint-defined groups have no 3.x or SDMX-JSON form, so they are
-    refused there. Attachment groups were refused too until #421; leaving
+    refused there. Attachment groups have none either; leaving
     them out narrows where a value may be reported and asserts nothing false,
     so it is a declared gap (`formats.gaps`). In 2.1 an attribute by the reserved id
     `REPORTING_YEAR_START_DAY` is written as ``ReportingYearStartDay``, whose
@@ -721,23 +720,21 @@ def _check_measure_dimension_version(
     SDMX-JSON representation, and the 3.x writers would reach for an
     `enumeration_format` it does not carry.
 
-    Before #305 the 3.x and JSON writers dropped it **silently**: the component
-    vanished from the document and the round trip returned a DSD without it,
-    with no error anywhere. Silent loss on downgrade is the failure this
-    refusal replaces.
+    Writing it anyway would drop it **silently**: the component would vanish
+    from the document and the round trip return a DSD without it, with no
+    error anywhere. So it is refused.
 
     The mirror image of `_check_version_specific`, which refuses 3.0 measure
     lists that 2.1 cannot express. Downgrade hazards run in both directions.
 
     Also refuses a MeasureDimension placed in `dimensions`, which is typed
-    `ItemList[Dimension]` and has a dedicated `measure_dimension` slot. That
-    misuse used to surface as `AttributeError: no attribute
-    'enumeration_format'` from deep inside validation — the report that opened
-    #305, written against the wrong field.
+    `ItemList[Dimension]` and has a dedicated `measure_dimension` slot; left
+    unchecked, the writers would fail on it with an `AttributeError` for
+    `enumeration_format`.
     """
     # Before the 2.1 early return: misplacement is wrong in *every* version.
-    # Left below it, a 2.1 write skipped the check and crashed in the writer
-    # instead, which is the AttributeError #305 reported.
+    # Below it, a 2.1 write would skip the check and crash in the writer with
+    # the AttributeError #305 reported.
     # Only MeasureDimension. `TimeDimension` is not a `Dimension` subclass
     # either and *does* sit in `dimensions` throughout the codebase — an
     # isinstance check against `Dimension` flags 74 tests' worth of legitimate
@@ -746,10 +743,7 @@ def _check_measure_dimension_version(
     issues.extend(
         ValidationIssue(
             path=f"{prefix}.dimensions[{dim.id}]",
-            message=(
-                "a MeasureDimension cannot live in `dimensions`; pass it as `measure_dimension=`. "
-                "Placed here it used to raise AttributeError from inside validation (#305)"
-            ),
+            message="a MeasureDimension cannot live in `dimensions`; pass it as `measure_dimension=`",
         )
         for dim in dsd.dimensions
         if isinstance(dim, MeasureDimension)
@@ -911,9 +905,9 @@ def _check_required_content(msg: StructureMessage, version: str, issues: list[Va
 
     The write-boundary half of the model's deliberate split: a field is
     optional so a partially-assembled artefact stays *storable*, and this
-    re-asks the question when the artefact is about to become a document.
-    Before #229 the answer was simply not asked, and eighteen (artefact,
-    format) pairs serialised to documents the official schemas reject.
+    re-asks the question when the artefact is about to become a document, so
+    no (artefact, format) pair serialises to a document the official schemas
+    reject (#229).
     """
     for message_field, attribute, element, versions in _REQUIRED_CONTENT:
         if version not in versions:
@@ -1373,8 +1367,7 @@ def _check_extensions_in_21(msg: StructureMessage, version: str, issues: list[Va
     2.1 has no codelist extension, so the writer inlines the inherited codes
     (`Codelist.apply_extensions`). That needs each extended codelist: a
     resolved reference, or one in the same message. Without it the 2.1
-    codelist would silently hold only its own codes, which is what it did
-    before #421 — so it is refused instead.
+    codelist would silently hold only its own codes, so it is refused instead.
     """
     if version != "2.1":
         return
@@ -1556,12 +1549,10 @@ def _check_hierarchy_node_ids_in_3x(hierarchy: Hierarchy, version: str, issues: 
 
 
 #: SDMX-JSON's *metadata* schema pins ``VersionType`` to strict semantic
-#: versioning; its *structure* schema uses SDMX-ML 3.0's two patterns (this
-#: comment said "no pattern at all" until #417, which is how the structure
-#: writer came to check nothing). So ``"1.0"`` —
-#: the model default, and perfectly valid in SDMX-ML — cannot be written to
-#: SDMX-JSON on a MetadataSet, and a default-constructed set had no valid JSON
-#: form (#234). `version._SEMANTIC_RE` is that type's pattern.
+#: versioning; its *structure* schema uses SDMX-ML 3.0's two patterns. So
+#: ``"1.0"`` — the model default, and perfectly valid in SDMX-ML — cannot be
+#: written to SDMX-JSON on a MetadataSet, and a default-constructed set has no
+#: valid JSON form. `version._SEMANTIC_RE` is that type's pattern.
 _SEMVER_RE = _SEMANTIC_RE
 
 #: Artefact classes the 3.0 message header can carry, from the choice in
@@ -1626,10 +1617,8 @@ def _check_metadata_set_in_json(ms: MetadataSet, prefix: str, issues: list[Valid
 def check_metadata_serialisable(msg: MetadataMessage, *, version: str | None = None) -> None:
     """Raise unless every metadata set in *msg* can be written to *version*.
 
-    The `check_serialisable` of the reference-metadata side. `serialize`
-    previously returned early for a `MetadataMessage`, so metadata payloads
-    reached the wire with no check of any kind — neither well-formedness nor
-    writability (#234).
+    The `check_serialisable` of the reference-metadata side: `serialize` runs
+    it on a `MetadataMessage`, checking both well-formedness and writability.
 
     Args:
         msg: The message about to be serialised.

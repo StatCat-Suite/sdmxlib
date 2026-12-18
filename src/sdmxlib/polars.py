@@ -229,11 +229,9 @@ def _component_label_map(component: object, lang: str) -> dict[str, str] | None:
     if not (isinstance(rep, Ref) and rep.resolved):
         return None
     cl: object = rep()
-    # One branch since #398. This used to try `SupportsCodeMap` and then fall
-    # back to iterating a `Codelist`, because only the lazy class had
-    # `code_map`. Both do now, each on its own cheapest path — a SQL
-    # projection there, a dict comprehension here — so the fallback would be
-    # dead code rather than a safety net.
+    # One branch: the lazy and the eager codelist both have `code_map`, each
+    # on its own cheapest path — a SQL projection there, a dict comprehension
+    # here.
     if isinstance(cl, SupportsCodeMap):
         return cl.code_map(lang=lang)
     return None
@@ -279,14 +277,10 @@ def label(
     to be named the way the DSD names them. A frame carrying *physical* column
     names — `GEO` where the DSD says `REF_AREA` — matches nothing.
 
-    That used to happen silently and return the frame unchanged, which is how
-    `catalog.query(with_labels=True)` (since deleted) came to be a no-op for
-    any binding whose
-    columns are not already SDMX ids. Nobody noticed because nothing failed.
-    So a call that matches **no** component at all now raises: labelling
-    nothing is never what a caller meant, and a frame with *some* matching
-    components is a different case — extra columns are ordinary, and those are
-    still passed through untouched.
+    A call that matches **no** component at all raises, so a frame returned
+    unchanged cannot pass for a labelled one: labelling nothing is never what
+    a caller meant. A frame with *some* matching components is a different
+    case — extra columns are ordinary, and those are passed through untouched.
 
     Raises:
         ValueError: If not one of the DSD's components names a column of `df`,

@@ -19,13 +19,10 @@ Two pieces:
 Obtain an inspector via ``store.inspect()`` (it shares the store's cache with
 the internal query path) rather than constructing one directly.
 
-**Run the SQL on a session, not on ``store.connection`` (#300).** This module
-used to show ``store.connection.execute(...)``, which is the store's *base*
-connection: a single object shared by every thread, and the one the library
-itself stopped executing on in #75/#80 because `DuckDBPyConnection` is not
-thread-safe. It also carries different session state from the handle queries
-run on — until #300 it had ``search_path = 'sdmx'`` while the handles had
-none, so the same SQL worked on one and failed on the other.
+**Run the SQL on a session, not on ``store.connection`` (#300).**
+``store.connection`` is the store's *base* connection: a single object shared
+by every thread, and the library itself never executes on it because
+`DuckDBPyConnection` is not thread-safe (#75/#80).
 
 ``session()`` gives you the same handle the DSL uses, so settings, registered
 relations and temp tables are shared with it, and the scope makes the
@@ -291,7 +288,7 @@ class SchemaInspector:
             msg = (
                 f"series-attributes sidecar {sidecar!r} holds {rows:,} rows but only {distinct:,} distinct "
                 f"({keys}) — joined on those keys, every observation of a repeated series would be counted "
-                f"once per sidecar row, so counts and aggregates over its columns come back inflated (#412). "
+                f"once per sidecar row, so counts and aggregates over its columns come back inflated. "
                 f"The keys are the columns the two tables share; make the sidecar unique on them, or drop the "
                 f"shared columns that are not part of the series key."
             )

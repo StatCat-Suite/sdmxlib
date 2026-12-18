@@ -345,7 +345,7 @@ def _write_attribute_relationship(parent: etree._Element, attr: Attribute) -> No
             ref = etree.SubElement(pm, "Ref")
             # 2.1 requires a measure ref here and pins its id, so the constant
             # is the version rule rather than anything read off the artefact —
-            # which is why `Attribute` no longer carries a `related_measure`
+            # which is why `Attribute` carries no `related_measure`
             # for this to fall back from (#360). Imported rather than
             # re-spelled: `_write_measure` names the measure by the same
             # constant (#421), and two copies of the literal could drift into
@@ -719,18 +719,12 @@ def _write_structure_map(
 
     The element is ``StructureMap`` whatever the source artefact is —
     ``StructureSetType`` names exactly one such child and the Source/Target
-    references say what is being mapped. This previously emitted
-    ``<DataStructureMap>``, and the dataflow-source case ``<DataflowMap>``;
-    neither element exists anywhere in SDMX-ML 2.1. Both were invented from
-    the 3.0 vocabulary, and the 2.1 reader looked for the same invented names,
-    so the pair round-tripped cleanly through sdmxlib and failed XSD
-    validation for every other consumer (#226).
+    references say what is being mapped. ``<DataStructureMap>`` and
+    ``<DataflowMap>`` exist nowhere in SDMX-ML 2.1 (#226).
 
-    The dataflow-source case used to emit no ComponentMaps at all, which the
-    XSD requires at least one of. It was never reachable — 2.1 refused every
-    structure map outright — and there is nothing special about it: a
-    dataflow stands in for the structure it publishes, so its components are
-    that structure's (#242).
+    A dataflow source gets the ComponentMaps the XSD requires at least one of,
+    like a structure: a dataflow stands in for the structure it publishes, so
+    its components are that structure's (#242).
     """
     el = etree.SubElement(parent, _s("StructureMap"))
     el.set("id", sm.id)
@@ -852,11 +846,11 @@ def _write_structure_sets(parent: etree._Element, msg: StructureMessage) -> None
 
     A `StructureSet` in the message is written as itself — its own id, name,
     validity dates and grouping — because 2.1 makes the container a
-    maintainable and discarding it changed the document (#239).
+    maintainable and discarding it would change the document (#239).
 
     Maps belonging to no declared set still need a home, since 2.1 has nowhere
     else to put them: those are grouped by agency and version into a synthetic
-    wrapper, which is what every map used to get.
+    wrapper.
     """
     value_maps = {str(artefact_urn(m)): m for m in msg.representation_maps if is_built_value_map(m)}
     all_maps: list[_Map] = [
@@ -995,8 +989,7 @@ def _write_hierarchical_code(parent: etree._Element, hc: HierarchicalCode) -> No
         # Last in `HierarchicalCodeType`'s sequence — after the nested codes,
         # not before them. 2.1 wraps the reference (`LocalLevelReferenceType`
         # is a `<Ref>` child) where 3.0 spells it as text, the same split as
-        # `Parent`. Emitted by no 2.1 writer until #355, so a node's level
-        # survived a 3.0 round-trip and vanished in 2.1.
+        # `Parent`.
         level_el = etree.SubElement(el, _s("Level"))
         etree.SubElement(level_el, "Ref").set("id", hc.level.id)
 
@@ -1055,9 +1048,7 @@ def _write_hierarchical_codelists(parent: etree._Element, msg: StructureMessage)
 
     A `HierarchicalCodelist` in the message is written as itself, carrying its
     own id and name and nesting the hierarchies it references. Hierarchies
-    belonging to no declared container get one synthesised around them, which
-    is what every hierarchy used to get — and which silently replaced the
-    container's name with the inner hierarchy's (#239).
+    belonging to no declared container get one synthesised around them.
     """
     by_urn = {str(artefact_urn(h)): h for h in msg.hierarchies}
     claimed: set[str] = set()
@@ -1070,7 +1061,7 @@ def _write_hierarchical_codelists(parent: etree._Element, msg: StructureMessage)
         if hcl.description:
             _helpers.write_istring(hcl_el, hcl.description, "Description")
         # `IncludedCodelist*` precedes `Hierarchy*` in `HierarchicalCodelistType`.
-        # Read since #239 and never written until #434. No `@alias`: the nodes
+        # No `@alias`: the nodes
         # are written in the full `<Code>` form, so nothing refers to one.
         for ref in hcl.included_codelists:
             _helpers.write_ref(etree.SubElement(hcl_el, _s("IncludedCodelist")), ref)
@@ -1208,12 +1199,11 @@ def _write_metadata_structure(parent: etree._Element, msd: MetadataStructure) ->
     ``MetadataStructureComponents`` is required and needs both a
     ``<MetadataTarget>`` and a ``<ReportStructure>`` — the reporting layer
     SDMX 3.0 deleted. sdmxlib carries it on `MetadataStructure` precisely so
-    this writer can reproduce it rather than inventing one, which is what made
-    2.1 MSDs unwritable before #245.
+    this writer can reproduce it rather than inventing one.
 
     An MSD with no reporting layer — one built for 3.0, or read from it — is
     written with one invented and marked (`_synthetic_report_layer`), which a
-    2.1 reader drops again (#421). It was refused until then (#245).
+    2.1 reader drops again (#421).
     """
     el = etree.SubElement(parent, _s("MetadataStructure"))
     _helpers.write_maintainable_attrs(el, msd)
@@ -1303,12 +1293,10 @@ _SECTIONS: list[tuple[str, list[SectionEntry]]] = [
     ),
     ("Concepts", [section_entry(lambda m: m.concept_schemes, _helpers.write_concept_scheme)]),
     # After `Concepts` and before `DataStructures`, which is where 2.1's
-    # `StructuresType` sequences it. It used to sit third, right after
-    # `Metadataflows`, so any message carrying an MSD *and* a codelist, concept
-    # scheme, category scheme or hierarchy emitted sections out of order and
-    # was rejected by the XSD. Nothing caught it because no fixture combined
-    # the two — found against a real IMF metadata structure, which arrives with
-    # its concept scheme attached (#356).
+    # `StructuresType` sequences it; anywhere else, a message carrying an MSD
+    # *and* a codelist, concept scheme, category scheme or hierarchy fails the
+    # XSD. A real IMF metadata structure arrives with its concept scheme
+    # attached (#356).
     ("MetadataStructures", [section_entry(lambda m: m.metadata_structures, _write_metadata_structure)]),
     ("DataStructures", [section_entry(lambda m: m.data_structures, _write_data_structure)]),
     # After the StructureSets written beside `DataStructures`, as 2.1's

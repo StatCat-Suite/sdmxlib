@@ -238,9 +238,9 @@ class SdmxErrorMessage(SdmxParseError):  # noqa: N818 - SDMX's own element name,
 
     A registry answers a query it cannot serve with an error message —
     ``<mes:Error>`` in SDMX-ML, ``{"errors": [...]}`` in SDMX-JSON — rather
-    than a structure or metadata message. `parse` used to read one as an empty
-    `StructureMessage`, so a saved "100 No Results Found" was indistinguishable
-    from a query that matched nothing. The REST client never gets this far: it
+    than a structure or metadata message. `parse` raises this for one, so a
+    saved "100 No Results Found" stays distinct from a query that matched
+    nothing. The REST client never gets this far: it
     raises on the HTTP status first. This is for bytes read from a file.
 
     A `SdmxParseError`, because the payload is still not the message asked
@@ -409,7 +409,7 @@ def _check_item_names(
     path_prefix: str,
     issues: list[ValidationIssue],
 ) -> None:
-    """Require a name on each (id, name) item pair: an agency scheme's, since #492."""
+    """Require a name on each (id, name) item pair, such as an agency scheme's."""
     for item_id, name in items:
         _check_name(name, f"{path_prefix}[{item_id}].name", issues)
 
@@ -585,9 +585,8 @@ def _check_component_concept(concept: object, path: str, issues: list[Validation
     SDMX-JSON lists ``conceptIdentity`` in the required properties of a
     dimension, attribute, measure and metadata attribute.
 
-    A writer-only rule until #419, so a DSD built without concepts stayed
-    storable and failed on its first write (#224). `Registry.add` refuses it
-    now: no format can write it, so the store should not hold it.
+    `Registry.add` refuses it as well as every writer: no format can write it,
+    so the store should not hold it.
     """
     if concept is None:
         issues.append(
@@ -1444,7 +1443,7 @@ def validate(msg: StructureMessage | MetadataMessage) -> None:
     if not isinstance(msg, StructureMessage):
         msg_text = (
             f"validate() takes a message, not {type(msg).__name__}; an artefact is checked as it is "
-            "built (#492), so there is nothing left to validate on its own"
+            "built, so there is nothing left to validate on its own"
         )
         raise TypeError(msg_text)
     issues: list[ValidationIssue] = []

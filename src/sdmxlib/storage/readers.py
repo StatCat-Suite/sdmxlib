@@ -206,7 +206,7 @@ def _read_name_and_description(
 ) -> tuple[InternationalString, InternationalString]:
     """A maintainable's name and description, in one statement (#426).
 
-    Every reader needs both, and they used to be two queries. In DuckDB a
+    Every reader needs both, so one query reads them. In DuckDB a
     point lookup costs ~0.4 ms however little it returns, so a statement saved
     on every `get()` is worth more than the tidier single-field helper.
     Folding these into the spine read as a join measured *slower* than two
@@ -1151,11 +1151,9 @@ def _read_hierarchy(conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineRow) -
 
     tree = ItemList(children_by_parent.pop(None, []))
 
-    # ``has_formal_levels`` lives in its own table, and the eager path used to
-    # skip it entirely — so `get_artefact(..., eager=True)` silently returned
-    # False for a hierarchy stored as True, while the lazy path (which does
-    # read it) returned the truth. Found in the #214 audit by activating a
-    # KNOWN_GAPS entry that had been dead.
+    # ``has_formal_levels`` lives in its own table, so the eager path reads it
+    # here as the lazy path does; skipping it would return False for a
+    # hierarchy stored as True.
     formal_row = first(
         conn.execute(
             "SELECT has_formal_levels FROM hierarchy_meta WHERE urn = ?",
@@ -1728,7 +1726,7 @@ def _read_hierarchical_codelist(
         description=desc,
         annotations=_read_annotations(conn, urn),
         hierarchies=refs["hierarchies"],
-        # Written as a container ref since #434; lost on a store round-trip before.
+        # Written as a container ref, so it survives a store round-trip.
         included_codelists=refs["included_codelists"],
     )
 
@@ -2704,9 +2702,8 @@ def get_artefact(
     appropriate when ``conn`` *is* the long-lived connection, never when
     it's a per-call cursor). See issue #75.
     """
-    # The spine row, read once and handed on (#426). Every reader used to
-    # re-read it after this function had already looked up the type from the
-    # same row — a second point lookup, ~0.4 ms in DuckDB, on every `get()`.
+    # The spine row, read once and handed on (#426): a reader that re-read it
+    # would add a second point lookup, ~0.4 ms in DuckDB, to every `get()`.
     meta = _read_spine(conn, urn)
     if meta is None:
         return _get_item(conn, urn, eager=eager, lazy_conn=lazy_conn)
@@ -2919,9 +2916,9 @@ def code_map_for_dsd(
 
 
 def _stored_attachment(level: object, path: str) -> AttachmentLevel:
-    """A stored attachment level, refusing the NULL a store written before #508 may hold.
+    """A stored attachment level, refusing the NULL a store written by an older sdmxlib may hold.
 
-    `attachment` is required since #508, so the row would build an attribute
+    `attachment` is required, so the row would build an attribute
     the model refuses — `attachment_stated` raises the same error from here,
     and a store read reports it as refused (`storage._checked`) rather than
     building what no writer can write.
@@ -2934,7 +2931,7 @@ def _stored_attachment(level: object, path: str) -> AttachmentLevel:
             [
                 ValidationIssue(
                     path=f"{path}.attachment",
-                    message="stored with no attachment, which every SDMX format requires (#508); re-add it with one",
+                    message="stored with no attachment, which every SDMX format requires; re-add it with one",
                 )
             ]
         )

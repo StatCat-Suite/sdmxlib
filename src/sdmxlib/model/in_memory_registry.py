@@ -207,17 +207,15 @@ class InMemoryRegistry:
     def get[T](self, target: SdmxUrn[object] | Ref[object], /, *, expect: type[T] | None = None) -> T | None:
         """Look up an artefact by exact URN, or by a `Ref` naming one.
 
-        Returns ``None`` if absent. A `str` raises `TypeError` — it used to
-        work here by accident and nowhere else.
+        Returns ``None`` if absent. A `str` raises `TypeError`, as it does on
+        every registry.
 
         An **item** URN answers the item: `get` of
         ``…codelist.Code=AG:CL(1.0).A`` is that `Code`, found inside the
-        codelist this registry holds. The store keeps maintainables, so this
-        used to answer None for every item URN — which made
-        ``reg.get(dim.concept.urn)`` a silent miss while
-        ``reg.get(dsd.urn)`` worked, and there is no reading of "look up an
-        artefact by URN" under which a `Code` is not one. The lookup is
-        lazy: a miss, then one O(1) step inside the scheme the URN names, so
+        codelist this registry holds, so ``reg.get(dim.concept.urn)`` works
+        as ``reg.get(dsd.urn)`` does: under any reading of "look up an
+        artefact by URN", a `Code` is one. The store keeps maintainables, so
+        the lookup is lazy: a miss, then one O(1) step inside the scheme the URN names, so
         holding a 579,951-code codelist costs nothing until someone asks for a
         code.
 

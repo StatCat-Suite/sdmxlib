@@ -707,10 +707,10 @@ def _decode(data: bytes, refused: list[Refusal]) -> tuple[StructureDataJson, Met
     """`data`'s sections, typed, and its ``meta``; an entry its struct cannot decode is refused alone (#474).
 
     One typed pass over the whole document is the fast path. msgspec stops it
-    at the first entry missing something its struct requires, which used to
-    fail the document, so only then is each entry decoded on its own: the ones
-    that fail are refused, named by what they say of themselves, and the rest
-    are decoded again together, as the fast path would have.
+    at the first entry missing something its struct requires, so only then is
+    each entry decoded on its own: the ones that fail are refused, named by
+    what they say of themselves, and the rest are decoded again together, as
+    the fast path would have.
     """
     try:
         doc = msgspec.json.decode(data, type=StructureMessageJson)

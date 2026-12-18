@@ -938,10 +938,7 @@ def from_provision_agreement(pa: ProvisionAgreementJson, maintainer: Agency) -> 
 
 
 def from_constraint_attachment(ca: ConstraintAttachmentJson | None) -> ConstraintAttachment:
-    """Every alternative and artefact of a `constraintAttachment` (#422).
-
-    Until #422 the first of each array was kept and the data sources dropped.
-    """
+    """Every alternative and artefact of a `constraintAttachment` (#422), the data sources included."""
     if ca is None:
         return ConstraintAttachment()
     return ConstraintAttachment(

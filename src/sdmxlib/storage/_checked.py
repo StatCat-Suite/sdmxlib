@@ -1,11 +1,10 @@
 """A stored artefact is checked as it is built, and refused alone (#492).
 
-A store read used to trust its rows. The edition was written straight into
-DuckDB, bypassing `Registry.add`, so its rows never met `validate()`, and an
-artefact no SDMX format can write reached the model and stayed there until a
-write found it. Every rule now runs as an artefact is built (#492): a value
-the model refuses as it is set, or an artefact that breaks a rule across its
-fields, is refused with a `Refusal` naming it.
+An edition is written straight into DuckDB, bypassing `Registry.add`, so its
+rows never meet `validate()` on the way in. Every rule runs as an artefact is
+built from them instead: a value the model refuses as it is set, or an
+artefact that breaks a rule across its fields, is refused with a `Refusal`
+naming it.
 
 Raised rather than returned, so a single read fails loudly and the caller one
 level up decides: `LocalRegistry.get` raises it on, and its bulk reads record

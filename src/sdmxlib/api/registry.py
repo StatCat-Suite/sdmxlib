@@ -229,17 +229,14 @@ class RestRegistry:
 
     **Thread safety: concurrent reads are safe and do not duplicate work.**
 
-    Stated because it was previously unstated, which is not the same as
-    absent — the intended shape of this API is a server (§4.1 of
-    `docs/design/registry-and-catalog.md` is a FastAPI facade), and an
-    unstated contract in that setting is one nobody can rely on and nobody
-    can violate. The commitment matches the local `LocalRegistry`'s, and the
+    The intended shape of this API is a server (§4.1 of
+    `docs/design/registry-and-catalog.md` is a FastAPI facade), where a
+    caller needs this contract stated. The commitment matches the local `LocalRegistry`'s, and the
     reasons are in `docs/design/concurrency.md`:
 
-    - The query store is built once under a double-checked lock. Two threads
-      previously built two `:memory:` stores, one of which was leaked still
-      open with a thread's fetched artefacts inside it — so a query could
-      read an empty store and correctly report nothing.
+    - The query store is built once under a double-checked lock, so two
+      threads share one `:memory:` store and a query reads every thread's
+      fetched artefacts.
     - Two threads asking the same question fetch **once**: the second waits
       on the first rather than repeating the HTTP round-trip
       (`_singleflight.SingleFlight`).
@@ -841,9 +838,7 @@ class RestRegistry:
         request, not one by definition — the same call against a
         `LocalRegistry` makes none.
 
-        `resolve` is reference *depth*, and it collapses what used to be three
-        entry points — `fetch()`, `resolve()`, and the `GetQuery` returned by
-        `get(type, agency=…, id=…)`:
+        `resolve` is reference *depth*:
 
             reg.get(urn)                          # skeleton; refs unresolved
             reg.get(urn, resolve=True)            # every reference followed

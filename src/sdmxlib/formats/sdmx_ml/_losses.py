@@ -191,13 +191,13 @@ def _dimensions_matched_by_case(dsd: etree._Element) -> float:
 _ATTRIBUTE_LIST = "self::str:DataStructure/str:DataStructureComponents/str:AttributeList"
 
 _RELATIONSHIP_REASON = (
-    "read as attached to the dataset, the tolerance chosen in #421: FMR and IMF omit the "
+    "read as attached to the dataset: FMR and IMF omit the "
     "relationship on thousands of components, and refusing them blocked 166 of 186 IMF DSDs"
 )
 
 _UNVERSIONED_REASON = (
     "3.x reads an artefact without a version as un-versioned, which the model cannot hold; "
-    "1.0 is the version 2.1's schema gives the same omission (#478)"
+    "1.0 is the version 2.1's schema gives the same omission"
 )
 
 #: 3.x artefacts whose schema prohibits ``@version``: versionless by the
@@ -258,7 +258,7 @@ ASSUMPTIONS: tuple[Assumption, ...] = (
         "str:AttributeRelationship/str:Dimension",
         "the dimension of that id in another case",
         "SDMX ids are case-sensitive, but a reference naming exactly one dimension ignoring case can mean only "
-        "that one: Eurostat's 3.0 DSDs name `freq` as `FREQ` (#454)",
+        "that one: Eurostat's 3.0 DSDs name `freq` as `FREQ`",
         _dimensions_matched_by_case,
     ),
     Assumption(
@@ -272,7 +272,7 @@ ASSUMPTIONS: tuple[Assumption, ...] = (
         ("2.1", *_V3),
         "str:TimeDimension/str:LocalRepresentation",
         "ObservationalTimePeriod",
-        "the schema requires a time dimension's format and defaults its type to ObservationalTimePeriod (#507)",
+        "the schema requires a time dimension's format and defaults its type to ObservationalTimePeriod",
         "count(self::str:DataStructure/str:DataStructureComponents/str:DimensionList"
         "/str:TimeDimension[not(str:LocalRepresentation)])",
     ),

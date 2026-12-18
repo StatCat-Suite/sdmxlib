@@ -284,8 +284,8 @@ def _put_artefact_localized_text(
     """Insert localized_text rows for an artefact's name + description.
 
     Collects rows across both fields and all languages into a single bulk
-    insert — bilingual editions previously paid one ``execute`` per
-    (field, lang) tuple (issue #139).
+    insert, one per artefact rather than one ``execute`` per (field, lang)
+    tuple (issue #139).
 
     **Arrow rather than ``executemany``, and the difference is not small.**
     DuckDB's ``executemany`` probes every parameter *value* for a pandas
@@ -481,15 +481,15 @@ def _put_refs(
     # path inserts the whole batch in one SELECT and never pays the
     # per-row index lookup.
     #
-    # ON CONFLICT is dropped: within one ``_put_refs`` call, source_urn
+    # No ON CONFLICT clause: within one ``_put_refs`` call, source_urn
     # is constant (one artefact's outgoing edges) and
     # ``_delete_artefact_cascade`` has already cleared this artefact's
     # prior rows, so no PK collision is possible across calls. Intra-
     # call duplicates (a DSD referencing the same Codelist via two
     # dimensions) are dedup'd here in Python, keeping the first ordinal
-    # seen — same set-semantics behaviour the ON CONFLICT clause used to
-    # give. The ordinal on this table is only a positional hint; the
-    # canonical per-dimension position lives in ``dsd_component``.
+    # seen — the set semantics an ON CONFLICT clause would give. The
+    # ordinal on this table is only a positional hint; the canonical
+    # per-dimension position lives in ``dsd_component``.
     seen: dict[tuple[str, str, str], int | None] = {}
     for src, tgt, role, ordinal in refs:
         seen.setdefault((src, tgt, role), ordinal)
@@ -820,12 +820,12 @@ def _delete_artefact_cascade(conn: duckdb.DuckDBPyConnection, urn: str, artefact
     **Returns immediately when the artefact is not stored**, which on a fresh
     materialisation is every artefact (#317).
 
-    **Dispatched on the type since #144.** It used to run every statement in
-    `_CASCADE` for every artefact — 40 `DELETE`s, of which roughly 34 were
+    **Dispatched on the type (#144).** Running every statement in `_CASCADE`
+    for every artefact would issue 40 `DELETE`s, of which roughly 34 are
     guaranteed no-ops, because writing a Dataflow cannot have left rows in
     `code`, `hierarchy_node` or thirty others. Measured on 627 MetadataSets
-    from the 2021 Census Profile edition: re-ingest ran 25,080 `DELETE`s and took
-    35.6 s against 10.1 s for the same artefacts written fresh.
+    from the 2021 Census Profile edition, that undispatched re-ingest ran 25,080
+    `DELETE`s and took 35.6 s against 10.1 s for the same artefacts written fresh.
 
     Two thirds of that cost is not the `DELETE`s themselves. Each binds `urn`
     as a parameter, and DuckDB probes every parameter *value* for a pandas
@@ -853,10 +853,10 @@ def _delete_artefact_cascade(conn: duckdb.DuckDBPyConnection, urn: str, artefact
 
     # Universal: every artefact has text, annotations and outgoing refs.
     #
-    # All three are indexed equalities since #145. `localized_text` holds only
+    # All three are indexed equalities (#145). `localized_text` holds only
     # maintainables' labels — an item's live inline in a MAP column, which is
     # what `SideLabel` documents on the read side — so its owner *is* the
-    # artefact URN and the `OR owner_urn LIKE` half it used to carry matched
+    # artefact URN, and an `OR owner_urn LIKE` over item URNs would match
     # nothing while costing a full scan. `annotation` genuinely holds item
     # URNs (585,663 of 585,675 rows in a real edition), so it carries the
     # artefact it belongs to as its own column instead.
@@ -1018,13 +1018,13 @@ def _put_codelist_extensions(
 def _ref_urn(value: object, *, owner: str, field: str) -> str | None:
     """The urn a `Ref` carries, `None` for absent — and a refusal otherwise.
 
-    The writers used to spell this `str(x.urn) if isinstance(x, Ref) else None`,
-    which reads as "no reference" and means "no reference *or* something I did
-    not recognise". `Dimension.concept` is declared `Ref[Concept] | None`, and
-    attrs accepts a bare `Concept` at runtime, so passing the item itself wrote
-    `concept_urn = NULL`: the artefact validated, round-tripped, and had simply
-    lost the edge. Concept-driven discovery then answered `[]` against a
-    catalogue that plainly used the concept (#279).
+    The spelling `str(x.urn) if isinstance(x, Ref) else None` reads as "no
+    reference" and means "no reference *or* something I did not recognise".
+    `Dimension.concept` is declared `Ref[Concept] | None`, and attrs accepts a
+    bare `Concept` at runtime, so passing the item itself would write
+    `concept_urn = NULL`: the artefact would validate, round-trip, and lose the
+    edge, and concept-driven discovery would answer `[]` against a catalogue
+    that plainly uses the concept (#279).
 
     Both checkers catch it in typed code. A notebook, a JSON-driven builder or
     any untyped construction path is not checked, and that is where it bites.
@@ -1325,9 +1325,9 @@ def put_data_structure(
         # Bulk rather than a statement per group and per member. Beyond the
         # round trips, DuckDB probes every bound *value* for a pandas null via
         # a lazy `import pandas` — absent here and uncached by Python, so each
-        # probe re-walks `sys.path`. This nested loop was 537 statements and
-        # 3,092 such probes on ECB's 81 DSDs, about half of what remained
-        # after #317's cascade skip.
+        # probe re-walks `sys.path`. A statement per group and member costs 537
+        # statements and 3,092 such probes on ECB's 81 DSDs, about half of what
+        # remains after the cascade skip (#317).
         group_rows: list[Sequence[object]] = [
             [urn, group.id, group.uri, _ref_urn_or_none(group.attachment_constraint)] for group in dsd.groups
         ]
@@ -2900,7 +2900,7 @@ _WRITER_DISPATCH: dict[type, Callable[..., None]] = {
 #: visible, a drop is not* — and what completing `all_artefacts()` in #394 was
 #: done to stop.
 _NOT_PERSISTED: Final[dict[str, str]] = {
-    "AttachmentConstraint": "an SDMX 2.1 artefact whose 3.0 form is a DataConstraint (#395)",
+    "AttachmentConstraint": "an SDMX 2.1 artefact whose 3.0 form is a DataConstraint",
 }
 
 
@@ -2910,7 +2910,7 @@ def _not_persisted_message(cls: type) -> str:
     why = _NOT_PERSISTED.get(name)
     if why is None:
         return (
-            f"{name} cannot be stored: this registry has no storage kind for it. If it should have one, that is #395."
+            f"{name} cannot be stored: this registry has no storage kind for it. File an issue if it should have one."
         )
     return (
         f"{name} is not persisted by this registry — {why}. It was parsed and is "
