@@ -986,7 +986,7 @@ NON_IM_CHECKS: dict[str, str] = {
     "_check_structure_map_in_21": "format: a 2.1 StructureMap names components its own way",
     "_check_extensions_in_21": "format: SDMX-ML 2.1 has no codelist extensions (#421)",
     "_check_containers_in_21": "format: 2.1's HierarchicalCodelist and StructureSet containers (#421)",
-    "_check_code_parents_in_30": "format: SDMX-ML 3.0.0 types a code's parent as an NCName (#432)",
+    "check_code_parents_in_30": "format: SDMX-ML 3.0.0 types a code's parent as an NCName (#432)",
     "_check_hierarchy_node_ids_in_3x": "format: SDMX-ML 3.x keys a node by id across the hierarchy (#439)",
     "_check_wildcards_in_json": "format: SDMX-JSON spells a wildcarded member value out (#451)",
     "_check_links_in_json": "format: links SDMX-JSON cannot carry (#422)",

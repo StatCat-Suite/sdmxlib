@@ -160,3 +160,57 @@ def test_the_loss_question_takes_the_declared_options():
     plan = sl.migration.plan(_read("complete.xml"), target=_TARGET)
     (loss,) = [q for q in plan.questions if q.rule == "format.loss"]
     assert tuple(o.id for o in loss.options) == QUESTIONS["format.loss"]
+
+
+# ── A code parent SDMX-ML 3.0 cannot name ──────────────────────────────────
+
+
+def _numeric_parents() -> sl.StructureMessage:
+    """A final codelist whose code 2 has the parent 1, which is not an NCName."""
+    return sl.StructureMessage(
+        codelists=[
+            sl.Codelist(
+                id="CL_A",
+                maintainer="SDMX",
+                name={"en": "numeric parents"},
+                version="1.0",
+                legacy_is_final=True,
+                codes=[sl.Code(id="1", name={"en": "one"}), sl.Code(id="2", name={"en": "two"}, parent_id="1")],
+            )
+        ]
+    )
+
+
+def test_a_parent_3_0_cannot_name_blocks_the_codelist_for_3_0():
+    plan = sl.migration.plan(_numeric_parents(), target=_TARGET)
+    (blocked,) = plan.blocked
+    assert (blocked.rule, blocked.urn) == (
+        "format.non-ncname-parent",
+        "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=SDMX:CL_A(1.0)",
+    )
+    assert "1 code(s) have a parent SDMX-ML 3.0 cannot name: 2 (parent '1')" in blocked.reason
+    assert "Write SDMX-ML 3.1 or 2.1 instead, or pass allow={'non-ncname-parent'}" in blocked.reason
+    # The block names what apply would refuse, in the same words.
+    with pytest.raises(sl.ValidationError, match=r"1 code\(s\) have a parent SDMX-ML 3.0 cannot name"):
+        plan.apply()
+
+
+@pytest.mark.parametrize(
+    "target",
+    [Target(version="3.1"), Target(version="3.0", allow={"non-ncname-parent"}), Target.fmr("12.5.0")],
+    ids=["3.1", "3.0-allowed", "fmr"],
+)
+def test_a_target_that_can_write_the_parent_blocks_nothing_and_applies(target: Target):
+    plan = sl.migration.plan(_numeric_parents(), target=target)
+    assert plan.blocked == ()
+    (codelist,) = plan.apply().message.codelists
+    assert codelist.codes["2"].parent_id == "1"
+
+
+def test_each_deviation_check_serialisable_skips_has_a_rule_that_raises_it():
+    """A deviation added without a plan rule fails here, not at `Plan.apply`."""
+    from sdmxlib.migration._structure import CATALOGUE, DEVIATION_RULES
+    from sdmxlib.model._serialisable import DEVIATIONS
+
+    assert set(DEVIATION_RULES) == DEVIATIONS
+    assert set(DEVIATION_RULES.values()) <= {entry.id for entry in CATALOGUE}
