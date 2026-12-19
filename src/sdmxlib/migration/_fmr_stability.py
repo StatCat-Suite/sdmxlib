@@ -360,6 +360,10 @@ def _drafted(referrer: SdmxUrn[object], projected: _Projected) -> list[SdmxUrn[o
 def _stabilised(referrer: SdmxUrn[object], projected: _Projected) -> dict[SdmxUrn[object], str] | None:
     """Each unstable artefact *referrer* reaches, at its stable version; None when one is not held or not free.
 
+    A version is free when no version of the artefact the message holds or
+    another of these moves takes is at it, so two versions of one artefact,
+    ``1.0.0-draft`` and ``0.2``, never both move to ``1.0.0``.
+
     A made-stable artefact that references an unstable one would be refused
     in turn, so that one is made stable too.
     """
@@ -374,9 +378,11 @@ def _stabilised(referrer: SdmxUrn[object], projected: _Projected) -> dict[SdmxUr
             continue
         if target not in projected.refs:
             return None
+        versions = taken.setdefault((target.artefact_class, target.agency, target.id), set())
         new = _stable_version(projected.version(target))
-        if new in taken.get((target.artefact_class, target.agency, target.id), set()):
+        if new in versions:
             return None
+        versions.add(new)
         moved[target] = new
         pending.extend(projected.unstable_targets(target))
     return moved

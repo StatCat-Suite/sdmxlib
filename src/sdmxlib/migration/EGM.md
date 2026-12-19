@@ -29,6 +29,14 @@ and, for an FMR target, the FMR rules
   on other answers (FMR's flow and agreement `fmr.next-major`, then the
   stability questions) that those answers settle, which `apply` takes no
   answer for.
+- `Plan.remediate(answers=None, *, partial=False)` (`_plan.py`, translation
+  in `_remediate.py`, GH-644): returns a `Remediation`, the changes and
+  chosen answers SDMX 2.1 can make now, keeping every URN.
+  `Remediation.message` holds each artefact it changes at its source URN,
+  and each sub-agency scheme it adds; `changes` says what each changes;
+  `deferred` lists the keys of the findings that wait for cutover; `settled`
+  lists the keys of the findings a plan of the remediated source no longer
+  has, found by planning it again with the inputs `plan` was given.
 - `Applied` and `Fate` (`_types.py`): `Applied.message` is the migrated
   message; `Applied.fates` holds a `Fate` per source artefact, in message
   order, then per artefact sdmxlib added, by URN. A fate is `migrated` (its
@@ -268,6 +276,16 @@ and, for an FMR target, the FMR rules
   annotation text is otherwise opaque, as in the IM.
 - `version.external` recommends no option: the plan cannot see the 2.1
   `isFinal` of an artefact the message does not hold.
+- `remediate` translates an edit only as `apply` makes it: a `Move` of a
+  non-final `X.Y` to `X.Y.0`, when it is the move `apply` composes for that
+  artefact, sets `legacy_is_final`; an `Add` of an agency scheme, other than
+  a new `SDMX:AGENCIES`, adds or extends it; nothing left out by an `Omit`
+  counts. A finding with any other edit is deferred whole. Every artefact of
+  `Remediation.message` has a URN the source holds, but for an added
+  sub-agency scheme, and the message passes `check_serialisable` for 2.1.
+- `fmr.unstable-reference`'s `stabilise` moves no two versions of one
+  artefact to one version: it is not offered when two would both become
+  `1.0.0`.
 
 ## Side Effects
 
@@ -309,4 +327,13 @@ and, for an FMR target, the FMR rules
   `tests/unit/migration/test_migration_structure.py`: the plan of `sdmx_ml21` fixtures,
   apply's refusals, and for each rule module one message that fires every
   rule a known number of times.
+- `tests/unit/migration/test_migration_remediate.py`: what each edit
+  translates to, D1 and D2 of `docs/design/migration-remediation.md`, and the
+  three invariants as properties over generated messages, targets and
+  answers: the change set's URNs are the source's, planning the remediated
+  source again loses exactly `settled` and gains only what the same answers
+  settle, and migrating it gives the same 3.x message as migrating the
+  source, with a sabotage case the comparison catches.
+- `tests/unit/migration/test_migration_fmr_stability.py`: `stabilise` not
+  offered when two versions would share `1.0.0`.
 - Run: `just test` and `just check`.
