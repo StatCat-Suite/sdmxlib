@@ -111,7 +111,9 @@ and, for an FMR target, the FMR rules
   `format.loss` and `structure.measure-dimension` (questions; the latter's
   options `dimension` and `measures` carry the remodelled DSD, codelist and
   constraints as `Add` edits); `metadataflow.targets` when no target can be
-  derived, and `structure.measure-dimension` when its concept scheme is not
+  derived, `format.non-ncname-parent` for a codelist whose code parents
+  SDMX-ML 3.0 cannot name when the target does not allow it, and
+  `structure.measure-dimension` when its concept scheme is not
   in the message or neither option can be built (blocked; one that cannot
   is left out of the question, which says why).
 - The hierarchy rule (`_hierarchies.py`): `hierarchy.association` adds a
@@ -257,6 +259,9 @@ and, for an FMR target, the FMR rules
   `formats.gaps.dropped`, `formats.gaps.unrepresentable` and
   `Metadataflow.with_derived_targets`, and each gap is covered by exactly one
   rule. Each refusal is a `ValueError` naming the key or rule.
+- Each deviation `check_serialisable` skips by name has a rule in
+  `DEVIATION_RULES` that blocks it in the plan, with `check_serialisable`'s
+  own message, so `apply` refuses none the plan did not raise.
 - Organisation schemes are never versioned: every format fixes four of them
   at `1.0`, and 3.x prohibits a version on all five.
 - An annotation is a reference only when its type is in `annotation_refs`;

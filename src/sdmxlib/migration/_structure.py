@@ -18,6 +18,13 @@ loses, and `Metadataflow.with_derived_targets` for the MSD remodel.
 - **msd.target-layer** (change): the 2.1 MSD's metadata targets and report
   structures, which 3.x replaced with a flat attribute list and the flow's
   targets. The writer leaves them out, so the change makes no edit.
+- **format.non-ncname-parent** (blocked): a codelist with a code whose
+  parent id is not an NCName, such as ``1`` or ``_T``, for an SDMX-ML 3.0
+  target that does not allow the ``non-ncname-parent`` deviation. The 3.0.0
+  XSD cannot name such a parent, an erratum 3.1 fixes, so the block names
+  SDMX-ML 3.1 and ``allow={"non-ncname-parent"}`` as the ways out.
+  `DEVIATION_RULES` names the rule for each deviation `check_serialisable`
+  can skip, so `Plan.apply` refuses none the plan did not raise.
 - **format.loss** (question): any other field the target cannot carry, such
   as a `DataConstraint`'s reference period. Accepted, the artefact is written
   without it; or the artefact is left out.
@@ -35,12 +42,13 @@ loses, and `Metadataflow.with_derived_targets` for the MSD remodel.
   neither option can be built.
 """
 
-from collections.abc import Generator, Iterator
+from collections.abc import Collection, Generator, Iterator
 
 import attrs
 
 from sdmxlib.formats.gaps import Gap, dropped, unrepresentable
 from sdmxlib.migration._types import Add, Blocked, Change, Omit, Option, Question, RuleEntry, SetField, Target, asked
+from sdmxlib.model._serialisable import Deviation, check_code_parents_in_30
 from sdmxlib.model.codelist import Code, Codelist
 from sdmxlib.model.concept import ConceptScheme
 from sdmxlib.model.constraint import DataConstraint
@@ -52,6 +60,7 @@ from sdmxlib.model.datastructure import (
     Measure,
     MeasureDimension,
 )
+from sdmxlib.model.errors import ValidationIssue
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.ref import Ref, artefact_urn
 from sdmxlib.model.urn import SdmxUrn
@@ -78,6 +87,16 @@ CATALOGUE: tuple[RuleEntry, ...] = (
             "the type that replaced it, with the same content."
         ),
         produces=("change",),
+        source="format",
+    ),
+    RuleEntry(
+        id="format.non-ncname-parent",
+        title="Code parent SDMX-ML 3.0 cannot name",
+        explanation=(
+            "A codelist has a code whose parent id, such as 1 or _T, SDMX-ML 3.0 cannot name, so it cannot move "
+            "to 3.0 until the target is SDMX-ML 3.1 or allows the deviation registries exchange."
+        ),
+        produces=("blocked",),
         source="format",
     ),
     RuleEntry(
@@ -168,6 +187,26 @@ def findings(msg: StructureMessage, target: Target) -> Iterator[Finding]:
         yield from _losses(urn, [gap for gap in gaps if not _covered(urn.artefact_class, gap)])
     yield from _metadataflow_targets(msg, gone)
     yield from _measure_dimensions(msg, gone)
+    yield from _non_ncname_parents(msg, target, gone)
+
+
+#: The rule that raises, in the plan, each deviation `check_serialisable`
+#: refuses unless a target allows it.
+DEVIATION_RULES: dict[Deviation, str] = {"non-ncname-parent": "format.non-ncname-parent"}
+
+
+def _non_ncname_parents(msg: StructureMessage, target: Target, gone: Collection[str]) -> Iterator[Finding]:
+    """`format.non-ncname-parent` for each codelist SDMX-ML 3.0 cannot write as *target* allows."""
+    if target.version != "3.0" or "non-ncname-parent" in target.allow:
+        return
+    for codelist in msg.codelists:
+        urn = str(artefact_urn(codelist))
+        if urn in gone:
+            continue
+        issues: list[ValidationIssue] = []
+        check_code_parents_in_30(codelist, issues)
+        for issue in issues:
+            yield Blocked(rule="format.non-ncname-parent", urn=urn, reason=issue.message)
 
 
 def _dropped(msg: StructureMessage, target: Target) -> Generator[Finding, None, set[str]]:

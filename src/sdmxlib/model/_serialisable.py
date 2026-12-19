@@ -1192,7 +1192,7 @@ def _check_message_version(
         _check_links_in_json(msg.all_artefacts(), issues)
     if version == "3.0" and "non-ncname-parent" not in allow:
         for codelist in msg.codelists:
-            _check_code_parents_in_30(codelist, issues)
+            check_code_parents_in_30(codelist, issues)
     _check_extensions_in_21(msg, version, issues)
     _check_wildcards_in_json(msg, version, issues)
     _check_containers_in_21(msg, version, issues)
@@ -1490,7 +1490,7 @@ def _agrees_with_container(member: _Nested, container: HierarchicalCodelist | St
     ]
 
 
-def _check_code_parents_in_30(codelist: Codelist, issues: list[ValidationIssue]) -> None:
+def check_code_parents_in_30(codelist: Codelist, issues: list[ValidationIssue]) -> None:
     """A code's parent must be an NCName id to be written as SDMX-ML 3.0.0.
 
     A schema erratum, not a rule: 3.0.0 types `<Parent>` as

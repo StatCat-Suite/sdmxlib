@@ -56,8 +56,8 @@ def test_the_rule_id_scan_finds_an_uncatalogued_id():
 def test_the_catalogue_holds_each_built_in_rule_once():
     plain = [entry.id for entry in rules(Target(version="3.0"))]
     fmr = [entry.id for entry in rules(Target.fmr("12.5.0"))]
-    assert len(plain) == len(set(plain)) == 17
-    assert len(fmr) == len(set(fmr)) == 65
+    assert len(plain) == len(set(plain)) == 18
+    assert len(fmr) == len(set(fmr)) == 66
     assert not any(rule.startswith("fmr.") for rule in plain)
     assert set(plain) < set(fmr)
 
