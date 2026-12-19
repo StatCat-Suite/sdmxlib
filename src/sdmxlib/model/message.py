@@ -306,8 +306,8 @@ class StructureMessage:
         ]
 
     @classmethod
-    def containing(cls, artefact: object) -> StructureMessage:
-        """Wrap a single structural artefact in a fresh `StructureMessage`.
+    def containing(cls, *artefacts: object) -> StructureMessage:
+        """Wrap structural artefacts in a fresh `StructureMessage`, each in its slot.
 
         Dispatches on the artefact's runtime type to the matching
         collection slot (``Codelist`` → ``codelists``, ``Dataflow`` →
@@ -318,6 +318,9 @@ class StructureMessage:
             return StructureMessage.containing(dataflow)
             # equivalent to: StructureMessage(dataflows=[dataflow])
 
+            kept = [a for a in msg.all_artefacts() if str(sl.artefact_urn(a)) in wanted]
+            subset = StructureMessage.containing(*kept)
+
         A lazy artefact is materialised first. `LocalRegistry.get` returns a
         `LazyCodelist`, so a `/structure` handler reading from a local store
         hands one straight to this method — and a message holding a lazy
@@ -325,39 +328,41 @@ class StructureMessage:
         the handler returns and before the bytes are written.
 
         Args:
-            artefact: A maintainable artefact whose type maps to one of
-                this message's slots.
+            artefacts: Maintainable artefacts whose types map to this
+                message's slots, kept in the order given within each slot.
 
         Raises:
             TypeError: If the artefact's class has no ``msg_field`` or
                 its ``msg_field`` is not a slot on
                 `StructureMessage`.
         """
-        # Duck-typed rather than an isinstance against `storage.lazy`: the
-        # model layer imports nothing from storage, and "can make itself
-        # eager" is the whole contract this needs.
-        materialize: Callable[[], object] | None = getattr(artefact, "materialize", None)
-        if callable(materialize):
-            artefact = materialize()
-        slot: object = getattr(type(artefact), "msg_field", None)
-        if not isinstance(slot, str):
-            msg = (
-                f"StructureMessage.containing: {type(artefact).__name__} has no "
-                "msg_field — not a known maintainable artefact"
-            )
-            raise TypeError(msg)
         valid_slots = {name for name in attrs.fields_dict(cls) if not name.startswith("_")}
-        if slot not in valid_slots:
-            msg = (
-                f"StructureMessage.containing: {type(artefact).__name__} maps to "
-                f"slot {slot!r} which is not a StructureMessage field "
-                f"(valid: {sorted(valid_slots)})"
-            )
-            raise TypeError(msg)
-        # The slot name is only known at runtime, so the keyword expansion
+        slots: dict[str, list[object]] = {}
+        for artefact in artefacts:
+            # Duck-typed rather than an isinstance against `storage.lazy`: the
+            # model layer imports nothing from storage, and "can make itself
+            # eager" is the whole contract this needs.
+            materialize: Callable[[], object] | None = getattr(artefact, "materialize", None)
+            eager = materialize() if callable(materialize) else artefact
+            slot: object = getattr(type(eager), "msg_field", None)
+            if not isinstance(slot, str):
+                msg = (
+                    f"StructureMessage.containing: {type(eager).__name__} has no "
+                    "msg_field — not a known maintainable artefact"
+                )
+                raise TypeError(msg)
+            if slot not in valid_slots:
+                msg = (
+                    f"StructureMessage.containing: {type(eager).__name__} maps to "
+                    f"slot {slot!r} which is not a StructureMessage field "
+                    f"(valid: {sorted(valid_slots)})"
+                )
+                raise TypeError(msg)
+            slots.setdefault(slot, []).append(eager)
+        # The slot names are only known at runtime, so the keyword expansion
         # can't be checked statically. Confine that to one annotated local
         # rather than widening the parameter to Any.
-        kwargs: dict[str, Any] = {slot: [artefact]}
+        kwargs: dict[str, Any] = slots
         return cls(**kwargs)
 
 

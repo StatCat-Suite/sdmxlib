@@ -1597,6 +1597,7 @@ class FmrRegistry(RestRegistry):
         target: migration.Target | None = None,
         action: Literal["replace", "append", "delete"] = "replace",
         granularity: Literal["artefact", "message"] = "artefact",
+        only: Collection[SdmxUrn[object] | str] | None = None,
     ) -> SubmissionReport:
         """Load *msg*'s structures into the registry, with its verdict on each.
 
@@ -1616,6 +1617,11 @@ class FmrRegistry(RestRegistry):
                 and the defaults it misreads when absent.
             action: ``"replace"``, ``"append"`` or ``"delete"``.
             granularity: ``"artefact"``, one POST each, or ``"message"``.
+            only: The artefacts to send, by URN; None sends every one. The
+                whole message is still checked as writable, so an artefact
+                sent can reference one held back, and those sent go in the
+                whole message's `submission_order`. Use it to add a
+                message's new artefacts to a registry that holds the rest.
 
         Returns:
             A verdict per artefact sent. A refusal that only follows another
@@ -1626,7 +1632,8 @@ class FmrRegistry(RestRegistry):
 
         Raises:
             ValidationError: If the message cannot be written for *target*.
-            ValueError: If no submission URL is known (`submit_url=`).
+            ValueError: If no submission URL is known (`submit_url=`), or
+                *only* names an artefact the message does not hold.
 
         Example:
             with sl.FmrRegistry(url, auth=("root", "password")) as fmr:
@@ -1636,13 +1643,24 @@ class FmrRegistry(RestRegistry):
         chosen = target or migration.Target(version="3.0")
         url = self._submit_url or submit_url(self._endpoint)
         check_serialisable(msg, version=chosen.version, allow=chosen.allow)
+        held = [str(artefact_urn(a)) for a in msg.all_artefacts()]
+        wanted = set(held) if only is None else {str(urn) for urn in only}
+        missing = sorted(wanted - set(held))
+        if missing:
+            err = f"only= names {len(missing)} artefact(s) the message does not hold: {', '.join(missing[:3])}"
+            raise ValueError(err)
+        gone = {drop.urn for drop in dropped(msg, chosen.version)} | (set(held) - wanted)
         if granularity == "message":
-            gone = {drop.urn for drop in dropped(msg, chosen.version)}
-            sent = [str(artefact_urn(a)) for a in msg.all_artefacts() if str(artefact_urn(a)) not in gone]
-            body = serialize(msg, version=chosen.version, validate=False, stated_defaults=chosen.stated_defaults)
+            sent = [urn for urn in held if urn not in gone]
+            kept = [a for a in msg.all_artefacts() if str(artefact_urn(a)) not in gone]
+            body = serialize(
+                msg if only is None else StructureMessage.containing(*kept),
+                version=chosen.version,
+                validate=False,
+                stated_defaults=chosen.stated_defaults,
+            )
             response = self._client.post_structures(url, body, action=action)
             return SubmissionReport(with_follows(with_held(results_of(response, sent), self)))
-        gone = {drop.urn for drop in dropped(msg, chosen.version)}
         results: list[SubmissionResult] = []
         for artefact in submission_order(msg):
             if str(artefact_urn(artefact)) in gone:

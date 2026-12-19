@@ -56,9 +56,10 @@ through `RestRegistry.query` (structures) and `RestRegistry.obs`
   `(user, pass)` tuple, passed to httpx2. Without `api=` it reads the version
   from the endpoint's path: `"3.0"` under FMR's ``/sdmx/v2`` (which reads a
   migration back as 3.0, GH-442), `"2.1"` for any other. It forwards only `HttpxTransportOptions`. `FmrRegistry.submit(msg, *, target,
-  action, granularity)` loads structures (GH-400): it checks the whole message
+  action, granularity, only)` loads structures (GH-400): it checks the whole message
   with `check_serialisable` for the `sl.migration.Target`, then posts each
-  artefact alone in `submission_order` (or the message whole) to the
+  artefact alone in `submission_order` (or the message whole), or only the
+  artefacts `only` names, in the same order (GH-625), to the
   submission URL, derived from a `/ws/public/` endpoint or given as
   `submit_url=`, and returns a `SubmissionReport`.
 - `RestRegistry.download_structures(resource, *, fmt, agency, id, version,

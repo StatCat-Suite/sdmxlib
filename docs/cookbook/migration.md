@@ -309,6 +309,18 @@ print(len(report.accepted), len(report.refused))   # 12 0
 `verify` is there because a 200 is not proof: FMR 12.4.2 reported success
 on a submission it had truncated.
 
+To add a migration to an FMR that already holds part of it, send only the
+new artefacts with `only=`, and `action="append"` so nothing it holds is
+replaced. The whole message is still checked as writable, so a new artefact
+may reference one FMR already holds, and the new ones go in the whole
+message's order
+([GH-625](https://github.com/StatCat-Suite/sdmxlib/issues/625)):
+
+```python
+new = [sl.artefact_urn(a) for a in migrated.all_artefacts() if fmr.get(sl.artefact_urn(a)) is None]
+report = fmr.submit(migrated, target=target, only=new, action="append")
+```
+
 FMR refuses an artefact that references one it refused earlier in the same
 load: a dataflow whose DSD it refused, or a DSD using a concept of a refused
 scheme. Such a refusal names the one it follows in `follows`, so the refusals

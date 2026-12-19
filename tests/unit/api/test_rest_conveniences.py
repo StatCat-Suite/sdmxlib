@@ -72,6 +72,16 @@ def test_containing_codelist():
     assert list(msg.dataflows) == []
 
 
+def test_containing_places_each_of_several_artefacts_in_its_slot_in_order():
+    one = Codelist(id="CL_ONE", maintainer="SDMX", name=_name("one"))
+    two = Codelist(id="CL_TWO", maintainer="SDMX", name=_name("two"))
+    scheme = ConceptScheme(id="CS", maintainer="SDMX", name=_name("cs"))
+    msg = StructureMessage.containing(two, scheme, one)
+    assert list(msg.codelists) == [two, one]
+    assert list(msg.concept_schemes) == [scheme]
+    assert StructureMessage.containing().all_artefacts() == []
+
+
 def test_containing_dataflow():
     df = Dataflow(id="DF", maintainer="ESTAT", name=_name("Flow"))
     msg = StructureMessage.containing(df)
