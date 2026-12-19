@@ -79,7 +79,7 @@ def _make_dim(id: str = "FREQ", resolved: bool = True) -> Dimension:
     cl = _make_codelist()
     urn = _cl_urn()
     ref: Ref[Codelist] = Ref[Codelist].of(urn, cl) if resolved else Ref[Codelist].unresolved(urn)
-    return Dimension(id=id, representation=ref, concept=concept_ref("X"))
+    return Dimension(id=id, local_representation=ref, concept=concept_ref("X"))
 
 
 def _make_dsd() -> DataStructure:
@@ -89,17 +89,17 @@ def _make_dsd() -> DataStructure:
 
     freq_dim = Dimension(
         id="FREQ",
-        representation=Ref[Codelist].of(_cl_urn("CL_FREQ"), freq_cl),
+        local_representation=Ref[Codelist].of(_cl_urn("CL_FREQ"), freq_cl),
         concept=Ref[Concept].of(_concept_urn("FREQ"), freq_concept),
     )
     area_dim = Dimension(
         id="REF_AREA",
-        representation=Ref[Codelist].of(_cl_urn("CL_AREA"), area_cl),
+        local_representation=Ref[Codelist].of(_cl_urn("CL_AREA"), area_cl),
         concept=concept_ref("REF_AREA"),
     )
     text_dim = Dimension(
         id="INDICATOR",
-        representation=Facet(type="String"),
+        local_representation=Facet(type="String"),
         concept=concept_ref("INDICATOR"),
     )
     measure = Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))
@@ -399,7 +399,7 @@ def test_dimension_codes_unresolved():
 
 
 def test_dimension_text_type():
-    dim = Dimension(id="X", representation=Facet(type="String"), concept=concept_ref("X"))
+    dim = Dimension(id="X", local_representation=Facet(type="String"), concept=concept_ref("X"))
     assert dim.text_type == "String"
 
 
@@ -409,7 +409,7 @@ def test_dimension_text_type_none_for_enumerated():
 
 
 def test_dimension_not_enumerated():
-    dim = Dimension(id="X", representation=Facet(type="String"), concept=concept_ref("X"))
+    dim = Dimension(id="X", local_representation=Facet(type="String"), concept=concept_ref("X"))
     assert not dim.is_enumerated
 
 
@@ -463,7 +463,7 @@ def test_attribute_enumerated():
     attr = Attribute(
         attachment=AttachmentLevel.DATASET,
         id="OBS_STATUS",
-        representation=Ref[Codelist].of(_cl_urn("CL_OBS_STATUS"), cl),
+        local_representation=Ref[Codelist].of(_cl_urn("CL_OBS_STATUS"), cl),
         concept=concept_ref("OBS_STATUS"),
     )
     assert attr.is_enumerated
@@ -908,8 +908,10 @@ def test_structure_message_lookup_by_qualified_key():
 
 
 def test_representation_pattern_match_on_dimension():
-    enum_dim = Dimension(id="FREQ", representation=Ref[Codelist].unresolved(_cl_urn()), concept=concept_ref("FREQ"))
-    text_dim = Dimension(id="X", representation=Facet(type="String"), concept=concept_ref("X"))
+    enum_dim = Dimension(
+        id="FREQ", local_representation=Ref[Codelist].unresolved(_cl_urn()), concept=concept_ref("FREQ")
+    )
+    text_dim = Dimension(id="X", local_representation=Facet(type="String"), concept=concept_ref("X"))
     none_dim = Dimension(id="Y", concept=concept_ref("Y"))
 
     for dim, expected in [(enum_dim, "enum"), (text_dim, "text"), (none_dim, "none")]:
@@ -972,7 +974,7 @@ def test_annotations_list_coerced():
 
 def test_dimension_codelist_instance_coerced_to_ref():
     cl = Codelist(name={"en": "CL_FREQ"}, id="CL_FREQ", maintainer="SDMX")
-    dim = Dimension(id="FREQ", representation=cl, concept=concept_ref("FREQ"))
+    dim = Dimension(id="FREQ", local_representation=cl, concept=concept_ref("FREQ"))
     assert isinstance(dim.representation, Ref)
     assert dim.representation.resolved
     assert isinstance(dim.representation, Ref)
@@ -982,7 +984,10 @@ def test_dimension_codelist_instance_coerced_to_ref():
 def test_attribute_codelist_instance_coerced_to_ref():
     cl = Codelist(name={"en": "CL_CONF"}, id="CL_CONF", maintainer="SDMX")
     attr = Attribute(
-        attachment=AttachmentLevel.DATASET, id="CONF_STATUS", representation=cl, concept=concept_ref("CONF_STATUS")
+        attachment=AttachmentLevel.DATASET,
+        id="CONF_STATUS",
+        local_representation=cl,
+        concept=concept_ref("CONF_STATUS"),
     )
     assert isinstance(attr.representation, Ref)
     assert attr.representation() is cl
@@ -990,7 +995,7 @@ def test_attribute_codelist_instance_coerced_to_ref():
 
 def test_measure_codelist_instance_coerced_to_ref():
     cl = Codelist(name={"en": "CL_UNIT"}, id="CL_UNIT", maintainer="SDMX")
-    meas = Measure(id="OBS_VALUE", representation=cl, concept=concept_ref("OBS_VALUE"))
+    meas = Measure(id="OBS_VALUE", local_representation=cl, concept=concept_ref("OBS_VALUE"))
     assert isinstance(meas.representation, Ref)
     assert meas.representation() is cl
 
@@ -1035,7 +1040,7 @@ def test_end_to_end_construction_from_plain_types():
         id="DSD_EXAMPLE",
         maintainer="TEST",
         name={"en": "Example DSD"},
-        dimensions=[Dimension(id="FREQ", representation=cl, concept=concept_ref("FREQ"))],
+        dimensions=[Dimension(id="FREQ", local_representation=cl, concept=concept_ref("FREQ"))],
     )
     msg = StructureMessage(
         codelists=[cl],
@@ -1169,7 +1174,7 @@ def test_data_provider_scheme_drop():
 
 def test_dimension_representation_urn_coerced_to_ref():
     urn = Codelist.urn_for(agency="SDMX", id="CL_FREQ", version="1.0")
-    dim = Dimension(id="FREQ", representation=urn, concept=concept_ref("FREQ"))
+    dim = Dimension(id="FREQ", local_representation=urn, concept=concept_ref("FREQ"))
     assert isinstance(dim.representation, Ref)
     assert not dim.representation.resolved
     assert dim.representation.id == "CL_FREQ"
@@ -1188,7 +1193,10 @@ def test_dimension_concept_urn_coerced_to_ref():
 def test_attribute_representation_urn_coerced_to_ref():
     urn = Codelist.urn_for(agency="SDMX", id="CL_CONF", version="1.0")
     attr = Attribute(
-        attachment=AttachmentLevel.DATASET, id="CONF_STATUS", representation=urn, concept=concept_ref("CONF_STATUS")
+        attachment=AttachmentLevel.DATASET,
+        id="CONF_STATUS",
+        local_representation=urn,
+        concept=concept_ref("CONF_STATUS"),
     )
     assert isinstance(attr.representation, Ref)
     assert not attr.representation.resolved
@@ -1205,7 +1213,7 @@ def test_attribute_concept_urn_coerced_to_ref():
 
 def test_measure_representation_urn_coerced_to_ref():
     urn = Codelist.urn_for(agency="SDMX", id="CL_UNIT", version="1.0")
-    meas = Measure(id="OBS_VALUE", representation=urn, concept=concept_ref("OBS_VALUE"))
+    meas = Measure(id="OBS_VALUE", local_representation=urn, concept=concept_ref("OBS_VALUE"))
     assert isinstance(meas.representation, Ref)
     assert not meas.representation.resolved
     assert meas.representation.id == "CL_UNIT"
@@ -1231,7 +1239,7 @@ def test_dimension_both_urns_coerced():
     """Full ergonomic example: both representation and concept as bare SdmxUrn."""
     cl_urn = Codelist.urn_for(agency="SDMX", id="CL_FREQ", version="1.0")
     concept_urn = Concept.urn_for(agency="SDMX", scheme="CROSS_DOMAIN_CONCEPTS", id="FREQ")
-    dim = Dimension(id="FREQ", representation=cl_urn, concept=concept_urn)
+    dim = Dimension(id="FREQ", local_representation=cl_urn, concept=concept_urn)
     assert isinstance(dim.representation, Ref)
     assert isinstance(dim.concept, Ref)
     assert dim.representation.id == "CL_FREQ"

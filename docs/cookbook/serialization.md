@@ -258,7 +258,7 @@ say so in 3.0 and needs nothing in 3.1:
 import attrs
 
 textual = sl.Attribute(id="OBS_STATUS", concept=concepts.ref_to("OBS_STATUS"),
-                       attachment=sl.AttachmentLevel.OBSERVATION, representation=sl.Facet(type="String"))
+                       attachment=sl.AttachmentLevel.OBSERVATION, local_representation=sl.Facet(type="String"))
 with_text = attrs.evolve(structure, attributes=[textual])
 plain_text = sl.StructureMessage(concept_schemes=[concepts], data_structures=[with_text])
 assert b'isMultiLingual="false"' in sl.to_xml(plain_text, version="3.0")

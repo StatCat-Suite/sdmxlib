@@ -34,7 +34,7 @@ def _dsd(
             sl.Dimension(
                 id="FREQ",
                 concept=concept_ref("FREQ") if concept else None,
-                representation=_CODELIST if enumerated else sl.Facet(type="String"),
+                local_representation=_CODELIST if enumerated else sl.Facet(type="String"),
                 enumeration_format=enumeration_format,
             )
         ],
@@ -46,7 +46,7 @@ def _msd(*, child_concept: bool = True, enumeration_format: sl.Facet | None = No
     child = sl.MetadataAttribute(
         id="COVERAGE",
         concept=concept_ref("COVERAGE") if child_concept else None,
-        representation=_CODELIST,
+        local_representation=_CODELIST,
         enumeration_format=enumeration_format,
     )
     parent = sl.MetadataAttribute(id="QUALITY", concept=concept_ref("QUALITY"), children=[child])

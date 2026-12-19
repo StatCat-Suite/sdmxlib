@@ -47,7 +47,9 @@ def _build(reg: sl.LocalRegistry, labels: dict[str, str]) -> sl.Dataflow:
         maintainer="AG",
         version="1.0",
         name={"en": "d"},
-        dimensions=[sl.Dimension(id="REF_AREA", concept=concept_ref("REF_AREA"), representation=Ref.to(codelist))],
+        dimensions=[
+            sl.Dimension(id="REF_AREA", concept=concept_ref("REF_AREA"), local_representation=Ref.to(codelist))
+        ],
         measures=[sl.Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],
     )
     flow = sl.Dataflow(id="DF", maintainer="AG", version="1.0", name={"en": "f"}, structure=Ref.to(dsd))

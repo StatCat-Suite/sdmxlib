@@ -614,7 +614,7 @@ def from_dimension(d: DimensionJson) -> Dimension:
     return Dimension(
         id=component_id_of(d.id, concept, "dimension"),
         concept=concept,
-        representation=from_representation(d.local_representation),
+        local_representation=from_representation(d.local_representation),
         enumeration_format=from_enumeration_format(d.local_representation),
         annotations=ingest_annotations(d.annotations),
         uri=read_uri(d.links),
@@ -659,7 +659,7 @@ def from_attribute(a: AttributeJson) -> Attribute:
         related_measures=a.measure_relationship,
         related_group=group,
         concept=concept,
-        representation=from_representation(a.local_representation),
+        local_representation=from_representation(a.local_representation),
         enumeration_format=from_enumeration_format(a.local_representation),
         min_occurs=min_occurs,
         max_occurs=max_occurs,
@@ -691,7 +691,7 @@ def from_measure(m: MeasureJson) -> Measure:
         # Not 2.1's fixed OBS_VALUE: a measure is a component like any other (#477).
         id=component_id_of(m.id, concept, "measure"),
         concept=concept,
-        representation=from_representation(m.local_representation),
+        local_representation=from_representation(m.local_representation),
         enumeration_format=from_enumeration_format(m.local_representation),
         min_occurs=min_occurs,
         max_occurs=max_occurs,
@@ -1215,7 +1215,7 @@ def from_metadata_attribute(attr: MetadataAttributeJson, index: dict[str, object
     return MetadataAttribute(
         id=component_id_of(attr.id, concept, "metadataAttribute"),
         concept=concept,
-        representation=codelist_representation(from_representation(attr.local_representation)),
+        local_representation=codelist_representation(from_representation(attr.local_representation)),
         enumeration_format=from_enumeration_format(attr.local_representation),
         min_occurs=attr.min_occurs if attr.min_occurs is not None else 1,
         max_occurs=_max_occurs(attr.max_occurs),

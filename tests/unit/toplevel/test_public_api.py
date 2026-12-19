@@ -37,7 +37,7 @@ def _make_msg() -> sl.StructureMessage:
         maintainer="TEST",
         # Concepts are required: every SDMX format demands ConceptIdentity on a
         # component, so a DSD without them cannot be serialised at all (#224).
-        dimensions=[sl.Dimension(id="FREQ", representation=cl, concept=_concept("FREQ"))],
+        dimensions=[sl.Dimension(id="FREQ", local_representation=cl, concept=_concept("FREQ"))],
         measures=[sl.Measure(id="OBS_VALUE", concept=_concept("OBS_VALUE"))],
     )
     # The scheme the component concepts point at must be present, or

@@ -272,7 +272,7 @@ def test_validate_references_resolved_ref_no_raise():
                 name={"en": "DSD_CPI"},
                 id="DSD_CPI",
                 maintainer="ESTAT",
-                dimensions=[Dimension(id="FREQ", representation=ref, concept=concept_ref("FREQ"))],
+                dimensions=[Dimension(id="FREQ", local_representation=ref, concept=concept_ref("FREQ"))],
             )
         ],
     )
@@ -287,7 +287,7 @@ def test_validate_references_missing_codelist():
                 name={"en": "DSD_CPI"},
                 id="DSD_CPI",
                 maintainer="ESTAT",
-                dimensions=[Dimension(id="FREQ", representation=ref, concept=concept_ref("FREQ"))],
+                dimensions=[Dimension(id="FREQ", local_representation=ref, concept=concept_ref("FREQ"))],
             )
         ]
     )
@@ -308,7 +308,7 @@ def test_validate_references_codelist_present_no_raise():
                 name={"en": "DSD_CPI"},
                 id="DSD_CPI",
                 maintainer="ESTAT",
-                dimensions=[Dimension(id="FREQ", representation=ref, concept=concept_ref("FREQ"))],
+                dimensions=[Dimension(id="FREQ", local_representation=ref, concept=concept_ref("FREQ"))],
             )
         ],
     )
@@ -335,7 +335,7 @@ def test_validate_references_accumulates_all_broken():
                 name={"en": "DSD_CPI"},
                 id="DSD_CPI",
                 maintainer="ESTAT",
-                dimensions=[Dimension(id="FREQ", representation=cl_ref, concept=concept_ref("FREQ"))],
+                dimensions=[Dimension(id="FREQ", local_representation=cl_ref, concept=concept_ref("FREQ"))],
             )
         ],
         dataflows=[Dataflow(name={"en": "DF_CPI"}, id="DF_CPI", maintainer="ESTAT", structure=dsd_ref)],

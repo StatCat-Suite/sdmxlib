@@ -50,13 +50,13 @@ def _dsd_with_roles() -> DataStructure:
             Dimension(
                 id="FREQ",
                 concept=Ref[Concept].unresolved(concept_urn),
-                representation=Ref[Codelist].unresolved(cl),
+                local_representation=Ref[Codelist].unresolved(cl),
                 concept_role=("FREQUENCY",),
             ),
             Dimension(
                 id="STAT_MEASURE",
                 concept=Ref[Concept].unresolved(concept_urn),
-                representation=Ref[Codelist].unresolved(cl),
+                local_representation=Ref[Codelist].unresolved(cl),
                 concept_role=("MEASURE",),
             ),
             Dimension(id="PLAIN", concept=Ref[Concept].unresolved(concept_urn)),

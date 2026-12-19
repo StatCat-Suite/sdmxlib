@@ -251,7 +251,7 @@ structure = sl.DataStructure(
     maintainer="AG",
     name={"en": "Population"},
     dimensions=[
-        sl.Dimension(id="GEO", concept=concepts.ref_to("GEO"), representation=sl.Ref.to(geo)),
+        sl.Dimension(id="GEO", concept=concepts.ref_to("GEO"), local_representation=sl.Ref.to(geo)),
     ],
     measures=[sl.Measure(id="OBS_VALUE", concept=concepts.ref_to("GEO"))],
 )
@@ -540,7 +540,7 @@ msd = sl.MetadataStructure(
         sl.MetadataAttribute(
             id="FOOTNOTE",
             concept=concepts.ref_to("GEO"),
-            representation=sl.Facet(type=sl.DataType.String),
+            local_representation=sl.Facet(type=sl.DataType.String),
             min_occurs=0,
             max_occurs=None,               # unbounded
         )

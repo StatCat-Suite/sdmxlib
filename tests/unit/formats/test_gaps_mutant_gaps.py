@@ -153,7 +153,8 @@ def _dsd(*representations: SdmxUrn[sl.Codelist] | SdmxUrn[ValueList]) -> DataStr
         version="1.0",
         name={"en": "DSD"},
         dimensions=[
-            Dimension(id=f"D{i}", representation=rep, concept=concept_ref("X")) for i, rep in enumerate(representations)
+            Dimension(id=f"D{i}", local_representation=rep, concept=concept_ref("X"))
+            for i, rep in enumerate(representations)
         ],
     )
 

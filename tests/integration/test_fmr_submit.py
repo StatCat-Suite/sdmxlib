@@ -144,8 +144,8 @@ def _unresolvable() -> sl.StructureMessage:
         maintainer="AG",
         version="1.0.0",
         name={"en": "d"},
-        dimensions=[sl.Dimension(id="D1", concept=concepts.ref_to("D1"), representation=sl.Facet(type="String"))],
-        measures=[sl.Measure(id="OBS", concept=concepts.ref_to("OBS"), representation=sl.Facet(type="Double"))],
+        dimensions=[sl.Dimension(id="D1", concept=concepts.ref_to("D1"), local_representation=sl.Facet(type="String"))],
+        measures=[sl.Measure(id="OBS", concept=concepts.ref_to("OBS"), local_representation=sl.Facet(type="Double"))],
     )
     flow = sl.Dataflow(id="DF_NOPE", maintainer="AG", version="1.0.0", name={"en": "f"}, structure=sl.Ref.to(dsd))
     return sl.StructureMessage(concept_schemes=[concepts], data_structures=[dsd], dataflows=[flow])

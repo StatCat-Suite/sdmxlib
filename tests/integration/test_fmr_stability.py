@@ -121,7 +121,7 @@ def _flow(scheme: sl.ConceptScheme, codelist: sl.Codelist) -> tuple[sl.DataStruc
         version="1.0",
         legacy_is_final=True,
         name={"en": "d"},
-        dimensions=[sl.Dimension(id="D", concept=scheme.ref_to("C"), representation=sl.Ref.to(codelist))],
+        dimensions=[sl.Dimension(id="D", concept=scheme.ref_to("C"), local_representation=sl.Ref.to(codelist))],
     )
     flow = sl.Dataflow(
         id="DF", maintainer="AG", version="1.0", legacy_is_final=True, name={"en": "f"}, structure=sl.Ref.to(dsd)

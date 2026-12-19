@@ -45,13 +45,13 @@ def _make_dsd(*, with_attrs: bool = False) -> DataStructure:
             [
                 Dimension(
                     id="FREQ",
-                    representation=Ref[Codelist].of(
+                    local_representation=Ref[Codelist].of(
                         Codelist.urn_for(agency="TEST", id="CL_FREQ"),
                         freq_cl,
                     ),
                     concept=concept_ref("FREQ"),
                 ),
-                Dimension(id="REF_AREA", representation=Facet(type="String"), concept=concept_ref("REF_AREA")),
+                Dimension(id="REF_AREA", local_representation=Facet(type="String"), concept=concept_ref("REF_AREA")),
             ]
         ),
         measures=ItemList([Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))]),

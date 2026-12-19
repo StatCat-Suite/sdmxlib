@@ -144,7 +144,10 @@ def _kitchen_sink() -> sl.StructureMessage:
         annotations=_annotated("DSDANN"),
         dimensions=[
             sl.Dimension(
-                id="F", representation=Ref.to(codelist), annotations=_annotated("DIMANN"), concept=concept_ref("F")
+                id="F",
+                local_representation=Ref.to(codelist),
+                annotations=_annotated("DIMANN"),
+                concept=concept_ref("F"),
             )
         ],
         attributes=[

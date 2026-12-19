@@ -89,7 +89,7 @@ def reg() -> Iterator[sl.LocalRegistry]:
             version="1.0",
             name=_NAME,
             dimensions=[
-                Dimension(id="REF_AREA", concept=concept_ref("REF_AREA"), representation=Ref.to(codelist)),
+                Dimension(id="REF_AREA", concept=concept_ref("REF_AREA"), local_representation=Ref.to(codelist)),
                 Dimension(id="FREQ", concept=concept_ref("FREQ")),
             ],
         )
@@ -98,7 +98,9 @@ def reg() -> Iterator[sl.LocalRegistry]:
             maintainer="SC",
             version="1.0",
             name=_NAME,
-            dimensions=[Dimension(id="REF_AREA", concept=concept_ref("REF_AREA"), representation=Ref.to(codelist))],
+            dimensions=[
+                Dimension(id="REF_AREA", concept=concept_ref("REF_AREA"), local_representation=Ref.to(codelist))
+            ],
         )
         cpi_flow = sl.Dataflow(id="CPI_FLOW", maintainer="SC", version="1.0", name=_NAME, structure=Ref.to(cpi_dsd))
         trade_flow = sl.Dataflow(id="TRADE_FLOW", maintainer="SC", version="1.0", name=_NAME, structure=Ref.to(cpi_dsd))

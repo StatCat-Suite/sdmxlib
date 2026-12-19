@@ -628,6 +628,7 @@ def _deserialize_component(
         max_occurs,
         sentinel_values,
         attachment_groups,
+        representation_is_local,
     ) = row
     concept_role = tuple(concept_roles) if concept_roles else ()
 
@@ -669,6 +670,9 @@ def _deserialize_component(
         start_time=enum_start_time,
         end_time=enum_end_time,
     )
+    # The columns hold the representation in effect; a component that takes
+    # its concept's has none of its own.
+    local_representation = representation if representation_is_local else None
 
     match comp_type:
         case "TimeDimension":
@@ -702,7 +706,7 @@ def _deserialize_component(
             return comp_type, Attribute(
                 id=comp_id,
                 concept=concept_ref,
-                representation=representation,
+                local_representation=local_representation,
                 enumeration_format=enumeration_format,
                 usage=usage_status,
                 attachment=attachment,
@@ -722,7 +726,7 @@ def _deserialize_component(
             return comp_type, Measure(
                 id=comp_id,
                 concept=concept_ref,
-                representation=representation,
+                local_representation=local_representation,
                 enumeration_format=enumeration_format,
                 min_occurs=min_occurs,
                 max_occurs=max_occurs,
@@ -736,7 +740,7 @@ def _deserialize_component(
             return "Dimension", Dimension(
                 id=comp_id,
                 concept=concept_ref,
-                representation=representation,
+                local_representation=local_representation,
                 enumeration_format=enumeration_format,
                 annotations=annotations,
                 concept_role=concept_role,
@@ -802,7 +806,7 @@ def _read_data_structure(conn: duckdb.DuckDBPyConnection, urn: str, meta: SpineR
                related_dimensions,
                measure_usage, concept_roles, uri,
                optional_dimensions, related_measures, min_occurs, max_occurs, sentinel_values,
-               attachment_groups
+               attachment_groups, representation_is_local
         FROM dsd_component
         WHERE dsd_urn = ?
         ORDER BY position
@@ -2268,7 +2272,7 @@ def _read_metadata_structure(conn: duckdb.DuckDBPyConnection, urn: str, meta: Sp
                enum_time_interval,
                enum_start_time,
                enum_end_time,
-               min_occurs, max_occurs, is_presentational, uri, sentinel_values
+               min_occurs, max_occurs, is_presentational, uri, sentinel_values, representation_is_local
         FROM metadata_attribute
         WHERE msd_urn = ?
         ORDER BY position
@@ -2326,6 +2330,7 @@ def _read_metadata_structure(conn: duckdb.DuckDBPyConnection, urn: str, meta: Sp
             is_presentational,
             attr_uri,
             sentinel_values,
+            representation_is_local,
         ) = row
 
         concept_ref = Ref[Concept].unresolved(Concept.parse_urn(concept_urn_str)) if concept_urn_str else None
@@ -2355,7 +2360,7 @@ def _read_metadata_structure(conn: duckdb.DuckDBPyConnection, urn: str, meta: Sp
             MetadataAttribute,
             id=attr_id,
             concept=concept_ref,
-            representation=codelist_representation(representation),
+            local_representation=codelist_representation(representation) if representation_is_local else None,
             enumeration_format=_build_enumeration_format(
                 text_type=enum_text_type,
                 min_length=enum_min_length,

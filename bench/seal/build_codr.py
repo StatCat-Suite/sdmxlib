@@ -55,19 +55,21 @@ def structures(raw: Path) -> tuple[list[sl.MaintainableArtefact], sl.DataStructu
         version="1.0",
         name={"en": meta["cubeTitleEn"], "fr": meta["cubeTitleFr"]},
         dimensions=[
-            sl.Dimension(id=did, concept=concepts.ref_to(did), representation=sl.Ref.to(cl))
+            sl.Dimension(id=did, concept=concepts.ref_to(did), local_representation=sl.Ref.to(cl))
             for did, cl in zip(DIMS, codelists, strict=True)
         ],
         time_dimension=sl.TimeDimension(id="TIME_PERIOD", concept=concepts.ref_to("TIME_PERIOD")),
         measures=[
-            sl.Measure(id="OBS_VALUE", concept=concepts.ref_to("OBS_VALUE"), representation=sl.Facet(type="Double"))
+            sl.Measure(
+                id="OBS_VALUE", concept=concepts.ref_to("OBS_VALUE"), local_representation=sl.Facet(type="Double")
+            )
         ],
         attributes=[
             sl.Attribute(
                 id=a,
                 concept=concepts.ref_to(a),
                 attachment=sl.AttachmentLevel.OBSERVATION,
-                representation=sl.Facet(type="String"),
+                local_representation=sl.Facet(type="String"),
             )
             for a in ATTRIBUTES
         ],

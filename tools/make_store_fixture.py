@@ -16,6 +16,13 @@ Schema 2.53 was never released: commits `54acc82c` (2.53) and `d700c3eb`
     uv run --no-project --with "sdmxlib @ git+file://$PWD@54acc82c" --with typer \
         python tools/make_store_fixture.py tests/fixtures/stores/schema-2.53.duckdb.xz
 
+Schema 2.54 shipped in 0.96.0 to 0.99.0. Run outside the checkout with
+``--isolated``, so the release is imported and this checkout is not:
+
+    cd "$(mktemp -d)" && uv run --no-project --isolated --with sdmxlib==0.99.0 --with typer \
+        python "$REPO/tools/make_store_fixture.py" "$REPO/tests/fixtures/stores/schema-2.54.duckdb.xz" \
+        --sources "$REPO/tests/fixtures/sdmx_ml30"
+
 The store holds every artefact the SDMX-ML 3.0 fixtures under
 `tests/fixtures/sdmx_ml30/` carry that the release can store, so its rows
 cover most tables. The test reads the same files into a fresh store and

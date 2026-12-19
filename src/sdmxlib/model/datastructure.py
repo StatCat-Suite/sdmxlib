@@ -129,32 +129,38 @@ class RepresentationMixin:
 
     # Properties each concrete subclass overrides with its attrs field, as
     # `MaintainableArtefact` states its own (see there for why not bare
-    # annotations). The bodies never run. No setter: the class is frozen, and
-    # `__attrs_post_init__` fills `representation` from the concept as it is
-    # built.
+    # annotations). The bodies never run.
     @property
     def concept(self) -> Ref[Concept] | None:
         """The component's concept identity, as a reference."""
         raise NotImplementedError
 
     @property
-    def representation(self) -> Representation:
+    def local_representation(self) -> Representation:
         """The component's own representation, or None to take the concept's."""
         raise NotImplementedError
+
+    @property
+    def representation(self) -> Representation:
+        """The representation in effect: the component's own, else its concept's core representation.
+
+        The concept's is read through the concept reference on each access,
+        so it is None when the component has none of its own and the concept
+        cannot be found. Writers write `local_representation`, so a component
+        that takes its concept's is written without one.
+        """
+        local = self.local_representation
+        if local is not None:
+            return local
+        concept = self.concept
+        if isinstance(concept, Ref) and concept.resolved:
+            return concept().core_representation
+        return None
 
     @property
     def enumeration_format(self) -> Facet | None:
         """A format the enumerated codes must also meet."""
         raise NotImplementedError
-
-    def __attrs_post_init__(self) -> None:
-        if self.representation is None and isinstance(self.concept, Ref) and self.concept.resolved:
-            core = self.concept().core_representation
-            if core is not None:
-                # `representation` lives in the concrete subclass slots
-                # (attrs-managed), not in this mixin's __slots__. Construction,
-                # not mutation: the component takes its concept's default.
-                object.__setattr__(self, "representation", core)
 
     @property
     def is_enumerated(self) -> bool:
@@ -326,7 +332,11 @@ class Dimension(IdentifiableArtefact, ConceptIdentityMixin, RepresentationMixin)
 
     id: str = field(validator=id_type)
     concept: Ref[Concept] | None = field(default=None, converter=_to_concept_ref, validator=refuse_urn_text)
-    representation: Representation = field(default=None, converter=to_text_representation, validator=refuse_urn_text)
+    #: SDMX's ``LocalRepresentation``: the component's own representation,
+    #: or None when it takes its concept's (`representation`).
+    local_representation: Representation = field(
+        default=None, converter=to_text_representation, validator=refuse_urn_text
+    )
     #: Facets constraining the *codes* of an enumerated representation —
     #: SDMX-ML's ``<str:EnumerationFormat>``, SDMX-JSON's
     #: ``enumerationFormat``. Distinct from `representation`, which is either
@@ -453,7 +463,11 @@ class Attribute(IdentifiableArtefact, ConceptIdentityMixin, RepresentationMixin)
     #: of them; SDMX 3.x has no form for it.
     attachment_groups: tuple[str, ...] = field(factory=tuple, converter=_to_ids)
     concept: Ref[Concept] | None = field(default=None, converter=_to_concept_ref, validator=refuse_urn_text)
-    representation: Representation = field(default=None, converter=to_text_representation, validator=refuse_urn_text)
+    #: SDMX's ``LocalRepresentation``: the component's own representation,
+    #: or None when it takes its concept's (`representation`).
+    local_representation: Representation = field(
+        default=None, converter=to_text_representation, validator=refuse_urn_text
+    )
     #: Facets constraining the *codes* of an enumerated representation —
     #: SDMX-ML's ``<str:EnumerationFormat>``, SDMX-JSON's
     #: ``enumerationFormat``. Distinct from `representation`, which is either
@@ -499,7 +513,11 @@ class Measure(IdentifiableArtefact, ConceptIdentityMixin, RepresentationMixin):
 
     id: str = field(validator=id_type)
     concept: Ref[Concept] | None = field(default=None, converter=_to_concept_ref, validator=refuse_urn_text)
-    representation: Representation = field(default=None, converter=to_text_representation, validator=refuse_urn_text)
+    #: SDMX's ``LocalRepresentation``: the component's own representation,
+    #: or None when it takes its concept's (`representation`).
+    local_representation: Representation = field(
+        default=None, converter=to_text_representation, validator=refuse_urn_text
+    )
     #: See `Dimension.enumeration_format` — the same pairing applies here.
     enumeration_format: Facet | None = None
     #: See `Attribute.min_occurs`.

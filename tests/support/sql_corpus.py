@@ -142,11 +142,15 @@ def _dsd() -> DataStructure:
             [
                 Dimension(
                     id="REF_AREA",
-                    representation=Ref[Codelist].unresolved(Codelist.urn_for(agency="AG", id="CL", version="1.0")),
+                    local_representation=Ref[Codelist].unresolved(
+                        Codelist.urn_for(agency="AG", id="CL", version="1.0")
+                    ),
                     concept=concept_ref("REF_AREA"),
                 ),
                 Dimension(
-                    id="TITLE", representation=Facet(type=DataType.String, max_length=200), concept=concept_ref("TITLE")
+                    id="TITLE",
+                    local_representation=Facet(type=DataType.String, max_length=200),
+                    concept=concept_ref("TITLE"),
                 ),
             ]
         ),

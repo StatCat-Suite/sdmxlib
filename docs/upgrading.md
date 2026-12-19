@@ -19,6 +19,49 @@ Names that left the public API entirely: `Registry`, `FederatedCatalog`,
 
 ---
 
+## A component's own representation is `local_representation`
+
+From 0.100.0, a `Dimension`, `Attribute`, `Measure` or `MetadataAttribute`
+holds the representation it states in `local_representation`, the IM's
+`localRepresentation`, and None when it states none
+([GH-622](https://github.com/StatCat-Suite/sdmxlib/issues/622)). A component
+built with no representation took a copy of its concept's core
+representation when the concept resolved as it was built, and every writer
+then wrote the copy as the component's own. Pass the keyword under its new
+name:
+
+```python
+import attrs
+
+cs = sl.ConceptScheme(id="CS", maintainer="AG", name={"en": "Concepts"}, concepts=[sl.Concept(id="FREQ", name={"en": "Frequency"})])
+cl_freq = sl.Codelist(id="CL_FREQ", maintainer="AG", name={"en": "Frequency"}, codes=[sl.Code(id="A", name={"en": "Annual"})])
+dimension = sl.Dimension(id="FREQ", concept=cs.ref_to("FREQ"), local_representation=cl_freq)
+monthly = attrs.evolve(dimension, local_representation=sl.Facet(type="String"))
+```
+
+`representation` is now a read-only property: the component's own
+representation, else its concept's core representation, read through the
+concept reference each time it is asked. Code that reads it is unchanged.
+Code that asks whether a component states a representation of its own reads
+`local_representation`.
+
+`sl.from_dict` refuses a key that names no field, where it skipped one, so a
+config that still says `"representation"` for a component raises `TypeError`
+naming it rather than building the component without one.
+
+`sl.diff` and `to_dict` name the field `local_representation`, so a path such
+as `DataStructure.attributes[A1].representation (type)` is now
+`DataStructure.attributes[A1].local_representation (type)`, and so is a
+`migration` change's `path` and an `Expected.covers` argument. A
+`TimeDimension` and a `MeasureDimension` keep `representation`, a field: they
+take no representation from a concept.
+
+The store schema is 2.55: `dsd_component` and `metadata_attribute` gain
+`representation_is_local`. A store or an edition at 2.52 to 2.54 opens after
+`upgrade_schema`, or `LocalRegistry.build(..., upgrade=True)`, and reads every
+representation it holds as the component's own, as the store held it. An
+edition's structure and content fingerprints change with the field's name.
+
 ## `sdmxlib.formats.sdmx_json_1_0` is removed
 
 From 0.99.0, sdmxlib no longer writes SDMX-JSON 1.0 structure messages, and
@@ -2184,7 +2227,7 @@ loss. They are held now:
 ```python
 from sdmxlib.model.datastructure import REPORTING_YEAR_START_DAY
 
-sl.Attribute(id=REPORTING_YEAR_START_DAY, representation=sl.Facet(type="MonthDay"), attachment=sl.AttachmentLevel.DATASET)
+sl.Attribute(id=REPORTING_YEAR_START_DAY, local_representation=sl.Facet(type="MonthDay"), attachment=sl.AttachmentLevel.DATASET)
 sl.Attribute(id="UNIT", attachment=sl.AttachmentLevel.SERIES, related_dimensions=["FREQ"], attachment_groups=("SIBLING",))
 ```
 

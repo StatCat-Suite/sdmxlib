@@ -372,7 +372,7 @@ def _as_dimension_option(
             Dimension(
                 id=measure_dimension.id,
                 concept=measure_dimension.concept,
-                representation=Ref.to(codelist),
+                local_representation=Ref.to(codelist),
                 annotations=measure_dimension.annotations,
                 concept_role=measure_dimension.concept_role,
             ),
@@ -449,7 +449,7 @@ def _as_measures(
         Measure(
             id=concept.id,
             concept=scheme.ref_to(concept.id),
-            representation=primary.representation if primary is not None else None,
+            local_representation=primary.representation if primary is not None else None,
             usage=primary.usage if primary is not None else AttributeUsage.OPTIONAL,
         )
         for concept in scheme.concepts

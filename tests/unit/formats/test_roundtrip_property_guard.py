@@ -234,7 +234,14 @@ def _dsd_case() -> Case:
             version="1.0",
             name={"en": "dsd"},
             dimensions=ItemList(
-                [Dimension(id="FREQ", concept=concept_ref("FREQ"), representation=_cl_ref("CL"), concept_role=("REF",))]
+                [
+                    Dimension(
+                        id="FREQ",
+                        concept=concept_ref("FREQ"),
+                        local_representation=_cl_ref("CL"),
+                        concept_role=("REF",),
+                    )
+                ]
             ),
             attributes=ItemList(
                 [

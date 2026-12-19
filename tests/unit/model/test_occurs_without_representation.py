@@ -41,7 +41,7 @@ def _message(*, represented: bool) -> sl.StructureMessage:
         maintainer="AG",
         version="1.0",
         name={"en": "d"},
-        dimensions=[sl.Dimension(id="D", concept=cs.ref_to("D"), representation=sl.Ref.to(cl))],
+        dimensions=[sl.Dimension(id="D", concept=cs.ref_to("D"), local_representation=sl.Ref.to(cl))],
         attributes=[
             sl.Attribute(
                 id="A",
@@ -50,10 +50,10 @@ def _message(*, represented: bool) -> sl.StructureMessage:
                 related_dimensions=["D"],
                 min_occurs=0,
                 max_occurs=None,
-                representation=representation,
+                local_representation=representation,
             )
         ],
-        measures=[sl.Measure(id="O", concept=cs.ref_to("O"), max_occurs=3, representation=representation)],
+        measures=[sl.Measure(id="O", concept=cs.ref_to("O"), max_occurs=3, local_representation=representation)],
     )
     return sl.StructureMessage(concept_schemes=[cs], codelists=[cl], data_structures=[dsd])
 

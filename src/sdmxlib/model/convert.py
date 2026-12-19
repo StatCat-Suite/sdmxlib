@@ -61,6 +61,10 @@ _REF_FIELDS: frozenset[str] = frozenset(
     {"code", "concept", "structure", "dataflow", "data_provider", "source", "target"}
 )
 
+# Fields holding a `Representation`: a component's own, and the time and
+# measure dimensions', which have no concept to take one from.
+_REPRESENTATION_FIELDS: frozenset[str] = frozenset({"representation", "local_representation"})
+
 # List fields → element type for recursive from_dict
 _LIST_ELEMENT_TYPES: dict[str, type] = {
     "codes": Code,
@@ -191,8 +195,8 @@ def _value_to_dict(field_name: str, val: object) -> object:
         items = [_annotation_to_dict(a) for a in val]
         return items or None
     if isinstance(val, Ref):
-        # A Ref in a `representation` slot is an enumeration, not an edge.
-        return _representation_to_dict(val) if field_name == "representation" else str(val.urn)
+        # A Ref in a representation slot is an enumeration, not an edge.
+        return _representation_to_dict(val) if field_name in _REPRESENTATION_FIELDS else str(val.urn)
     if isinstance(val, Facet):
         return _representation_to_dict(val)
     if isinstance(val, datetime):
@@ -275,7 +279,7 @@ def _coerce_field(field_name: str, val: object) -> object:
         return Ref.unresolved(SdmxUrn.parse(val))
 
     # Representation dict
-    if field_name == "representation" and isinstance(val, dict):
+    if field_name in _REPRESENTATION_FIELDS and isinstance(val, dict):
         return _parse_representation(val)
 
     # datetime strings (valid_from, valid_to)
@@ -327,6 +331,11 @@ def from_dict[T](cls: type[T], data: dict[str, Any]) -> T:
     typed constructor parameter, so there is no single narrowing that would
     serve. This is the generic deserialiser; the typed entry points are the
     per-format readers built over it.
+
+    Raises:
+        TypeError: If *cls* is not an attrs class, or *data*, or a child
+            dict, has a key that names none of its fields (``agency_id``
+            aside).
     """
     # Probe through a separate handle: `attrs.has` is a TypeGuard onto
     # `type[AttrsInstance]`, and narrowing `cls` itself would erase `T` from
@@ -342,6 +351,12 @@ def from_dict[T](cls: type[T], data: dict[str, Any]) -> T:
         data = {**data, "maintainer": data["agency_id"]}
 
     fields = {f.name for f in attrs.fields(attrs_cls) if f.init}
+    # A key naming no field is refused: skipped, a renamed field's old key
+    # built the object without the value.
+    unknown = sorted(key for key in data if key not in fields and key != "agency_id")
+    if unknown:
+        msg = f"{cls.__name__} has no field {', '.join(map(repr, unknown))}; its fields are {', '.join(sorted(fields))}"
+        raise TypeError(msg)
     kwargs: dict[str, Any] = {}
     for key, val in data.items():
         if key not in fields:

@@ -493,8 +493,8 @@ _DSD = sl.DataStructure(
     id="DSD",
     maintainer="AG",
     name={"en": "d"},
-    dimensions=[sl.Dimension(id="A", concept=_CONCEPTS.ref_to("A"), representation=sl.Ref.to(_AREAS))],
-    measures=[sl.Measure(id="V", concept=_CONCEPTS.ref_to("V"), representation=sl.Facet(type="Double"))],
+    dimensions=[sl.Dimension(id="A", concept=_CONCEPTS.ref_to("A"), local_representation=sl.Ref.to(_AREAS))],
+    measures=[sl.Measure(id="V", concept=_CONCEPTS.ref_to("V"), local_representation=sl.Facet(type="Double"))],
 )
 _FLOW = sl.Dataflow(id="F", maintainer="AG", name={"en": "f"}, structure=sl.Ref.to(_DSD))
 _BINDING = sl.DataflowBinding.from_dsd(

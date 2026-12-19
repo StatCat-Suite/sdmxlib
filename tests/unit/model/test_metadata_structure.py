@@ -46,7 +46,7 @@ def _make_msd() -> MetadataStructure:
             MetadataAttribute(
                 id="FOOTNOTE_TEXT",
                 concept=concept_urn,
-                representation=Facet(type=DataType.String),
+                local_representation=Facet(type=DataType.String),
                 min_occurs=0,
                 max_occurs=1,
             )
@@ -203,7 +203,7 @@ def test_msd_round_trip_preserves_attribute_hierarchy() -> None:
                 is_presentational=True,
                 children=[
                     MetadataAttribute(
-                        id="COVERAGE", concept=concept_ref("COVERAGE"), representation=Facet(type=DataType.String)
+                        id="COVERAGE", concept=concept_ref("COVERAGE"), local_representation=Facet(type=DataType.String)
                     ),
                     MetadataAttribute(
                         id="ACCURACY",
@@ -213,7 +213,7 @@ def test_msd_round_trip_preserves_attribute_hierarchy() -> None:
                             MetadataAttribute(
                                 id="SAMPLING_ERROR",
                                 concept=concept_ref("SAMPLING_ERROR"),
-                                representation=Facet(type=DataType.Decimal),
+                                local_representation=Facet(type=DataType.Decimal),
                             ),
                         ],
                     ),
@@ -261,7 +261,7 @@ def test_msd_json_round_trip_preserves_hierarchy_and_cardinality() -> None:
                     MetadataAttribute(
                         id="TAG",
                         max_occurs=None,
-                        representation=Facet(type=DataType.String),
+                        local_representation=Facet(type=DataType.String),
                         concept=concept_ref("TAG"),
                     ),
                 ],

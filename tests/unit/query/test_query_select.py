@@ -449,7 +449,9 @@ def test_mean_skips_nulls_rather_than_counting_them_as_zero() -> None:
                 name={"en": "faceted"},
                 dimensions=[
                     Dimension(
-                        id="TEXTY", concept=concept_ref("TEXTY"), representation=Facet(type="String", max_length=10)
+                        id="TEXTY",
+                        concept=concept_ref("TEXTY"),
+                        local_representation=Facet(type="String", max_length=10),
                     ),
                     Dimension(id="PLAIN", concept=concept_ref("PLAIN")),
                 ],

@@ -364,7 +364,7 @@ def _shapes() -> dict[str, object]:
                         concept=concept_ref("SCORE"),
                         min_occurs=0,
                         max_occurs=1,
-                        representation=Facet(
+                        local_representation=Facet(
                             type="Integer",
                             min_value=0.0,
                             max_value=100.0,

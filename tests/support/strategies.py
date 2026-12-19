@@ -543,14 +543,14 @@ def _draw_dimension(draw: st.DrawFn, dimension_id: str) -> Dimension:
         return Dimension(
             id=dimension_id,
             concept=_concept_ref_for(dimension_id),
-            representation=codelist,
+            local_representation=codelist,
             enumeration_format=draw(st.one_of(st.none(), enumeration_facets())),
             annotations=draw(annotations(max_size=1)),
         )
     return Dimension(
         id=dimension_id,
         concept=_concept_ref_for(dimension_id),
-        representation=draw(facets(for_component=True)),
+        local_representation=draw(facets(for_component=True)),
         annotations=draw(annotations(max_size=1)),
     )
 
@@ -600,7 +600,7 @@ def data_structures(draw: st.DrawFn) -> DataStructure:
         Attribute(
             id=a,
             concept=_concept_ref_for(a),
-            representation=draw(facets(for_component=True)),
+            local_representation=draw(facets(for_component=True)),
             # Every format requires a relationship, and refuses an attribute
             # without one; these two need no other component.
             attachment=draw(st.sampled_from([AttachmentLevel.DATASET, AttachmentLevel.OBSERVATION])),
@@ -611,7 +611,7 @@ def data_structures(draw: st.DrawFn) -> DataStructure:
         Measure(
             id="OBS_VALUE",
             concept=_concept_ref_for("OBS_VALUE"),
-            representation=draw(facets(for_component=True)),
+            local_representation=draw(facets(for_component=True)),
         )
     ]
 
@@ -950,7 +950,7 @@ def metadata_structures(draw: st.DrawFn) -> MetadataStructure:
                 # see `_concept_ref_for`. SDMX-JSON's MetadataAttributeType
                 # lists `conceptIdentity` in `required`.
                 concept=_concept_ref_for(aid),
-                representation=draw(facets(for_component=True)),
+                local_representation=draw(facets(for_component=True)),
                 min_occurs=minimum,
                 max_occurs=draw(st.one_of(st.none(), st.integers(min_value=minimum or 1, max_value=3))),
             )

@@ -99,7 +99,7 @@ def _build_dsd_with_time() -> tuple[DataStructure, Dataflow]:
         maintainer="TEST",
         version="1.0",
         name=InternationalString(en="DSD with TIME_PERIOD"),
-        dimensions=[Dimension(id="FREQ", representation=Ref[Codelist].to(cl_freq), concept=concept_ref("FREQ"))],
+        dimensions=[Dimension(id="FREQ", local_representation=Ref[Codelist].to(cl_freq), concept=concept_ref("FREQ"))],
         time_dimension=TimeDimension(id="TIME_PERIOD", concept=concept_ref("TIME_PERIOD")),
         measures=[Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],
     )
@@ -171,7 +171,7 @@ def test_writer_time_bounds_no_dsd_time_dimension_falls_back_to_id() -> None:
         version="1.0",
         name=InternationalString(en="Legacy DSD"),
         dimensions=[
-            Dimension(id="FREQ", representation=Ref[Codelist].to(cl_freq), concept=concept_ref("FREQ")),
+            Dimension(id="FREQ", local_representation=Ref[Codelist].to(cl_freq), concept=concept_ref("FREQ")),
             Dimension(id="TIME_PERIOD", concept=concept_ref("TIME_PERIOD")),  # no formal TimeDimension
         ],
         measures=[Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],

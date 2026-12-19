@@ -33,9 +33,11 @@ _DSD = sl.DataStructure(
     id="DSD",
     maintainer="AG",
     name={"en": "d"},
-    dimensions=[sl.Dimension(id="REF_AREA", concept=_CONCEPTS.ref_to("REF_AREA"), representation=sl.Ref.to(_AREAS))],
+    dimensions=[
+        sl.Dimension(id="REF_AREA", concept=_CONCEPTS.ref_to("REF_AREA"), local_representation=sl.Ref.to(_AREAS))
+    ],
     measures=[
-        sl.Measure(id="OBS_VALUE", concept=_CONCEPTS.ref_to("OBS_VALUE"), representation=sl.Facet(type="Double"))
+        sl.Measure(id="OBS_VALUE", concept=_CONCEPTS.ref_to("OBS_VALUE"), local_representation=sl.Facet(type="Double"))
     ],
 )
 _FLOW = sl.Dataflow(id="F", maintainer="AG", name={"en": "f"}, structure=sl.Ref.to(_DSD))
@@ -202,13 +204,17 @@ _XS_DSD = sl.DataStructure(
     id="XS",
     maintainer="AG",
     name={"en": "x"},
-    dimensions=[sl.Dimension(id="REF_AREA", concept=_XS_CONCEPTS.ref_to("REF_AREA"), representation=sl.Ref.to(_AREAS))],
+    dimensions=[
+        sl.Dimension(id="REF_AREA", concept=_XS_CONCEPTS.ref_to("REF_AREA"), local_representation=sl.Ref.to(_AREAS))
+    ],
     measure_dimension=sl.MeasureDimension(
         id="MEASURE", concept=_XS_CONCEPTS.ref_to("MEASURE"), representation=sl.Ref.to(_MEASURES)
     ),
     time_dimension=sl.TimeDimension(concept=_XS_CONCEPTS.ref_to("TIME_PERIOD")),
     measures=[
-        sl.Measure(id="OBS_VALUE", concept=_XS_CONCEPTS.ref_to("OBS_VALUE"), representation=sl.Facet(type="Double"))
+        sl.Measure(
+            id="OBS_VALUE", concept=_XS_CONCEPTS.ref_to("OBS_VALUE"), local_representation=sl.Facet(type="Double")
+        )
     ],
 )
 _XS_FLOW = sl.Dataflow(id="XF", maintainer="AG", name={"en": "x"}, structure=sl.Ref.to(_XS_DSD))

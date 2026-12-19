@@ -72,8 +72,8 @@ def _message() -> tuple[sl.StructureMessage, sl.Dataflow]:
         version="1.0.0",
         name=_NAME,
         dimensions=[
-            sl.Dimension(id="REF_AREA", concept=concepts.ref_to("REF_AREA"), representation=sl.Ref.to(geo)),
-            sl.Dimension(id="FREQ", concept=concepts.ref_to("FREQ"), representation=sl.Ref.to(freq)),
+            sl.Dimension(id="REF_AREA", concept=concepts.ref_to("REF_AREA"), local_representation=sl.Ref.to(geo)),
+            sl.Dimension(id="FREQ", concept=concepts.ref_to("FREQ"), local_representation=sl.Ref.to(freq)),
         ],
         # SDMX-ML 2.1 requires a primary measure: FMR's 2.1 endpoint leaves out a DSD with none.
         measures=[sl.Measure(id="OBS_VALUE", concept=concepts.ref_to("OBS_VALUE"))],

@@ -253,7 +253,9 @@ def test_a_codelist_only_a_concept_names_is_in_the_structure_fingerprint(tmp_pat
         root = make_bundle(tmp_path / name, 10, extra=(geo, scheme), closed=False)
         return seal(root, product_id="b", producer=_PRODUCER)
 
-    one, two = published("one", ("G0", "G1")), published("two", ("G0", "G2"))
+    # The data holds G0 to G6, which the check reads against this codelist.
+    held = tuple(f"G{n}" for n in range(7))
+    one, two = published("one", held), published("two", (*held, "G7"))
     assert one.bindings[0].structure_fingerprint != two.bindings[0].structure_fingerprint
 
 

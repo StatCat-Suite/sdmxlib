@@ -40,7 +40,8 @@ def _dsd(id_: str, *dimension_ids: str, version: str = "1.0") -> sl.DataStructur
         version=version,
         name={"en": id_},
         dimensions=[
-            sl.Dimension(id=d, concept=_concepts().ref_to(d), representation=sl.Ref.to(codelist)) for d in dimension_ids
+            sl.Dimension(id=d, concept=_concepts().ref_to(d), local_representation=sl.Ref.to(codelist))
+            for d in dimension_ids
         ],
     )
 

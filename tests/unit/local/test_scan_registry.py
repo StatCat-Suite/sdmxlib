@@ -43,10 +43,10 @@ _DSD = sl.DataStructure(
     maintainer=A,
     version=V,
     name={"en": "DSD"},
-    dimensions=[sl.Dimension(id="AREA", concept=_CONCEPTS.ref_to("AREA"), representation=sl.Ref.to(_AREAS))],
+    dimensions=[sl.Dimension(id="AREA", concept=_CONCEPTS.ref_to("AREA"), local_representation=sl.Ref.to(_AREAS))],
     time_dimension=sl.TimeDimension(concept=_CONCEPTS.ref_to("TIME_PERIOD")),
     measures=[
-        sl.Measure(id="OBS_VALUE", concept=_CONCEPTS.ref_to("OBS_VALUE"), representation=sl.Facet(type="Double"))
+        sl.Measure(id="OBS_VALUE", concept=_CONCEPTS.ref_to("OBS_VALUE"), local_representation=sl.Facet(type="Double"))
     ],
 )
 _FLOW = sl.Dataflow(id="DF", maintainer=A, version=V, name={"en": "f"}, structure=sl.Ref.to(_DSD))

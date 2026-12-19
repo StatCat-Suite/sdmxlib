@@ -129,21 +129,21 @@ def message() -> StructureMessage:
         maintainer="AG",
         name={"en": "d"},
         # Each component free text: the fixture's are enumerated.
-        dimensions=[sl.Dimension(id="DIM", concept=concepts.ref_to("DIM"), representation=_dimension_facet())],
+        dimensions=[sl.Dimension(id="DIM", concept=concepts.ref_to("DIM"), local_representation=_dimension_facet())],
         # 3.x spells a dataset-level attachment `AttributeRelationship/Dataflow`.
         attributes=[
             sl.Attribute(
                 id="ATTR",
                 concept=concepts.ref_to("ATTR"),
                 attachment=AttachmentLevel.DATASET,
-                representation=sl.Facet(type="String"),
+                local_representation=sl.Facet(type="String"),
             )
         ],
         measures=[
             sl.Measure(
                 id="OBS_VALUE",
                 concept=concepts.ref_to("OBS_VALUE"),
-                representation=sl.Facet(type="Double"),
+                local_representation=sl.Facet(type="Double"),
                 min_occurs=0,
             )
         ],
@@ -153,7 +153,9 @@ def message() -> StructureMessage:
         maintainer="AG",
         name={"en": "m"},
         attributes=[
-            sl.MetadataAttribute(id="NOTE", concept=concepts.ref_to("NOTE"), representation=sl.Facet(type="String"))
+            sl.MetadataAttribute(
+                id="NOTE", concept=concepts.ref_to("NOTE"), local_representation=sl.Facet(type="String")
+            )
         ],
     )
     variant_map = sl.RepresentationMap(
@@ -345,14 +347,14 @@ def message_21() -> StructureMessage:
                 attachment=AttachmentLevel.SERIES,
                 related_dimensions=["DIM"],
                 attachment_groups=("G_DIMS",),
-                representation=sl.Facet(type="String"),
+                local_representation=sl.Facet(type="String"),
             ),
             sl.Attribute(
                 id=REPORTING_YEAR_START_DAY,
                 usage="optional",
                 concept=concepts.ref_to("ATTR"),
                 attachment=AttachmentLevel.DATASET,
-                representation=sl.Facet(type="MonthDay"),
+                local_representation=sl.Facet(type="MonthDay"),
                 annotations=sl.Annotations([sl.Annotation(type="NOTE", title="rysd")]),
                 uri="https://example.org/uri/rysd",
             ),

@@ -83,12 +83,12 @@ def _message() -> StructureMessage:
         maintainer="ESTAT",
         version="1.0.0",
         name={"en": "d"},
-        dimensions=[sl.Dimension(id="FREQ", concept=concepts.ref_to("FREQ"), representation=Ref.to(freq))],
+        dimensions=[sl.Dimension(id="FREQ", concept=concepts.ref_to("FREQ"), local_representation=Ref.to(freq))],
         attributes=[
             sl.Attribute(
                 id="UNIT",
                 concept=concepts.ref_to("UNIT"),
-                representation=Ref.to(units),
+                local_representation=Ref.to(units),
                 attachment=sl.AttachmentLevel.DATASET,
             )
         ],
@@ -132,7 +132,7 @@ def test_a_representation_takes_a_value_list_its_urn_or_a_ref() -> None:
     units = _units()
     for given in (units, units.urn, Ref.to(units)):
         attribute = sl.Attribute(
-            attachment=sl.AttachmentLevel.DATASET, id="UNIT", representation=given, concept=concept_ref("UNIT")
+            attachment=sl.AttachmentLevel.DATASET, id="UNIT", local_representation=given, concept=concept_ref("UNIT")
         )
         assert isinstance(attribute.representation, Ref)
         assert attribute.representation.urn == units.urn

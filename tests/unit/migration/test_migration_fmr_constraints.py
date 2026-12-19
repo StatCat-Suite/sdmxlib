@@ -39,8 +39,8 @@ def _message(*values: sl.RegionValue | str, with_codelist: bool = True, parented
         maintainer="AG",
         version="1.0.0",
         name={"en": "dsd"},
-        dimensions=[sl.Dimension(id="D1", concept=concepts.ref_to("D1"), representation=sl.Ref.to(_codes()))],
-        measures=[sl.Measure(id="OBS", concept=concepts.ref_to("OBS"), representation=sl.Facet(type="Double"))],
+        dimensions=[sl.Dimension(id="D1", concept=concepts.ref_to("D1"), local_representation=sl.Ref.to(_codes()))],
+        measures=[sl.Measure(id="OBS", concept=concepts.ref_to("OBS"), local_representation=sl.Facet(type="Double"))],
     )
     flow = sl.Dataflow(id="DF", maintainer="AG", version="1.0.0", name={"en": "df"}, structure=sl.Ref.to(dsd))
     constraint = sl.DataConstraint(

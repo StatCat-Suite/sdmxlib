@@ -216,7 +216,12 @@ from sdmxlib.model.errors import SdmxlibError
 #: ``reporting_taxonomy``, the extension row its categories hang off; and a
 #: `ReportingTaxonomyMap`, ``reporting_taxonomy_map`` with its pairs in
 #: ``item_map``.
-SCHEMA_VERSION = "2.54"
+#:
+#: 2.55 records whether a component's representation is its own:
+#: ``representation_is_local`` on ``dsd_component`` and
+#: ``metadata_attribute``. The representation columns hold the one in
+#: effect, the concept's core representation where the component has none.
+SCHEMA_VERSION = "2.55"
 
 
 #: The `Representation` sum type, as columns — **defined once and interpolated
@@ -743,6 +748,9 @@ CREATE TABLE IF NOT EXISTS dsd_component (
 {_SENTINEL_COLUMN}
     -- SDMX-ML 2.1's attachment groups, beside `related_dimensions` (#422).
     attachment_groups VARCHAR[],
+    -- The representation columns hold the one in effect; FALSE when it is
+    -- the concept's core representation, which the component takes.
+    representation_is_local BOOLEAN NOT NULL DEFAULT TRUE,
     PRIMARY KEY (dsd_urn, component_id)
 );
 
@@ -952,6 +960,8 @@ CREATE TABLE IF NOT EXISTS metadata_attribute (
     ancestor_paths       TEXT[],
     uri                  TEXT,
 {_SENTINEL_COLUMN}
+    -- See `dsd_component.representation_is_local`.
+    representation_is_local BOOLEAN NOT NULL DEFAULT TRUE,
     UNIQUE (msd_urn, path)
 );
 
@@ -1878,14 +1888,50 @@ def migrate(conn: duckdb.DuckDBPyConnection) -> duckdb.DuckDBPyConnection:
 
 
 #: The schema versions `upgrade_schema` takes to `SCHEMA_VERSION` in place.
-#: Each holds a subset of the current tables, indexes and views,
-#: every one shaped as now: 2.53 added the `MetadataConstraint` tables and
-#: 2.54 the `ReportingTaxonomy` ones, and neither changed a table already
-#: there. So running the current DDL creates what each lacks. A version whose
-#: existing tables differ needs its own statements before it joins this set;
+#: 2.53 added the `MetadataConstraint` tables and 2.54 the
+#: `ReportingTaxonomy` ones, which running the current DDL creates.
+#: 2.55 added ``representation_is_local``, which `_local_flag_upgrade` adds.
 #: `upgrade_schema` compares the result with a fresh store and rolls back if
 #: they differ.
-UPGRADABLE_FROM: frozenset[str] = frozenset({"2.52", "2.53"})
+UPGRADABLE_FROM: frozenset[str] = frozenset({"2.52", "2.53", "2.54"})
+
+#: The tables whose rows hold a component's representation, with
+#: ``representation_is_local`` from 2.55.
+_COMPONENT_TABLES = ("dsd_component", "metadata_attribute")
+
+
+def _add_local_flags(cursor: duckdb.DuckDBPyConnection) -> None:
+    """Add ``representation_is_local`` to the tables of a store from before 2.55.
+
+    DuckDB alters no table an index depends on, so each table's indexes are
+    dropped first; `_run_ddl` creates them again.
+    """
+    cursor.execute("SET search_path = 'sdmx'")
+    for table in _COMPONENT_TABLES:
+        indexes: list[tuple[str]] = cursor.execute(
+            """
+            SELECT index_name FROM duckdb_indexes()
+            WHERE database_name = current_database() AND schema_name = 'sdmx' AND table_name = ?
+            """,
+            [table],
+        ).fetchall()
+        for (index,) in indexes:
+            cursor.execute(f'DROP INDEX "{index}"')
+        for statement in _local_flag_upgrade(table):
+            cursor.execute(statement)
+
+
+def _local_flag_upgrade(table: str) -> tuple[str, ...]:
+    """The statements adding ``representation_is_local`` to a store from before 2.55.
+
+    Every row reads as the component's own representation, as the store held
+    it: before 2.55 a store cannot tell a representation the component
+    states from one it copied from its concept.
+    """
+    return (
+        f"ALTER TABLE {table} ADD COLUMN representation_is_local BOOLEAN DEFAULT TRUE",
+        f"ALTER TABLE {table} ALTER COLUMN representation_is_local SET NOT NULL",
+    )
 
 
 @functools.cache
@@ -1969,6 +2015,7 @@ def upgrade_schema(conn: duckdb.DuckDBPyConnection) -> str:
     try:
         cursor.execute("BEGIN TRANSACTION")
         try:
+            _add_local_flags(cursor)
             _run_ddl(cursor)
             _refuse_other_shape(cursor, version)
             cursor.execute("UPDATE _meta SET value = ? WHERE key = 'schema_version'", [SCHEMA_VERSION])

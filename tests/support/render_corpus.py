@@ -71,7 +71,7 @@ _DSD = DataStructure(
     version="1.0",
     name={"en": "Render"},
     dimensions=[
-        Dimension(id="FREQ", concept=concept_ref("FREQ"), representation=Ref.to(_FREQ)),
+        Dimension(id="FREQ", concept=concept_ref("FREQ"), local_representation=Ref.to(_FREQ)),
         Dimension(id="GEO", concept=concept_ref("GEO")),
     ],
     time_dimension=TimeDimension(concept=concept_ref("TIME_PERIOD")),
@@ -80,7 +80,7 @@ _DSD = DataStructure(
         Attribute(
             id="OBS_STATUS",
             concept=concept_ref("OBS_STATUS"),
-            representation=Ref.to(_STATUS),
+            local_representation=Ref.to(_STATUS),
             attachment=AttachmentLevel.OBSERVATION,
         )
     ],

@@ -31,7 +31,7 @@ def _dsd() -> sl.DataStructure:
         id="DSD",
         maintainer="T",
         name={"en": "d"},
-        dimensions=[sl.Dimension(id="FREQ", concept=concept_ref("FREQ"), representation=sl.Ref.unresolved(_CL))],
+        dimensions=[sl.Dimension(id="FREQ", concept=concept_ref("FREQ"), local_representation=sl.Ref.unresolved(_CL))],
         measures=[sl.Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],
     )
 

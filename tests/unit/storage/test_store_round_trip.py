@@ -117,11 +117,11 @@ def test_a_facet_representation_does_not_come_back_with_an_enumeration_format() 
             Dimension(
                 id="FREQ",
                 concept=concept_ref("FREQ"),
-                representation=codelist,
+                local_representation=codelist,
                 enumeration_format=Facet(type="String", max_length=1),
             ),
             Dimension(
-                id="REF_AREA", concept=concept_ref("REF_AREA"), representation=Facet(type="String", max_length=3)
+                id="REF_AREA", concept=concept_ref("REF_AREA"), local_representation=Facet(type="String", max_length=3)
             ),
         ],
         measures=[Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],

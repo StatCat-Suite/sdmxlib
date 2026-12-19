@@ -273,7 +273,7 @@ def test_the_versions_after_a_moved_one_keep_their_steps():
         version="1.0",
         legacy_is_final=True,
         name={"en": "d"},
-        dimensions=[sl.Dimension(id="D", concept=concepts.ref_to("D"), representation=sl.Ref.to(run[2]))],
+        dimensions=[sl.Dimension(id="D", concept=concepts.ref_to("D"), local_representation=sl.Ref.to(run[2]))],
     )
     plan = sl.migration.plan(
         sl.StructureMessage(codelists=run, concept_schemes=[concepts], data_structures=[dsd]), target=_TARGET
@@ -389,17 +389,22 @@ def _period_ends(artefact: sl.MaintainableArtefact) -> set[str]:
     """The end times `fmr.end-time`'s ``keep`` leaves for FMR to shorten: each that is no date-time."""
     if not isinstance(artefact, sl.DataStructure):
         return set()
-    components = {
-        "time_dimension": [artefact.time_dimension] if artefact.time_dimension is not None else [],
-        "attributes[]": list(artefact.attributes),
-    }
+    # Each component's written representation, by its path: a time
+    # dimension's field, an attribute's own.
+    written: list[tuple[str, object]] = [
+        *(
+            [("time_dimension.representation", artefact.time_dimension.representation)]
+            if artefact.time_dimension is not None
+            else []
+        ),
+        *(("attributes[].local_representation", a.local_representation) for a in artefact.attributes),
+    ]
     return {
-        f"DataStructure.{name}.representation.end_time"
-        for name, held in components.items()
-        for component in held
-        if isinstance(component.representation, sl.Facet)
-        and component.representation.end_time is not None
-        and "T" not in component.representation.end_time
+        f"DataStructure.{path}.end_time"
+        for path, representation in written
+        if isinstance(representation, sl.Facet)
+        and representation.end_time is not None
+        and "T" not in representation.end_time
     }
 
 
@@ -551,18 +556,20 @@ def test_expected_covers_the_maximal_load_but_its_minimal_spelling():
     }
     normalised = {f"{cls}.{re.sub(r'\[[^]]*\]', '[]', where)}" for cls, where, _ in map(parse_path, uncovered)}
     assert normalised == _MINIMAL_SPELLING
-    assert found == 192
+    # MA_CHILD names concept CHILD and states no representation, so FMR's
+    # respelling of CHILD's start and end times is counted on CHILD alone.
+    assert found == 190
 
 
 def test_a_bare_text_format_is_served_as_no_representation():
     plan = _plan("read-back.xml")
     bare = {(c.urn.rsplit("=", 1)[1], c.path) for c in plan.changes if c.rule == "fmr.bare-text-format"}
     assert bare == {
-        ("AG:DSD_RB(1.0.0)", "attributes[A_STR].representation"),
+        ("AG:DSD_RB(1.0.0)", "attributes[A_STR].local_representation"),
         ("AG:CS_RB(1.0.0)", "concepts[A_STR].core_representation"),
     }
     served = _read("back/AG-ml30.xml")
-    assert served.data_structures["AG:DSD_RB"].attributes["A_STR"].representation is None
+    assert served.data_structures["AG:DSD_RB"].attributes["A_STR"].local_representation is None
     assert served.concept_schemes["AG:CS_RB"].concepts["A_STR"].core_representation is None
 
 
@@ -572,21 +579,21 @@ def test_a_multilingual_bare_text_format_is_served_as_no_representation():
     plan = _plan("read-back-multilingual.xml")
     bare = {(c.urn.rsplit("=", 1)[1], c.path) for c in plan.changes if c.rule == "fmr.bare-text-format"}
     assert bare == {
-        ("AG:DSD_ML(1.0.0)", "attributes[M_STR].representation"),
-        ("AG:DSD_ML(1.0.0)", "measures[N_STR].representation"),
-        ("AG:MSD_ML(1.0.0)", "attributes[M_STR].representation"),
+        ("AG:DSD_ML(1.0.0)", "attributes[M_STR].local_representation"),
+        ("AG:DSD_ML(1.0.0)", "measures[N_STR].local_representation"),
+        ("AG:MSD_ML(1.0.0)", "attributes[M_STR].local_representation"),
         ("AG:CS_ML(1.0.0)", "concepts[M_STR].core_representation"),
     }
     sent = _read("read-back-multilingual.xml")
     served = _read("back/AG-ml30.xml")
     dsd, msd = served.data_structures["AG:DSD_ML"], served.metadata_structures["AG:MSD_ML"]
     concepts = served.concept_schemes["AG:CS_ML"].concepts
-    assert [dsd.attributes["M_STR"].representation, dsd.measures["N_STR"].representation] == [None, None]
+    assert [dsd.attributes["M_STR"].local_representation, dsd.measures["N_STR"].local_representation] == [None, None]
     assert [msd.attributes["M_STR"].representation, concepts["M_STR"].core_representation] == [None, None]
     # The discrimination: the same places with a length keep their text format.
     sent_dsd = sent.data_structures["AG:DSD_ML"]
-    assert dsd.attributes["M_LEN"].representation == sent_dsd.attributes["M_LEN"].representation
-    assert dsd.measures["N_LEN"].representation == sent_dsd.measures["N_LEN"].representation
+    assert dsd.attributes["M_LEN"].local_representation == sent_dsd.attributes["M_LEN"].local_representation
+    assert dsd.measures["N_LEN"].local_representation == sent_dsd.measures["N_LEN"].local_representation
     assert isinstance(concepts["M_LEN"].core_representation, sl.Facet)
 
 
@@ -595,14 +602,14 @@ def test_a_dimensions_bare_text_format_is_served_as_no_representation():
     # The FMR finding is in GH-623.
     plan = _plan("read-back-dimension-bare.xml")
     bare = {(c.urn.rsplit("=", 1)[1], c.path) for c in plan.changes if c.rule == "fmr.bare-text-format"}
-    assert bare == {("AG:DSD_BARE(1.0.0)", "dimensions[D_STR].representation")}
+    assert bare == {("AG:DSD_BARE(1.0.0)", "dimensions[D_STR].local_representation")}
     assert not [c for c in plan.changes if c.rule == "fmr.monolingual" and c.path.startswith("dimensions[")]
     sent = _read("read-back-dimension-bare.xml").data_structures["AG:DSD_BARE"]
     served = _read("back/AG-ml30.xml").data_structures["AG:DSD_BARE"]
-    assert served.dimensions["D_STR"].representation is None
-    assert isinstance(sent.dimensions["D_STR"].representation, sl.Facet)
+    assert served.dimensions["D_STR"].local_representation is None
+    assert isinstance(sent.dimensions["D_STR"].local_representation, sl.Facet)
     # The discrimination: a dimension's String with a length keeps its text format.
-    assert served.dimensions["D_LEN"].representation == sent.dimensions["D_LEN"].representation
+    assert served.dimensions["D_LEN"].local_representation == sent.dimensions["D_LEN"].local_representation
 
 
 def test_fmr_serves_each_metadata_attribute_bound_as_sent_but_one():
@@ -808,7 +815,9 @@ def test_the_time_rules_predict_the_maximal_load():
         }
     assert starts == predicted
     assert ended <= asked
-    assert (len(starts), len(ended)) == (7, 3)
+    # MA_CHILD names concept CHILD and states no representation, so FMR's
+    # respelling of CHILD's start and end times is counted on CHILD alone.
+    assert (len(starts), len(ended)) == (6, 2)
 
 
 #: What FMR did not serve back of the maximal load, and why no plan rule covers it here.
@@ -889,7 +898,9 @@ def test_every_change_fmr_made_to_the_maximal_load_is_accounted_for():
     assert unserved == _MAXIMAL_UNSERVED
     assert unexplained == set()
     assert masked == _MAXIMAL_MASKED
-    assert found == 181
+    # MA_CHILD names concept CHILD and states no representation, so FMR's
+    # respelling of CHILD's start and end times is counted on CHILD alone.
+    assert found == 179
     details = {c.rule for c in plan.changes if c.rule in _DETAIL_RULES}
     assert details == _DETAIL_RULES
 

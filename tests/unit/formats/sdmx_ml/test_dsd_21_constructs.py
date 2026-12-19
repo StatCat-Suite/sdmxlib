@@ -92,8 +92,8 @@ def test_the_id_is_optional_on_the_wire_and_fixed() -> None:
     ("change", "path"),
     [
         pytest.param(
-            lambda a: attrs.evolve(a, representation=sl.Facet(type="String")),
-            "representation",
+            lambda a: attrs.evolve(a, local_representation=sl.Facet(type="String")),
+            "local_representation",
             id="a-representation-other-than-monthday",
         ),
         pytest.param(lambda a: attrs.evolve(a, concept_role=("ROLE",)), "concept_role", id="a-concept-role"),

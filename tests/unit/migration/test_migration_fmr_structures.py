@@ -40,9 +40,10 @@ def _dsd(version: str, codelist: sl.Codelist, dimensions: str = "D") -> sl.DataS
         legacy_is_final=True,
         name={"en": "d"},
         dimensions=[
-            sl.Dimension(id=d, concept=_CONCEPTS.ref_to(d), representation=sl.Ref.to(codelist)) for d in dimensions
+            sl.Dimension(id=d, concept=_CONCEPTS.ref_to(d), local_representation=sl.Ref.to(codelist))
+            for d in dimensions
         ],
-        measures=[sl.Measure(id="OBS", concept=_CONCEPTS.ref_to("OBS"), representation=sl.Facet(type="Double"))],
+        measures=[sl.Measure(id="OBS", concept=_CONCEPTS.ref_to("OBS"), local_representation=sl.Facet(type="Double"))],
     )
 
 
@@ -116,7 +117,7 @@ def _msd(version: str, *attributes: tuple[str, str]) -> sl.MetadataStructure:
         legacy_is_final=True,
         name={"en": "m"},
         attributes=[
-            sl.MetadataAttribute(id=a, concept=_CONCEPTS.ref_to(a), representation=sl.Facet(type=t))
+            sl.MetadataAttribute(id=a, concept=_CONCEPTS.ref_to(a), local_representation=sl.Facet(type=t))
             for a, t in attributes
         ],
     )

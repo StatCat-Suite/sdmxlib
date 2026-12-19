@@ -64,11 +64,11 @@ def _resolved_cs_ref(cs: ConceptScheme) -> Ref[ConceptScheme]:
 
 def _dim_enumerated(id: str, *code_ids: str) -> Dimension:
     cl = _codelist(*code_ids)
-    return Dimension(id=id, representation=_resolved_ref(cl), concept=concept_ref("X"))
+    return Dimension(id=id, local_representation=_resolved_ref(cl), concept=concept_ref("X"))
 
 
 def _dim_text(id: str, text_type: str | None = None) -> Dimension:
-    return Dimension(id=id, representation=Facet(type=text_type), concept=concept_ref("X"))
+    return Dimension(id=id, local_representation=Facet(type=text_type), concept=concept_ref("X"))
 
 
 # ── schema ────────────────────────────────────────────────────────────────────

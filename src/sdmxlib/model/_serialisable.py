@@ -696,10 +696,10 @@ def _check_dsd_21_only(dsd: DataStructure, prefix: str, version: str, issues: li
         if attr.id != REPORTING_YEAR_START_DAY:
             continue
         path = f"{prefix}.attributes[{attr.id}]"
-        if attr.representation != _REPORTING_YEAR_FORMAT or attr.enumeration_format is not None:
+        if attr.local_representation != _REPORTING_YEAR_FORMAT or attr.enumeration_format is not None:
             issues.append(
                 ValidationIssue(
-                    path=f"{path}.representation",
+                    path=f"{path}.local_representation",
                     message="SDMX-ML 2.1 writes this attribute as ReportingYearStartDay, whose representation "
                     "is a MonthDay text format and nothing else",
                 )
@@ -842,10 +842,12 @@ def _check_version_specific(
         *((m, "measures") for m in dsd.measures),
     ]
     for component, kind in components:
-        rep = component.representation
+        # A measure dimension misplaced among the dimensions has only `representation`.
+        field = "local_representation" if hasattr(component, "local_representation") else "representation"
+        rep: object = getattr(component, field)
         if not isinstance(rep, Facet):
             continue
-        path = f"{prefix}.{kind}[{component.id}].representation"
+        path = f"{prefix}.{kind}[{component.id}].{field}"
         if rep.type is not None and str(rep.type) in _COMPONENT_DATATYPE_NOT_IN_21:
             issues.append(
                 ValidationIssue(
@@ -1120,7 +1122,7 @@ def _converted_in_21(path: str, version: str) -> bool:
 def _enumerates(path: str) -> bool:
     """True when a reference's path is an enumeration: a representation, or a representation map's end."""
     field = path.rsplit(".", 1)[-1].split("[", 1)[0]
-    return field in {"representation", "core_representation"} or (
+    return field in {"representation", "local_representation", "core_representation"} or (
         path.startswith("RepresentationMap:") and field in {"sources", "targets"}
     )
 

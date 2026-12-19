@@ -254,7 +254,7 @@ def test_resolve_refs_loads_each_parent_scheme_once_for_dsd(dsd):
             Dimension(
                 id=f"C{i:04d}",
                 concept=Ref[Concept].unresolved(Concept.urn_for(agency="SDMX", scheme="CS_TEST", id=f"C{i:04d}")),
-                representation=Ref[Codelist].unresolved(cl_urn),
+                local_representation=Ref[Codelist].unresolved(cl_urn),
             )
             for i in range(n_components)
         ],
@@ -384,7 +384,9 @@ def test_a_cached_lazy_codelist_does_not_answer_item_refs_one_by_one(make_dsd):
     ]
     h = Hierarchy(id="H_REFS", maintainer="SDMX", version="1.0", name=_NAME, tree=nodes)
     structure = make_dsd(
-        dimensions=[Dimension(id="DIM", concept=concept_ref("DIM"), representation=Ref[Codelist].unresolved(cl.urn))],
+        dimensions=[
+            Dimension(id="DIM", concept=concept_ref("DIM"), local_representation=Ref[Codelist].unresolved(cl.urn))
+        ],
     )
 
     def eager_reads(warm: bool) -> list[str]:
@@ -430,7 +432,9 @@ def test_resolve_refs_loads_distinct_parent_schemes_once_each(dsd):
             Dimension(
                 id=f"D{i}",
                 concept=concept_ref(f"D{i}"),
-                representation=Ref[Codelist].unresolved(Codelist.urn_for(agency="SDMX", id=f"CL_{i}", version="1.0")),
+                local_representation=Ref[Codelist].unresolved(
+                    Codelist.urn_for(agency="SDMX", id=f"CL_{i}", version="1.0")
+                ),
             )
             for i in range(5)
         ],
@@ -482,7 +486,7 @@ def _make_msd(msd_id: str = "MSD_BIG") -> MetadataStructure:
             MetadataAttribute(
                 id=f"ATTR_{i}",
                 concept=concept_ref(f"ATTR_{i}"),
-                representation=Facet(type="String"),
+                local_representation=Facet(type="String"),
                 annotations=Annotations(
                     [Annotation(id=f"A{i}", text=InternationalString(en=f"note {i}"))],
                 ),

@@ -633,7 +633,7 @@ def _dsd():
         maintainer=agency,
         name={"en": "d"},
         dimensions=[
-            Dimension(id="REF_AREA", concept=concept_ref("REF_AREA"), representation=Ref.to(codelist)),
+            Dimension(id="REF_AREA", concept=concept_ref("REF_AREA"), local_representation=Ref.to(codelist)),
             Dimension(id="TIME_PERIOD", concept=concept_ref("TIME_PERIOD")),
         ],
         measures=[Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],
@@ -902,7 +902,7 @@ def plane_with_dsd():
         maintainer="AG",
         version="1.0",
         name={"en": "d"},
-        dimensions=[Dimension(id="REF_AREA", concept=concept, representation=Ref.to(codelist))],
+        dimensions=[Dimension(id="REF_AREA", concept=concept, local_representation=Ref.to(codelist))],
         measures=[Measure(id="OBS_VALUE", concept=concept)],
     )
     with LocalRegistry(":memory:") as registry:

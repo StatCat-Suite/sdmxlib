@@ -47,7 +47,7 @@ def _message(*, with_scheme: bool = True) -> sl.StructureMessage:
         maintainer="AG",
         version="1.0",
         name={"en": "ghg"},
-        dimensions=[sl.Dimension(id="GEO", concept=concepts.ref_to("GEO"), representation=sl.Ref.to(_codes()))],
+        dimensions=[sl.Dimension(id="GEO", concept=concepts.ref_to("GEO"), local_representation=sl.Ref.to(_codes()))],
         measure_dimension=sl.MeasureDimension(
             id="MEASURE", concept=concepts.ref_to("MEASURE"), representation=sl.Ref.to(_measures())
         ),
@@ -60,7 +60,9 @@ def _message(*, with_scheme: bool = True) -> sl.StructureMessage:
             )
         ],
         measures=[
-            sl.Measure(id="OBS_VALUE", concept=concepts.ref_to("OBS_VALUE"), representation=sl.Facet(type="Double"))
+            sl.Measure(
+                id="OBS_VALUE", concept=concepts.ref_to("OBS_VALUE"), local_representation=sl.Facet(type="Double")
+            )
         ],
     )
     flow = sl.Dataflow(id="DF", maintainer="AG", version="1.0", name={"en": "df"}, structure=sl.Ref.to(dsd))

@@ -87,7 +87,13 @@ hierarchical roll-ups.
   the other validators in `_rules.py` check single field values.
 - `DataStructure`, `Dimension`, `TimeDimension`, `MeasureDimension`,
   `Attribute`, `Measure`, `Group`, `AttachmentLevel` and `AttributeUsage`
-  (`datastructure.py`): the DSD and its components.
+  (`datastructure.py`): the DSD and its components. A `Dimension`,
+  `Attribute`, `Measure` or `MetadataAttribute` holds its own representation
+  in `local_representation`, the IM's ``localRepresentation``, and None when
+  it states none. `representation` is the one in effect: the component's
+  own, else its concept's core representation, read through the concept
+  reference on each access. Writers write `local_representation`, and
+  `sl.diff` and equality compare it (GH-622).
 - `Facet`, `DataType`, `SentinelValue`, `to_representation` and
   `enumeration_ref` (`representation.py`): representations. A representation
   is a `Ref[Codelist | ValueList]`, a `Facet`, or `None`. A

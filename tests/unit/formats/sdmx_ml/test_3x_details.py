@@ -213,7 +213,7 @@ def test_a_sentinel_is_refused_on_an_enumeration_or_coding_format() -> None:
             dimensions=[
                 sl.Dimension(
                     id="D",
-                    representation=Ref.to(codelist),
+                    local_representation=Ref.to(codelist),
                     enumeration_format=_with_sentinels(),
                     concept=concept_ref("D"),
                 )

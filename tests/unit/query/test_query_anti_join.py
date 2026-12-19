@@ -52,8 +52,8 @@ def registry():
         version="1.0",
         name={"en": "d"},
         dimensions=[
-            sl.Dimension(id="FREQ", concept=concept_ref("FREQ"), representation=Ref.to(freq)),
-            sl.Dimension(id="GEO", concept=concept_ref("GEO"), representation=Ref.to(geo)),
+            sl.Dimension(id="FREQ", concept=concept_ref("FREQ"), local_representation=Ref.to(freq)),
+            sl.Dimension(id="GEO", concept=concept_ref("GEO"), local_representation=Ref.to(geo)),
             sl.Dimension(id="TIME_PERIOD", concept=concept_ref("TIME_PERIOD")),
         ],
         measures=[sl.Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],

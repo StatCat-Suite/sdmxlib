@@ -88,8 +88,8 @@ _DSD = sl.DataStructure(
     version="1.0",
     name={"en": "d"},
     dimensions=[
-        sl.Dimension(id="FREQ", concept=concept_ref("FREQ"), representation=sl.Ref[sl.Codelist].to(_FREQ)),
-        sl.Dimension(id="GEO", concept=concept_ref("GEO"), representation=sl.Ref[sl.Codelist].to(_GEO)),
+        sl.Dimension(id="FREQ", concept=concept_ref("FREQ"), local_representation=sl.Ref[sl.Codelist].to(_FREQ)),
+        sl.Dimension(id="GEO", concept=concept_ref("GEO"), local_representation=sl.Ref[sl.Codelist].to(_GEO)),
     ],
     time_dimension=TimeDimension(id="TIME_PERIOD", concept=concept_ref("TIME_PERIOD")),
     attributes=[
@@ -97,7 +97,7 @@ _DSD = sl.DataStructure(
             attachment=sl.AttachmentLevel.DATASET,
             id="OBS_STATUS",
             concept=concept_ref("OBS_STATUS"),
-            representation=sl.Ref[sl.Codelist].to(_STATUS),
+            local_representation=sl.Ref[sl.Codelist].to(_STATUS),
         )
     ],
     measures=[sl.Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],

@@ -52,11 +52,13 @@ def test_a_language_difference_is_reported_as_languages():
 
 def test_a_ref_is_equal_by_urn():
     urn = sl.Codelist.urn_for(agency="AG", id="CL", version="1.0.0")
-    one = sl.Dimension(id="D", representation=sl.Ref[sl.Codelist].unresolved(urn))
-    other = sl.Dimension(id="D", representation=sl.Ref.to(_codelist()))
+    one = sl.Dimension(id="D", local_representation=sl.Ref[sl.Codelist].unresolved(urn))
+    other = sl.Dimension(id="D", local_representation=sl.Ref.to(_codelist()))
     assert sl.diff(one, other) == {}
-    moved = sl.Dimension(id="D", representation=sl.Ref[sl.Codelist].unresolved(attrs.evolve(urn, version="2.0.0")))
-    assert list(sl.diff(one, moved)) == ["Dimension.representation"]
+    moved = sl.Dimension(
+        id="D", local_representation=sl.Ref[sl.Codelist].unresolved(attrs.evolve(urn, version="2.0.0"))
+    )
+    assert list(sl.diff(one, moved)) == ["Dimension.local_representation"]
 
 
 def test_a_type_difference_is_reported_as_type():

@@ -71,7 +71,7 @@ def _cases() -> list[tuple[str, SupportsUrn]]:
         maintainer="AG",
         version="1.0",
         name={"en": "d"},
-        dimensions=[sl.Dimension(id="FREQ", concept=concept_ref("FREQ"), representation=sl.Ref.to(codelist))],
+        dimensions=[sl.Dimension(id="FREQ", concept=concept_ref("FREQ"), local_representation=sl.Ref.to(codelist))],
         measures=[sl.Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],
     )
     dataflow = sl.Dataflow(id="DF", maintainer="AG", version="1.0", name={"en": "f"}, structure=sl.Ref.to(dsd))

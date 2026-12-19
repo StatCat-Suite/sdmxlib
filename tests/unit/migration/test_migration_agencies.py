@@ -213,7 +213,7 @@ def _unicef() -> tuple[sl.StructureMessage, sl.Codelist, sl.DataStructure, sl.Co
         maintainer="ESTAT",
         version="1.0.0",
         name={"en": "d"},
-        dimensions=[sl.Dimension(id="D", concept=concepts.ref_to("D"), representation=sl.Ref.to(unicef))],
+        dimensions=[sl.Dimension(id="D", concept=concepts.ref_to("D"), local_representation=sl.Ref.to(unicef))],
     )
     msg = sl.StructureMessage(
         codelists=[unicef, alone], concept_schemes=[concepts], data_structures=[dsd], agency_schemes=[_root("ESTAT")]

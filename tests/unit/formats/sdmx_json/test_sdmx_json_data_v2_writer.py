@@ -160,8 +160,8 @@ def test_empty_stream_emits_parseable_envelope() -> None:
         version="1.0",
         name=InternationalString(en="Test DSD"),
         dimensions=[
-            Dimension(id="FREQ", representation=Ref[Codelist].to(cl_freq), concept=concept_ref("FREQ")),
-            Dimension(id="REF_AREA", representation=Ref[Codelist].to(cl_area), concept=concept_ref("REF_AREA")),
+            Dimension(id="FREQ", local_representation=Ref[Codelist].to(cl_freq), concept=concept_ref("FREQ")),
+            Dimension(id="REF_AREA", local_representation=Ref[Codelist].to(cl_area), concept=concept_ref("REF_AREA")),
         ],
         measures=[Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],
     )

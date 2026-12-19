@@ -689,8 +689,8 @@ _ENTRIES: tuple[_Entry, ...] = (
             carried=_unrepresented_bound(collection, representation, bound),
         )
         for applies_to, collection, representation in (
-            (DataStructure, "attributes", "representation"),
-            (DataStructure, "measures", "representation"),
+            (DataStructure, "attributes", "local_representation"),
+            (DataStructure, "measures", "local_representation"),
             (ConceptScheme, "concepts", "core_representation"),
         )
         for bound in ("min_occurs", "max_occurs")
@@ -1289,13 +1289,13 @@ _ENTRIES: tuple[_Entry, ...] = (
             carried=_sentinels_at(path),
         )
         for cls, path in (
-            (DataStructure, "dimensions[].representation"),
-            (DataStructure, "attributes[].representation"),
-            (DataStructure, "measures[].representation"),
+            (DataStructure, "dimensions[].local_representation"),
+            (DataStructure, "attributes[].local_representation"),
+            (DataStructure, "measures[].local_representation"),
             (DataStructure, "time_dimension.representation"),
             (ConceptScheme, "concepts[].core_representation"),
-            (MetadataStructure, "attributes[].representation"),
-            (MetadataStructure, "attributes[].children[].representation"),
+            (MetadataStructure, "attributes[].local_representation"),
+            (MetadataStructure, "attributes[].children[].local_representation"),
         )
     ),
     # SDMX-ML 2.1's `AnnotationType` has one `AnnotationURL`, unlocalised; 3.x
@@ -1332,9 +1332,9 @@ _ENTRIES: tuple[_Entry, ...] = (
         _Entry(
             targets=("2.1",),
             applies_to=DataStructure,
-            field=f"{kind}[].representation.is_multilingual",
+            field=f"{kind}[].local_representation.is_multilingual",
             reason="SDMX-ML 2.1's SimpleComponentTextFormatType prohibits isMultiLingual",
-            carried=_any_at(f"{kind}[].representation", "is_multilingual"),
+            carried=_any_at(f"{kind}[].local_representation", "is_multilingual"),
         )
         for kind in ("attributes", "measures")
     ),

@@ -31,9 +31,11 @@ _DSD = sl.DataStructure(
     id="DSD",
     maintainer="AG",
     name={"en": "d"},
-    dimensions=[sl.Dimension(id="REF_AREA", concept=_CONCEPTS.ref_to("REF_AREA"), representation=sl.Ref.to(_AREAS))],
+    dimensions=[
+        sl.Dimension(id="REF_AREA", concept=_CONCEPTS.ref_to("REF_AREA"), local_representation=sl.Ref.to(_AREAS))
+    ],
     measures=[
-        sl.Measure(id=c, concept=_CONCEPTS.ref_to(c), representation=sl.Facet(type=t)) for c, t in _TYPES.items()
+        sl.Measure(id=c, concept=_CONCEPTS.ref_to(c), local_representation=sl.Facet(type=t)) for c, t in _TYPES.items()
     ],
 )
 _FLOW = sl.Dataflow(id="F", maintainer="AG", name={"en": "f"}, structure=sl.Ref.to(_DSD))
