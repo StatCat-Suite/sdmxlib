@@ -176,6 +176,38 @@ def test_a_value_the_message_already_holds_is_refused():
     assert "is held by the message and not moved by the mapping" in message
 
 
+def test_a_key_the_message_does_not_hold_redirects_its_references_to_a_held_value():
+    """References to a left-out artefact follow to a held one, which stays as it was."""
+    freq = sl.Codelist.urn_for(agency="SDMX", id="CL_FREQ", version="1.0")
+    area = sl.Codelist.urn_for(agency="TEST", id="CL_AREA", version="1.0")
+    full = _message()
+    msg = attrs.evolve(full, codelists=[c for c in full.codelists if _urn(c) != freq])
+    before = [ref for _, ref in _refs(msg) if ref.urn.owner() == freq]
+    assert len(before) == 2
+
+    redirected = sl.rewrite(msg, {freq: area})
+
+    assert [str(_urn(c)) for c in redirected.codelists] == [str(_urn(c)) for c in msg.codelists]
+    assert [ref for _, ref in _refs(redirected) if ref.urn.owner() == freq] == []
+    followed = [ref for _, ref in _refs(redirected) if ref.urn.owner() == area]
+    assert len(followed) == len([ref for _, ref in _refs(msg) if ref.urn.owner() == area]) + len(before)
+    assert all(ref() is not None for ref in followed)
+
+
+def test_a_redirect_may_share_its_value_with_a_move():
+    """References to a left-out artefact follow a held one to its new URN."""
+    freq = sl.Codelist.urn_for(agency="SDMX", id="CL_FREQ", version="1.0")
+    area = sl.Codelist.urn_for(agency="TEST", id="CL_AREA", version="1.0")
+    moved = attrs.evolve(area, version="2.0.0")
+    full = _message()
+    msg = attrs.evolve(full, codelists=[c for c in full.codelists if _urn(c) != freq])
+
+    redirected = sl.rewrite(msg, {freq: moved, area: moved})
+
+    assert moved in {_urn(c) for c in redirected.codelists}
+    assert [ref for _, ref in _refs(redirected) if ref.urn.owner() in {freq, area}] == []
+
+
 def test_a_value_the_mapping_moves_out_of_the_way_is_allowed():
     """A swap: each target is held, and each is moved, so no two artefacts share one."""
     one = sl.Codelist.urn_for(agency="SDMX", id="CL_FREQ", version="1.0")

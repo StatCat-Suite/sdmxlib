@@ -125,7 +125,9 @@ class Plan:
 
         An answer overrides the policy's for its question. Edits are made in
         one order: leave out, add, set fields, run transforms, then move identities with
-        `sl.rewrite`, so every reference follows. Equal adds of one artefact
+        `sl.rewrite`, so every reference follows. References to an artefact
+        left out by an `Omit` with `Omit.by` name that version, after its own
+        move. Equal adds of one artefact
         make one. Two moves of one artefact
         compose: a rename and a version move make one move. The result is checked as
         writable in the target format.
@@ -195,6 +197,7 @@ class Plan:
             source = add.versioned_as
             if source is not None and source in moves and add.urn not in moves:
                 moves[add.urn] = attrs.evolve(add.urn, version=moves[source].version)
+        _redirect(moves, edits)
         migrated = rewrite(updated, moves, annotation_refs=self.annotation_refs)
         if _is_fmr(self.target):
             source = {str(artefact_urn(artefact)) for artefact in self._msg.all_artefacts()}
@@ -585,9 +588,17 @@ def _movers(questions: Iterable[Question]) -> dict[str, list[str]]:
 def _versions_and_omitted(edits: Iterable[Edit]) -> tuple[dict[str, str], frozenset[str]]:
     """Each artefact *edits* move, by URN as text, to its version, and the URNs, as text, they leave out."""
     listed = list(edits)
-    omitted = frozenset(str(edit.urn) for edit in listed if isinstance(edit, Omit))
+    omitted = frozenset(str(edit.urn) for edit in listed if isinstance(edit, Omit) and edit.by is None)
     moves = _composed([edit for edit in listed if isinstance(edit, Move)])
+    _redirect(moves, listed)
     return {str(old): new.version for old, new in moves.items()}, omitted
+
+
+def _redirect(moves: dict[SdmxUrn[object], SdmxUrn[object]], edits: Iterable[Edit]) -> None:
+    """Map each artefact an `Omit` leaves out in favour of `Omit.by` to that version, after its own move."""
+    for edit in edits:
+        if isinstance(edit, Omit) and (by := edit.by) is not None:
+            moves[edit.urn] = moves.get(by, by)
 
 
 type _Pairs = Iterable[tuple[SdmxUrn[object], SdmxUrn[object]]]

@@ -112,7 +112,21 @@ agreement's by its dataflow's, and a metadata provision agreement's by its
 metadataflow's. Each of these questions lists in
 `depends_on` the keys of the questions whose answers can settle it, and
 `plan.settled(answers)` names those the answers settle, so a workbook can
-show a settled row as answered. One question is left: FMR refuses a
+show a settled row as answered.
+
+A 2.1 registry can hold one artefact at `1.0` and at `1.0.0`, two versions,
+and 3.x numbers `1.0` as `1.0.0`. The plan asks a `version.semantic-clash`
+question for each such `1.0` and recommends no answer, so a person or a
+policy chooses: `keep-legacy` keeps `1.0`, `bump` moves it to the next free
+minor version, `keep-semantic` leaves it out with its references naming
+`1.0.0`, and `omit` leaves it out. `question.differences` lists where the
+two versions disagree, empty when they are equal
+([GH-649](https://github.com/StatCat-Suite/sdmxlib/issues/649)). FMR holds
+the two side by side, and refuses an artefact at a three-part version that
+references a two-part one, so whatever references a kept `1.0` stays at a
+two-part version too.
+
+One question is left: FMR refuses a
 constraint with both a release calendar and cube regions, and the rule
 recommends nothing, since stripping the calendar loses it. Answer it, and
 override the policy for one artefact:

@@ -5,6 +5,15 @@ reads finality from the version itself: ``X.Y.Z`` is final, ``X.Y.Z-draft``
 is not, and the flag is gone. So for each artefact a migration holds:
 
 - **version.semantic** (change): a final ``X.Y`` becomes ``X.Y.0``.
+- **version.semantic-clash** (question): an ``X.Y`` whose ``X.Y.0`` the
+  message holds too, as 2.1 allows: two versions of one artefact. It is
+  kept at ``X.Y``, moved to the next minor version at which the message
+  holds none of the artefact's versions (a draft there when ``X.Y`` is not
+  final), left out with references naming ``X.Y.0``, or left out. The question
+  carries the two versions' differences and recommends none, so a person
+  or a policy decides.
+- **version.semantic-clash** (blocked): two legacy versions, such as ``1``
+  and ``1.0``, that would both become one semantic version.
 - **version.non-final** (question): a non-final ``X.Y`` (``isFinal="false"``,
   or absent, its default) becomes ``X.Y.0-draft``, or ``X.Y.0`` if a person
   decides it is final, or is left out.
@@ -32,10 +41,13 @@ writes none of them with a version.
 """
 
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterable, Iterator, Mapping
+
+import attrs
 
 from sdmxlib.migration._types import Blocked, Change, Move, Omit, Option, Question, RuleEntry, SetField, asked
 from sdmxlib.model._references import collect_refs
+from sdmxlib.model.diff import diff
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.ref import SupportsUrn, artefact_urn
 from sdmxlib.model.rewrite import annotation_urns
@@ -52,6 +64,9 @@ _LEGACY = re.compile(r"^(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*))?\Z")
 
 type Finding = Change | Question | Blocked
 
+#: `attrs.evolve` for an artefact whose class the checker cannot see here.
+_evolve: Callable[..., object] = attrs.evolve
+
 _OMIT = "left out of the result; references to it keep naming its 2.1 version"
 
 #: The version rules, for `rules`.
@@ -62,6 +77,23 @@ CATALOGUE: tuple[RuleEntry, ...] = (
         explanation="A final 2.1 version X.Y becomes X.Y.0, since SDMX 3.0 numbers versions in three parts.",
         produces=("change",),
         source="im",
+    ),
+    RuleEntry(
+        id="version.semantic-clash",
+        title="Legacy and semantic version of one artefact",
+        explanation=(
+            "2.1 can hold an artefact at X.Y and at X.Y.0, and SDMX 3.0 numbers X.Y as X.Y.0, so a person "
+            "decides what X.Y becomes, and two legacy versions that would become one, such as 1 and 1.0, "
+            "block until one has another version."
+        ),
+        produces=("question", "blocked"),
+        source="im",
+        options={
+            "keep-legacy": "stays X.Y, a two-part version 3.x reads as not final",
+            "bump": "moves to the next minor version nothing holds; references follow",
+            "keep-semantic": "left out; references to it name X.Y.0 instead",
+            "omit": _OMIT,
+        },
     ),
     RuleEntry(
         id="version.non-final",
@@ -147,15 +179,43 @@ def findings(msg: StructureMessage, *, annotation_refs: frozenset[str] = frozens
     An annotation of a type in *annotation_refs* whose title is a URN counts as
     a reference, so an artefact only an annotation names is asked about too.
     """
-    held: set[str] = set()
-    for artefact in msg.all_artefacts():
-        urn = _urn_of(artefact)
-        held.add(str(urn))
-        yield from _held(artefact, urn)
-    yield from _external(msg, held, annotation_refs)
+    held = {str(_urn_of(artefact)): artefact for artefact in msg.all_artefacts()}
+    shared = _shared(held)
+    blocked = {urn for urns in shared.values() for urn in urns}
+    bumps: set[str] = set()
+    for text, artefact in held.items():
+        if text in blocked:
+            continue
+        yield from _held(artefact, _urn_of(artefact), held, bumps)
+    for target, urns in shared.items():
+        shown = " and ".join(f"{urn.version}" for urn in map(SdmxUrn.parse, urns))
+        for text in urns:
+            yield Blocked(
+                rule="version.semantic-clash",
+                urn=text,
+                reason=(
+                    f"versions {shown} would all become {SdmxUrn.parse(target).version}; give all but one of "
+                    "them another version with sl.rewrite first"
+                ),
+            )
+    yield from _external(msg, set(held), annotation_refs)
 
 
-def _held(artefact: SupportsUrn, urn: SdmxUrn[object]) -> Iterator[Finding]:
+def _shared(held: Mapping[str, SupportsUrn]) -> dict[str, list[str]]:
+    """Each semantic URN two or more held legacy versions would move to, with theirs."""
+    by_target: dict[str, list[str]] = {}
+    for text in held:
+        urn = SdmxUrn.parse(text)
+        if urn.artefact_class in _UNVERSIONED or not _LEGACY.match(urn.version):
+            continue
+        by_target.setdefault(str(_at(urn, _semantic(urn.version))), []).append(text)
+    return {target: urns for target, urns in by_target.items() if len(urns) > 1}
+
+
+def _held(
+    artefact: SupportsUrn, urn: SdmxUrn[object], held: Mapping[str, SupportsUrn], bumps: set[str]
+) -> Iterator[Finding]:
+    """The findings for one held artefact; a clash's bump is added to *bumps*, so the next one skips it."""
     version = urn.version
     if urn.artefact_class in _UNVERSIONED:
         if urn.artefact_class == "OrganisationUnitScheme" and version != "1.0":
@@ -195,6 +255,9 @@ def _held(artefact: SupportsUrn, urn: SdmxUrn[object]) -> Iterator[Finding]:
             yield _semantic_non_final(urn)
         return
     semantic = _semantic(version)
+    if str(_at(urn, semantic)) in held:
+        yield _clash(artefact, urn, held, bumps, final=bool(flag))
+        return
     if flag:
         yield Change(
             rule="version.semantic",
@@ -207,26 +270,107 @@ def _held(artefact: SupportsUrn, urn: SdmxUrn[object]) -> Iterator[Finding]:
         )
         return
     draft = f"{semantic}-draft"
+    # An option is offered only where its version is free: the message can
+    # hold the artefact at X.Y.0 as well.
+    options = [
+        Option(
+            id="draft",
+            consequence=f"moves to {draft}, a draft as in 2.1; references follow",
+            edits=(Move(old=urn, new=_at(urn, draft)),),
+        ),
+        Option(
+            id="final",
+            consequence=f"moves to {semantic}, final from now on; references follow",
+            edits=(Move(old=urn, new=_at(urn, semantic)),),
+        ),
+    ]
+    free = [
+        option
+        for option, version_ in zip(options, (draft, semantic), strict=True)
+        if str(_at(urn, version_)) not in held
+    ]
     yield Question(
         key=f"version.non-final@{urn}",
         rule="version.non-final",
         urn=str(urn),
         question=f"{urn.agency}:{urn.id}({version}) is not final in 2.1. Which 3.x version does it move to?",
+        options=(*free, _omit(urn)),
+        recommended="draft" if any(option.id == "draft" for option in free) else None,
+    )
+
+
+def _clash(
+    artefact: SupportsUrn, urn: SdmxUrn[object], held: Mapping[str, SupportsUrn], bumps: set[str], *, final: bool
+) -> Question:
+    """The question for *urn* at ``X.Y`` whose ``X.Y.0`` *held* holds too; a bump of one not *final* is a draft."""
+    semantic = _at(urn, _semantic(urn.version))
+    other = held[str(semantic)]
+    differences = diff(_comparable(artefact), _comparable(other), ids=True)
+    bumped = _bumped(urn, [*held, *bumps], final=final)
+    bumps.add(str(bumped))
+    kind = "the next minor version" if final else "a draft of the next minor version"
+    # The held X.Y.0 may be asked about itself, when 2.1 marks it not final.
+    flag: bool | None = getattr(other, "legacy_is_final", None)
+    who = f"{urn.agency}:{urn.id}"
+    same = "the two are equal" if not differences else f"they differ in {len(differences)} place(s)"
+    return Question(
+        key=f"version.semantic-clash@{urn}",
+        rule="version.semantic-clash",
+        urn=str(urn),
+        question=(
+            f"{who} is held at {urn.version} and at {semantic.version}, and 3.x numbers {urn.version} as "
+            f"{semantic.version}; {same}. Which version does {who}({urn.version}) become?"
+        ),
         options=(
             Option(
-                id="draft",
-                consequence=f"moves to {draft}, a draft as in 2.1; references follow",
-                edits=(Move(old=urn, new=_at(urn, draft)),),
+                id="keep-legacy",
+                consequence=(
+                    f"stays {urn.version}, a two-part version 3.x reads as not final; what references it keeps "
+                    "a two-part reference, which FMR refuses from a semantic version"
+                ),
+                edits=(),
             ),
             Option(
-                id="final",
-                consequence=f"moves to {semantic}, final from now on; references follow",
-                edits=(Move(old=urn, new=_at(urn, semantic)),),
+                id="bump",
+                consequence=f"moves to {bumped.version}, {kind} nothing holds; references follow",
+                edits=(Move(old=urn, new=bumped),),
+            ),
+            Option(
+                id="keep-semantic",
+                consequence=(
+                    f"left out; references to it name {semantic.version} instead, losing what only {urn.version} holds"
+                ),
+                edits=(Omit(urn=urn, by=semantic),),
             ),
             _omit(urn),
         ),
-        recommended="draft",
+        depends_on=(f"version.semantic-non-final@{semantic}",) if flag is False else (),
+        differences=differences,
     )
+
+
+def _comparable(artefact: SupportsUrn) -> object:
+    """*artefact* without its version and its 2.1 isFinal flag, so two versions compare on content."""
+    if hasattr(artefact, "legacy_is_final"):
+        return _evolve(artefact, version="0", legacy_is_final=None)
+    return _evolve(artefact, version="0")
+
+
+def _bumped(urn: SdmxUrn[object], held: Iterable[str], *, final: bool) -> SdmxUrn[object]:
+    """*urn* at the first minor version above its own at which *held* names none of its versions, in any form."""
+    major, minor, _ = _semantic(urn.version).split(".")
+    taken: set[int] = set()
+    for text in held:
+        other = SdmxUrn.parse(text)
+        if (other.artefact_class, other.agency, other.id) != (urn.artefact_class, urn.agency, urn.id):
+            continue
+        parts = _semantic(other.version.split("-")[0]).split(".")
+        if parts[0] == major:
+            taken.add(int(parts[1]))
+    step = int(minor) + 1
+    while step in taken:
+        step += 1
+    return _at(urn, f"{major}.{step}.0" + ("" if final else "-draft"))
 
 
 def _semantic_non_final(urn: SdmxUrn[object]) -> Question:

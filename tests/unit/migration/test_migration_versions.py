@@ -6,7 +6,7 @@ import attrs
 import pytest
 
 import sdmxlib as sl
-from sdmxlib.migration import Plan, Question, Target, _fmr_refusals
+from sdmxlib.migration import Move, Omit, Plan, Question, Target, _fmr_refusals
 from sdmxlib.model._references import collect_refs
 from tests.support import repo
 from tests.support.roundtrip import structure_schema
@@ -243,6 +243,10 @@ def _every_rule() -> sl.StructureMessage:
             _codelist("1.0", agency="DRAFT"),
             _codelist("1.0.0", legacy_is_final=False, agency="SEMVER"),
             _codelist("1.03", agency="OLD"),
+            _codelist("1.0", legacy_is_final=True, agency="CLASH"),
+            _codelist("1.0.0", agency="CLASH"),
+            _codelist("1", legacy_is_final=True, agency="TWICE"),
+            _codelist("1.0", legacy_is_final=True, agency="TWICE"),
         ],
         dataflows=[flow],
         organisation_unit_schemes=[
@@ -255,7 +259,8 @@ def test_every_version_rule_fires():
     """Exact, so a rule added without a case here, or one that stops firing, fails."""
     assert _rules(sl.migration.plan(_every_rule(), target=_TARGET)) == {
         "version.semantic": 2,
-        "version.is-final-dropped": 3,
+        "version.semantic-clash": 3,
+        "version.is-final-dropped": 4,
         "version.non-final": 1,
         "version.semantic-non-final": 1,
         "version.2.1-only": 1,
@@ -313,3 +318,148 @@ def test_the_annotation_follows_the_answer():
     migrated = plan.apply({f"version.external@{_MSD}": "final"}).message
     titles = {a.title for d in migrated.data_structures for a in d.annotations}
     assert titles == {str(attrs.evolve(_MSD, version="1.2.0"))}
+
+
+# ── A legacy and a semantic version of one artefact ───────────────────────
+
+
+def _named(version: str, langs: tuple[str, ...], *, legacy_is_final: bool | None = True) -> sl.Codelist:
+    """CL at *version*, its code named in each of *langs*."""
+    return sl.Codelist(
+        id="CL",
+        maintainer="A",
+        name={"en": "cl"},
+        version=version,
+        legacy_is_final=legacy_is_final,
+        codes=[sl.Code(id="X", name={lang: f"x {lang}" for lang in langs})],
+    )
+
+
+def _pair(
+    *extra: sl.Codelist, legacy: tuple[str, ...] = ("en",), semantic: tuple[str, ...] = ("en",)
+) -> sl.StructureMessage:
+    """CL at 1.0 and at 1.0.0, and a final concept scheme whose concept takes CL(1.0)."""
+    held = _named("1.0", legacy)
+    scheme = sl.ConceptScheme(
+        id="CS",
+        maintainer="A",
+        name={"en": "cs"},
+        version="1.0",
+        legacy_is_final=True,
+        concepts=[sl.Concept(id="C", name={"en": "c"}, core_representation=sl.Ref.to(held))],
+    )
+    return sl.StructureMessage(codelists=[held, _named("1.0.0", semantic), *extra], concept_schemes=[scheme])
+
+
+def _clash(plan: Plan) -> Question:
+    (question,) = [q for q in plan.questions if q.rule == "version.semantic-clash"]
+    return question
+
+
+def _taken(msg: sl.StructureMessage) -> tuple[list[str], str]:
+    """The codelist versions *msg* holds, and the URN its concept's representation names."""
+    (scheme,) = msg.concept_schemes
+    representation = scheme.concepts[0].core_representation
+    assert isinstance(representation, sl.Ref)
+    return sorted(c.version for c in msg.codelists), str(representation.urn)
+
+
+def _cl(version: str) -> str:
+    return str(sl.Codelist.urn_for(agency="A", id="CL", version=version))
+
+
+def test_a_held_semantic_version_turns_the_move_into_a_question_with_no_recommendation():
+    plan = sl.migration.plan(_pair(), target=_TARGET)
+    question = _clash(plan)
+    assert question.urn == _cl("1.0")
+    assert question.recommended is None
+    assert question.answer is None
+    assert question.differences == {}
+    assert "the two are equal" in question.question
+    assert [o.id for o in question.options] == ["keep-legacy", "bump", "keep-semantic", "omit"]
+    assert [c.urn for c in plan.changes if c.rule == "version.semantic"] == [
+        str(sl.ConceptScheme.urn_for(agency="A", id="CS", version="1.0"))
+    ]
+    with pytest.raises(ValueError, match=r"1 question\(s\) open: version.semantic-clash@"):
+        plan.apply()
+
+
+def test_the_question_carries_what_the_two_versions_disagree_on():
+    question = _clash(sl.migration.plan(_pair(semantic=("en", "fr")), target=_TARGET))
+    assert question.differences == {"Codelist.codes[X].name (languages)": "['en'] → ['en', 'fr']"}
+    assert "they differ in 1 place(s)" in question.question
+
+
+@pytest.mark.parametrize(
+    ("answer", "versions", "named"),
+    [
+        ("keep-legacy", ["1.0", "1.0.0"], "1.0"),
+        ("bump", ["1.0.0", "1.1.0"], "1.1.0"),
+        ("keep-semantic", ["1.0.0"], "1.0.0"),
+        ("omit", ["1.0.0"], "1.0"),
+    ],
+)
+def test_each_answer_applies_and_the_reference_follows(answer: str, versions: list[str], named: str):
+    plan = sl.migration.plan(_pair(), target=_TARGET)
+    applied = plan.apply({_clash(plan).key: answer})
+    assert _taken(applied.message) == (versions, _cl(named))
+
+
+def test_keep_semantic_leaves_the_legacy_version_out_and_its_references_resolve():
+    plan = sl.migration.plan(_pair(), target=_TARGET)
+    applied = plan.apply({_clash(plan).key: "keep-semantic"})
+    fate = applied.fates[_cl("1.0")]
+    assert (fate.kind, fate.new_urn, fate.rule) == ("omitted", None, "version.semantic-clash")
+    (scheme,) = applied.message.concept_schemes
+    representation = scheme.concepts[0].core_representation
+    assert isinstance(representation, sl.Ref)
+    assert representation() is applied.message.codelists[0]
+
+
+def test_bump_skips_a_minor_version_held_or_moved_to():
+    """1.1 is held and moves to 1.1.0, so the bump takes 1.2.0."""
+    plan = sl.migration.plan(_pair(_named("1.1", ("en",))), target=_TARGET)
+    (bump,) = [o for o in _clash(plan).options if o.id == "bump"]
+    assert bump.edits == (Move(old=sl.SdmxUrn.parse(_cl("1.0")), new=sl.SdmxUrn.parse(_cl("1.2.0"))),)
+    applied = plan.apply({_clash(plan).key: "bump"})
+    assert _taken(applied.message) == (["1.0.0", "1.1.0", "1.2.0"], _cl("1.2.0"))
+
+
+def test_a_policy_answers_every_clash():
+    plan = sl.migration.plan(_pair(), target=_TARGET, policy={"version.semantic-clash": "keep-semantic"})
+    assert plan.open == ()
+    assert _taken(plan.apply().message) == (["1.0.0"], _cl("1.0.0"))
+
+
+def test_a_non_final_version_with_a_held_semantic_one_is_a_clash_and_bumps_to_a_draft():
+    msg = _pair()
+    msg = attrs.evolve(msg, codelists=[_named("1.0", ("en",), legacy_is_final=None), *msg.codelists[1:]])
+    plan = sl.migration.plan(msg, target=_TARGET)
+    assert not [q for q in plan.questions if q.rule == "version.non-final"]
+    applied = plan.apply({_clash(plan).key: "bump"})
+    assert _taken(applied.message) == (["1.0.0", "1.1.0-draft"], _cl("1.1.0-draft"))
+
+
+def test_keep_semantic_follows_the_semantic_version_to_its_draft():
+    """A held 1.0.0 2.1 marks not final is asked about too; references follow it to 1.0.0-draft."""
+    msg = _pair()
+    msg = attrs.evolve(msg, codelists=[msg.codelists[0], _named("1.0.0", ("en",), legacy_is_final=False)])
+    plan = sl.migration.plan(msg, target=_TARGET)
+    clash = _clash(plan)
+    assert clash.depends_on == (f"version.semantic-non-final@{_cl('1.0.0')}",)
+    applied = plan.apply({clash.key: "keep-semantic", clash.depends_on[0]: "draft"})
+    assert _taken(applied.message) == (["1.0.0-draft"], _cl("1.0.0-draft"))
+
+
+def test_two_legacy_versions_that_become_one_are_blocked():
+    msg = sl.StructureMessage(codelists=[_named("1", ("en",)), _named("1.0", ("en",))])
+    plan = sl.migration.plan(msg, target=_TARGET)
+    assert sorted(b.urn for b in plan.blocked) == [_cl("1"), _cl("1.0")]
+    assert {b.reason for b in plan.blocked} == {
+        "versions 1 and 1.0 would all become 1.0.0; give all but one of them another version with sl.rewrite first"
+    }
+
+
+def test_an_omit_in_favour_of_another_artefact_is_refused():
+    with pytest.raises(ValueError, match=r"it must be .*CL\(1.0\) at another version"):
+        Omit(urn=sl.SdmxUrn.parse(_cl("1.0")), by=sl.SdmxUrn.parse(_cl("1.0.0").replace("A:CL", "A:OTHER")))
