@@ -96,11 +96,15 @@ and, for an FMR target, the FMR rules
   an option that moves or leaves out its referrer or a target it names. `Blocked.holds` lists the source
   artefacts a block holds back beside its own URN.
 - `Move`, `SetField`, `Omit` and their union `Edit` (`_types.py`): what a
-  `Change` or `Option` does when applied.
+  `Change` or `Option` does when applied. `Omit.by` names the same artefact
+  at another version, which references to the left-out one name instead.
+  `Question.differences` holds the `sl.diff` paths of the two artefacts a
+  question weighs.
 - The version rules (`_versions.py`): `version.semantic`,
-  `version.is-final-dropped` (changes); `version.non-final`,
-  `version.semantic-non-final`, `version.external` (questions);
-  `version.2.1-only`, `version.unit-scheme` (blocked). The module docstring
+  `version.is-final-dropped` (changes); `version.semantic-clash`,
+  `version.non-final`, `version.semantic-non-final`, `version.external`
+  (questions); `version.semantic-clash`, `version.2.1-only`,
+  `version.unit-scheme` (blocked). The module docstring
   states each.
 - The structure rules (`_structure.py`): `format.dropped`,
   `format.converted`, `metadataflow.targets`, `msd.target-layer` (changes);
@@ -221,7 +225,13 @@ and, for an FMR target, the FMR rules
   `fmr.id-case`'s rename and the version rule's `1.0.0` make one move;
   where two change the same part, a chosen option's overrides a change's,
   so `fmr.next-major`'s `2.0.0` wins over the version rule's `1.1.0`. Through `sl.rewrite`, every reference, item reference and
-  `Link.urn` follows a move. It ends with `check_serialisable` for
+  `Link.urn` follows a move. References to an artefact an `Omit` with `by`
+  leaves out name `by`, after any move of `by`.
+- The version rules plan no two artefacts onto one URN, whatever the answers:
+  a move onto a version the message holds is a `version.semantic-clash`
+  question with no recommended option, and each of its bumps takes a minor
+  version no other holds or bumps to
+  (`tests/unit/migration/test_properties_migration_versions.py`). It ends with `check_serialisable` for
   `target.version` and `target.allow`.
 - `apply` refuses an answer to a question the plan does not hold, an option a
   question does not take, and an open question unless `partial=True`; `plan`

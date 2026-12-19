@@ -428,7 +428,9 @@ def rewrite(msg: StructureMessage, mapping: UrnMap, *, annotation_refs: Collecti
     naming one: annotation text is opaque in the IM, so which annotations
     hold references is the creator's convention (.Stat's ``METADATA``). A key *msg*
     does not hold still redirects the references to it, for artefacts held
-    elsewhere that a migration re-versions too.
+    elsewhere that a migration re-versions too. Its value may be an artefact
+    *msg* holds: the references then follow to that artefact, as when a
+    migration leaves one version out in favour of another.
 
     The result's references are bound to the result, so following one finds
     the rewritten artefact. *msg* is left as it was.
@@ -444,9 +446,9 @@ def rewrite(msg: StructureMessage, mapping: UrnMap, *, annotation_refs: Collecti
     Raises:
         ValidationError: Accumulated over the whole mapping and message:
             a key or value that is an item URN or names no one version, a
-            value of another class than its key, two keys mapped to one URN, a
+            value of another class than its key, two keys *msg* holds mapped to one URN, a
             value that is the URN of an artefact *msg* holds and the mapping
-            does not move, and a reference with no exact version (`latest`,
+            does not move when *msg* holds the key's artefact too, and a reference with no exact version (`latest`,
             `1.0+.0`) to an artefact whose id or agency the mapping changes.
 
     Example:
@@ -493,6 +495,7 @@ def _check_mapping(msg: StructureMessage, mapping: UrnMap) -> dict[str, SdmxUrn[
     issues: list[ValidationIssue] = []
     table: dict[str, SdmxUrn[object]] = {}
     claimed: dict[str, str] = {}
+    held = {str(artefact_urn(artefact)) for artefact in msg.all_artefacts()}
     for old, new in mapping.items():
         path = f"rewrite[{old}]"
         sides = (("key", old), ("value", new))
@@ -510,19 +513,20 @@ def _check_mapping(msg: StructureMessage, mapping: UrnMap) -> dict[str, SdmxUrn[
             continue
         if old == new:
             continue
-        before = claimed.setdefault(str(new), str(old))
+        # Only the artefacts *msg* holds can come to share a URN; a key it
+        # does not hold redirects references, wherever the others go.
+        before = claimed.setdefault(str(new), str(old)) if str(old) in held else str(old)
         if before != str(old):
             issues.append(ValidationIssue(path=path, message=f"{before} and {old} are both mapped to {new}"))
             continue
         table[str(old)] = new
-    held = {str(artefact_urn(artefact)) for artefact in msg.all_artefacts()}
     issues.extend(
         ValidationIssue(
             path=f"rewrite[{old}]",
             message=f"{new} is held by the message and not moved by the mapping, so two artefacts would share it",
         )
         for old, new in table.items()
-        if str(new) in held and str(new) not in table
+        if old in held and str(new) in held and str(new) not in table
     )
     if issues:
         raise ValidationError(issues)

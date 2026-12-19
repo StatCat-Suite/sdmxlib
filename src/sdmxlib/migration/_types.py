@@ -50,9 +50,27 @@ class SetField:
 
 @frozen
 class Omit:
-    """Leave the artefact at `urn` out of the result."""
+    """Leave the artefact at `urn` out of the result.
+
+    Attributes:
+        urn: The artefact left out.
+        by: The same artefact at another version, which references to `urn`
+            name instead, following any move of its own; None leaves them
+            naming `urn`.
+    """
 
     urn: SdmxUrn[object]
+    by: SdmxUrn[object] | None = None
+
+    def __attrs_post_init__(self) -> None:
+        by = self.by
+        if by is not None and (by.artefact_class, by.agency, by.id) != (
+            self.urn.artefact_class,
+            self.urn.agency,
+            self.urn.id,
+        ):
+            msg = f"Omit(by={by}): it must be {self.urn} at another version"
+            raise ValueError(msg)
 
 
 @frozen
@@ -157,6 +175,10 @@ class Question:
         recommended: The id of the option to pick when in doubt, or None
             when the plan has no basis to recommend one.
         answer: The option id the plan's policy gave, or None while open.
+        differences: Where the two artefacts a question weighs disagree, as
+            `sl.diff` paths with ``ids=True``, so whoever answers sees what
+            each option keeps; empty for a question about one artefact, and
+            for two that agree.
         depends_on: The keys of the questions the plan judged this one on:
             each has an option that moves or leaves out an artefact this one
             asks about. Empty for a question judged on the message alone.
@@ -172,6 +194,7 @@ class Question:
     recommended: str | None = None
     answer: str | None = None
     depends_on: tuple[str, ...] = field(default=(), converter=tuple)
+    differences: Mapping[str, str] = field(factory=dict, converter=dict)
 
     def option(self, option_id: str) -> Option:
         """The option with this id.
