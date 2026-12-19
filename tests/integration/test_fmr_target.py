@@ -590,6 +590,21 @@ def test_a_multilingual_bare_text_format_is_served_as_no_representation():
     assert isinstance(concepts["M_LEN"].core_representation, sl.Facet)
 
 
+def test_a_dimensions_bare_text_format_is_served_as_no_representation():
+    """FMR drops a dimension's bare String as it does an attribute's; one with a length it serves as sent."""
+    # The FMR finding is in GH-623.
+    plan = _plan("read-back-dimension-bare.xml")
+    bare = {(c.urn.rsplit("=", 1)[1], c.path) for c in plan.changes if c.rule == "fmr.bare-text-format"}
+    assert bare == {("AG:DSD_BARE(1.0.0)", "dimensions[D_STR].representation")}
+    assert not [c for c in plan.changes if c.rule == "fmr.monolingual" and c.path.startswith("dimensions[")]
+    sent = _read("read-back-dimension-bare.xml").data_structures["AG:DSD_BARE"]
+    served = _read("back/AG-ml30.xml").data_structures["AG:DSD_BARE"]
+    assert served.dimensions["D_STR"].representation is None
+    assert isinstance(sent.dimensions["D_STR"].representation, sl.Facet)
+    # The discrimination: a dimension's String with a length keeps its text format.
+    assert served.dimensions["D_LEN"].representation == sent.dimensions["D_LEN"].representation
+
+
 def test_fmr_serves_each_metadata_attribute_bound_as_sent_but_one():
     """With maxOccurs written out, FMR keeps every bound but 0..unbounded with no representation."""
     # The FMR finding is in GH-443.

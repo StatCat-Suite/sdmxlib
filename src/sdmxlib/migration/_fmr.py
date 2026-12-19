@@ -49,8 +49,9 @@ will do before anything is sent:
   multilingual. A dimension's TextFormat has no such flag.
 - **fmr.bare-text-format** (change, no edit): FMR drops a TextFormat that
   says nothing but its multilinguality, a bare String, whether multilingual
-  or not, from each of those four places, so the representation is served
-  as none. A String with a facet, such as a length, is served as sent.
+  or not, from each of those four places and from a dimension, so the
+  representation is served as none. A String with a facet, such as a
+  length, is served as sent.
 - **fmr.min-occurs** (change, no edit): FMR serves a metadata attribute it
   holds with no representation, sent so or by ``fmr.bare-text-format``, at
   ``0..unbounded`` as ``1..unbounded``. Every other recorded bound, ``0..1``
@@ -715,19 +716,15 @@ def _related_measures(msg: StructureMessage) -> Iterator[Finding]:
 
 def _text_formats(msg: StructureMessage) -> Iterator[Finding]:
     """`fmr.monolingual` and `fmr.bare-text-format`, for each text format FMR serves changed."""
+    for dsd in msg.data_structures:
+        for dimension in dsd.dimensions:
+            if isinstance(dimension.representation, Facet) and _bare(dimension.representation):
+                yield _bare_change(_urn(dsd), f"dimensions[{dimension.id}].representation")
     for urn, path, representation in _representations(msg):
         if not isinstance(representation, Facet):
             continue
         if _bare(representation):
-            yield Change(
-                rule="fmr.bare-text-format",
-                urn=str(urn),
-                path=path,
-                before="Facet",
-                after=None,
-                reason="FMR drops a bare String TextFormat, multilingual or not, and serves no representation",
-                edits=(),
-            )
+            yield _bare_change(urn, path)
         elif not representation.is_multilingual:
             yield Change(
                 rule="fmr.monolingual",
@@ -738,6 +735,18 @@ def _text_formats(msg: StructureMessage) -> Iterator[Finding]:
                 reason="FMR drops a TextFormat's isMultiLingual='false', and 3.0 reads one with none as multilingual",
                 edits=(),
             )
+
+
+def _bare_change(urn: SdmxUrn[object], path: str) -> Change:
+    return Change(
+        rule="fmr.bare-text-format",
+        urn=str(urn),
+        path=path,
+        before="Facet",
+        after=None,
+        reason="FMR drops a bare String TextFormat, multilingual or not, and serves no representation",
+        edits=(),
+    )
 
 
 def _representations(msg: StructureMessage) -> Iterator[tuple[SdmxUrn[object], str, object]]:
