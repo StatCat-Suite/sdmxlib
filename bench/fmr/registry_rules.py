@@ -658,6 +658,30 @@ def _read_back() -> StructureMessage:
     return StructureMessage(concept_schemes=[concepts], codelists=[codes], data_structures=[dsd])
 
 
+def _bare_dimension() -> StructureMessage:
+    """A DSD with a dimension whose TextFormat is a bare String, and one with a length beside it."""
+    concepts = ConceptScheme(
+        id="CS_BARE",
+        maintainer=_AGENCY,
+        version="1.0.0",
+        name={"en": "bare"},
+        concepts=[Concept(id=c, name={"en": c}) for c in ("D_STR", "D_LEN", "TIME_PERIOD", "OBS")],
+    )
+    dsd = DataStructure(
+        id="DSD_BARE",
+        maintainer=_AGENCY,
+        version="1.0.0",
+        name={"en": "bare"},
+        dimensions=[
+            Dimension(id="D_STR", concept=concepts.ref_to("D_STR"), representation=Facet(type="String")),
+            Dimension(id="D_LEN", concept=concepts.ref_to("D_LEN"), representation=Facet(type="String", max_length=4)),
+        ],
+        time_dimension=TimeDimension(concept=concepts.ref_to("TIME_PERIOD")),
+        measures=[Measure(id="OBS", concept=concepts.ref_to("OBS"), representation=Facet(type="Double"))],
+    )
+    return StructureMessage(concept_schemes=[concepts], data_structures=[dsd])
+
+
 def _multilingual() -> StructureMessage:
     """Each text format `_read_back` sends monolingual, sent multilingual.
 
@@ -1217,6 +1241,8 @@ def steps() -> list[tuple[str, bytes]]:
         ),
         ("read-back", _sent(_read_back())),
         ("read-back-multilingual", _sent(_multilingual())),
+        # A dimension's bare String TextFormat (GH-623).
+        ("read-back-dimension-bare", _sent(_bare_dimension())),
         ("read-back-occurrences", _sent(_occurrences())),
         # The same bounds as `to_xml` writes them by default, minimal: FMR
         # reads an absent maxOccurs as unbounded.
