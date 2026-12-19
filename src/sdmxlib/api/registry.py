@@ -312,9 +312,11 @@ class RestRegistry:
         #: Guards `_settled`'s writes: two threads evicting at capacity pick
         #: the same oldest key, and the second `del` raises `KeyError`.
         self._settled_lock = threading.Lock()
-        #: What the provider served and the reader refused, by URN —
-        #: so `get` of one says why rather than that it does not exist.
-        self._refused: dict[str, Refusal] = {}
+        #: What the provider served and the reader refused, by (class,
+        #: agency, id) and then URN, so `get` of one says why rather than
+        #: that it does not exist, reading only that artefact's refusals.
+        #: It lives as long as the registry, as the artefacts it accepted do.
+        self._refused: dict[tuple[str, str, str], dict[str, Refusal]] = {}
         #: Store this registry created for `query` when no `store`
         #: was supplied. Owned here, so closed here.
         self._query_store_owned: LocalRegistry | None = None
@@ -411,9 +413,11 @@ class RestRegistry:
         A registry's document is read artefact by artefact: one that
         contradicts the schema, or breaks a rule `add` enforces, is left out
         and the rest are read, so one bad DSD does not cost a bulk fetch every
-        other. `get` of a refused artefact raises with its reason.
+        other. `get` of a refused artefact raises with its reason. Every
+        refusal is kept for the registry's lifetime, as every artefact it
+        accepted is.
         """
-        return tuple(self._refused.values())
+        return tuple(refusal for versions in tuple(self._refused.values()) for refusal in tuple(versions.values()))
 
     def close(self) -> None:
         """Close the HTTP client, and the query store if this registry made one.
@@ -465,7 +469,9 @@ class RestRegistry:
         ingested.
         """
         for refusal in msg.refused:
-            self._refused[refusal.urn] = refusal
+            refused = SdmxUrn.parse(refusal.urn)
+            key = (refused.artefact_class, refused.agency, refused.id)
+            self._refused.setdefault(key, {})[refusal.urn] = refusal
         self._registry.add_all(msg.all_artefacts())
         self._session.ingest(self._stored(msg), completeness=completeness)
         if self._store is not None:
@@ -499,16 +505,15 @@ class RestRegistry:
         """Raise naming why, if the artefact `urn` names was served and refused.
 
         A `latest` URN names no version, so it matches a refusal of any
-        version of the same artefact. It reads a snapshot, since `_absorb` on
-        another thread may be adding a refusal.
+        version of the same artefact. It reads a snapshot of that artefact's
+        refusals alone, since `_absorb` on another thread may be adding one.
 
         Raises:
             SdmxConformanceError: If `urn` names a refused artefact.
         """
-        for refusal in tuple(self._refused.values()):
+        for refusal in tuple(self._refused.get((urn.artefact_class, urn.agency, urn.id), {}).values()):
             refused = SdmxUrn.parse(refusal.urn)
-            same = (refused.artefact_class, refused.agency, refused.id) == (urn.artefact_class, urn.agency, urn.id)
-            if same and urn.version in {"latest", refused.version}:
+            if urn.version in {"latest", refused.version}:
                 detail = f"{refusal.urn} was served and refused: {refusal.reason}"
                 raise SdmxConformanceError(refusal.artefact_class, detail, refused=(refusal,))
 

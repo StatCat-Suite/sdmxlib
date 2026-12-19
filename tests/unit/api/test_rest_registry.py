@@ -10,6 +10,7 @@ import sdmxlib as sl
 from sdmxlib.api.client import SdmxClient
 from sdmxlib.api.providers import Provider, ProviderInfo
 from sdmxlib.api.resources import RESOURCES_21, RESOURCES_30
+from sdmxlib.api.session import Completeness
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.in_memory_registry import InMemoryRegistry
 from tests.support.narrow import present
@@ -436,3 +437,38 @@ def test_fmr_registry_reads_the_api_its_endpoint_path_serves(endpoint: str | Non
     registry = sl.FmrRegistry() if endpoint is None else sl.FmrRegistry(endpoint)
     with registry as fmr:
         assert fmr._client._resource_url("Codelist", "AG", "CL", "1.0.0") == url
+
+
+def _refusals(*urns: sl.SdmxUrn[object]) -> sl.StructureMessage:
+    return sl.StructureMessage(
+        refused=tuple(sl.Refusal(artefact_class=urn.artefact_class, urn=str(urn), reason="bad") for urn in urns)
+    )
+
+
+def test_a_lookup_reads_only_the_asked_artefacts_refusals(monkeypatch: pytest.MonkeyPatch):
+    """With 500 other artefacts refused, a lookup parses the asked one's two refusals and no more."""
+    others = [sl.Codelist.urn_for(agency="ECB", id=f"CL_{n}", version="1.0") for n in range(500)]
+    mine = [sl.Codelist.urn_for(agency="ECB", id="CL_MINE", version=v) for v in ("1.0", "2.0")]
+    with sl.RestRegistry("https://example.test/service", id="ECB") as reg:
+        reg._absorb(_refusals(*others, *mine), completeness=Completeness.UNRESOLVED)
+        parsed: list[str] = []
+        real = sl.SdmxUrn.parse
+
+        def counting(text: str) -> sl.SdmxUrn[object]:
+            parsed.append(text)
+            return real(text)
+
+        monkeypatch.setattr(sl.SdmxUrn, "parse", staticmethod(counting))
+        reg._raise_if_refused(sl.Codelist.urn_for(agency="ECB", id="CL_MINE", version="3.0"))
+        assert sorted(parsed) == sorted(str(urn) for urn in mine)
+        assert len(reg.refused) == 502
+
+
+def test_a_refused_artefact_raises_at_its_version_and_at_latest():
+    refused = sl.Codelist.urn_for(agency="ECB", id="CL_BAD", version="1.0")
+    with sl.RestRegistry("https://example.test/service", id="ECB") as reg:
+        reg._absorb(_refusals(refused), completeness=Completeness.UNRESOLVED)
+        for asked in (refused, sl.Codelist.urn_for(agency="ECB", id="CL_BAD")):
+            with pytest.raises(sl.SdmxConformanceError, match="was served and refused: bad"):
+                reg._raise_if_refused(asked)
+        reg._raise_if_refused(sl.Codelist.urn_for(agency="ECB", id="CL_BAD", version="2.0"))
