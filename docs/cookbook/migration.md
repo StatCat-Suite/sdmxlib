@@ -266,6 +266,42 @@ refused = [urn for urn, e in applied.expected.items() if e.verdict == "refused"]
 An open question counts as its artefact sent as it is, so with
 `partial=True` an open `fmr.*` refusal is expected refused.
 
+### Changes the 2.1 source can take now
+
+A source registry can stay live on SDMX 2.1 for months before cutover.
+`plan.remediate` returns the changes and chosen answers that keep every
+artefact's URN, as an SDMX 2.1 message to load into the live source now:
+
+```python
+remediation = plan.remediate(answers)
+fixes = sl.to_xml(remediation.message, version="2.1")
+for change in remediation.changes:
+    print(change.rule, change.urn, change.path, change.before, "->", change.after)
+```
+
+Two kinds of edit keep a URN. An artefact answered `final` (or made stable
+by `stabilise`) moves from `1.0` to `1.0.0`, which 3.x reads as final, so in
+2.1 it stays at `1.0` with `isFinal="true"`. An agency scheme the plan
+extends declares its agencies at its own URN, and a sub-agency scheme the
+source lacks, such as `CA1:AGENCIES`, is added. A new `SDMX:AGENCIES` waits:
+the source registry serves its own. Every other edit waits for cutover:
+another version move, a rename, a deletion, and what only 3.x can express.
+A change or an answer is made whole or waits whole, and `remediation.deferred`
+lists the keys of those that wait.
+
+Once the change set is loaded, plan the source again. That plan no longer
+has the findings in `remediation.settled`, so leave their answers out:
+
+```python
+answers_after = {k: v for k, v in answers.items() if k not in remediation.settled}
+```
+
+The plan of the remediated source, applied with `answers_after`, migrates
+to the same 3.x message as this plan applied with `answers`. Where an
+answer chose `stabilise` for a reference another answer leaves out, the
+second plan can offer no `stabilise` for it, and that answer changed
+nothing.
+
 ## 5. Check against the target
 
 A final version cannot change, and FMR refuses to replace one with other

@@ -17,6 +17,7 @@ from sdmxlib.migration import (
     _fmr_time,
     _hierarchies,
     _omit,
+    _remediate,
     _structure,
     _versions,
 )
@@ -34,6 +35,7 @@ from sdmxlib.migration._types import (
     Omit,
     Option,
     Question,
+    Remediation,
     Rule,
     RuleEntry,
     SetField,
@@ -114,6 +116,11 @@ class Plan:
     blocked: tuple[Blocked, ...]
     annotation_refs: frozenset[str] = field(converter=frozenset)
     _msg: StructureMessage = field(alias="msg", repr=False)
+    # The rest of what `plan` was given. `remediate` plans again with them, so
+    # one that differs from what made the plan answers for a different plan.
+    _policy: Mapping[str, str] = field(alias="policy", factory=dict, repr=False, eq=False)
+    _agency_names: Mapping[str, InternationalString] = field(alias="agency_names", factory=dict, repr=False, eq=False)
+    _unnamed: Literal["block", "omit"] = field(alias="unnamed", default="block", repr=False, eq=False)
 
     @property
     def open(self) -> tuple[Question, ...]:
@@ -214,6 +221,77 @@ class Plan:
         check_serialisable(migrated, version=self.target.version, allow=self.target.allow)
         fates = _fates(self._msg, sources, omitted, adds, moves)
         return Applied(message=migrated, fates=fates, expected=self._expected(migrated, fates, given, settled))
+
+    def remediate(self, answers: Mapping[str, str] | None = None, *, partial: bool = False) -> Remediation:
+        """The changes and chosen answers SDMX 2.1 can make now, each keeping every artefact's identity.
+
+        A source registry that stays live on 2.1 before it moves can load
+        `Remediation.message` now, and each change made there is one less
+        decision at cutover. A move of a non-final ``X.Y`` to ``X.Y.0``, the
+        version 3.x reads as final, makes the artefact final at ``X.Y``; an
+        agency scheme the plan extends or adds, other than a new
+        ``SDMX:AGENCIES``, declares its agencies. Every other edit waits: a
+        move to another version, a deletion, and what only 3.x expresses. A
+        change or an answer is made whole or deferred whole
+        (`migration._remediate`).
+
+        Example:
+            remediation = plan.remediate(answers)
+            fixes = sl.to_xml(remediation.message, version="2.1")
+            # Once loaded, plan the source again; it takes these answers:
+            after = {k: v for k, v in answers.items() if k not in remediation.settled}
+
+        Args:
+            answers: Question key to option id, as `apply` takes them.
+            partial: Remediate with questions left open, which make nothing.
+
+        Returns:
+            The 2.1 change set, what it changes, the keys of what waits for
+            the 3.x migration, and the keys of the findings a plan of the
+            source with the change set loaded no longer has.
+
+        Raises:
+            ValueError: In the cases `apply` raises it for an answer.
+            ValidationError: If the change set cannot be written in SDMX 2.1.
+        """
+        given = answers or {}
+        sources = [
+            _Source(key=f"{c.rule}@{c.urn}", rule=c.rule, urn=c.urn, reason=c.reason, edits=c.edits)
+            for c in self.changes
+        ]
+        sources.extend(self._chosen(given, partial=partial, settled=self.settled(given)))
+        held = {str(artefact_urn(artefact)): artefact for artefact in self._msg.all_artefacts()}
+        edits = [edit for source in sources for edit in source.edits]
+        omitted = frozenset(str(edit.urn) for edit in edits if isinstance(edit, Omit))
+        moves = _composed([edit for edit in edits if isinstance(edit, Move) and str(edit.old) not in omitted])
+        applying = _remediate.Applying(held=held, omitted=omitted, moves=moves)
+        changed, changes, deferred = _remediate.translate(applying, sources)
+        message = _with_added(_without(self._msg, set(held)), changed)
+        check_serialisable(message, version="2.1")
+        again = plan(
+            _with_added(self._msg, changed),
+            target=self.target,
+            policy=self._policy,
+            annotation_refs=self.annotation_refs,
+            agency_names=self._agency_names,
+            unnamed=self._unnamed,
+        )
+        remaining = again._keys()
+        return Remediation(
+            message=message,
+            changes=changes,
+            deferred=deferred,
+            settled=tuple(key for key in self._keys() if key not in remaining),
+        )
+
+    def _keys(self) -> tuple[str, ...]:
+        """Each finding's key once, in the plan's order: ``rule@urn`` for a change or a block, a question's own."""
+        found = [
+            *(f"{change.rule}@{change.urn}" for change in self.changes),
+            *(question.key for question in self.questions),
+            *(f"{block.rule}@{block.urn}" for block in self.blocked),
+        ]
+        return tuple(dict.fromkeys(found))
 
     def _expected(
         self,
@@ -433,6 +511,9 @@ def plan(
         blocked=tuple(blocked),
         annotation_refs=types,
         msg=msg,
+        policy=dict(policy or {}),
+        agency_names=names,
+        unnamed=unnamed,
     )
 
 

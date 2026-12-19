@@ -405,6 +405,31 @@ class Applied:
         }
 
 
+@frozen
+class Remediation:
+    """The result of `Plan.remediate`: the plan's changes that SDMX 2.1 can make now, keeping every identity.
+
+    Attributes:
+        message: Each artefact the change set changes, at its source URN,
+            and each sub-agency scheme it adds, for
+            ``sl.to_xml(message, version="2.1")``. Its references are
+            the source's.
+        changes: What each artefact of `message` changes: the rule and urn,
+            the path, and the value before and after.
+        deferred: The keys of the plan's changes and answered questions that
+            wait for the 3.x migration, in the plan's order: ``rule@urn`` for
+            a change, the question's key for an answer.
+        settled: The keys of the plan's findings that a plan of the source
+            with `message` loaded no longer has, in the plan's order. That
+            plan takes the same answers less those to these questions.
+    """
+
+    message: StructureMessage
+    changes: tuple[Change, ...] = field(converter=tuple)
+    deferred: tuple[str, ...] = field(converter=tuple)
+    settled: tuple[str, ...] = field(converter=tuple)
+
+
 type FindingKind = Literal["change", "question", "blocked"]
 
 #: What drives a rule: the SDMX 3.0 information model, what the target format
