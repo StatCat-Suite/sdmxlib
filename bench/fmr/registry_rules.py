@@ -171,6 +171,43 @@ def _codelist(version: str, codes: str, id_: str = "CL_V") -> StructureMessage:
     )
 
 
+def _versioned(version: str, codes: str, id_: str, langs: tuple[str, ...]) -> Codelist:
+    """A codelist with a code per letter of *codes*, each named in every one of *langs*."""
+    return Codelist(
+        id=id_,
+        maintainer=_AGENCY,
+        version=version,
+        name={"en": "versioned"},
+        codes=[Code(id=c, name={lang: f"{c} {lang}" for lang in langs}) for c in codes],
+    )
+
+
+#: The legacy and semantic versions of one codelist a 2.1 message can hold
+#: together: the legacy one named in English, the semantic one in two
+#: languages, so what FMR serves shows which of the two it kept.
+_PAIR = {"1.0": ("en",), "1.0.0": ("en", "fr")}
+
+
+def _pair_member(id_: str, version: str) -> StructureMessage:
+    return StructureMessage(codelists=[_versioned(version, "AB", id_, _PAIR[version])])
+
+
+def _pair_referrer(version: str) -> StructureMessage:
+    """A concept scheme at *version* referencing CL_PAIR at the same version."""
+    codelist = _versioned(version, "AB", "CL_PAIR", _PAIR[version])
+    return StructureMessage(
+        concept_schemes=[
+            ConceptScheme(
+                id=f"CS_PAIR_{version.replace('.', '_')}",
+                maintainer=_AGENCY,
+                version=version,
+                name={"en": "referrer"},
+                concepts=[Concept(id="C", name={"en": "C"}, core_representation=Ref.to(codelist))],
+            )
+        ]
+    )
+
+
 #: The versioned item schemes other than a codelist, each recorded removing
 #: items short of the next major. 3.x fixes the organisation schemes
 #: at version 1.0, so none of them has a later version.
@@ -1198,6 +1235,22 @@ def steps() -> list[tuple[str, bytes]]:
         ("codelist-case-clash-1.0", _sent(_codelist("1.0", "XY", "CL_LOW"))),
         ("codelist-lower-case-1.0.0", _sent(_codelist("1.0.0", "AB", "CL_sem"))),
         ("codelist-case-clash-1.0.0", _sent(_codelist("1.0.0", "XY", "CL_SEM"))),
+        # One codelist at 1.0 and at 1.0.0, sent legacy first, semantic
+        # first, and both in one message, then referenced at each version
+        # (GH-649).
+        ("codelist-pair-1.0", _sent(_pair_member("CL_PAIR", "1.0"))),
+        ("codelist-pair-1.0.0", _sent(_pair_member("CL_PAIR", "1.0.0"))),
+        ("codelist-pair-reversed-1.0.0", _sent(_pair_member("CL_PAIR_REVERSED", "1.0.0"))),
+        ("codelist-pair-reversed-1.0", _sent(_pair_member("CL_PAIR_REVERSED", "1.0"))),
+        (
+            "codelist-pair-one-message",
+            _sent(
+                StructureMessage(
+                    codelists=[_versioned(version, "AB", "CL_PAIR_TOGETHER", langs) for version, langs in _PAIR.items()]
+                )
+            ),
+        ),
+        *((f"reference-pair-{version}", _sent(_pair_referrer(version))) for version in _PAIR),
     ]
 
 
