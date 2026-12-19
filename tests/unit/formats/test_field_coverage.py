@@ -190,13 +190,6 @@ _METADATA_STRUCTURE = {
 #: 3.0) have nowhere to put it. Only 2.1 round-trips it.
 _MEASURE_DIMENSION = {"data_structures.measure_dimension"}
 
-#: **Not a loss.** `_ComponentMixin.__attrs_post_init__` inherits the concept's
-#: `core_representation` when a component declares none — SDMX's rule, and
-#: correct. It shows up here because the fixture's concept `Ref` is unresolved
-#: while the reader's is resolved against the message index, so the inheritance
-#: fires on one side only. The wire carried exactly what it was given.
-_CONCEPT_INHERITANCE = {"metadata_structures.attributes[0].children[0].representation"}
-
 #: **Limit**, declared in `gaps.py`: SDMX-ML 2.1 has no `AnnotationValue`
 #: element. Its `AnnotationType` has four children — Title, Type, URL, Text —
 #: and 3.0 added a fifth for the *non-localised* body, which is the right home
@@ -573,7 +566,6 @@ KNOWN_LOSSES: dict[str, frozenset[str]] = {
         | _CONSTRAINTS
         | _HIERARCHICAL_CODE
         | _CODING_FORMAT
-        | _CONCEPT_INHERITANCE
         | _ANNOTATION_VALUE
         | _ANNOTATION_URLS
         | _DSD_3X
@@ -645,7 +637,6 @@ KNOWN_LOSSES: dict[str, frozenset[str]] = {
         | _HIERARCHICAL_CODE
         | _CODING_FORMAT
         | _METADATA_STRUCTURE
-        | _CONCEPT_INHERITANCE
         | _ANNOTATION_URL_DETAIL
         | _LINK_LANGUAGES
         | {"constraints.reference_period"}
@@ -663,7 +654,6 @@ KNOWN_LOSSES: dict[str, frozenset[str]] = {
         | _CONSTRAINTS
         | _HIERARCHICAL_CODE
         | _METADATA_STRUCTURE
-        | _CONCEPT_INHERITANCE
         | {
             "constraints.reference_period",
             "constraints.release_calendar",
@@ -1018,18 +1008,7 @@ def test_the_official_2_1_sample_parses() -> None:
 #: over is here. So a new `gaps.py` entry moves a line out of this set without
 #: anyone editing it, and a *wrong* entry cannot hide a defect — it would have
 #: to describe a field that really is lost.
-KNOWN_DEFECTS: frozenset[str] = frozenset(
-    {
-        # 2.1-only, each its own investigation.
-        # **Not a defect** — `_ComponentMixin.__attrs_post_init__` inherits the
-        # concept's `core_representation` when a component declares none, which
-        # is SDMX's rule. It appears here because the fixture's concept `Ref` is
-        # unresolved and the reader's is resolved, so the inheritance fires on
-        # one side only. Kept in this set rather than declared as a gap,
-        # because nothing was lost on the wire.
-        "metadata_structures.attributes[].children[].representation",
-    }
-)
+KNOWN_DEFECTS: frozenset[str] = frozenset()
 
 
 def _relative(path: str) -> str:

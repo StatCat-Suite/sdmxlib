@@ -219,7 +219,7 @@ def _filled_slots(message: StructureMessage) -> set[str]:
 WARNED: dict[str, list[str]] = {
     # A free-text title declared a sequence, with nothing to step by.
     "bis-all-dsds": [
-        "DataStructure:CBTA.attributes[TITLE].representation — is_sequence=True with no interval or time_interval"
+        "DataStructure:CBTA.attributes[TITLE].local_representation — is_sequence=True with no interval or time_interval"
     ],
 }
 

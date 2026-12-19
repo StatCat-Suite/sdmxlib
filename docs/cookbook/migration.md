@@ -353,6 +353,6 @@ unexpected = [path for path in changed if not applied.expected[str(sl.artefact_u
 ```
 
 With `ids=True` each path names the item it is on, as
-`DataStructure.attributes[DGUID].representation (type)`. `Expected.covers`
+`DataStructure.attributes[DGUID].local_representation (type)`. `Expected.covers`
 says whether one of the plan's read-back changes predicts it, so
 `unexpected` holds each change FMR made that no rule predicts.

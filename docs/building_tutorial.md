@@ -245,10 +245,10 @@ dsd = sl.DataStructure(
     name={"en": "International Trade Statistics"},
     description={"en": "Merchandise trade by commodity and partner country"},
     dimensions=[
-        sl.Dimension(id="FREQ", representation=cl_freq, concept=cs.ref_to("FREQ")),
-        sl.Dimension(id="REF_AREA", representation=cl_area, concept=cs.ref_to("REF_AREA")),
-        sl.Dimension(id="TRADE_FLOW", representation=cl_flow, concept=cs.ref_to("TRADE_FLOW")),
-        sl.Dimension(id="COMMODITY", representation=cl_commodity, concept=cs.ref_to("COMMODITY")),
+        sl.Dimension(id="FREQ", local_representation=cl_freq, concept=cs.ref_to("FREQ")),
+        sl.Dimension(id="REF_AREA", local_representation=cl_area, concept=cs.ref_to("REF_AREA")),
+        sl.Dimension(id="TRADE_FLOW", local_representation=cl_flow, concept=cs.ref_to("TRADE_FLOW")),
+        sl.Dimension(id="COMMODITY", local_representation=cl_commodity, concept=cs.ref_to("COMMODITY")),
     ],
     time_dimension=sl.TimeDimension(
         concept=cs.ref_to("TIME_PERIOD"),
@@ -262,7 +262,7 @@ dsd = sl.DataStructure(
             id="OBS_STATUS",
             usage="Conditional",
             attachment=sl.AttachmentLevel.OBSERVATION,
-            representation=cl_obs_status,
+            local_representation=cl_obs_status,
             concept=cs.ref_to("OBS_STATUS"),
         ),
         sl.Attribute(
@@ -271,7 +271,7 @@ dsd = sl.DataStructure(
             # A series attribute names the dimensions whose values identify its series.
             attachment=sl.AttachmentLevel.SERIES,
             related_dimensions=["FREQ", "REF_AREA", "TRADE_FLOW", "COMMODITY"],
-            representation=cl_unit,
+            local_representation=cl_unit,
             concept=cs.ref_to("UNIT_MEASURE"),
         ),
     ],
@@ -364,7 +364,7 @@ version as `1.0`.
 # Reference the SDMX cross-domain frequency codelist
 dim_freq = sl.Dimension(
     id="FREQ",
-    representation=sl.Ref.unresolved(sl.Codelist.urn_for(agency="SDMX", id="CL_FREQ", version="2.0")),
+    local_representation=sl.Ref.unresolved(sl.Codelist.urn_for(agency="SDMX", id="CL_FREQ", version="2.0")),
     concept=sl.Ref.unresolved(sl.Concept.urn_for(agency="SDMX", scheme="CROSS_DOMAIN_CONCEPTS", id="FREQ", version="2.0")),
 )
 
@@ -422,7 +422,7 @@ v2 = evolve(updated_cl, version="2.0")
 # Update a dimension's codelist in a DSD
 updated_dsd = evolve(
     dsd,
-    dimensions=[evolve(dim, representation=v2) if dim.id == "FREQ" else dim for dim in dsd.dimensions],
+    dimensions=[evolve(dim, local_representation=v2) if dim.id == "FREQ" else dim for dim in dsd.dimensions],
 )
 ```
 
@@ -460,7 +460,7 @@ dsd_v2 = evolve(
         *dsd.dimensions,
         sl.Dimension(
             id="PARTNER",
-            representation=cl_partner,
+            local_representation=cl_partner,
             concept=cs_v2.ref_to("PARTNER"),
         ),
     ],
@@ -486,7 +486,7 @@ If your DSD structure is defined in JSON or YAML, load it with `from_dict`:
     {
       "id": "FREQ",
       "concept": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=MY_AGENCY:CS_PRICES(1.0).FREQ",
-      "representation": {
+      "local_representation": {
         "kind": "Enumeration",
         "urn": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=MY_AGENCY:CL_FREQ(1.0)"
       }
@@ -494,7 +494,7 @@ If your DSD structure is defined in JSON or YAML, load it with `from_dict`:
     {
       "id": "REF_AREA",
       "concept": "urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=MY_AGENCY:CS_PRICES(1.0).REF_AREA",
-      "representation": {
+      "local_representation": {
         "kind": "Enumeration",
         "urn": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=MY_AGENCY:CL_AREA(1.0)"
       }
@@ -526,8 +526,8 @@ print(dsd.id)  # "DSD_PRICES"
 print(dsd.dimensions.ids())  # ["FREQ", "REF_AREA"]
 
 # Refs from the config are unresolved (URN only)
-print(dsd.dimensions["FREQ"].representation.id)  # "CL_FREQ"
-print(dsd.dimensions["FREQ"].representation.resolved)  # False
+print(dsd.dimensions["FREQ"].local_representation.id)  # "CL_FREQ"
+print(dsd.dimensions["FREQ"].local_representation.resolved)  # False
 ```
 
 ### Round-trip through dict
@@ -617,7 +617,7 @@ for row in columns.iter_rows(named=True):
             dims.append(
                 sl.Dimension(
                     id=col_id,
-                    representation=cl,
+                    local_representation=cl,
                     concept=cs.ref_to(col_id),
                 )
             )
@@ -638,7 +638,7 @@ for row in columns.iter_rows(named=True):
                     id=col_id,
                     usage="Conditional",
                     attachment=sl.AttachmentLevel.OBSERVATION,
-                    representation=cl,
+                    local_representation=cl,
                     concept=cs.ref_to(col_id),
                 )
             )
@@ -832,11 +832,11 @@ print(cl_area.roots().ids()[:5])  # top-level regions
 | ConceptScheme         | `sl.ConceptScheme(id=, maintainer=, concepts=[...])`                    |
 | Concept               | `sl.Concept(id=, name={})`                                              |
 | Concept Ref           | `cs.ref_to("CONCEPT_ID")`                                               |
-| Dimension (coded)     | `sl.Dimension(id=, representation=cl, concept=cs.ref_to(...))`          |
-| Dimension (free text) | `sl.Dimension(id=, representation=sl.Facet(...), concept=cs.ref_to(...))` |
+| Dimension (coded)     | `sl.Dimension(id=, local_representation=cl, concept=cs.ref_to(...))`          |
+| Dimension (free text) | `sl.Dimension(id=, local_representation=sl.Facet(...), concept=cs.ref_to(...))` |
 | TimeDimension         | `sl.TimeDimension(representation=sl.Facet(type=sl.DataType.X), concept=cs.ref_to(...))` |
 | Measure               | `sl.Measure(id=, concept=cs.ref_to(...))`                               |
-| Attribute (coded)     | `sl.Attribute(id=, representation=cl, attachment=sl.AttachmentLevel.X, concept=cs.ref_to(...))` |
+| Attribute (coded)     | `sl.Attribute(id=, local_representation=cl, attachment=sl.AttachmentLevel.X, concept=cs.ref_to(...))` |
 | Attribute (free text) | `sl.Attribute(id=, attachment=sl.AttachmentLevel.X, concept=cs.ref_to(...))` |
 | DataStructure         | `sl.DataStructure(id=, maintainer=, dimensions=[...], ...)`             |
 | Dataflow              | `sl.Dataflow(id=, maintainer=, structure=dsd)`                          |
@@ -845,12 +845,12 @@ print(cl_area.roots().ids()[:5])  # top-level regions
 
 ### Coercion shortcuts
 
-| Instead of                            | Write               |
-| ------------------------------------- | ------------------- |
-| `name=sl.InternationalString(en="X")` | `name={"en": "X"}`  |
-| `codes=sl.ItemList([...])`            | `codes=[...]`       |
-| `representation=sl.Ref.to(cl)`        | `representation=cl` |
-| `codelists=sl.ArtefactList([...])`    | `codelists=[...]`   |
+| Instead of                            | Write                     |
+| ------------------------------------- | ------------------------- |
+| `name=sl.InternationalString(en="X")` | `name={"en": "X"}`        |
+| `codes=sl.ItemList([...])`            | `codes=[...]`             |
+| `local_representation=sl.Ref.to(cl)`  | `local_representation=cl` |
+| `codelists=sl.ArtefactList([...])`    | `codelists=[...]`         |
 
 ### Serialization
 

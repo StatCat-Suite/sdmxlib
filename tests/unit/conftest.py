@@ -194,7 +194,7 @@ def make_dsd() -> Callable[..., DataStructure]:
                 Dimension(
                     id="FREQ",
                     concept=Ref[Concept].unresolved(concept_urn),
-                    representation=Ref[Codelist].unresolved(cl_urn),
+                    local_representation=Ref[Codelist].unresolved(cl_urn),
                 ),
             ],
             "measures": [

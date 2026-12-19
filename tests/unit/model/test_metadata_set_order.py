@@ -27,7 +27,7 @@ def _text(attribute_id: str, max_occurs: int | None = 1) -> sl.MetadataAttribute
     return sl.MetadataAttribute(
         id=attribute_id,
         concept=concept_ref(attribute_id),
-        representation=sl.Facet(type=sl.DataType.String),
+        local_representation=sl.Facet(type=sl.DataType.String),
         max_occurs=max_occurs,
     )
 

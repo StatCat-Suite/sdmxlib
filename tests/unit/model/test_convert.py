@@ -76,15 +76,15 @@ def test_to_dict_code_parent_id():
 
 def test_to_dict_enumeration_representation():
     urn = Codelist.parse_urn(_CL_URN)
-    dim = Dimension(id="FREQ", representation=Ref[Codelist].unresolved(urn), concept=concept_ref("FREQ"))
+    dim = Dimension(id="FREQ", local_representation=Ref[Codelist].unresolved(urn), concept=concept_ref("FREQ"))
     d = to_dict(dim)
-    assert d["representation"] == {"kind": "Enumeration", "urn": _CL_URN}
+    assert d["local_representation"] == {"kind": "Enumeration", "urn": _CL_URN}
 
 
 def test_to_dict_facet_representation():
-    dim = Dimension(id="X", representation=Facet(type="String", max_length=50), concept=concept_ref("X"))
+    dim = Dimension(id="X", local_representation=Facet(type="String", max_length=50), concept=concept_ref("X"))
     d = to_dict(dim)
-    representation = d["representation"]
+    representation = d["local_representation"]
     assert isinstance(representation, dict)
     assert representation["kind"] == "Facet"
     assert representation["type"] == "String"
@@ -122,7 +122,7 @@ def test_to_dict_dsd_nested():
 def test_to_dict_none_fields_omitted():
     dim = Dimension(id="FREQ")
     d = to_dict(dim)
-    assert "representation" not in d
+    assert "local_representation" not in d
     assert "concept" not in d
 
 
@@ -160,7 +160,7 @@ def test_from_dict_codes_recursive():
 def test_from_dict_representation_enumeration():
     data = {
         "id": "FREQ",
-        "representation": {"kind": "Enumeration", "urn": _CL_URN},
+        "local_representation": {"kind": "Enumeration", "urn": _CL_URN},
     }
     dim = from_dict(Dimension, data)
     assert isinstance(dim.representation, Ref)
@@ -170,7 +170,7 @@ def test_from_dict_representation_enumeration():
 def test_from_dict_representation_facet():
     data = {
         "id": "X",
-        "representation": {"kind": "Facet", "type": "String", "max_length": 100},
+        "local_representation": {"kind": "Facet", "type": "String", "max_length": 100},
     }
     dim = from_dict(Dimension, data)
     assert isinstance(dim.representation, Facet)
@@ -190,7 +190,11 @@ def test_from_dict_dsd_with_nested_dimensions():
         "agency_id": "ESTAT",
         "name": {"en": "CPI"},
         "dimensions": [
-            {"id": "FREQ", "concept": _concept("FREQ"), "representation": {"kind": "Enumeration", "urn": _CL_URN}},
+            {
+                "id": "FREQ",
+                "concept": _concept("FREQ"),
+                "local_representation": {"kind": "Enumeration", "urn": _CL_URN},
+            },
             {"id": "REF_AREA", "concept": _concept("REF_AREA")},
         ],
         "measures": [{"id": "OBS_VALUE", "concept": _concept("OBS_VALUE")}],
@@ -201,10 +205,22 @@ def test_from_dict_dsd_with_nested_dimensions():
     assert dsd.measures["OBS_VALUE"].id == "OBS_VALUE"
 
 
-def test_from_dict_unknown_keys_ignored():
-    data = {"id": "CL_FREQ", "agency_id": "SDMX", "name": {"en": "f"}, "unknown_field": "ignored"}
-    cl = from_dict(Codelist, data)
-    assert cl.id == "CL_FREQ"
+def test_from_dict_refuses_a_key_that_names_no_field():
+    data = {"id": "CL_FREQ", "agency_id": "SDMX", "name": {"en": "f"}, "unknown_field": "x"}
+    with pytest.raises(TypeError, match="Codelist has no field 'unknown_field'"):
+        from_dict(Codelist, data)
+
+
+def test_from_dict_refuses_a_components_old_representation_key():
+    """A child dict is checked too: a dimension's ``representation`` key names no field."""
+    data = {
+        "id": "DSD",
+        "agency_id": "AG",
+        "name": {"en": "d"},
+        "dimensions": [{"id": "FREQ", "representation": {"kind": "Enumeration", "urn": _CL_URN}}],
+    }
+    with pytest.raises(TypeError, match="Dimension has no field 'representation'"):
+        from_dict(DataStructure, data)
 
 
 def test_from_dict_raises_for_non_dataclass():
@@ -231,7 +247,7 @@ def test_round_trip_codelist():
 
 def test_round_trip_dimension_with_ref():
     urn = Codelist.parse_urn(_CL_URN)
-    dim = Dimension(id="FREQ", representation=Ref[Codelist].unresolved(urn), concept=concept_ref("FREQ"))
+    dim = Dimension(id="FREQ", local_representation=Ref[Codelist].unresolved(urn), concept=concept_ref("FREQ"))
     d = to_dict(dim)
     dim2 = from_dict(Dimension, d)
     assert dim2.id == "FREQ"
@@ -275,7 +291,7 @@ def test_round_trip_attribute_related_dimensions():
                 id="UNIT_MEASURE",
                 attachment=AttachmentLevel.SERIES,
                 related_dimensions=["DIM1"],
-                representation=Facet(type="String"),
+                local_representation=Facet(type="String"),
                 concept=concept_ref("UNIT_MEASURE"),
             )
         ],

@@ -403,7 +403,7 @@ def _dimensions():
         version="1.0",
         name={"en": "S"},
         dimensions=[
-            Dimension(id="FREQ", concept=concept_ref("FREQ"), representation=_FREQ_CODES),
+            Dimension(id="FREQ", concept=concept_ref("FREQ"), local_representation=_FREQ_CODES),
             Dimension(id="TIME_PERIOD", concept=concept_ref("TIME_PERIOD")),
         ],
     ).dimensions

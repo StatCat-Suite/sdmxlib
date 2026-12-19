@@ -110,7 +110,9 @@ def base() -> StructureMessage:
         maintainer=_AGENCY,
         version="1.0.0",
         name={"en": "dsd"},
-        dimensions=[Dimension(id=d, concept=concepts.ref_to(d), representation=Ref.to(codes)) for d in ("D1", "D2")],
+        dimensions=[
+            Dimension(id=d, concept=concepts.ref_to(d), local_representation=Ref.to(codes)) for d in ("D1", "D2")
+        ],
         attributes=[
             Attribute(
                 id="A1",
@@ -119,7 +121,7 @@ def base() -> StructureMessage:
                 related_dimensions=["D2", "D1"],
             )
         ],
-        measures=[Measure(id="OBS", concept=concepts.ref_to("OBS"), representation=Facet(type="Double"))],
+        measures=[Measure(id="OBS", concept=concepts.ref_to("OBS"), local_representation=Facet(type="Double"))],
     )
     flow = Dataflow(id="DF", maintainer=_AGENCY, version="1.0.0", name={"en": "flow"}, structure=Ref.to(dsd))
     msd = MetadataStructure(
@@ -129,7 +131,7 @@ def base() -> StructureMessage:
         name={"en": "msd"},
         attributes=[
             MetadataAttribute(
-                id="MA", concept=concepts.ref_to("MA"), representation=Facet(type="String", is_multilingual=False)
+                id="MA", concept=concepts.ref_to("MA"), local_representation=Facet(type="String", is_multilingual=False)
             )
         ],
     )
@@ -281,7 +283,7 @@ def _probe_codelist(id_: str = "CL_PROBE", version: str = "1.0.0") -> Ref[Codeli
 
 
 def _dimension(id_: str, concept: str | None = None, codelist: Ref[Codelist] | None = None) -> Dimension:
-    return Dimension(id=id_, concept=_probe_concept(concept or id_), representation=codelist or _probe_codelist())
+    return Dimension(id=id_, concept=_probe_concept(concept or id_), local_representation=codelist or _probe_codelist())
 
 
 def _attribute(id_: str, usage: str = "optional", type_: str = "String", related: str = "P1") -> Attribute:
@@ -291,12 +293,12 @@ def _attribute(id_: str, usage: str = "optional", type_: str = "String", related
         attachment=AttachmentLevel.SERIES,
         related_dimensions=[related],
         usage=usage,
-        representation=Facet(type=type_),
+        local_representation=Facet(type=type_),
     )
 
 
 def _measure(id_: str, type_: str = "Double", usage: str = "optional") -> Measure:
-    return Measure(id=id_, concept=_probe_concept(id_), representation=Facet(type=type_), usage=usage)
+    return Measure(id=id_, concept=_probe_concept(id_), local_representation=Facet(type=type_), usage=usage)
 
 
 def _probe_dsd(probe: str, version: str) -> DataStructure:
@@ -350,7 +352,7 @@ def _probe_msd(probe: str, version: str) -> MetadataStructure:
         version=version,
         name={"en": "probe"},
         attributes=[
-            MetadataAttribute(id=a, concept=_probe_concept(a), representation=Facet(type="String"), max_occurs=1)
+            MetadataAttribute(id=a, concept=_probe_concept(a), local_representation=Facet(type="String"), max_occurs=1)
             for a in ("PM", "PN")
         ],
     )
@@ -362,7 +364,9 @@ MSD_CHANGES: dict[str, Callable[[MetadataStructure], MetadataStructure]] = {
         m,
         attributes=[
             *m.attributes,
-            MetadataAttribute(id="PA", concept=_probe_concept("PA"), representation=Facet(type="String"), max_occurs=1),
+            MetadataAttribute(
+                id="PA", concept=_probe_concept("PA"), local_representation=Facet(type="String"), max_occurs=1
+            ),
         ],
     ),
     "adds-required-attribute": lambda m: attrs.evolve(
@@ -370,7 +374,11 @@ MSD_CHANGES: dict[str, Callable[[MetadataStructure], MetadataStructure]] = {
         attributes=[
             *m.attributes,
             MetadataAttribute(
-                id="PA", concept=_probe_concept("PA"), representation=Facet(type="String"), min_occurs=1, max_occurs=1
+                id="PA",
+                concept=_probe_concept("PA"),
+                local_representation=Facet(type="String"),
+                min_occurs=1,
+                max_occurs=1,
             ),
         ],
     ),
@@ -380,7 +388,7 @@ MSD_CHANGES: dict[str, Callable[[MetadataStructure], MetadataStructure]] = {
         attributes=[
             m.attributes["PM"],
             MetadataAttribute(
-                id="PN", concept=_probe_concept("PN"), representation=Facet(type="Integer"), max_occurs=1
+                id="PN", concept=_probe_concept("PN"), local_representation=Facet(type="Integer"), max_occurs=1
             ),
         ],
     ),
@@ -634,8 +642,8 @@ def _read_back() -> StructureMessage:
         version="1.0.0",
         name={"en": "read back"},
         dimensions=[
-            Dimension(id="D1", concept=concepts.ref_to("D1"), representation=Ref.to(codes)),
-            Dimension(id="D2", concept=concepts.ref_to("D2"), representation=Facet(type="String", max_length=4)),
+            Dimension(id="D1", concept=concepts.ref_to("D1"), local_representation=Ref.to(codes)),
+            Dimension(id="D2", concept=concepts.ref_to("D2"), local_representation=Facet(type="String", max_length=4)),
         ],
         time_dimension=TimeDimension(concept=concepts.ref_to("TIME_PERIOD")),
         attributes=[
@@ -643,17 +651,17 @@ def _read_back() -> StructureMessage:
                 id="A_STR",
                 concept=concepts.ref_to("A_STR"),
                 attachment=AttachmentLevel.OBSERVATION,
-                representation=Facet(type="String"),
+                local_representation=Facet(type="String"),
             ),
             Attribute(
                 id="A_LEN",
                 concept=concepts.ref_to("A_LEN"),
                 attachment=AttachmentLevel.SERIES,
                 related_dimensions=["D1"],
-                representation=Facet(type="String", max_length=10),
+                local_representation=Facet(type="String", max_length=10),
             ),
         ],
-        measures=[Measure(id="OBS", concept=concepts.ref_to("OBS"), representation=Facet(type="Double"))],
+        measures=[Measure(id="OBS", concept=concepts.ref_to("OBS"), local_representation=Facet(type="Double"))],
     )
     return StructureMessage(concept_schemes=[concepts], codelists=[codes], data_structures=[dsd])
 
@@ -673,11 +681,13 @@ def _bare_dimension() -> StructureMessage:
         version="1.0.0",
         name={"en": "bare"},
         dimensions=[
-            Dimension(id="D_STR", concept=concepts.ref_to("D_STR"), representation=Facet(type="String")),
-            Dimension(id="D_LEN", concept=concepts.ref_to("D_LEN"), representation=Facet(type="String", max_length=4)),
+            Dimension(id="D_STR", concept=concepts.ref_to("D_STR"), local_representation=Facet(type="String")),
+            Dimension(
+                id="D_LEN", concept=concepts.ref_to("D_LEN"), local_representation=Facet(type="String", max_length=4)
+            ),
         ],
         time_dimension=TimeDimension(concept=concepts.ref_to("TIME_PERIOD")),
-        measures=[Measure(id="OBS", concept=concepts.ref_to("OBS"), representation=Facet(type="Double"))],
+        measures=[Measure(id="OBS", concept=concepts.ref_to("OBS"), local_representation=Facet(type="Double"))],
     )
     return StructureMessage(concept_schemes=[concepts], data_structures=[dsd])
 
@@ -715,21 +725,21 @@ def _multilingual() -> StructureMessage:
         maintainer=_AGENCY,
         version="1.0.0",
         name={"en": "multilingual"},
-        dimensions=[Dimension(id="D1", concept=concepts.ref_to("D1"), representation=Ref.to(codes))],
+        dimensions=[Dimension(id="D1", concept=concepts.ref_to("D1"), local_representation=Ref.to(codes))],
         attributes=[
             Attribute(
                 id=a,
                 concept=concepts.ref_to(a),
                 attachment=AttachmentLevel.SERIES,
                 related_dimensions=["D1"],
-                representation=representation,
+                local_representation=representation,
             )
             for a, representation in (("M_STR", multilingual), ("M_LEN", with_length))
         ],
         measures=[
-            Measure(id="OBS", concept=concepts.ref_to("OBS"), representation=Facet(type="Double")),
-            Measure(id="N_STR", concept=concepts.ref_to("N_STR"), representation=multilingual),
-            Measure(id="N_LEN", concept=concepts.ref_to("N_LEN"), representation=with_length),
+            Measure(id="OBS", concept=concepts.ref_to("OBS"), local_representation=Facet(type="Double")),
+            Measure(id="N_STR", concept=concepts.ref_to("N_STR"), local_representation=multilingual),
+            Measure(id="N_LEN", concept=concepts.ref_to("N_LEN"), local_representation=with_length),
         ],
     )
     msd = MetadataStructure(
@@ -738,7 +748,7 @@ def _multilingual() -> StructureMessage:
         version="1.0.0",
         name={"en": "multilingual"},
         attributes=[
-            MetadataAttribute(id=a, concept=concepts.ref_to(a), representation=representation)
+            MetadataAttribute(id=a, concept=concepts.ref_to(a), local_representation=representation)
             for a, representation in (("M_STR", multilingual), ("M_LEN", with_length))
         ],
     )
@@ -776,7 +786,7 @@ def _occurrences(suffix: str = "OCC") -> StructureMessage:
         MetadataAttribute(
             id=id_,
             concept=concepts.ref_to(id_),
-            representation=with_length if represented else None,
+            local_representation=with_length if represented else None,
             min_occurs=low,
             max_occurs=high,
         )
@@ -827,14 +837,14 @@ def _component_occurrences() -> StructureMessage:
         maintainer=_AGENCY,
         version="1.0.0",
         name={"en": "component occurrences"},
-        dimensions=[Dimension(id="D1", concept=concepts.ref_to("D1"), representation=Ref.to(codes))],
+        dimensions=[Dimension(id="D1", concept=concepts.ref_to("D1"), local_representation=Ref.to(codes))],
         attributes=[
             Attribute(
                 id=f"{kind}{name}",
                 concept=concepts.ref_to(f"{kind}{name}"),
                 attachment=AttachmentLevel.SERIES,
                 related_dimensions=["D1"],
-                representation=with_length if kind == "AF" else Ref.to(codes),
+                local_representation=with_length if kind == "AF" else Ref.to(codes),
                 min_occurs=low,
                 max_occurs=high,
             )
@@ -845,7 +855,7 @@ def _component_occurrences() -> StructureMessage:
             Measure(
                 id=f"M{name}",
                 concept=concepts.ref_to(f"M{name}"),
-                representation=Facet(type="Double"),
+                local_representation=Facet(type="Double"),
                 min_occurs=low,
                 max_occurs=high,
             )
@@ -896,7 +906,7 @@ def _constraints() -> StructureMessage:
         maintainer=_AGENCY,
         version="1.0.0",
         name={"en": "constraints"},
-        dimensions=[Dimension(id="D1", concept=concepts.ref_to("D1"), representation=Ref.to(codes))],
+        dimensions=[Dimension(id="D1", concept=concepts.ref_to("D1"), local_representation=Ref.to(codes))],
         time_dimension=TimeDimension(concept=concepts.ref_to("TIME_PERIOD")),
         attributes=[
             Attribute(
@@ -904,10 +914,10 @@ def _constraints() -> StructureMessage:
                 concept=concepts.ref_to("A1"),
                 attachment=AttachmentLevel.SERIES,
                 related_dimensions=["D1"],
-                representation=Ref.to(codes),
+                local_representation=Ref.to(codes),
             )
         ],
-        measures=[Measure(id="OBS", concept=concepts.ref_to("OBS"), representation=Facet(type="Double"))],
+        measures=[Measure(id="OBS", concept=concepts.ref_to("OBS"), local_representation=Facet(type="Double"))],
     )
     flow = Dataflow(id="DF_CC", maintainer=_AGENCY, version="1.0.0", name={"en": "constraints"}, structure=Ref.to(dsd))
     x = KeyValue(dimension_id="D1", values=["X"])
@@ -1163,7 +1173,7 @@ def _time_facets() -> StructureMessage:
         maintainer=_AGENCY,
         version="1.0.0",
         name={"en": "time facets"},
-        dimensions=[Dimension(id="D1", concept=concepts.ref_to("D1"), representation=Ref.to(codes))],
+        dimensions=[Dimension(id="D1", concept=concepts.ref_to("D1"), local_representation=Ref.to(codes))],
         time_dimension=TimeDimension(
             concept=concepts.ref_to("TIME_PERIOD"),
             representation=Facet(type="ObservationalTimePeriod", start_time=start, end_time=end),
@@ -1174,11 +1184,11 @@ def _time_facets() -> StructureMessage:
                 concept=concepts.ref_to(id_),
                 attachment=AttachmentLevel.SERIES,
                 related_dimensions=["D1"],
-                representation=Facet(start_time=first, end_time=last, is_sequence=True, time_interval=step),
+                local_representation=Facet(start_time=first, end_time=last, is_sequence=True, time_interval=step),
             )
             for id_, (first, last, step) in TIME_FACETS.items()
         ],
-        measures=[Measure(id="OBS", concept=concepts.ref_to("OBS"), representation=Facet(type="Double"))],
+        measures=[Measure(id="OBS", concept=concepts.ref_to("OBS"), local_representation=Facet(type="Double"))],
     )
     return StructureMessage(concept_schemes=[concepts], codelists=[codes], data_structures=[dsd])
 

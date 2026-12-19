@@ -89,7 +89,7 @@ def make_dsd(dsd_id: str, n_dims: int, codes_per_dim: int) -> tuple[DataStructur
             Dimension(
                 id=f"D{i:02d}",
                 concept=Ref[Concept].unresolved(concept_urn),
-                representation=Ref[Codelist].unresolved(codelist_urn),
+                local_representation=Ref[Codelist].unresolved(codelist_urn),
             )
         )
     dsd = DataStructure(

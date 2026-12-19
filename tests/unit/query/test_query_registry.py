@@ -92,8 +92,8 @@ def reg() -> Iterator[sl.LocalRegistry]:
                 maintainer=Agency(id="ESTAT"),
                 name={"en": "CPI"},
                 dimensions=[
-                    Dimension(id="REF_AREA", concept=ref_area, representation=area),
-                    Dimension(id="FREQ", concept=freq_concept, representation=freq),
+                    Dimension(id="REF_AREA", concept=ref_area, local_representation=area),
+                    Dimension(id="FREQ", concept=freq_concept, local_representation=freq),
                 ],
             )
         )
@@ -102,7 +102,7 @@ def reg() -> Iterator[sl.LocalRegistry]:
                 id="TRADE",
                 maintainer=Agency(id="OECD"),
                 name={"en": "TRADE"},
-                dimensions=[Dimension(id="FREQ", concept=freq_concept, representation=freq)],
+                dimensions=[Dimension(id="FREQ", concept=freq_concept, local_representation=freq)],
             )
         )
         yield registry

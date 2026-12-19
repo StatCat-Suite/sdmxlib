@@ -151,7 +151,7 @@ RULES: tuple[Rule[Kind], ...] = (
         "component's Value without @cascadeValues and @xml:lang (seen once #491 gave key sets their own constraint)",
     ),
     Rule(
-        r"(?:(?:DataStructure|MetadataStructure)\.attributes\[\]\.representation"
+        r"(?:(?:DataStructure|MetadataStructure)\.attributes\[\]\.local_representation"
         r"|ConceptScheme\.concepts\[\]\.core_representation) \(type\)",
         r".+",
         "fmr-drops",
@@ -159,7 +159,7 @@ RULES: tuple[Rule[Kind], ...] = (
         "the component comes back with no local representation, the concept with no core one",
     ),
     Rule(
-        r"DataStructure\.measures\[\]\.representation\.is_multilingual",
+        r"DataStructure\.measures\[\]\.local_representation\.is_multilingual",
         r"(?:2\.1|3\.0)-shape:ml30",
         "fmr-changes",
         "FMR's 3.0 output leaves out a measure's isMultiLingual='false', whose absence 3.0 reads as true",
@@ -309,7 +309,7 @@ RULES: tuple[Rule[Kind], ...] = (
         "case-sensitive, so references to the original no longer resolve",
     ),
     Rule(
-        r"DataStructure\.(?:time_dimension|dimensions\[\])\.representation\.end_time",
+        r"DataStructure\.(?:time_dimension\.representation|dimensions\[\]\.local_representation)\.end_time",
         _ANY,
         "fmr-changes",
         "FMR serves a month endTime '2030-12' as '2030-12-01T23:59:59', the end of the month's first day -- "
@@ -331,7 +331,8 @@ RULES: tuple[Rule[Kind], ...] = (
     ),
     # FMR respells it.
     Rule(
-        rf"(?!DataStructure\.(?:time_dimension|dimensions\[\])\.representation\.end_time$){_PATH}\.(?:start_time|end_time)",
+        rf"(?!DataStructure\.(?:time_dimension\.representation|dimensions\[\]\.local_representation)\.end_time$)"
+        rf"{_PATH}\.(?:start_time|end_time)",
         _ANY,
         "fmr-normalises",
         "FMR serves a date facet as a dateTime: a start at 00:00:00, an end at 23:59:59 of the same day",

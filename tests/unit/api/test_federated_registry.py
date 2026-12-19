@@ -402,7 +402,7 @@ def test_resolve_is_dropped_for_a_local_source_rather_than_refused():
         maintainer="MY_ORG",
         version="1.0",
         name=InternationalString(en="d"),
-        dimensions=[sl.Dimension(id="FREQ", concept=concept_ref("FREQ"), representation=sl.Ref.to(codelist))],
+        dimensions=[sl.Dimension(id="FREQ", concept=concept_ref("FREQ"), local_representation=sl.Ref.to(codelist))],
         measures=[sl.Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],
     )
     with LocalRegistry(":memory:") as local:

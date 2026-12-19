@@ -1057,7 +1057,7 @@ def to_dimension(dim: Dimension, position: int) -> DimensionJson:
     return DimensionJson(
         id=dim.id, position=position,
         concept_identity=_ref_urn(dim.concept),
-        local_representation=to_representation(dim.representation, dim.enumeration_format),
+        local_representation=to_representation(dim.local_representation, dim.enumeration_format),
         concept_roles=_concept_role_urns(dim.concept_role),
         annotations=emit_annotations(dim.annotations),
         links=uri_links(dim),
@@ -1080,7 +1080,7 @@ def to_attribute(attr: Attribute) -> AttributeJson:
         usage=None if attr.usage is AttributeUsage.OPTIONAL else attr.usage.value,
         concept_identity=_ref_urn(attr.concept),
         local_representation=to_representation(
-            attr.representation, attr.enumeration_format, (attr.min_occurs, attr.max_occurs)
+            attr.local_representation, attr.enumeration_format, (attr.min_occurs, attr.max_occurs)
         ),
         attribute_relationship=to_attribute_relationship(attr),
         measure_relationship=list(attr.related_measures) if attr.related_measures is not None else None,
@@ -1094,7 +1094,7 @@ def to_measure(meas: Measure) -> MeasureJson:
     return MeasureJson(
         id=meas.id, concept_identity=_ref_urn(meas.concept),
         local_representation=to_representation(
-            meas.representation, meas.enumeration_format, (meas.min_occurs, meas.max_occurs)
+            meas.local_representation, meas.enumeration_format, (meas.min_occurs, meas.max_occurs)
         ),
         usage=None if meas.usage is AttributeUsage.OPTIONAL else meas.usage.value,
         concept_roles=_concept_role_urns(meas.concept_role),
@@ -1879,7 +1879,7 @@ def to_metadata_attribute(attr: MetadataAttribute) -> MetadataAttributeJson:
     return MetadataAttributeJson(
         id=attr.id,
         concept_identity=_ref_urn(attr.concept),
-        local_representation=to_representation(attr.representation, attr.enumeration_format),
+        local_representation=to_representation(attr.local_representation, attr.enumeration_format),
         # 1 is `MetadataAttributeType`'s default, as SDMX-ML's: left out, and
         # an absent one read as 1. It was 0 both ways, which another reader
         # takes to mean 1 (#503).

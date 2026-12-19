@@ -59,7 +59,7 @@ DSD = sl.DataStructure(
     maintainer="T",
     version="1.0",
     name={"en": "dsd"},
-    dimensions=[sl.Dimension(id="GEO", concept=concept_ref("GEO"), representation=sl.Ref.to(GEO))],
+    dimensions=[sl.Dimension(id="GEO", concept=concept_ref("GEO"), local_representation=sl.Ref.to(GEO))],
     measures=[sl.Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],
 )
 FLOW = sl.Dataflow(id="F", maintainer="T", version="1.0", name={"en": "F"}, structure=sl.Ref.to(DSD))

@@ -182,7 +182,7 @@ def test_the_component_types_are_what_the_writer_produces() -> None:
         maintainer="AG",
         version="1.0",
         name={"en": "d"},
-        dimensions=[sl.Dimension(id="F", concept=concept_ref("F"), representation=Ref.to(codelist))],
+        dimensions=[sl.Dimension(id="F", concept=concept_ref("F"), local_representation=Ref.to(codelist))],
         attributes=[sl.Attribute(attachment=sl.AttachmentLevel.DATASET, id="S", concept=concept_ref("S"))],
         measures=[sl.Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],
         time_dimension=sl.TimeDimension(concept=concept_ref("TIME_PERIOD")),

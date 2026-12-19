@@ -60,7 +60,9 @@ def _dsd() -> DataStructure:
             sl.Dimension(id="CURRENCY", concept=_concept("CURRENCY")),
         ],
         time_dimension=sl.TimeDimension(id="TIME_PERIOD", concept=_concept("TIME_PERIOD")),
-        measures=[sl.Measure(id="OBS_VALUE", concept=_concept("OBS_VALUE"), representation=sl.Facet(type="Double"))],
+        measures=[
+            sl.Measure(id="OBS_VALUE", concept=_concept("OBS_VALUE"), local_representation=sl.Facet(type="Double"))
+        ],
     )
 
 

@@ -471,7 +471,7 @@ def test_a_bare_language_is_one_language_not_two_characters():
         id="D",
         maintainer=agency,
         name={"en": "d"},
-        dimensions=[Dimension(id="X", concept=concept_ref("X"), representation=Ref.to(codelist))],
+        dimensions=[Dimension(id="X", concept=concept_ref("X"), local_representation=Ref.to(codelist))],
         measures=[Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],
     )
     frame = pl.DataFrame({"X": ["A"]}).lazy()

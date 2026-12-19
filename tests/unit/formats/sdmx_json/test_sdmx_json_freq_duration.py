@@ -117,7 +117,7 @@ def _dsd(freq_codes: list[Code]) -> tuple[DataStructure, Dataflow]:
         maintainer="TEST",
         version="1.0",
         name=InternationalString(en="DSD with TIME_PERIOD"),
-        dimensions=[Dimension(id="FREQ", representation=Ref[Codelist].to(cl_freq), concept=concept_ref("FREQ"))],
+        dimensions=[Dimension(id="FREQ", local_representation=Ref[Codelist].to(cl_freq), concept=concept_ref("FREQ"))],
         time_dimension=TimeDimension(id="TIME_PERIOD", concept=concept_ref("TIME_PERIOD")),
         measures=[Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],
     )

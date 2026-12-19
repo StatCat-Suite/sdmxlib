@@ -41,15 +41,17 @@ def _msd() -> sl.MetadataStructure:
             sl.MetadataAttribute(
                 id="DATA_QUALITY_TOPIC",
                 concept=concept_ref("DATA_QUALITY_TOPIC"),
-                representation=sl.Facet(type=sl.DataType.XHTML),
+                local_representation=sl.Facet(type=sl.DataType.XHTML),
             ),
             sl.MetadataAttribute(
-                id="CATALOGUE_ID", concept=concept_ref("CATALOGUE_ID"), representation=sl.Facet(type=sl.DataType.String)
+                id="CATALOGUE_ID",
+                concept=concept_ref("CATALOGUE_ID"),
+                local_representation=sl.Facet(type=sl.DataType.String),
             ),
             sl.MetadataAttribute(
                 id="NOTE",
                 concept=concept_ref("NOTE"),
-                representation=sl.Facet(type=sl.DataType.String),
+                local_representation=sl.Facet(type=sl.DataType.String),
                 max_occurs=None,
             ),
         ],
@@ -199,7 +201,9 @@ def test_metadata_report_nested_path_leaf_id() -> None:
                 is_presentational=True,
                 children=[
                     sl.MetadataAttribute(
-                        id="COVERAGE", concept=concept_ref("COVERAGE"), representation=sl.Facet(type=sl.DataType.String)
+                        id="COVERAGE",
+                        concept=concept_ref("COVERAGE"),
+                        local_representation=sl.Facet(type=sl.DataType.String),
                     )
                 ],
             )

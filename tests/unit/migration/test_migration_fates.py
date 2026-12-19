@@ -27,7 +27,7 @@ def _chain() -> tuple[sl.StructureMessage, sl.Codelist, sl.DataStructure, sl.Dat
         maintainer="AG",
         version="1.0",
         name={"en": "d"},
-        dimensions=[sl.Dimension(id="D", concept=concepts.ref_to("D"), representation=sl.Ref.to(codelist))],
+        dimensions=[sl.Dimension(id="D", concept=concepts.ref_to("D"), local_representation=sl.Ref.to(codelist))],
     )
     flow = sl.Dataflow(id="DF", maintainer="AG", version="1.0", name={"en": "f"}, structure=sl.Ref.to(dsd))
     msg = sl.StructureMessage(

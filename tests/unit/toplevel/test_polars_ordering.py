@@ -62,7 +62,7 @@ def _enumerated(dim_id: str, *codes: str) -> Dimension:
     cl = Codelist(
         id=f"CL_{dim_id}", maintainer="T", name={"en": dim_id}, codes=[Code(id=c, name={"en": c}) for c in codes]
     )
-    return Dimension(id=dim_id, representation=Ref[Codelist].to(cl), concept=concept_ref("X"))
+    return Dimension(id=dim_id, local_representation=Ref[Codelist].to(cl), concept=concept_ref("X"))
 
 
 def test_validation_report_rows_are_in_dsd_then_value_order() -> None:
@@ -99,7 +99,9 @@ def pivoted():
             maintainer="T",
             dimensions=ItemList(
                 [
-                    Dimension(id="REF_AREA", representation=Facet(type="String"), concept=concept_ref("REF_AREA")),
+                    Dimension(
+                        id="REF_AREA", local_representation=Facet(type="String"), concept=concept_ref("REF_AREA")
+                    ),
                     Dimension(id="MEASURE", concept=concept_ref("MEASURE")),
                 ]
             ),

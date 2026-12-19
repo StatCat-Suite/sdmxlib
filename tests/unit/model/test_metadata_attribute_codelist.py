@@ -31,10 +31,10 @@ def _msd(*attributes: MetadataAttribute) -> MetadataStructure:
 
 def test_a_codelist_enumerates_a_metadata_attribute() -> None:
     """The discrimination check: what the refusals below refuse is the value list alone."""
-    attribute = MetadataAttribute(id="A", representation=_CODELIST)
+    attribute = MetadataAttribute(id="A", local_representation=_CODELIST)
     assert isinstance(attribute.representation, Ref)
     assert attribute.representation.urn == _CODELIST.urn
-    assert isinstance(MetadataAttribute(id="B", representation=_CODELIST.urn).representation, Ref)
+    assert isinstance(MetadataAttribute(id="B", local_representation=_CODELIST.urn).representation, Ref)
 
 
 @pytest.mark.parametrize("value", [_VALUE_LIST, Ref.to(_VALUE_LIST), _VALUE_LIST.urn], ids=["artefact", "ref", "urn"])
@@ -42,10 +42,10 @@ def test_a_value_list_is_refused_from_an_untyped_caller(value: object) -> None:
     """The types refuse one; the converter refuses what an untyped caller passes,
     which the `cast` stands in for."""
     with pytest.raises(sl.ValidationError, match=r"uses a Codelist \(IM §7\.3\.4\.1\)"):
-        MetadataAttribute(id="A", representation=cast("sl.Codelist", value))
-    attribute = MetadataAttribute(id="A", representation=_CODELIST)
+        MetadataAttribute(id="A", local_representation=cast("sl.Codelist", value))
+    attribute = MetadataAttribute(id="A", local_representation=_CODELIST)
     with pytest.raises(sl.ValidationError, match="is a ValueList"):
-        attrs.evolve(attribute, representation=cast("sl.Codelist", value))
+        attrs.evolve(attribute, local_representation=cast("sl.Codelist", value))
 
 
 def test_a_value_list_taken_from_the_concept_is_refused() -> None:
@@ -73,7 +73,7 @@ def test_the_readers_refuse_a_value_list_through_one_helper() -> None:
 def test_a_document_naming_a_value_list_refuses_the_structure(write, urns: int) -> None:
     """A document whose metadata attribute names a value list: the reader refuses that
     MSD alone and reads the rest."""
-    msd = _msd(MetadataAttribute(id="A", concept=concept_ref("A"), representation=_CODELIST))
+    msd = _msd(MetadataAttribute(id="A", concept=concept_ref("A"), local_representation=_CODELIST))
     written: bytes = write(sl.StructureMessage(codelists=[_CODELIST], metadata_structures=[msd]))
     codelist_urn = str(_CODELIST.urn).encode()
     # SDMX-JSON also writes the codelist's own URN; the attribute's enumeration comes last.

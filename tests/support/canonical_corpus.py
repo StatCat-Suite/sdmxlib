@@ -90,7 +90,7 @@ def _the_rest(scheme: CategoryScheme, flow: Metadataflow, dsd: DataStructure) ->
                 id="MA",
                 annotations=maximal._annotations("MDS-ATTR"),
                 uri="https://example.org/uri/MDS-ATTR",
-                children=[ReportedAttribute(id="MA_CHILD", value={"en": "child-en", "fr": "child-fr"})],
+                children=[ReportedAttribute(id="MA_CHILD", value={"en": "1", "fr": "2"})],
             )
         ],
     )

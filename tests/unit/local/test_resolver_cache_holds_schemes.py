@@ -89,7 +89,7 @@ def reg() -> Iterator[sl.LocalRegistry]:
                     Dimension(
                         id="GEO",
                         concept=concept_ref("GEO"),
-                        representation=Ref[Codelist].unresolved(
+                        local_representation=Ref[Codelist].unresolved(
                             Codelist.parse_urn("urn:sdmx:org.sdmx.infomodel.codelist.Codelist=SDMX:CL_BIG(1.0)")
                         ),
                     )

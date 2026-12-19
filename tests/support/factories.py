@@ -174,7 +174,7 @@ def data_dsd(
             Attribute(
                 attachment=AttachmentLevel.DATASET,
                 id="OBS_STATUS",
-                representation=Ref[Codelist].to(cl_status),
+                local_representation=Ref[Codelist].to(cl_status),
                 concept=concept_ref("OBS_STATUS"),
             )
         )
@@ -184,7 +184,7 @@ def data_dsd(
         version="1.0",
         name=InternationalString(en="Test DSD"),
         dimensions=[
-            Dimension(id="FREQ", representation=Ref[Codelist].to(cl_freq), concept=concept_ref("FREQ")),
+            Dimension(id="FREQ", local_representation=Ref[Codelist].to(cl_freq), concept=concept_ref("FREQ")),
             Dimension(id="REF_AREA", concept=concept_ref("REF_AREA")),
         ],
         attributes=attributes,
@@ -303,7 +303,7 @@ def footnote_msd(
         name={"en": name},
         attributes=[
             MetadataAttribute(
-                id=attribute_id, concept=concept_ref(attribute_id), representation=Facet(type=DataType.String)
+                id=attribute_id, concept=concept_ref(attribute_id), local_representation=Facet(type=DataType.String)
             )
         ],
     )

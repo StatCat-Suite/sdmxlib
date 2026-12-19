@@ -246,8 +246,10 @@ class MetadataAttribute(IdentifiableArtefact, ConceptIdentityMixin, Representati
 
     id: str = field(validator=id_type)
     concept: Ref[Concept] | None = field(default=None, converter=_to_concept_ref, validator=refuse_urn_text)
-    #: A codelist or a text format: a value list is refused (IM §7.3.4.1).
-    representation: Ref[Codelist] | Facet | None = field(
+    #: SDMX's ``LocalRepresentation``: a codelist or a text format, or None
+    #: when the attribute takes its concept's (`representation`). A value
+    #: list is refused (IM §7.3.4.1).
+    local_representation: Ref[Codelist] | Facet | None = field(
         default=None, converter=to_codelist_representation, validator=refuse_urn_text
     )
     #: Facets constraining the *codes* of an enumerated representation, as on a
@@ -266,10 +268,8 @@ class MetadataAttribute(IdentifiableArtefact, ConceptIdentityMixin, Representati
     #: SDMX 3.x's ``<com:Link>`` elements, in order. See `Link`.
     links: tuple[Link, ...] = field(factory=tuple, converter=to_links)
 
-    @override
     def __attrs_post_init__(self) -> None:
-        """Take the concept's representation when none is given; refuse it if it is a value list."""
-        super().__attrs_post_init__()
+        """Refuse a value list the attribute would take from its concept, when the concept resolves."""
         representation = self.representation
         if isinstance(representation, Ref) and representation.urn.artefact_class == "ValueList":
             raise _value_list_refusal(representation.urn)

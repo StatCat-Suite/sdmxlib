@@ -4,6 +4,7 @@ import collections
 
 import attrs
 import pytest
+from lxml import etree
 
 import sdmxlib as sl
 from sdmxlib.migration import Plan, Target
@@ -214,3 +215,56 @@ def test_each_deviation_check_serialisable_skips_has_a_rule_that_raises_it():
 
     assert set(DEVIATION_RULES) == DEVIATIONS
     assert set(DEVIATION_RULES.values()) <= {entry.id for entry in CATALOGUE}
+
+
+# ── A component that takes its concept's representation ────────────────────
+
+
+def _takes_the_concepts() -> sl.StructureMessage:
+    """A 2.1 DSD whose attribute DGUID states no representation; its concept's core one is a String."""
+    concepts = sl.ConceptScheme(
+        id="CS",
+        maintainer="AG",
+        version="1.0",
+        name={"en": "concepts"},
+        concepts=[
+            sl.Concept(id="D", name={"en": "d"}),
+            sl.Concept(id="OBS_VALUE", name={"en": "value"}),
+            sl.Concept(id="DGUID", name={"en": "dguid"}, core_representation=sl.Facet(type="String")),
+        ],
+    )
+    dsd = sl.DataStructure(
+        id="DSD",
+        maintainer="AG",
+        version="1.0",
+        name={"en": "dsd"},
+        dimensions=[sl.Dimension(id="D", concept=concepts.ref_to("D"), local_representation=sl.Facet(type="String"))],
+        measures=[sl.Measure(id="OBS_VALUE", concept=concepts.ref_to("OBS_VALUE"))],
+        attributes=[
+            sl.Attribute(
+                id="DGUID",
+                concept=concepts.ref_to("DGUID"),
+                usage=sl.AttributeUsage.OPTIONAL,
+                attachment=sl.AttachmentLevel.OBSERVATION,
+            )
+        ],
+    )
+    msg = sl.parse(sl.to_xml(sl.StructureMessage(concept_schemes=[concepts], data_structures=[dsd]), version="2.1"))
+    assert isinstance(msg, sl.StructureMessage)
+    return msg
+
+
+def test_an_attribute_that_takes_its_concepts_representation_is_written_without_one():
+    """`Plan.apply` keeps an attribute with no representation of its own without one, as its source had it."""
+    # The two .Stat spaces in GH-622 had 214 such attributes each, and FMR
+    # dropped the representation the migration had copied onto them.
+    plan = sl.migration.plan(_takes_the_concepts(), target=_TARGET, policy=_POLICY)
+    migrated = plan.apply(_answers(plan)).message
+    (attribute,) = migrated.data_structures[0].attributes
+    assert attribute.local_representation is None
+    assert attribute.representation == sl.Facet(type="String")
+    assert [c for c in plan.changes if "attributes[DGUID]" in c.path] == []
+    written = sl.to_xml(migrated, version="3.0")
+    dguid = etree.fromstring(written).find(".//{*}Attribute[@id='DGUID']")
+    assert dguid is not None
+    assert dguid.find("{*}LocalRepresentation") is None

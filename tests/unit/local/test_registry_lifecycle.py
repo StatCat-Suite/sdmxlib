@@ -50,7 +50,7 @@ def _build_structural(local: LocalRegistry) -> tuple[Codelist, DataStructure, Da
         version="1.0",
         name=InternationalString(en="Test DSD"),
         dimensions=[
-            Dimension(id="FREQ", concept=concept_ref("FREQ"), representation=Ref[Codelist].unresolved(cl_urn)),
+            Dimension(id="FREQ", concept=concept_ref("FREQ"), local_representation=Ref[Codelist].unresolved(cl_urn)),
             Dimension(id="REF_AREA", concept=concept_ref("REF_AREA")),
         ],
         measures=[Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],

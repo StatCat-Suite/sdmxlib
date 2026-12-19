@@ -291,8 +291,8 @@ def _write_dimension(parent: etree._Element, dim: Dimension, position: int) -> N
     _helpers.write_annotations(el, dim.annotations)
     if isinstance(dim.concept, Ref):
         _helpers.write_concept_identity(el, dim.concept)
-    if isinstance(dim.representation, (Ref, Facet)):
-        _helpers.write_representation(el, dim.representation, enumeration_format=dim.enumeration_format)
+    if isinstance(dim.local_representation, (Ref, Facet)):
+        _helpers.write_representation(el, dim.local_representation, enumeration_format=dim.enumeration_format)
     _write_concept_roles(el, dim.concept_role)
 
 
@@ -386,8 +386,8 @@ def _write_attribute(parent: etree._Element, attr: Attribute) -> None:
     _helpers.write_annotations(el, attr.annotations)
     if isinstance(attr.concept, Ref):
         _helpers.write_concept_identity(el, attr.concept)
-    if isinstance(attr.representation, (Ref, Facet)):
-        _helpers.write_representation(el, attr.representation, enumeration_format=attr.enumeration_format)
+    if isinstance(attr.local_representation, (Ref, Facet)):
+        _helpers.write_representation(el, attr.local_representation, enumeration_format=attr.enumeration_format)
     _write_concept_roles(el, attr.concept_role)
     _write_attribute_relationship(el, attr)
 
@@ -402,8 +402,8 @@ def _write_measure(parent: etree._Element, measure: Measure) -> None:
     _helpers.write_annotations(el, measure.annotations)
     if isinstance(measure.concept, Ref):
         _helpers.write_concept_identity(el, measure.concept)
-    if isinstance(measure.representation, (Ref, Facet)):
-        _helpers.write_representation(el, measure.representation, enumeration_format=measure.enumeration_format)
+    if isinstance(measure.local_representation, (Ref, Facet)):
+        _helpers.write_representation(el, measure.local_representation, enumeration_format=measure.enumeration_format)
     # NB: the v2.1 PrimaryMeasureType XSD does not permit ConceptRole (unlike
     # DimensionType / AttributeType), so measure concept roles are not emitted.
 
@@ -1169,7 +1169,7 @@ def _write_metadata_attribute(parent: etree._Element, attr: MetadataAttribute) -
     _helpers.write_annotations(el, attr.annotations)
     if isinstance(attr.concept, Ref):
         _helpers.write_concept_identity(el, attr.concept)
-    _helpers.write_representation(el, attr.representation, enumeration_format=attr.enumeration_format)
+    _helpers.write_representation(el, attr.local_representation, enumeration_format=attr.enumeration_format)
     for child in attr.children:
         _write_metadata_attribute(el, child)
 

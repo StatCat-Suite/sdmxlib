@@ -641,7 +641,8 @@ def _check_enumeration_format(owner: object, path: str, issues: list[ValidationI
 
     Args:
         owner: A component, metadata attribute or concept; its representation
-            is ``representation``, or a concept's ``core_representation``.
+            is its own ``local_representation``, or a concept's
+            ``core_representation``.
         path: Where `owner` sits, for the issue.
         issues: Accumulates what is found.
     """
@@ -653,8 +654,10 @@ def _check_enumeration_format(owner: object, path: str, issues: list[ValidationI
     if fmt is None:
         return
     path = f"{path}.enumeration_format"
+    # The representation the format is written beside: a concept's core one,
+    # or a component's own.
     core: object = getattr(owner, "core_representation", None)
-    representation: object = core if core is not None else getattr(owner, "representation", None)
+    representation: object = core if core is not None else getattr(owner, "local_representation", None)
     if not isinstance(representation, Ref):
         issues.append(
             ValidationIssue(
@@ -1285,7 +1288,10 @@ def _check_facet_sequence(fmt: Facet, path: str, issues: list[ValidationIssue], 
 
 def _facet_sequences(owner: object, path: str, issues: list[ValidationIssue]) -> None:
     """`_check_facet_sequence` over a component's or concept's representation and enumeration format."""
-    for field_name in ("representation", "core_representation", "enumeration_format"):
+    # A component's own representation; the time and measure dimensions and a
+    # target object have only `representation`.
+    own = "local_representation" if hasattr(owner, "local_representation") else "representation"
+    for field_name in (own, "core_representation", "enumeration_format"):
         fmt: object = getattr(owner, field_name, None)
         if isinstance(fmt, Facet):
             _check_facet_sequence(fmt, f"{path}.{field_name}", issues)

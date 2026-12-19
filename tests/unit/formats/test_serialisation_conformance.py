@@ -139,7 +139,7 @@ def _conformant(**component_kwargs) -> DataStructure:
         version="1.0",
         name=_NAME,
         dimensions=ItemList(
-            [Dimension(id="FREQ", concept=concept_ref("FREQ"), representation=Facet(**component_kwargs))]
+            [Dimension(id="FREQ", concept=concept_ref("FREQ"), local_representation=Facet(**component_kwargs))]
         ),
         measures=ItemList([Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))]),
     )
@@ -172,13 +172,13 @@ def test_a_multilingual_attribute_is_left_out_of_2_1_and_declared() -> None:
                 Attribute(
                     id="TITLE",
                     concept=concept_ref("TITLE"),
-                    representation=Facet(is_multilingual=True),
+                    local_representation=Facet(is_multilingual=True),
                     attachment=AttachmentLevel.DATASET,
                 )
             ]
         ),
     )
-    assert [gap.field for gap in unrepresentable(dsd, "2.1")] == ["attributes[].representation.is_multilingual"]
+    assert [gap.field for gap in unrepresentable(dsd, "2.1")] == ["attributes[].local_representation.is_multilingual"]
     written = serialize(StructureMessage(data_structures=[dsd]), version="2.1")
     assert b"isMultiLingual" not in written
     assert b"isMultiLingual" not in serialize(StructureMessage(data_structures=[dsd]), version="3.0"), "3.0's default"

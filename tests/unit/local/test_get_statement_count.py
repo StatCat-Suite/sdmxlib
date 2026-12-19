@@ -51,7 +51,7 @@ _DSD = DataStructure(
     maintainer="AG",
     version="1.0",
     name={"en": "dsd"},
-    dimensions=[Dimension(id="D", concept=_CS.ref_to("D"), representation=Ref[sl.Codelist].of(_CL.urn, _CL))],
+    dimensions=[Dimension(id="D", concept=_CS.ref_to("D"), local_representation=Ref[sl.Codelist].of(_CL.urn, _CL))],
     measures=[Measure(id="OBS_VALUE", concept=_CS.ref_to("OBS_VALUE"))],
 )
 _FLOW = sl.Dataflow(id="DF_X", maintainer="AG", version="1.0", name={"en": "flow"}, structure=_DSD)

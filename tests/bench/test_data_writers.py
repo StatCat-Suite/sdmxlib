@@ -71,7 +71,7 @@ def _make_dsd(n_freq_codes: int = 4, n_status_codes: int = 3) -> tuple[DataStruc
         version="1.0",
         name=InternationalString(en="Bench DSD"),
         dimensions=[
-            Dimension(id="FREQ", concept=concept_ref("FREQ"), representation=Ref[Codelist].to(cl_freq)),
+            Dimension(id="FREQ", concept=concept_ref("FREQ"), local_representation=Ref[Codelist].to(cl_freq)),
             Dimension(id="REF_AREA", concept=concept_ref("REF_AREA")),
             Dimension(id="TIME_PERIOD", concept=concept_ref("TIME_PERIOD")),
         ],
@@ -80,7 +80,7 @@ def _make_dsd(n_freq_codes: int = 4, n_status_codes: int = 3) -> tuple[DataStruc
                 attachment=AttachmentLevel.DATASET,
                 id="OBS_STATUS",
                 concept=concept_ref("OBS_STATUS"),
-                representation=Ref[Codelist].to(cl_status),
+                local_representation=Ref[Codelist].to(cl_status),
             )
         ],
         measures=[Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],
@@ -267,7 +267,7 @@ def census_setup() -> tuple[DataStructure, Dataflow, list[pa.RecordBatch]] | Non
         version="2021",
         name=InternationalString(en="Census bench DSD"),
         dimensions=[
-            Dimension(id="REF_AREA", concept=concept_ref("REF_AREA"), representation=Ref[Codelist].to(cl)),
+            Dimension(id="REF_AREA", concept=concept_ref("REF_AREA"), local_representation=Ref[Codelist].to(cl)),
             Dimension(id="TIME_PERIOD", concept=concept_ref("TIME_PERIOD")),
         ],
         attributes=[
@@ -275,7 +275,7 @@ def census_setup() -> tuple[DataStructure, Dataflow, list[pa.RecordBatch]] | Non
                 attachment=AttachmentLevel.DATASET,
                 id="OBS_STATUS",
                 concept=concept_ref("OBS_STATUS"),
-                representation=Ref[Codelist].to(cl_status),
+                local_representation=Ref[Codelist].to(cl_status),
             )
         ],
         measures=[Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],
@@ -377,10 +377,12 @@ def dot_stat_shape_setup() -> tuple[DataStructure, Dataflow, list[pa.RecordBatch
         version="2021",
         name=InternationalString(en=".Stat-shape DSD"),
         dimensions=[
-            Dimension(id="FREQ", concept=concept_ref("FREQ"), representation=Ref[Codelist].to(cl_freq)),
-            Dimension(id="REF_AREA", concept=concept_ref("REF_AREA"), representation=Ref[Codelist].to(cl_geo)),
+            Dimension(id="FREQ", concept=concept_ref("FREQ"), local_representation=Ref[Codelist].to(cl_freq)),
+            Dimension(id="REF_AREA", concept=concept_ref("REF_AREA"), local_representation=Ref[Codelist].to(cl_geo)),
             Dimension(
-                id="CHARACTERISTIC", concept=concept_ref("CHARACTERISTIC"), representation=Ref[Codelist].to(cl_char)
+                id="CHARACTERISTIC",
+                concept=concept_ref("CHARACTERISTIC"),
+                local_representation=Ref[Codelist].to(cl_char),
             ),
         ],
         time_dimension=TimeDimension(id="TIME_PERIOD", concept=concept_ref("TIME_PERIOD")),

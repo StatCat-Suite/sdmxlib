@@ -939,8 +939,8 @@ class V3Writer:
         self._helpers.write_links(el, dim.links)
         if isinstance(dim.concept, Ref):
             self._write_concept_identity(el, dim.concept)
-        if isinstance(dim.representation, (Ref, Facet)):
-            self._write_representation(el, dim.representation, enumeration_format=dim.enumeration_format)
+        if isinstance(dim.local_representation, (Ref, Facet)):
+            self._write_representation(el, dim.local_representation, enumeration_format=dim.enumeration_format)
         self._write_concept_roles(el, dim.concept_role)
 
     def _write_time_dimension(self, parent: etree._Element, td: TimeDimension) -> None:
@@ -994,10 +994,10 @@ class V3Writer:
         self._helpers.write_links(el, attr.links)
         if isinstance(attr.concept, Ref):
             self._write_concept_identity(el, attr.concept)
-        if isinstance(attr.representation, (Ref, Facet)):
+        if isinstance(attr.local_representation, (Ref, Facet)):
             self._write_representation(
                 el,
-                attr.representation,
+                attr.local_representation,
                 enumeration_format=attr.enumeration_format,
                 occurs=(attr.min_occurs, attr.max_occurs),
             )
@@ -1032,10 +1032,10 @@ class V3Writer:
         self._helpers.write_links(el, measure.links)
         if isinstance(measure.concept, Ref):
             self._write_concept_identity(el, measure.concept)
-        if isinstance(measure.representation, (Ref, Facet)):
+        if isinstance(measure.local_representation, (Ref, Facet)):
             self._write_representation(
                 el,
-                measure.representation,
+                measure.local_representation,
                 enumeration_format=measure.enumeration_format,
                 occurs=(measure.min_occurs, measure.max_occurs),
             )
@@ -1366,8 +1366,8 @@ class V3Writer:
         self._helpers.write_links(el, attr.links)
         if isinstance(attr.concept, Ref):
             self._write_concept_identity(el, attr.concept)
-        if isinstance(attr.representation, (Ref, Facet)):
-            self._write_representation(el, attr.representation, enumeration_format=attr.enumeration_format)
+        if isinstance(attr.local_representation, (Ref, Facet)):
+            self._write_representation(el, attr.local_representation, enumeration_format=attr.enumeration_format)
         for child in attr.children:
             self._write_metadata_attribute(el, child)
 

@@ -37,7 +37,9 @@ _DSD = sl.DataStructure(
     id="DSD",
     maintainer="AG",
     name={"en": "d"},
-    dimensions=[sl.Dimension(id="REF_AREA", concept=_CONCEPTS.ref_to("REF_AREA"), representation=sl.Ref.to(_AREAS))],
+    dimensions=[
+        sl.Dimension(id="REF_AREA", concept=_CONCEPTS.ref_to("REF_AREA"), local_representation=sl.Ref.to(_AREAS))
+    ],
     time_dimension=sl.TimeDimension(concept=_CONCEPTS.ref_to("TIME_PERIOD")),
     measures=[
         # No type in the DSD, stored as text: the issue's case.
@@ -45,7 +47,7 @@ _DSD = sl.DataStructure(
         # No type in the DSD, stored as DOUBLE — and under another column name.
         sl.Measure(id="WEIGHT", concept=_CONCEPTS.ref_to("WEIGHT")),
         # Declared a number.
-        sl.Measure(id="SCORE", concept=_CONCEPTS.ref_to("SCORE"), representation=sl.Facet(type="Double")),
+        sl.Measure(id="SCORE", concept=_CONCEPTS.ref_to("SCORE"), local_representation=sl.Facet(type="Double")),
     ],
 )
 _FLOW = sl.Dataflow(id="F", maintainer="AG", name={"en": "f"}, structure=sl.Ref.to(_DSD))

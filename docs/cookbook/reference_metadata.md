@@ -42,7 +42,7 @@ msd = sl.MetadataStructure(
             concept=sl.Ref[sl.Concept].unresolved(
                 sl.Concept.urn_for(agency="STATCAN", scheme="CS_CENSUS", id="FOOTNOTE_TEXT", version="1.0")
             ),
-            representation=sl.Facet(type=sl.DataType.String),
+            local_representation=sl.Facet(type=sl.DataType.String),
             min_occurs=0,
             max_occurs=1,
         ),
@@ -83,10 +83,10 @@ quality_msd = sl.MetadataStructure(
             is_presentational=True,
             children=[
                 sl.MetadataAttribute(
-                    id="COVERAGE", concept=concept("COVERAGE"), representation=sl.Facet(type=sl.DataType.String)
+                    id="COVERAGE", concept=concept("COVERAGE"), local_representation=sl.Facet(type=sl.DataType.String)
                 ),
                 sl.MetadataAttribute(
-                    id="ACCURACY", concept=concept("ACCURACY"), representation=sl.Facet(type=sl.DataType.Decimal)
+                    id="ACCURACY", concept=concept("ACCURACY"), local_representation=sl.Facet(type=sl.DataType.Decimal)
                 ),
             ],
         ),

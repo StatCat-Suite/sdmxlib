@@ -208,7 +208,7 @@ def _dsd_with_facet(max_length: int) -> sl.DataStructure:
         id="DSD",
         maintainer="T",
         name={"en": "d"},
-        dimensions=[sl.Dimension(id="FREQ", concept=concept_ref("FREQ"), representation=facet)],
+        dimensions=[sl.Dimension(id="FREQ", concept=concept_ref("FREQ"), local_representation=facet)],
         measures=[sl.Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],
     )
 

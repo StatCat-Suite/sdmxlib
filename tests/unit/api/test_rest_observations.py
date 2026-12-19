@@ -51,7 +51,9 @@ def _dsd() -> DataStructure:
         # Typed, because `scan_csv` reads column types off the DSD: without a
         # facet the measure arrives as VARCHAR and a numeric filter is a binder
         # error rather than a wrong answer.
-        measures=[sl.Measure(id="OBS_VALUE", concept=_concept("OBS_VALUE"), representation=sl.Facet(type="Double"))],
+        measures=[
+            sl.Measure(id="OBS_VALUE", concept=_concept("OBS_VALUE"), local_representation=sl.Facet(type="Double"))
+        ],
     )
 
 

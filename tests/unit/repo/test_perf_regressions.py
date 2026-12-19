@@ -55,7 +55,7 @@ def _dsd_with_large_cl() -> DataStructure:
         version="1.0",
         name=InternationalString(en="Test DSD"),
         dimensions=[
-            Dimension(id="LARGE", concept=concept_ref("LARGE"), representation=Ref[Codelist].unresolved(cl_urn)),
+            Dimension(id="LARGE", concept=concept_ref("LARGE"), local_representation=Ref[Codelist].unresolved(cl_urn)),
         ],
         measures=[Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],
     )
@@ -125,7 +125,9 @@ def test_label_caches_per_lang():
         maintainer="TEST",
         version="1.0",
         name=InternationalString(en="Bi DSD"),
-        dimensions=[Dimension(id="FREQ", concept=concept_ref("FREQ"), representation=Ref[Codelist].unresolved(cl_urn))],
+        dimensions=[
+            Dimension(id="FREQ", concept=concept_ref("FREQ"), local_representation=Ref[Codelist].unresolved(cl_urn))
+        ],
         measures=[Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],
     )
     with LocalRegistry(":memory:") as local:
@@ -217,7 +219,9 @@ def test_label_works_with_in_memory_codelist_fallback():
         maintainer="TEST",
         version="1.0",
         name=InternationalString(en="Mem"),
-        dimensions=[Dimension(id="LARGE", concept=concept_ref("LARGE"), representation=Ref[Codelist].of(cl_urn, cl))],
+        dimensions=[
+            Dimension(id="LARGE", concept=concept_ref("LARGE"), local_representation=Ref[Codelist].of(cl_urn, cl))
+        ],
         measures=[Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],
     )
     df = pl.DataFrame({"LARGE": ["C00000", "C00003"]}).lazy()

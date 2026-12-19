@@ -1134,7 +1134,11 @@ def _serialize_component(
     concept_ref: object = getattr(comp, "concept", None)
     concept_urn_str = _ref_urn(concept_ref, owner=comp_type, field="concept")
 
+    # The representation in effect, so a query over the columns sees the
+    # concept's where the component takes it; `representation_is_local` says
+    # which, so a reader rebuilds `local_representation`.
     rep: object = getattr(comp, "representation", None)
+    local: object = getattr(comp, "local_representation", rep)
     # `MeasureDimension` has no `enumeration_format` (see `_check_enumeration_format`).
     enumeration_format: Facet | None = getattr(comp, "enumeration_format", None)
     facet_columns = _representation_columns(rep)
@@ -1189,6 +1193,7 @@ def _serialize_component(
         getattr(comp, "max_occurs", 1),
         _sentinel_rows(rep),
         list(groups) if (groups := getattr(comp, "attachment_groups", ())) else None,
+        rep is None or local is not None,
     ]
 
 
@@ -1223,6 +1228,7 @@ _DSD_COMPONENT_COLS = [
     "max_occurs",
     "sentinel_values",
     "attachment_groups",
+    "representation_is_local",
 ]
 
 
@@ -2584,6 +2590,7 @@ _METADATA_ATTRIBUTE_COLS = [
     "ancestor_paths",
     "uri",
     "sentinel_values",
+    "representation_is_local",
 ]
 
 
@@ -2620,6 +2627,8 @@ def put_metadata_structure(
             if concept_urn:
                 refs.append((urn, concept_urn, "concept_identity", position))
 
+            # As a DSD component's: the representation in effect, and whether
+            # it is the attribute's own.
             rep = attr.representation
             # `is_multilingual` was once missing here *and* from the table, so
             # a `MetadataAttribute` carrying a multilingual facet round-tripped
@@ -2648,6 +2657,7 @@ def put_metadata_structure(
                     row.ancestor_paths,
                     attr.uri,
                     _sentinel_rows(rep),
+                    rep is None or attr.local_representation is not None,
                 ]
             )
             ann_batch.add(attr_urn, attr.annotations, attr.links)

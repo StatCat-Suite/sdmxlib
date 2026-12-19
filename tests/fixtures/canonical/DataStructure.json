@@ -153,6 +153,7 @@
           "urn": null
         }
       ],
+      "local_representation": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL(1.0)",
       "max_occurs": null,
       "min_occurs": 0,
       "optional_dimensions": [
@@ -165,7 +166,6 @@
       "related_measures": [
         "OBS_VALUE"
       ],
-      "representation": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL(1.0)",
       "uri": "https://example.org/uri/attr",
       "usage": "MANDATORY"
     },
@@ -224,13 +224,13 @@
           "urn": null
         }
       ],
+      "local_representation": null,
       "max_occurs": 1,
       "min_occurs": 1,
       "optional_dimensions": [],
       "related_dimensions": null,
       "related_group": null,
       "related_measures": null,
-      "representation": null,
       "uri": "https://example.org/uri/attr-meas",
       "usage": "OPTIONAL"
     },
@@ -289,13 +289,13 @@
           "urn": null
         }
       ],
+      "local_representation": null,
       "max_occurs": 1,
       "min_occurs": 1,
       "optional_dimensions": [],
       "related_dimensions": null,
       "related_group": "GRP",
       "related_measures": null,
-      "representation": null,
       "uri": "https://example.org/uri/attr-grp",
       "usage": "OPTIONAL"
     }
@@ -426,7 +426,7 @@
           "urn": null
         }
       ],
-      "representation": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL(1.0)",
+      "local_representation": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL(1.0)",
       "uri": "https://example.org/uri/dim"
     }
   ],
@@ -655,9 +655,9 @@
           "urn": null
         }
       ],
+      "local_representation": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL(1.0)",
       "max_occurs": 3,
       "min_occurs": 1,
-      "representation": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL(1.0)",
       "uri": "https://example.org/uri/meas",
       "usage": "MANDATORY"
     }

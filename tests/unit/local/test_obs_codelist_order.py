@@ -44,8 +44,8 @@ _DSD = sl.DataStructure(
     maintainer="AG",
     name={"en": "d"},
     dimensions=[
-        sl.Dimension(id="CHAR", concept=_CONCEPTS.ref_to("CHAR"), representation=sl.Ref.to(_CHARACTERISTICS)),
-        sl.Dimension(id="SEX", concept=_CONCEPTS.ref_to("SEX"), representation=sl.Ref.to(_SEXES)),
+        sl.Dimension(id="CHAR", concept=_CONCEPTS.ref_to("CHAR"), local_representation=sl.Ref.to(_CHARACTERISTICS)),
+        sl.Dimension(id="SEX", concept=_CONCEPTS.ref_to("SEX"), local_representation=sl.Ref.to(_SEXES)),
         # Free text: sorts as stored.
         sl.Dimension(id="GEO", concept=_CONCEPTS.ref_to("GEO")),
     ],

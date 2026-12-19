@@ -19,8 +19,10 @@ of the store that edition ships (`_trim.py`).
 - `migrate` (`schema.py`): drops the `sdmx` schema with `CASCADE` and calls
   `create_schema` again.
 - `upgrade_schema(conn)` (`schema.py`, exported from `sdmxlib.storage`):
-  brings a store at a version in `UPGRADABLE_FROM` (2.52, 2.53) to
-  `SCHEMA_VERSION` in place (GH-510). In one transaction it runs the DDL,
+  brings a store at a version in `UPGRADABLE_FROM` (2.52, 2.53, 2.54) to
+  `SCHEMA_VERSION` in place (GH-510). In one transaction it adds
+  ``representation_is_local`` to a store from before 2.55, TRUE on every row
+  (such a store held each component's representation as its own), runs the DDL,
   compares the store's columns, indexes and views with a fresh store's, and
   stamps `schema_version`; it returns the version it found. A store at
   `SCHEMA_VERSION` is left alone. Another version raises `StoreSchemaError`,
@@ -130,7 +132,11 @@ of the store that edition ships (`_trim.py`).
 - The store holds language tags in the form `normalize_tag` returns, and the
   readers trust them (`model/_istring_build.from_normalized`). `_tags.py`'s
   `stale_tags` finds any that is not, for `check_edition` (GH-280).
-- `SCHEMA_VERSION` (`schema.py`, currently `"2.54"`) is written to
+- `dsd_component` and `metadata_attribute` hold a component's
+  representation in effect, its concept's core one where it has none, so a
+  query sees it; ``representation_is_local`` says which, and the readers
+  build `local_representation` from it (GH-622).
+- `SCHEMA_VERSION` (`schema.py`, currently `"2.55"`) is written to
   `sdmx._meta` with `INSERT OR REPLACE`. statcatlib reads it, so changing it
   affects that repo.
 - `create_schema` drops lines that start with `--`, splits the DDL on `;`, and

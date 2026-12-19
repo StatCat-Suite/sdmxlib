@@ -27,7 +27,7 @@ def _dsd(codelist: sl.Ref[sl.Codelist]) -> sl.DataStructure:
         maintainer="AG",
         version="1.0.0",
         name={"en": "d"},
-        dimensions=[sl.Dimension(id="D", concept=_CONCEPTS.ref_to("D"), representation=codelist)],
+        dimensions=[sl.Dimension(id="D", concept=_CONCEPTS.ref_to("D"), local_representation=codelist)],
     )
 
 

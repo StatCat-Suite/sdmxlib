@@ -435,7 +435,7 @@ def test_dsd_code_map():
         cl = _make_cl()
         local.add(cl)
         cl_urn = Codelist.urn_for(agency="SDMX", id="CL_FREQ", version="1.0")
-        dim = Dimension(id="FREQ", concept=concept_ref("FREQ"), representation=Ref[Codelist].unresolved(cl_urn))
+        dim = Dimension(id="FREQ", concept=concept_ref("FREQ"), local_representation=Ref[Codelist].unresolved(cl_urn))
         dsd = DataStructure(
             id="DSD_TEST",
             maintainer="SDMX",
@@ -462,7 +462,7 @@ def test_a_hostile_lang_is_refused_by_every_code_map() -> None:
     with LocalRegistry(":memory:") as local:
         local.add(_make_cl())
         cl_urn = Codelist.urn_for(agency="SDMX", id="CL_FREQ", version="1.0")
-        dim = Dimension(id="FREQ", concept=concept_ref("FREQ"), representation=Ref[Codelist].unresolved(cl_urn))
+        dim = Dimension(id="FREQ", concept=concept_ref("FREQ"), local_representation=Ref[Codelist].unresolved(cl_urn))
         local.add(DataStructure(id="DSD_TEST", maintainer="SDMX", version="1.0", name=_NAME, dimensions=[dim]))
         dsd_urn = DataStructure.urn_for(agency="SDMX", id="DSD_TEST", version="1.0")
         # A well-formed tag no code has a name in reads each code in the
@@ -968,8 +968,8 @@ def _make_dsd_with_dims() -> tuple[DataStructure, Codelist, Codelist, ConceptSch
         version="1.0",
         name=_NAME,
         dimensions=[
-            Dimension(id="FREQ", representation=freq_rep, concept=freq_concept),
-            Dimension(id="REF_AREA", representation=area_rep, concept=area_concept),
+            Dimension(id="FREQ", local_representation=freq_rep, concept=freq_concept),
+            Dimension(id="REF_AREA", local_representation=area_rep, concept=area_concept),
         ],
     )
     return dsd, cl_freq, cl_area, cs
@@ -1087,7 +1087,7 @@ def test_missing_ref_stays_unresolved():
         version="1.0",
         name=_NAME,
         dimensions=[
-            Dimension(id="FREQ", concept=concept_ref("FREQ"), representation=Ref[Codelist].unresolved(cl_urn)),
+            Dimension(id="FREQ", concept=concept_ref("FREQ"), local_representation=Ref[Codelist].unresolved(cl_urn)),
         ],
     )
     with LocalRegistry(":memory:") as local:

@@ -35,9 +35,11 @@ _DSD = sl.DataStructure(
     id="DSD",
     maintainer="AG",
     name={"en": "d"},
-    dimensions=[sl.Dimension(id="REF_AREA", concept=_CONCEPTS.ref_to("REF_AREA"), representation=sl.Ref.to(_AREAS))],
+    dimensions=[
+        sl.Dimension(id="REF_AREA", concept=_CONCEPTS.ref_to("REF_AREA"), local_representation=sl.Ref.to(_AREAS))
+    ],
     measures=[
-        sl.Measure(id="OBS_VALUE", concept=_CONCEPTS.ref_to("OBS_VALUE"), representation=sl.Facet(type="Double")),
+        sl.Measure(id="OBS_VALUE", concept=_CONCEPTS.ref_to("OBS_VALUE"), local_representation=sl.Facet(type="Double")),
         # Declares nothing: its stored DOUBLE must survive.
         sl.Measure(id="WEIGHT", concept=_CONCEPTS.ref_to("WEIGHT")),
     ],

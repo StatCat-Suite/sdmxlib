@@ -40,8 +40,8 @@ prices = sl.DataStructure(
     maintainer="ECB",
     name={"en": "Consumer prices"},
     dimensions=[
-        sl.Dimension(id="FREQ", concept=concepts.ref_to("FREQ"), representation=sl.Ref.to(freq)),
-        sl.Dimension(id="REF_AREA", concept=concepts.ref_to("REF_AREA"), representation=sl.Ref.to(area)),
+        sl.Dimension(id="FREQ", concept=concepts.ref_to("FREQ"), local_representation=sl.Ref.to(freq)),
+        sl.Dimension(id="REF_AREA", concept=concepts.ref_to("REF_AREA"), local_representation=sl.Ref.to(area)),
     ],
     time_dimension=sl.TimeDimension(id="TIME_PERIOD", concept=concepts.ref_to("TIME_PERIOD")),
     measures=[sl.Measure(id="OBS_VALUE", concept=concepts.ref_to("OBS_VALUE"))],

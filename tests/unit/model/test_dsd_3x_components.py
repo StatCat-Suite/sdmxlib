@@ -63,8 +63,8 @@ def _dsd() -> DataStructure:
         version="1.0",
         name={"en": "DSD"},
         dimensions=[
-            Dimension(id="A", concept=_concept("A"), representation=_TEXT),
-            Dimension(id="B", concept=_concept("B"), representation=_TEXT),
+            Dimension(id="A", concept=_concept("A"), local_representation=_TEXT),
+            Dimension(id="B", concept=_concept("B"), local_representation=_TEXT),
         ],
         attributes=[
             Attribute(
@@ -74,14 +74,14 @@ def _dsd() -> DataStructure:
                 related_dimensions=["A", "B"],
                 optional_dimensions={"B"},
                 related_measures=("M2",),
-                representation=_TEXT,
+                local_representation=_TEXT,
                 min_occurs=0,
                 max_occurs=None,
             )
         ],
         measures=[
-            Measure(id="M1", concept=_concept("M1"), representation=_TEXT, max_occurs=4),
-            Measure(id="M2", concept=_concept("M2"), representation=_TEXT),
+            Measure(id="M1", concept=_concept("M1"), local_representation=_TEXT, max_occurs=4),
+            Measure(id="M2", concept=_concept("M2"), local_representation=_TEXT),
         ],
         metadata=MetadataStructure.urn_for(agency="AG", id="MSD", version="1.0"),
         metadata_attributes=[
@@ -258,8 +258,8 @@ def test_a_dsd_without_the_additions_loses_nothing_to_2_1() -> None:
             evolve(_dsd().attributes[0], optional_dimensions=(), related_measures=None, min_occurs=1, max_occurs=1)
         ],
         measures=[
-            Measure(id="M1", representation=_TEXT, concept=concept_ref("M1")),
-            Measure(id="M2", representation=_TEXT, concept=concept_ref("M2")),
+            Measure(id="M1", local_representation=_TEXT, concept=concept_ref("M1")),
+            Measure(id="M2", local_representation=_TEXT, concept=concept_ref("M2")),
         ],
         metadata=None,
         metadata_attributes=[],

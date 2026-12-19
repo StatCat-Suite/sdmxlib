@@ -52,13 +52,13 @@ DSD = sl.DataStructure(
     maintainer="T",
     version="1.0",
     name={"en": "DSD"},
-    dimensions=[sl.Dimension(id="GEO", concept=_concept("GEO"), representation=Ref.to(CL_GEO))],
+    dimensions=[sl.Dimension(id="GEO", concept=_concept("GEO"), local_representation=Ref.to(CL_GEO))],
     attributes=[
         sl.Attribute(
             id="NOTE",
             attachment=sl.AttachmentLevel.OBSERVATION,
             concept=_concept("NOTE"),
-            representation=Ref.to(CL_NOTE),
+            local_representation=Ref.to(CL_NOTE),
         )
     ],
     measures=[sl.Measure(id="OBS_VALUE", concept=_concept("OBS_VALUE"))],

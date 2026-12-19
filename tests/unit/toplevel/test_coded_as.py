@@ -54,7 +54,7 @@ def structures() -> list[sl.MaintainableArtefact]:
         maintainer=A,
         version=V,
         name={"en": "DSD"},
-        dimensions=[sl.Dimension(id="AREA", concept=concepts.ref_to("AREA"), representation=sl.Ref.to(codelist))],
+        dimensions=[sl.Dimension(id="AREA", concept=concepts.ref_to("AREA"), local_representation=sl.Ref.to(codelist))],
         time_dimension=sl.TimeDimension(concept=concepts.ref_to("TIME_PERIOD")),
         measures=[sl.Measure(id="OBS_VALUE", concept=concepts.ref_to("OBS_VALUE"))],
     )

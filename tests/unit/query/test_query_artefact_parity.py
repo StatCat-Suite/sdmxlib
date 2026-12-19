@@ -95,7 +95,9 @@ def reg() -> Iterator[sl.LocalRegistry]:
                     concept=Ref[object].unresolved(
                         Concept.urn_for(agency="ESTAT", scheme="CS", id="REF_AREA", version="1.0")
                     ),
-                    representation=Ref[object].unresolved(Codelist.urn_for(agency="ESTAT", id="CL_GEO", version="1.0")),
+                    local_representation=Ref[object].unresolved(
+                        Codelist.urn_for(agency="ESTAT", id="CL_GEO", version="1.0")
+                    ),
                 )
             ],
         )

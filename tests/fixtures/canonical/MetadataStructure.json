@@ -164,9 +164,9 @@
               "urn": null
             }
           ],
+          "local_representation": null,
           "max_occurs": 1,
           "min_occurs": 0,
-          "representation": null,
           "uri": "https://example.org/uri/ma-child"
         }
       ],
@@ -210,9 +210,9 @@
           "urn": null
         }
       ],
+      "local_representation": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL(1.0)",
       "max_occurs": 9,
       "min_occurs": 1,
-      "representation": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL(1.0)",
       "uri": "https://example.org/uri/ma"
     }
   ],

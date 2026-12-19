@@ -31,7 +31,7 @@ _MAXIMAL = r"3\.1-maximal:ml31"
 _SHAPE = r"3\.1-shape:ml31"
 _BOTH = r"3\.1-(?:maximal|shape):ml31"
 #: A representation, wherever one sits: a concept's, a component's, or one our reader resolves through a concept.
-_FACET = r"\w+\.(?:\w+(?:\[\])?\.)*(?:core_representation|enumeration_format|representation)"
+_FACET = r"\w+\.(?:\w+(?:\[\])?\.)*(?:core_representation|enumeration_format|local_representation|representation)"
 
 RULES: tuple[Rule[Kind], ...] = (
     # pysdmx writes what the 3.1 schema rejects.
@@ -200,7 +200,7 @@ RULES: tuple[Rule[Kind], ...] = (
         "observation-level attribute to the measure as well",
     ),
     Rule(
-        r"DataStructure\.attributes\[\]\.representation \(type\)",
+        r"DataStructure\.attributes\[\]\.local_representation \(type\)",
         _MAXIMAL,
         "pysdmx-changes",
         "pysdmx writes an empty TextFormat for an attribute with no local representation, which no longer "
@@ -226,7 +226,7 @@ RULES: tuple[Rule[Kind], ...] = (
         "sdmxlib leaves out (#503)",
     ),
     Rule(
-        r"(?:MetadataStructure\.attributes\[\]\.representation|ConceptScheme\.concepts\[\]\.core_representation)"
+        r"(?:MetadataStructure\.attributes\[\]\.local_representation|ConceptScheme\.concepts\[\]\.core_representation)"
         r" \(type\)",
         _BOTH,
         "pysdmx-drops",

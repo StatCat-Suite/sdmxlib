@@ -70,7 +70,7 @@ def _build_dsd_with_time_concept() -> tuple[DataStructure, Dataflow]:
         maintainer="TEST",
         version="2.0",
         name=InternationalString(en="Census Profile DSD"),
-        dimensions=[Dimension(id="FREQ", representation=Ref[Codelist].to(cl_freq), concept=concept_ref("FREQ"))],
+        dimensions=[Dimension(id="FREQ", local_representation=Ref[Codelist].to(cl_freq), concept=concept_ref("FREQ"))],
         time_dimension=TimeDimension(id="TIME_PERIOD", concept=_time_concept_ref()),
         measures=[Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],
     )
@@ -236,7 +236,7 @@ def test_envelope_names_in_another_language_when_none_in_lang() -> None:
         maintainer="T",
         version="1.0",
         name=InternationalString(fr="Structure"),
-        dimensions=[Dimension(id="FREQ", representation=Ref[Codelist].to(cl), concept=concept_ref("FREQ"))],
+        dimensions=[Dimension(id="FREQ", local_representation=Ref[Codelist].to(cl), concept=concept_ref("FREQ"))],
         measures=[Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],
     )
     flow = Dataflow(
@@ -320,7 +320,9 @@ def test_a_value_with_no_name_in_lang_is_named_in_the_language_it_has() -> None:
         version="1.0",
         name={"en": "Structure"},
         dimensions=[
-            Dimension(id="FREQ", representation=Ref[Codelist].to(cl), concept=Ref.of(concept_ref("FREQ").urn, concept))
+            Dimension(
+                id="FREQ", local_representation=Ref[Codelist].to(cl), concept=Ref.of(concept_ref("FREQ").urn, concept)
+            )
         ],
         measures=[Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],
     )

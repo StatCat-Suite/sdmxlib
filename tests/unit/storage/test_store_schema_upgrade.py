@@ -1,7 +1,8 @@
-"""`upgrade_schema`: a store at 2.52 or 2.53 upgraded to the current schema in place.
+"""`upgrade_schema`: a store at 2.52, 2.53 or 2.54 upgraded to the current schema in place.
 
 The stores under `tests/fixtures/stores/` were written by sdmxlib 0.95.0
-(2.52) and by commit 54acc82c (2.53) from the SDMX-ML 3.0 fixtures, with
+(2.52), by commit 54acc82c (2.53) and by sdmxlib 0.99.0 (2.54) from the
+SDMX-ML 3.0 fixtures, with
 `tools/make_store_fixture.py`. A fresh store is read from the same files by
 this build, so "answers the same" compares the upgraded store with the store
 this build writes for the same input.
@@ -52,17 +53,56 @@ def _fresh(path: Path) -> Path:
     return path
 
 
-def _rows(path: Path) -> dict[str, list[str]]:
-    """Every row of every ``sdmx`` table, rendered and sorted, read with plain DuckDB."""
+#: The tables an upgrade from each version adds: 2.53's `MetadataConstraint`
+#: ones and 2.54's `ReportingTaxonomy` ones. 2.55 adds a column, and no table.
+_TAXONOMY_TABLES = frozenset(
+    {
+        "reporting_category",
+        "reporting_category_dataflow",
+        "reporting_category_dsd",
+        "reporting_category_metadataflow",
+        "reporting_category_msd",
+        "reporting_taxonomy",
+        "reporting_taxonomy_map",
+    }
+)
+_ADDED_TABLES: dict[str, frozenset[str]] = {
+    "2.52": _TAXONOMY_TABLES
+    | {
+        "metadata_constraint",
+        "metadata_constraint_metadata_set",
+        "metadata_constraint_metadataflow",
+        "metadata_constraint_msd",
+        "metadata_constraint_provision",
+        "metadata_constraint_queryable_source",
+        "metadata_target_region",
+    },
+    "2.53": _TAXONOMY_TABLES,
+    "2.54": frozenset(),
+}
+
+#: The column 2.55 adds to the tables holding a component's representation.
+_LOCAL_FLAG = "representation_is_local"
+_FLAGGED = ("dsd_component", "metadata_attribute")
+
+
+def _rows(path: Path, *, without_flag: bool = False) -> dict[str, list[str]]:
+    """Every row of every ``sdmx`` table, rendered and sorted, read with plain DuckDB; less `_LOCAL_FLAG` if asked."""
     with duckdb.connect(str(path), read_only=True) as conn:
-        tables = [
-            name
-            for (name,) in conn.execute(
-                "SELECT table_name FROM duckdb_tables() WHERE schema_name = 'sdmx' ORDER BY table_name"
-            ).fetchall()
-        ]
+        rows: list[tuple[str]] = conn.execute(
+            "SELECT table_name FROM duckdb_tables() WHERE schema_name = 'sdmx' ORDER BY table_name"
+        ).fetchall()
+        tables = [name for (name,) in rows]
+        flagged: tuple[str, ...] = _FLAGGED if without_flag else ()
         return {
-            name: sorted(repr(row) for row in conn.execute(f'SELECT * FROM sdmx."{name}"').fetchall())
+            name: sorted(
+                repr(row)
+                for row in conn.execute(
+                    f'SELECT * EXCLUDE ({_LOCAL_FLAG}) FROM sdmx."{name}"'
+                    if name in flagged
+                    else f'SELECT * FROM sdmx."{name}"'
+                ).fetchall()
+            )
             for name in tables
         }
 
@@ -121,7 +161,8 @@ def test_the_fixture_is_at_its_version_and_holds_artefacts(version: str, tmp_pat
 @pytest.mark.parametrize("version", _VERSIONS)
 def test_an_upgrade_keeps_every_row_and_stamps_the_version(version: str, tmp_path: Path):
     before = _rows(_fixture(version, tmp_path / "before.duckdb"))
-    after = _rows(_upgraded(version, tmp_path))
+    upgraded = _upgraded(version, tmp_path)
+    after = _rows(upgraded, without_flag=True)
     meta = "_meta"
     assert {name: rows for name, rows in after.items() if name in before and name != meta} == {
         name: rows for name, rows in before.items() if name != meta
@@ -130,7 +171,13 @@ def test_an_upgrade_keeps_every_row_and_stamps_the_version(version: str, tmp_pat
     assert after[meta] == sorted(
         [*(row for row in before[meta] if "schema_version" not in row), repr(("schema_version", SCHEMA_VERSION))]
     )
-    assert set(after) - set(before)
+    assert set(after) - set(before) == _ADDED_TABLES[version]
+    # Before 2.55 a store held each component's representation as its own.
+    with duckdb.connect(str(upgraded), read_only=True) as conn:
+        flags = {
+            table: conn.execute(f"SELECT DISTINCT {_LOCAL_FLAG} FROM sdmx.{table}").fetchall() for table in _FLAGGED
+        }
+    assert flags == {"dsd_component": [(True,)], "metadata_attribute": [(True,)]}
 
 
 @pytest.mark.parametrize("version", _VERSIONS)

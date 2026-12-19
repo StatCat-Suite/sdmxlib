@@ -115,7 +115,7 @@ from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.category import Category
 from sdmxlib.model.constraint import ConstraintType
 from sdmxlib.model.dataflow import Dataflow
-from sdmxlib.model.datastructure import AttachmentLevel, AttributeUsage, DataStructure
+from sdmxlib.model.datastructure import AttachmentLevel, AttributeUsage, DataStructure, Dimension
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.metadata_provision import MetadataProvisionAgreement
 from sdmxlib.model.metadataflow import Metadataflow
@@ -514,14 +514,13 @@ def _dsd_shape(dsd: DataStructure, versions: Mapping[str, str]) -> dict[str, str
     dimensions = [*dsd.dimensions, *([dsd.time_dimension] if dsd.time_dimension is not None else [])]
     shape = {"dimensions": ", ".join(dimension.id for dimension in dimensions)}
     for dimension in dimensions:
-        shape[f"dimension {dimension.id}"] = (
-            f"{_referenced(dimension.concept, versions)} {_referenced(dimension.representation, versions)}"
-        )
+        own = dimension.local_representation if isinstance(dimension, Dimension) else dimension.representation
+        shape[f"dimension {dimension.id}"] = f"{_referenced(dimension.concept, versions)} {_referenced(own, versions)}"
     for attribute in dsd.attributes:
         shape[f"attribute {attribute.id}"] = " ".join(
             (
                 _referenced(attribute.concept, versions),
-                _referenced(attribute.representation, versions),
+                _referenced(attribute.local_representation, versions),
                 attribute.usage.value,
                 str(attribute.attachment),
                 ",".join(sorted(attribute.related_dimensions or ())),
@@ -530,7 +529,7 @@ def _dsd_shape(dsd: DataStructure, versions: Mapping[str, str]) -> dict[str, str
         )
     for measure in dsd.measures:
         shape[f"measure {measure.id}"] = (
-            f"{_referenced(measure.concept, versions)} {_referenced(measure.representation, versions)}"
+            f"{_referenced(measure.concept, versions)} {_referenced(measure.local_representation, versions)}"
         )
     for kind, components in (("attributes", dsd.attributes), ("measures", dsd.measures)):
         mandatory = sorted(c.id for c in components if c.usage is AttributeUsage.MANDATORY)
@@ -545,7 +544,7 @@ def _msd_facts(
     for attribute in attributes:
         path = f"{prefix}{attribute.id}"
         concept = _referenced(attribute.concept, versions)
-        yield f"attribute {path}", f"{concept} {_referenced(attribute.representation, versions)}"
+        yield f"attribute {path}", f"{concept} {_referenced(attribute.local_representation, versions)}"
         yield from _msd_facts(attribute.children, f"{path}.", versions)
 
 
@@ -718,8 +717,8 @@ def _text_formats(msg: StructureMessage) -> Iterator[Finding]:
     """`fmr.monolingual` and `fmr.bare-text-format`, for each text format FMR serves changed."""
     for dsd in msg.data_structures:
         for dimension in dsd.dimensions:
-            if isinstance(dimension.representation, Facet) and _bare(dimension.representation):
-                yield _bare_change(_urn(dsd), f"dimensions[{dimension.id}].representation")
+            if isinstance(dimension.local_representation, Facet) and _bare(dimension.local_representation):
+                yield _bare_change(_urn(dsd), f"dimensions[{dimension.id}].local_representation")
     for urn, path, representation in _representations(msg):
         if not isinstance(representation, Facet):
             continue
@@ -757,13 +756,13 @@ def _representations(msg: StructureMessage) -> Iterator[tuple[SdmxUrn[object], s
     for dsd in msg.data_structures:
         urn = _urn(dsd)
         for attribute in dsd.attributes:
-            yield urn, f"attributes[{attribute.id}].representation", attribute.representation
+            yield urn, f"attributes[{attribute.id}].local_representation", attribute.local_representation
         for measure in dsd.measures:
-            yield urn, f"measures[{measure.id}].representation", measure.representation
+            yield urn, f"measures[{measure.id}].local_representation", measure.local_representation
     for msd in msg.metadata_structures:
         urn = _urn(msd)
         for attribute in _every_attribute(msd.attributes):
-            yield urn, f"attributes[{attribute.id}].representation", attribute.representation
+            yield urn, f"attributes[{attribute.id}].local_representation", attribute.local_representation
     for scheme in msg.concept_schemes:
         urn = _urn(scheme)
         for concept in scheme.concepts:
@@ -774,7 +773,7 @@ def _min_occurs(msg: StructureMessage) -> Iterator[Finding]:
     """`fmr.min-occurs`, for each metadata attribute FMR serves with a minimum of 1 for 0."""
     for msd in msg.metadata_structures:
         for attribute in _every_attribute(msd.attributes):
-            representation = attribute.representation
+            representation = attribute.local_representation
             served_bare = representation is None or (isinstance(representation, Facet) and _bare(representation))
             if served_bare and attribute.min_occurs == 0 and attribute.max_occurs is None:
                 yield Change(
@@ -815,9 +814,9 @@ def _bounded(msg: StructureMessage) -> Iterator[tuple[SdmxUrn[object], str, obje
     for dsd in msg.data_structures:
         urn = _urn(dsd)
         for attribute in dsd.attributes:
-            yield urn, f"attributes[{attribute.id}]", attribute.representation, attribute.max_occurs
+            yield urn, f"attributes[{attribute.id}]", attribute.local_representation, attribute.max_occurs
         for measure in dsd.measures:
-            yield urn, f"measures[{measure.id}]", measure.representation, measure.max_occurs
+            yield urn, f"measures[{measure.id}]", measure.local_representation, measure.max_occurs
     for scheme in msg.concept_schemes:
         urn = _urn(scheme)
         for concept in scheme.concepts:

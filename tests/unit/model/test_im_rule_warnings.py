@@ -40,7 +40,7 @@ def _dsd(facet: Facet, *, dimension_id: str = "D") -> DataStructure:
         id="DSD",
         maintainer="AG",
         name={"en": "d"},
-        dimensions=[Dimension(id=dimension_id, concept=concept_ref("D"), representation=facet)],
+        dimensions=[Dimension(id=dimension_id, concept=concept_ref("D"), local_representation=facet)],
         measures=[Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],
     )
 
@@ -184,7 +184,7 @@ def test_the_path_names_the_component() -> None:
         _dsd(Facet(interval=1.0), dimension_id="REF_AREA")
     message = caught[0].message
     assert isinstance(message, ImRuleWarning)
-    assert [issue.path for issue in message.issues] == ["DataStructure:DSD.dimensions[REF_AREA].representation"]
+    assert [issue.path for issue in message.issues] == ["DataStructure:DSD.dimensions[REF_AREA].local_representation"]
 
 
 def test_a_refused_artefact_does_not_also_warn() -> None:
@@ -197,7 +197,7 @@ def test_a_refused_artefact_does_not_also_warn() -> None:
                 maintainer="AG",
                 name={"en": "d"},
                 dimensions=[
-                    Dimension(id="D", concept=concept_ref("D"), representation=Facet(interval=1.0)),
+                    Dimension(id="D", concept=concept_ref("D"), local_representation=Facet(interval=1.0)),
                     Dimension(id="D", concept=concept_ref("D")),
                 ],
             )

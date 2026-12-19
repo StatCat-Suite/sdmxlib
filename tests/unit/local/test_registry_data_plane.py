@@ -49,7 +49,7 @@ _DSD = sl.DataStructure(
     maintainer="AG",
     version="1.0",
     name={"en": "d"},
-    dimensions=[sl.Dimension(id="REF_AREA", concept=_concept("REF_AREA"), representation=Ref.to(_CODELIST))],
+    dimensions=[sl.Dimension(id="REF_AREA", concept=_concept("REF_AREA"), local_representation=Ref.to(_CODELIST))],
     measures=[sl.Measure(id="OBS_VALUE", concept=_concept("OBS_VALUE"))],
 )
 #: The one dataflow `reg` holds.
@@ -247,7 +247,7 @@ def test_the_csv_writer_names_columns_the_way_the_batches_do() -> None:
         maintainer="AG",
         version="1.0",
         name={"en": "d"},
-        dimensions=[sl.Dimension(id="REF_AREA", concept=_concept("REF_AREA"), representation=Ref.to(codelist))],
+        dimensions=[sl.Dimension(id="REF_AREA", concept=_concept("REF_AREA"), local_representation=Ref.to(codelist))],
         measures=[sl.Measure(id="OBS_VALUE", concept=_concept("OBS_VALUE"))],
     )
     flow = sl.Dataflow(id="DF", maintainer="AG", version="1.0", name={"en": "flow"}, structure=Ref.to(dsd))

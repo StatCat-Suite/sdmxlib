@@ -60,7 +60,7 @@ def reg() -> Iterator[sl.LocalRegistry]:
             id="CPI",
             maintainer=Agency(id="ESTAT"),
             name={"en": "Consumer prices"},
-            dimensions=[Dimension(id="FREQ", concept=concept_ref("FREQ"), representation=freq)],
+            dimensions=[Dimension(id="FREQ", concept=concept_ref("FREQ"), local_representation=freq)],
         )
         trade = DataStructure(id="TRADE", maintainer=Agency(id="OECD"), name={"en": "Trade"})
         registry.add(cpi)

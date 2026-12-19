@@ -43,12 +43,12 @@ _MSD = MetadataStructure(
         MetadataAttribute(
             id="SHARE",
             concept=concept_ref("SHARE"),
-            representation=Facet(type=DataType.Decimal, max_value=100, decimals=1),
+            local_representation=Facet(type=DataType.Decimal, max_value=100, decimals=1),
         ),
         MetadataAttribute(
-            id="LABEL", concept=concept_ref("LABEL"), representation=Facet(max_length=4, is_multilingual=True)
+            id="LABEL", concept=concept_ref("LABEL"), local_representation=Facet(max_length=4, is_multilingual=True)
         ),
-        MetadataAttribute(id="BODY", concept=concept_ref("BODY"), representation=Facet(type=DataType.XHTML)),
+        MetadataAttribute(id="BODY", concept=concept_ref("BODY"), local_representation=Facet(type=DataType.XHTML)),
     ],
 )
 _MDF = Metadataflow(

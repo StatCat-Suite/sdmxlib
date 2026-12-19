@@ -31,7 +31,7 @@ def _make_msd() -> MetadataStructure:
         attributes=[
             MetadataAttribute(
                 id="FOOTNOTE_TEXT",
-                representation=Facet(type=DataType.String, max_length=4000),
+                local_representation=Facet(type=DataType.String, max_length=4000),
                 min_occurs=0,
                 max_occurs=1,
                 concept=concept_ref("FOOTNOTE_TEXT"),
@@ -76,13 +76,13 @@ def test_msd_xml_round_trip_preserves_hierarchy_and_unbounded() -> None:
                 children=[
                     MetadataAttribute(
                         id="COVERAGE",
-                        representation=Facet(type=DataType.String),
+                        local_representation=Facet(type=DataType.String),
                         concept=concept_ref("COVERAGE"),
                     ),
                     MetadataAttribute(
                         id="TAG",
                         max_occurs=None,  # unbounded
-                        representation=Facet(type=DataType.String),
+                        local_representation=Facet(type=DataType.String),
                         concept=concept_ref("TAG"),
                     ),
                 ],

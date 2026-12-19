@@ -149,7 +149,7 @@ def _catalogue() -> list[Any]:
         version="1.0",
         name={"en": "Example"},
         dimensions=[
-            sl.Dimension(id="REF_AREA", concept=concept_ref("REF_AREA"), representation=Ref.to(geo)),
+            sl.Dimension(id="REF_AREA", concept=concept_ref("REF_AREA"), local_representation=Ref.to(geo)),
             sl.Dimension(id="FREQ", concept=concept_ref("FREQ")),
         ],
         measures=[sl.Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],
@@ -233,21 +233,25 @@ def _inspectable_dsd() -> sl.DataStructure:
         version="1.0",
         name={"en": "Example"},
         dimensions=[
-            sl.Dimension(id="FREQ", concept=_concept("FREQ"), representation=Ref.to(freq)),
-            sl.Dimension(id="REF_AREA", concept=_concept("REF_AREA"), representation=Ref.to(_geo_codelist())),
-            sl.Dimension(id="TITLE", concept=_concept("TITLE"), representation=sl.Facet(type="String", max_length=70)),
+            sl.Dimension(id="FREQ", concept=_concept("FREQ"), local_representation=Ref.to(freq)),
+            sl.Dimension(id="REF_AREA", concept=_concept("REF_AREA"), local_representation=Ref.to(_geo_codelist())),
+            sl.Dimension(
+                id="TITLE", concept=_concept("TITLE"), local_representation=sl.Facet(type="String", max_length=70)
+            ),
         ],
         time_dimension=sl.TimeDimension(id="TIME_PERIOD", concept=_concept("TIME_PERIOD")),
         attributes=[
             sl.Attribute(
                 id="OBS_STATUS",
                 concept=_concept("OBS_STATUS"),
-                representation=sl.Facet(type="String"),
+                local_representation=sl.Facet(type="String"),
                 attachment=sl.AttachmentLevel.OBSERVATION,
             ),
             sl.Attribute(id="COMMENT", concept=_concept("COMMENT"), attachment=sl.AttachmentLevel.DATASET),
         ],
-        measures=[sl.Measure(id="OBS_VALUE", concept=_concept("OBS_VALUE"), representation=sl.Facet(type="Double"))],
+        measures=[
+            sl.Measure(id="OBS_VALUE", concept=_concept("OBS_VALUE"), local_representation=sl.Facet(type="Double"))
+        ],
     )
 
 
@@ -499,7 +503,7 @@ def _facade() -> Generator[dict[str, Any]]:
         version="1.0",
         name={"en": "Short-term statistics"},
         dimensions=[
-            sl.Dimension(id="REF_AREA", representation=Ref.to(areas), concept=_concept("REF_AREA")),
+            sl.Dimension(id="REF_AREA", local_representation=Ref.to(areas), concept=_concept("REF_AREA")),
             sl.Dimension(id="FREQ", concept=_concept("FREQ")),
             sl.Dimension(id="TIME_PERIOD", concept=_concept("TIME_PERIOD")),
         ],
@@ -760,8 +764,8 @@ def _constraints() -> Generator[dict[str, Any]]:
         version="1.0",
         name={"en": "Exchange rates"},
         dimensions=[
-            sl.Dimension(id="FREQ", representation=Ref.to(freq), concept=_concept("FREQ")),
-            sl.Dimension(id="REF_AREA", representation=Ref.to(area), concept=_concept("REF_AREA")),
+            sl.Dimension(id="FREQ", local_representation=Ref.to(freq), concept=_concept("FREQ")),
+            sl.Dimension(id="REF_AREA", local_representation=Ref.to(area), concept=_concept("REF_AREA")),
         ],
         measures=[sl.Measure(id="OBS_VALUE", concept=_concept("OBS_VALUE"))],
     )
@@ -864,7 +868,7 @@ def _federation() -> Generator[dict[str, Any]]:
         version="2021",
         name={"en": "Census profile"},
         dimensions=[
-            sl.Dimension(id="REF_AREA", representation=Ref.to(areas), concept=_concept("REF_AREA")),
+            sl.Dimension(id="REF_AREA", local_representation=Ref.to(areas), concept=_concept("REF_AREA")),
             sl.Dimension(id="TIME_PERIOD", concept=_concept("TIME_PERIOD")),
         ],
         attributes=[sl.Attribute(attachment=sl.AttachmentLevel.DATASET, id="GEO_NAME", concept=_concept("GEO_NAME"))],
@@ -940,7 +944,7 @@ def _kei_dsd() -> sl.DataStructure:
         name={"en": "Key economic indicators"},
         dimensions=[
             *(
-                sl.Dimension(id=dim, representation=Ref.to(lists[dim]), concept=_concept(dim))
+                sl.Dimension(id=dim, local_representation=Ref.to(lists[dim]), concept=_concept(dim))
                 for dim in _KEI_DIMENSIONS
             ),
             sl.Dimension(id="TIME_PERIOD", concept=_concept("TIME_PERIOD")),
@@ -1031,7 +1035,7 @@ def _observation_data() -> Generator[dict[str, Any]]:
         version="1.0",
         name={"en": "Labour force"},
         dimensions=[
-            sl.Dimension(id="FREQ", representation=Ref.to(lfs_freq), concept=_concept("FREQ")),
+            sl.Dimension(id="FREQ", local_representation=Ref.to(lfs_freq), concept=_concept("FREQ")),
             sl.Dimension(id="TIME_PERIOD", concept=_concept("TIME_PERIOD")),
         ],
         measures=[sl.Measure(id="OBS_VALUE", concept=_concept("OBS_VALUE"))],
@@ -1158,7 +1162,7 @@ def _building() -> Generator[dict[str, Any]]:
             {
                 "id": "FREQ",
                 "concept": f"{_PRICES_CONCEPTS}FREQ",
-                "representation": {
+                "local_representation": {
                     "kind": "Enumeration",
                     "urn": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=MY_AGENCY:CL_FREQ(1.0)",
                 },
@@ -1221,7 +1225,7 @@ def _exr_dsd() -> sl.DataStructure:
         name={"en": "Exchange rates"},
         dimensions=[
             *(
-                sl.Dimension(id=dim, representation=Ref.to(lists[dim]), concept=_concept(dim))
+                sl.Dimension(id=dim, local_representation=Ref.to(lists[dim]), concept=_concept(dim))
                 for dim in _EXR_DIMENSIONS
             ),
             sl.Dimension(id="TIME_PERIOD", concept=_concept("TIME_PERIOD")),
@@ -1290,7 +1294,7 @@ def _upgrading() -> Generator[dict[str, Any]]:
         maintainer="ECB",
         version="1.0",
         name={"en": "Exchange rates"},
-        dimensions=[sl.Dimension(id="REF_AREA", representation=Ref.to(geo), concept=_concept("REF_AREA"))],
+        dimensions=[sl.Dimension(id="REF_AREA", local_representation=Ref.to(geo), concept=_concept("REF_AREA"))],
         measures=[sl.Measure(id="OBS_VALUE", concept=_concept("OBS_VALUE"))],
     )
     flow = sl.Dataflow(id="EXR", maintainer="ECB", version="1.0", name={"en": "Exchange rates"}, structure=Ref.to(dsd))
@@ -1404,8 +1408,8 @@ def _query_catalogue() -> list[Any]:
         version="1.0",
         name={"en": "Consumer prices"},
         dimensions=[
-            sl.Dimension(id="FREQ", concept=concept_ref("FREQ"), representation=Ref.to(freq)),
-            sl.Dimension(id="REF_AREA", concept=concept_ref("REF_AREA"), representation=Ref.to(area)),
+            sl.Dimension(id="FREQ", concept=concept_ref("FREQ"), local_representation=Ref.to(freq)),
+            sl.Dimension(id="REF_AREA", concept=concept_ref("REF_AREA"), local_representation=Ref.to(area)),
         ],
         measures=[sl.Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],
     )
@@ -1415,9 +1419,9 @@ def _query_catalogue() -> list[Any]:
         version="1.0",
         name={"en": "Trade balance"},
         dimensions=[
-            sl.Dimension(id="FREQ", concept=concept_ref("FREQ"), representation=Ref.to(freq)),
-            sl.Dimension(id="REF_AREA", concept=concept_ref("REF_AREA"), representation=Ref.to(area)),
-            sl.Dimension(id="UNIT", concept=concept_ref("UNIT"), representation=Ref.to(unit)),
+            sl.Dimension(id="FREQ", concept=concept_ref("FREQ"), local_representation=Ref.to(freq)),
+            sl.Dimension(id="REF_AREA", concept=concept_ref("REF_AREA"), local_representation=Ref.to(area)),
+            sl.Dimension(id="UNIT", concept=concept_ref("UNIT"), local_representation=Ref.to(unit)),
         ],
         measures=[sl.Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],
     )
@@ -1511,15 +1515,15 @@ def _data_query_tutorial() -> Generator[dict[str, Any]]:
         version="1.0",
         name={"en": "Consumer prices"},
         dimensions=[
-            sl.Dimension(id="FREQ", concept=concept_ref("FREQ"), representation=Ref.to(freq)),
-            sl.Dimension(id="REF_AREA", concept=concept_ref("REF_AREA"), representation=Ref.to(area)),
+            sl.Dimension(id="FREQ", concept=concept_ref("FREQ"), local_representation=Ref.to(freq)),
+            sl.Dimension(id="REF_AREA", concept=concept_ref("REF_AREA"), local_representation=Ref.to(area)),
         ],
         time_dimension=sl.TimeDimension(id="TIME_PERIOD", concept=concept_ref("TIME_PERIOD")),
         attributes=[
             sl.Attribute(
                 id="OBS_STATUS",
                 concept=concept_ref("OBS_STATUS"),
-                representation=Ref.to(status),
+                local_representation=Ref.to(status),
                 attachment=sl.AttachmentLevel.OBSERVATION,
             )
         ],

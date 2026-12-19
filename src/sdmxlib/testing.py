@@ -344,14 +344,19 @@ def _structures(
         version="1.0",
         name=dict.fromkeys(shape.languages, "Synthetic structure"),
         dimensions=[
-            Dimension(id=d, concept=concepts.ref_to(d), representation=Ref.to(cl))
+            Dimension(id=d, concept=concepts.ref_to(d), local_representation=Ref.to(cl))
             for d, cl in zip(dims, codelists, strict=True)
         ],
         time_dimension=TimeDimension(id="TIME_PERIOD", concept=concepts.ref_to("TIME_PERIOD")),
-        measures=[Measure(id="OBS_VALUE", concept=concepts.ref_to("OBS_VALUE"), representation=Facet(type="Double"))],
+        measures=[
+            Measure(id="OBS_VALUE", concept=concepts.ref_to("OBS_VALUE"), local_representation=Facet(type="Double"))
+        ],
         attributes=[
             Attribute(
-                id=a, concept=concepts.ref_to(a), representation=Ref.to(cl), attachment=AttachmentLevel.OBSERVATION
+                id=a,
+                concept=concepts.ref_to(a),
+                local_representation=Ref.to(cl),
+                attachment=AttachmentLevel.OBSERVATION,
             )
             for a, cl in zip(attrs, attribute_lists, strict=True)
         ],

@@ -171,7 +171,7 @@ def test_add_binds_the_stored_copy_and_leaves_the_callers_own():
     reg = InMemoryRegistry()
     cl_urn = Codelist.urn_for(agency="SDMX", id="CL_FREQ", version="1.0")
 
-    dim = Dimension(id="FREQ", concept=concept_ref("FREQ"), representation=Ref[Codelist].unresolved(cl_urn))
+    dim = Dimension(id="FREQ", concept=concept_ref("FREQ"), local_representation=Ref[Codelist].unresolved(cl_urn))
     dsd = _make_dsd_with_dim("DSD_TEST", dim)
 
     reg.add(dsd)
@@ -192,7 +192,7 @@ def test_walk_resolves_dimension_ref_when_codelist_present():
     cl_urn = Codelist.urn_for(agency="SDMX", id="CL_FREQ", version="1.0")
     reg.add(cl)  # store codelist first
 
-    dim = Dimension(id="FREQ", concept=concept_ref("FREQ"), representation=Ref[Codelist].unresolved(cl_urn))
+    dim = Dimension(id="FREQ", concept=concept_ref("FREQ"), local_representation=Ref[Codelist].unresolved(cl_urn))
     reg.add(_make_dsd_with_dim("DSD_TEST", dim))
     stored = reg.get(DataStructure.urn_for(agency="SDMX", id="DSD_TEST", version="1.0"))
     assert stored is not None
@@ -209,7 +209,7 @@ def test_walk_keeps_a_pre_resolved_refs_target():
     cl_urn = Codelist.urn_for(agency="SDMX", id="CL_FREQ", version="1.0")
 
     # Create a pre-resolved Ref, as a caller building a graph by hand would
-    dim = Dimension(id="FREQ", concept=concept_ref("FREQ"), representation=Ref[Codelist].of(cl_urn, cl))
+    dim = Dimension(id="FREQ", concept=concept_ref("FREQ"), local_representation=Ref[Codelist].of(cl_urn, cl))
     reg.add(_make_dsd_with_dim("DSD_TEST", dim))
     stored = reg.get(DataStructure.urn_for(agency="SDMX", id="DSD_TEST", version="1.0"))
     assert stored is not None
@@ -231,8 +231,8 @@ def test_shared_ref_between_two_artefacts():
     reg = InMemoryRegistry()
     cl_urn = Codelist.urn_for(agency="SDMX", id="CL_FREQ", version="1.0")
 
-    dim_a = Dimension(id="FREQ_A", concept=concept_ref("FREQ_A"), representation=Ref[Codelist].unresolved(cl_urn))
-    dim_b = Dimension(id="FREQ_B", concept=concept_ref("FREQ_B"), representation=Ref[Codelist].unresolved(cl_urn))
+    dim_a = Dimension(id="FREQ_A", concept=concept_ref("FREQ_A"), local_representation=Ref[Codelist].unresolved(cl_urn))
+    dim_b = Dimension(id="FREQ_B", concept=concept_ref("FREQ_B"), local_representation=Ref[Codelist].unresolved(cl_urn))
 
     reg.add(_make_dsd_with_dim("DSD_A", dim_a))
     reg.add(_make_dsd_with_dim("DSD_B", dim_b))

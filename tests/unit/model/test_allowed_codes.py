@@ -52,14 +52,14 @@ def _dsd() -> sl.DataStructure:
         version="1.0.0",
         name=_NAME,
         dimensions=[
-            sl.Dimension(id="REF_AREA", concept=concept_ref("REF_AREA"), representation=sl.Ref.to(_GEO)),
-            sl.Dimension(id="FREQ", concept=concept_ref("FREQ"), representation=sl.Ref.to(_FREQ)),
+            sl.Dimension(id="REF_AREA", concept=concept_ref("REF_AREA"), local_representation=sl.Ref.to(_GEO)),
+            sl.Dimension(id="FREQ", concept=concept_ref("FREQ"), local_representation=sl.Ref.to(_FREQ)),
         ],
         attributes=[
             sl.Attribute(
                 id="STATUS",
                 concept=concept_ref("STATUS"),
-                representation=sl.Ref.to(_STATUS),
+                local_representation=sl.Ref.to(_STATUS),
                 attachment=sl.AttachmentLevel.DATASET,
             )
         ],
@@ -206,7 +206,7 @@ def test_an_unresolved_codelist_or_remove_prefix_is_refused():
             sl.Dimension(
                 id="FREQ",
                 concept=concept_ref("FREQ"),
-                representation=sl.Ref[sl.Codelist].unresolved(sl.Codelist.urn_for(agency="AG", id="CL_FREQ")),
+                local_representation=sl.Ref[sl.Codelist].unresolved(sl.Codelist.urn_for(agency="AG", id="CL_FREQ")),
             )
         ],
     )

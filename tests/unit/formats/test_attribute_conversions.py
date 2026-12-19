@@ -44,7 +44,7 @@ def _attribute(
     return Attribute(
         id="ATT",
         concept=concept_ref("ATT", agency="AG"),
-        representation=Facet(type="String"),
+        local_representation=Facet(type="String"),
         attachment=attachment,
         related_dimensions=related_dimensions,
         attachment_groups=attachment_groups,
@@ -57,7 +57,7 @@ def _dsd(attribute: Attribute) -> DataStructure:
         maintainer="AG",
         name={"en": "d"},
         dimensions=[
-            Dimension(id="FREQ", concept=concept_ref("FREQ", agency="AG"), representation=Facet(type="String")),
+            Dimension(id="FREQ", concept=concept_ref("FREQ", agency="AG"), local_representation=Facet(type="String")),
         ],
         time_dimension=TimeDimension(
             id="TIME_PERIOD",

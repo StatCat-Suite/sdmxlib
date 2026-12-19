@@ -67,7 +67,7 @@
 1 explicit-any-use src/sdmxlib/storage/_synthetic.py
 8 explicit-any-use src/sdmxlib/storage/_trim.py
 37 explicit-any-use src/sdmxlib/storage/lazy.py
-599 explicit-any-use src/sdmxlib/storage/readers.py
+601 explicit-any-use src/sdmxlib/storage/readers.py
 107 explicit-any-use src/sdmxlib/storage/resolve.py
 6 explicit-any-use src/sdmxlib/storage/schema.py
 13 explicit-any-use src/sdmxlib/storage/writers.py
@@ -309,7 +309,6 @@
 1 explicit-any-use tests/unit/storage/test_store_item_uri.py
 18 explicit-any-use tests/unit/storage/test_store_round_trip.py
 1 explicit-any-use tests/unit/storage/test_store_schema_guard.py
-2 explicit-any-use tests/unit/storage/test_store_schema_upgrade.py
 4 explicit-any-use tests/unit/toplevel/test_public_api.py
 1 explicit-any-use tests/unit/toplevel/test_session.py
 15 explicit-any-use tools/check_return_widening.py

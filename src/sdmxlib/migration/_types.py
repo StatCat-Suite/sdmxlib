@@ -118,7 +118,7 @@ class Change:
         urn: The artefact it changes, as text.
         path: The field it changes, such as ``"version"``, relative to the
             artefact; an item named as `sl.diff(..., ids=True)` names it,
-            such as ``"attributes[A1].representation"``.
+            such as ``"attributes[A1].local_representation"``.
         before: The field's value now, as text.
         after: The field's value after the change, as text.
         reason: Why the change is needed, naming the rule of the target format.
@@ -298,10 +298,10 @@ class Expected:
         """Whether a `read_back` change predicts the difference at *path*.
 
         A change covers the field its path names and everything inside it:
-        ``attributes[A1].representation`` covers
-        ``DataStructure.attributes[A1].representation (type)`` and
-        ``DataStructure.attributes[A1].representation.is_multilingual``, and
-        not ``DataStructure.attributes[A2].representation``.
+        ``attributes[A1].local_representation`` covers
+        ``DataStructure.attributes[A1].local_representation (type)`` and
+        ``DataStructure.attributes[A1].local_representation.is_multilingual``, and
+        not ``DataStructure.attributes[A2].local_representation``.
 
         Args:
             path: One path of `sl.diff(sent, read_back, ids=True)`, for this

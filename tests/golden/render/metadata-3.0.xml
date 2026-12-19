@@ -20,8 +20,8 @@
     <md:Target>urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF(1.0)</md:Target>
     <md:Attribute id="MA">
       <md:Attribute id="MA_CHILD">
-        <com:Text xml:lang="en">child-en</com:Text>
-        <com:Text xml:lang="fr">child-fr</com:Text>
+        <com:Text xml:lang="en">1</com:Text>
+        <com:Text xml:lang="fr">2</com:Text>
       </md:Attribute>
     </md:Attribute>
   </mes:MetadataSet>

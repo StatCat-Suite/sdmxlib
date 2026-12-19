@@ -87,7 +87,11 @@ def test_component_full_facet_round_trips() -> None:
         dimensions=ItemList([Dimension(id="D", concept=concept_ref("D"))]),
         # An attribute's: a dimension's text format is never multilingual (#503).
         attributes=ItemList(
-            [Attribute(id="A", concept=concept_ref("A"), representation=facet, attachment=AttachmentLevel.DATASET)]
+            [
+                Attribute(
+                    id="A", concept=concept_ref("A"), local_representation=facet, attachment=AttachmentLevel.DATASET
+                )
+            ]
         ),
     )
     rep = _roundtrip(dsd).attributes["A"].representation
@@ -147,7 +151,7 @@ def test_a_full_facet_round_trips_from_all_three_owners():
                 maintainer="AG",
                 version="1.0",
                 name=InternationalString(en="MSD"),
-                attributes=[MetadataAttribute(id="A", concept=concept_ref("A"), representation=facet)],
+                attributes=[MetadataAttribute(id="A", concept=concept_ref("A"), local_representation=facet)],
             )
         )
         reg.add(
@@ -169,7 +173,7 @@ def test_a_full_facet_round_trips_from_all_three_owners():
                 # An attribute's: a dimension's text format is never multilingual (#503).
                 attributes=[
                     Attribute(
-                        id="X", concept=concept_ref("X"), representation=facet, attachment=AttachmentLevel.DATASET
+                        id="X", concept=concept_ref("X"), local_representation=facet, attachment=AttachmentLevel.DATASET
                     )
                 ],
             )

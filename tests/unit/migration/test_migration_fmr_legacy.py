@@ -21,7 +21,7 @@ def _referrer(version: str, external: str = "1.0") -> tuple[sl.StructureMessage,
         maintainer="AG",
         version=version,
         name={"en": "d"},
-        dimensions=[sl.Dimension(id="D", concept=concepts.ref_to("D"), representation=codelist)],
+        dimensions=[sl.Dimension(id="D", concept=concepts.ref_to("D"), local_representation=codelist)],
     )
     return sl.StructureMessage(concept_schemes=[concepts], data_structures=[dsd]), dsd
 

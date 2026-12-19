@@ -5587,14 +5587,14 @@
       "severity": "error"
     },
     {
-      "column": 88,
+      "column": 94,
       "path": "src/sdmxlib/model/convert.py",
       "name": "partially-unknown-type",
       "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
       "severity": "error"
     },
     {
-      "column": 92,
+      "column": 98,
       "path": "src/sdmxlib/model/convert.py",
       "name": "partially-unknown-type",
       "concise_description": "The type of attribute `urn` is partially unknown; it contains an implicit `Any`",
@@ -54832,7 +54832,7 @@
       "severity": "error"
     },
     {
-      "column": 85,
+      "column": 91,
       "path": "tests/unit/formats/test_serialisation_conformance.py",
       "name": "partially-unknown-type",
       "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
@@ -57874,20 +57874,6 @@
       "path": "tests/unit/storage/test_store_schema_guard.py",
       "name": "explicit-any-use",
       "concise_description": "The type of this argument is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 18,
-      "path": "tests/unit/storage/test_store_schema_upgrade.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of `name` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 17,
-      "path": "tests/unit/storage/test_store_schema_upgrade.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of `name` is an explicit `Any`",
       "severity": "error"
     },
     {

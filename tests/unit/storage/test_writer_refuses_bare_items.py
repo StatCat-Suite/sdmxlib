@@ -107,7 +107,7 @@ def test_a_bare_codelist_as_representation_is_wrapped_not_refused() -> None:
     change is about.
     """
     codelist = Codelist(id="CL", maintainer=AG, name={"en": "CL"}, codes=[Code(id="A", name={"en": "a"})])
-    dimension = Dimension(id="D1", concept=concept_ref("D1"), representation=codelist)
+    dimension = Dimension(id="D1", concept=concept_ref("D1"), local_representation=codelist)
     assert isinstance(dimension.representation, Ref)
 
     with sl.LocalRegistry(":memory:") as registry:

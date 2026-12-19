@@ -285,8 +285,8 @@ def test_put_refs_dedups_intra_call_duplicates(cursor):
         version="1.0",
         name={"en": "DSD with two dims sharing one codelist"},
         dimensions=[
-            Dimension(id="D1", representation=Ref[Codelist].unresolved(cl_urn), concept=concept_ref("D1")),
-            Dimension(id="D2", representation=Ref[Codelist].unresolved(cl_urn), concept=concept_ref("D2")),
+            Dimension(id="D1", local_representation=Ref[Codelist].unresolved(cl_urn), concept=concept_ref("D1")),
+            Dimension(id="D2", local_representation=Ref[Codelist].unresolved(cl_urn), concept=concept_ref("D2")),
         ],
         measures=[Measure(id="OBS_VALUE", concept=concept_ref("OBS_VALUE"))],
     )
@@ -338,7 +338,7 @@ def make_dsd_with_many_refs() -> DataStructure:
         for i in range(5)
     ]
     dims = [
-        Dimension(id=f"D{i:02d}", representation=Ref[Codelist].unresolved(cls[i]), concept=concept_ref("X"))
+        Dimension(id=f"D{i:02d}", local_representation=Ref[Codelist].unresolved(cls[i]), concept=concept_ref("X"))
         for i in range(5)
     ]
     return DataStructure(

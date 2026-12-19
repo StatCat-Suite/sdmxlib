@@ -580,7 +580,7 @@ def message() -> StructureMessage:
                 Dimension(
                     id="DIM",
                     concept=_concept_ref("PARENT"),
-                    representation=Ref.to(codelist),
+                    local_representation=Ref.to(codelist),
                     enumeration_format=_enumeration_facet(),
                     annotations=_annotations("DIM"),
                     concept_role=("role-dim",),
@@ -625,7 +625,7 @@ def message() -> StructureMessage:
                     # drops the relationship shows a loss.
                     related_measures=("OBS_VALUE",),
                     concept=_concept_ref("PARENT"),
-                    representation=Ref.to(codelist),
+                    local_representation=Ref.to(codelist),
                     enumeration_format=_enumeration_facet(),
                     min_occurs=0,
                     max_occurs=None,
@@ -663,7 +663,7 @@ def message() -> StructureMessage:
                     id="OBS_VALUE",
                     usage="mandatory",
                     concept=_concept_ref("PARENT"),
-                    representation=Ref.to(codelist),
+                    local_representation=Ref.to(codelist),
                     enumeration_format=_enumeration_facet(),
                     max_occurs=3,
                     annotations=_annotations("MEAS"),
@@ -1242,7 +1242,7 @@ def message() -> StructureMessage:
                 MetadataAttribute(
                     id="MA",
                     concept=_concept_ref("PARENT"),
-                    representation=Ref.to(codelist),
+                    local_representation=Ref.to(codelist),
                     enumeration_format=_enumeration_facet(),
                     min_occurs=1,
                     max_occurs=9,
@@ -1336,8 +1336,8 @@ def message() -> StructureMessage:
         version=VERSION,
         name={"en": "MSD-DSD-NAME"},
         attributes=[
-            MetadataAttribute(id="MA", concept=_concept_ref("PARENT"), representation=Ref.to(codelist)),
-            MetadataAttribute(id="MA_CHILD", concept=_concept_ref("CHILD"), representation=Ref.to(codelist)),
+            MetadataAttribute(id="MA", concept=_concept_ref("PARENT"), local_representation=Ref.to(codelist)),
+            MetadataAttribute(id="MA_CHILD", concept=_concept_ref("CHILD"), local_representation=Ref.to(codelist)),
         ],
     )
     # `Metadataflow.targets` is `tuple[str, ...]` on purpose, not `Ref`: SDMX
