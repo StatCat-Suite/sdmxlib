@@ -165,7 +165,7 @@ against requirements 1–3 and a lifecycle:
 | `SchemaInspector`'s column, key-count and partition caches | `local/sql.py` | one lock per inspector | tables described | `invalidate` / `invalidate_all` on a lake write |
 | `SdmxClient._freshness` | `api/client.py` | locked writes, not single-flight | `freshness_size`, FIFO | `forget_freshness` |
 | `RestRegistry._settled` (`latest` → pinned) | `api/registry.py` | no; `_settled_lock` guards the insert, the eviction and `_forget`, and reads take no lock | 256, FIFO | `_forget` |
-| `RestRegistry._refused` | `api/registry.py` | no lock | **unbounded** | never |
+| `RestRegistry._refused` (by class, agency and id, then URN) | `api/registry.py` | no lock; reads take a snapshot of one artefact's refusals | one entry per refused artefact, as the registry's accepted artefacts are unbounded (GH-575) | the registry instance |
 | `functools.cache` / `lru_cache` | 22 sites in 12 modules, among them `api/federated.py` (unbounded), `model/urn.py` and `local/_resolution.py` (512 each), and 8 in `model/_refshape.py` | n/a; pure functions of immutable input, except the two below | per site | never |
 | `model/_items._subclasses` and `_owner_map` | `model/_items.py` | n/a | `_subclasses` holds 1, keyed on a counter of subclass definitions; `_owner_map` holds one map per class tuple `_subclasses` returns | never; a new subclass definition adds a key |
 | `SdmxUrn._str_cache` (the URN's string) | `model/urn.py` | n/a; per instance, a pure function of the frozen fields | one string | the instance's lifetime |

@@ -348,19 +348,23 @@ def test_a_refusal_added_while_another_thread_reads_the_record_is_safe(monkeypat
             added.wait(timeout=_TIMEOUT)
         return real_parse(text)
 
-    def _refusal(id_: str) -> sl.Refusal:
-        urn = sl.Codelist.urn_for(agency="ECB", id=id_, version="1.0")
+    def _refusal(id_: str, version: str) -> sl.Refusal:
+        urn = sl.Codelist.urn_for(agency="ECB", id=id_, version=version)
         return sl.Refusal(artefact_class="Codelist", urn=str(urn), reason="bad")
 
     with sl.RestRegistry("https://example.test/service", id="ECB") as reg:
-        reg._refused = {r.urn: r for r in (_refusal("CL_A"), _refusal("CL_B"))}
+        reg._absorb(
+            sl.StructureMessage(refused=(_refusal("CL_A", "1.0"), _refusal("CL_A", "2.0"), _refusal("CL_B", "1.0"))),
+            completeness=Completeness.UNRESOLVED,
+        )
         monkeypatch.setattr(sl.SdmxUrn, "parse", staticmethod(_parse))
-        asked = sl.Codelist.urn_for(agency="ECB", id="CL_OTHER", version="1.0")
+        asked = sl.Codelist.urn_for(agency="ECB", id="CL_A", version="9.0")
 
         def _write() -> None:
             reading.wait(timeout=_TIMEOUT)
-            reg._absorb(sl.StructureMessage(refused=(_refusal("CL_C"),)), completeness=Completeness.UNRESOLVED)
+            reg._absorb(sl.StructureMessage(refused=(_refusal("CL_A", "3.0"),)), completeness=Completeness.UNRESOLVED)
             added.set()
 
         assert _on_threads(lambda: reg._raise_if_refused(asked), _write) == []
-        assert len(reg.refused) == 3
+        assert reading.is_set()
+        assert len(reg.refused) == 4

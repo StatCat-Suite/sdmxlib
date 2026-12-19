@@ -149,7 +149,10 @@ through `RestRegistry.query` (structures) and `RestRegistry.obs`
   under `_settled_lock`, and `_raise_if_refused` reads a snapshot of the
   refusal record, so concurrent `get`s neither collide evicting a pointer
   nor fail iterating a refusal record another fetch is adding to (GH-286).
-  The refusal record has no bound; it holds one entry per refused artefact.
+  The refusal record holds one entry per refused artefact for the
+  registry's lifetime, as the registry keeps every artefact it accepted, and
+  is indexed by class, agency and id, so a lookup reads only the asked
+  artefact's refusals (GH-575).
 - With `store=` set, a pinned `get` with `resolve=False` or `"parents"` is
   served from the store, when the store holds it, before any HTTP. A `latest`
   URN is never served from the store.
