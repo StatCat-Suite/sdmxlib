@@ -14,6 +14,7 @@ import pytest
 
 from sdmxlib.formats import parse
 from sdmxlib.model.message import StructureMessage
+from sdmxlib.model.ref import Ref
 from sdmxlib.model.representation import Facet
 from tests.support.fmr_oracle import recordings
 
@@ -207,3 +208,33 @@ def test_a_structure_change_short_of_the_next_major_is_refused_or_taken_as_recor
     else:
         assert refusal is None
     assert _outcome(f"{probe}-2.0.0")["refusal"] is None
+
+
+def test_a_legacy_and_a_semantic_version_of_one_codelist_are_two_artefacts():
+    """FMR holds X.Y and X.Y.0 side by side, each with its own content, however they are sent."""
+    # Whether a migration can keep X.Y beside a held X.Y.0 rests on this (GH-649).
+    served = _message("back/AG-ml30.xml")
+    for id_ in ("CL_PAIR", "CL_PAIR_REVERSED", "CL_PAIR_TOGETHER"):
+        langs = {
+            codelist.version: sorted(codelist.codes[0].name.keys())
+            for codelist in served.codelists
+            if codelist.id == id_
+        }
+        assert langs == {"1.0": ["en"], "1.0.0": ["en", "fr"]}, id_
+    for step in (
+        "codelist-pair-1.0",
+        "codelist-pair-1.0.0",
+        "codelist-pair-reversed-1.0.0",
+        "codelist-pair-reversed-1.0",
+        "codelist-pair-one-message",
+    ):
+        assert _outcome(step)["refusal"] is None, step
+    references: dict[str, str] = {}
+    for scheme in served.concept_schemes:
+        representation = scheme.concepts[0].core_representation
+        if scheme.id.startswith("CS_PAIR_") and isinstance(representation, Ref):
+            references[scheme.version] = str(representation.urn)
+    assert references == {
+        "1.0": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_PAIR(1.0)",
+        "1.0.0": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_PAIR(1.0.0)",
+    }

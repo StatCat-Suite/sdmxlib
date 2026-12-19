@@ -107,6 +107,42 @@
     "refusal": null,
     "status": 200
   },
+  "codelist-pair-1.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_PAIR(1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "codelist-pair-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_PAIR(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "codelist-pair-one-message": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_PAIR_TOGETHER(1.0)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_PAIR_TOGETHER(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "codelist-pair-reversed-1.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_PAIR_REVERSED(1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "codelist-pair-reversed-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_PAIR_REVERSED(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
   "conceptscheme-1.0.0": {
     "accepted": [
       "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_V(1.0.0)"
@@ -1136,6 +1172,20 @@
   "reference-legacy-to-zero": {
     "accepted": [
       "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_LEGACY_TO_ZERO(1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "reference-pair-1.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_PAIR_1_0(1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "reference-pair-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_PAIR_1_0_0(1.0.0)"
     ],
     "refusal": null,
     "status": 200
