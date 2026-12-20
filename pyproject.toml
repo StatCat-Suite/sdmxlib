@@ -159,7 +159,9 @@ dev = [
   # The Delta-backed Inventory prototype the conformance suite also runs
   # against (GH-252): a test fixture proving the spec's escape route, not a
   # supported backend. Capped below the next minor, as delta-rs breaks on one.
-  "deltalake>=1.6.6,<1.7",
+  # 1.7 deprecates the pyarrow engine of `to_pyarrow_table`, to be removed in a
+  # later release; the fixture reads with `engine="datafusion"`, which 1.6 lacks.
+  "deltalake>=1.7.0,<1.8",
   "pytest-benchmark>=4.0.0",
   "pytest-cov>=7.1.0",
   "pytest-xdist>=3.8.0",
