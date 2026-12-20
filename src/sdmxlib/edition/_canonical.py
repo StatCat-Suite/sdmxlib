@@ -6,7 +6,7 @@ than borrowed from a wire format: SDMX-JSON cannot carry 28 of the model's
 fields and writes the minimal spelling, and msgspec cannot encode the attrs
 model at all.
 
-The form, `CANONICAL_FORM` ``"1"``: compact JSON in UTF-8, with every
+The form, `CANONICAL_FORM` ``"2"``: compact JSON in UTF-8, with every
 object's keys sorted, built as follows.
 
 - An attrs object is an object holding ``"$class"``, its Python class name,
@@ -25,8 +25,14 @@ object's keys sorted, built as follows.
 
 Any other value is refused naming its type and field, so a new kind of field
 fails here rather than encoding as something ambiguous. A change to any rule
-above is a new `CANONICAL_FORM`; fingerprints made at different forms are
-never compared.
+above, or to the name of a field the text holds, is a new `CANONICAL_FORM`;
+fingerprints made at different forms are never compared.
+
+Form ``"2"`` (sdmxlib 0.100.1) holds a component's representation under
+``"local_representation"``, the field 0.100.0 renamed. Form ``"1"`` (sdmxlib
+through 0.99) held it under ``"representation"``; sdmxlib 0.100.0 wrote
+the new name while still recording ``"1"``. The rules above are the same in
+both forms.
 """
 
 import enum
@@ -45,7 +51,7 @@ from sdmxlib.model.organisation import Agency
 from sdmxlib.model.ref import Ref
 
 #: The version of the rules above. Recorded beside every fingerprint made from them.
-CANONICAL_FORM = "1"
+CANONICAL_FORM = "2"
 
 _ENCODER = msgspec.json.Encoder(order="sorted")
 

@@ -359,12 +359,17 @@ def _table_state(conn: duckdb.DuckDBPyConnection, db: str, table_location: str) 
 def _earlier_fingerprints(conn: duckdb.DuckDBPyConnection, earlier: Path) -> dict[str, tuple[_TableState, str]]:
     """Each lake binding of the sealed edition `earlier`: its table's state there, and its fingerprint, by dataflow URN.
 
-    Empty when `earlier` has no lake or its manifest does not read.
+    Empty when `earlier` has no lake, its manifest does not read, or it records
+    another `CANONICAL_FORM`: a fingerprint is carried only into a manifest of
+    its own form.
     """
     try:
-        fingerprints = {b.dataflow: b.fingerprint for b in read_manifest(earlier).bindings}
+        manifest = read_manifest(earlier)
     except ManifestError:
         return {}
+    if manifest.canonical_form != CANONICAL_FORM:
+        return {}
+    fingerprints = {b.dataflow: b.fingerprint for b in manifest.bindings}
     if not (earlier / TABLES_NAME).exists():
         return {}
     conn.execute("ATTACH $path AS previous_metadata (READ_ONLY)", {"path": str(earlier / METADATA_NAME)})
@@ -631,12 +636,19 @@ def _survey_bindings(root: Path, reg: LocalRegistry, counts: Iterable[BindingCou
 
 
 def _carried_partials(root: Path, previous: str | None) -> dict[str, str]:
-    """The `partial_of` the previous edition's manifest records, by URN; empty if it is not beside `root`."""
+    """The `partial_of` the previous edition's manifest records, by URN.
+
+    Empty if that manifest is not beside `root` or records another
+    `CANONICAL_FORM`, whose fingerprints this edition's full artefacts are
+    never compared with.
+    """
     if previous is None:
         return {}
     try:
         earlier = read_manifest(root.parent / previous)
     except ManifestError:
+        return {}
+    if earlier.canonical_form != CANONICAL_FORM:
         return {}
     return {a.urn: a.partial_of for a in earlier.artefacts if a.partial and a.partial_of is not None}
 

@@ -1,5 +1,5 @@
 {
-  "canonical_form": "1",
+  "canonical_form": "2",
   "duckdb_version": "2.0.0",
   "typed_row_text": "{\"s\":\"text\",\"i\":42,\"i32\":7,\"d\":1.5,\"d_inexact\":0.1,\"dec\":12.34,\"b\":true,\"dt\":\"2021-05-01\",\"ts\":\"2021-05-01 12:34:56.789\",\"n\":null,\"escaped\":\"é\\\"\\\\\"}",
   "typed_row_fingerprint": "1521101132602137571:1",

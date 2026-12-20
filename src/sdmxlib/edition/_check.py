@@ -30,6 +30,7 @@ import msgspec
 from attrs import frozen
 
 from sdmxlib.edition._availability import survey
+from sdmxlib.edition._canonical import CANONICAL_FORM
 from sdmxlib.edition._finding import Finding
 from sdmxlib.edition._fingerprint import bundle_fingerprint
 from sdmxlib.edition._remote import RemoteFile, verify_remote
@@ -170,7 +171,9 @@ def check_edition(
             are the ones sealed. On the 2021 Census Profile edition, 2.0 GB
             of data files, the check took 774 s with the recomputation and
             46 s without it. Check an edition received from elsewhere, or
-            one sealed by another process, with the default.
+            one sealed by another process, with the default. A manifest at
+            another `CANONICAL_FORM` than this sdmxlib computes is one
+            finding naming both forms, and nothing is recomputed.
         expect: An earlier edition's manifest, or its directory, whose
             content this one must have: a republish that is to change no
             content, such as every edition rebuilt at a new store schema. Each
@@ -178,7 +181,9 @@ def check_edition(
             finding under ``expect``. Read from the manifests alone, so at
             ``publish``, where the fingerprints are also recomputed unless
             ``fingerprints=False``, a clean run says the store's content is
-            the earlier one's.
+            the earlier one's. An earlier manifest at another
+            `CANONICAL_FORM` is one finding naming both forms, and nothing
+            is compared.
         structures: The editions holding the full artefacts this edition's
             partials were cut from, structure products say: one edition or a
             sequence of them. Each partial whose manifest entry records
@@ -186,9 +191,11 @@ def check_edition(
             with that fingerprint, and the partial's items, with their
             parents, must be among that artefact's. A codelist's, concept
             scheme's and category scheme's items are compared; for another
-            scheme, the fingerprint alone. For a structure product, an
-            edition with no bindings, they are also the catalog's other
-            structure products: a reference the edition does not hold
+            scheme, the fingerprint alone. A structures edition at another
+            `CANONICAL_FORM` than this edition's is one finding naming both
+            forms, and no partial is compared with it. For a structure
+            product, an edition with no bindings, they are also the catalog's
+            other structure products: a reference the edition does not hold
             resolves when one of them holds it as a full artefact or an item
             of one (sharded catalog spec §6.5 item 9). A data product
             vendors its closure, so its references resolve in the edition
@@ -530,8 +537,16 @@ def _fingerprints(root: Path, manifest: Manifest, opened: EditionRegistry) -> li
     """The fingerprints recomputed, against the manifest's.
 
     Read through a registry of their own, over the same edition, engine
-    and data files as `opened`.
+    and data files as `opened`. A manifest at another `CANONICAL_FORM` than
+    this sdmxlib computes is one finding naming both forms, and nothing is
+    recomputed: fingerprints at different forms are never compared.
     """
+    if manifest.canonical_form != CANONICAL_FORM:
+        detail = (
+            f"canonical_form {manifest.canonical_form}, this sdmxlib computes {CANONICAL_FORM}: "
+            "fingerprints at different forms are never compared"
+        )
+        return [Finding("fingerprints", MANIFEST_NAME, detail)]
     with LocalRegistry.edition(root, remote=_remote_of(opened), engine=opened._engine) as reg:
         artefacts = artefact_entries(reg)
         try:
@@ -575,17 +590,19 @@ def _partials(manifest: Manifest, reg: EditionRegistry, structures: tuple[Path, 
     cut = [a for a in manifest.artefacts if a.partial and a.partial_of is not None]
     if not cut:
         return []
-    held = _full_artefacts(structures)
-    if isinstance(held, Finding):
-        return [held]
-    findings: list[Finding] = []
+    read = _full_artefacts(structures, manifest.canonical_form)
+    if isinstance(read, Finding):
+        return [read]
+    held, compared, findings = read
+    if not compared:
+        return findings
     with ExitStack() as stack:
         opened: dict[Path, EditionRegistry] = {}
         for entry in cut:
             holders = held.get(entry.urn, {})
             source = next((edition for edition, found in holders.items() if found == entry.partial_of), None)
             if not holders:
-                findings.append(Finding("partials", entry.urn, f"{_named(structures)} at this URN"))
+                findings.append(Finding("partials", entry.urn, f"{_named(compared)} at this URN"))
             elif source is None:
                 found = "; ".join(f"in {edition} is {fingerprint}" for edition, fingerprint in holders.items())
                 detail = f"cut from {entry.partial_of}, and the full artefact {found}"
@@ -597,18 +614,39 @@ def _partials(manifest: Manifest, reg: EditionRegistry, structures: tuple[Path, 
     return findings
 
 
-def _full_artefacts(structures: tuple[Path, ...]) -> dict[str, dict[Path, str]] | Finding:
-    """Each full artefact's fingerprint, by URN and then by the edition holding it; a finding if one cannot be read."""
+def _full_artefacts(
+    structures: tuple[Path, ...], form: str
+) -> tuple[dict[str, dict[Path, str]], tuple[Path, ...], list[Finding]] | Finding:
+    """Each full artefact's fingerprint, by URN and then by the edition holding it; a finding if one cannot be read.
+
+    A structures edition at a `CANONICAL_FORM` other than `form` is left out,
+    with a finding naming both forms: fingerprints at different forms are
+    never compared.
+
+    Returns:
+        The fingerprints, the editions at `form` they come from, and a finding
+        per edition left out.
+    """
     held: dict[str, dict[Path, str]] = {}
+    compared: list[Path] = []
+    skipped: list[Finding] = []
     for edition in structures:
         try:
-            entries = read_manifest(edition).artefacts
+            found = read_manifest(edition)
         except ManifestError as exc:
             return Finding("partials", str(edition), f"the structures edition cannot be read: {exc}")
-        for entry in entries:
+        if found.canonical_form != form:
+            detail = (
+                f"canonical_form {found.canonical_form}, this manifest's is {form}: "
+                "fingerprints at different forms are never compared"
+            )
+            skipped.append(Finding("partials", str(edition), detail))
+            continue
+        compared.append(edition)
+        for entry in found.artefacts:
             if not entry.partial:
                 held.setdefault(entry.urn, {})[edition] = entry.fingerprint
-    return held
+    return held, tuple(compared), skipped
 
 
 def _named(structures: tuple[Path, ...]) -> str:

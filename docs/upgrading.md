@@ -19,6 +19,35 @@ Names that left the public API entirely: `Registry`, `FederatedCatalog`,
 
 ---
 
+## Fingerprints are canonical form 2
+
+From 0.100.1, `sdmxlib.edition.CANONICAL_FORM` is `"2"`, and `seal` records
+`"canonical_form": "2"` in every manifest
+([GH-663](https://github.com/StatCat-Suite/sdmxlib/issues/663)). Form 2 is the
+canonical text 0.100.0 began writing: a component's own representation sits
+under `"local_representation"`, where form 1 had `"representation"`. 0.100.0
+wrote that text and still recorded form `"1"`.
+
+A manifest at form `"1"` still decodes and opens. `check_edition` compares no
+fingerprint of a form 1 manifest with a form 2 one, and gives one finding
+naming both forms instead:
+
+- `expect=` an edition at another form: one `expect` finding,
+  `canonical_form 2, the expected manifest's is 1: ...`.
+- The `fingerprints` recomputation of a form 1 edition: one `fingerprints`
+  finding, `canonical_form 1, this sdmxlib computes 2: ...`.
+- `structures=` an edition at another form: one `partials` finding naming
+  that edition, and no partial is compared with it.
+
+`seal` and `fold_overlays` carry a previous edition's table fingerprints and
+`partial_of` only from a manifest at form `"2"`. A partial whose previous
+manifest is at form `"1"` is sealed without `partial_of` unless `seal` is
+given one, as `fill_edition` returns it.
+
+A republish that is to change no content and is checked with
+`check_edition(expect=...)` needs an earlier edition at form `"2"`: seal one
+with 0.100.1 first, and compare later republishes with it.
+
 ## A component's own representation is `local_representation`
 
 From 0.100.0, a `Dimension`, `Attribute`, `Measure` or `MetadataAttribute`

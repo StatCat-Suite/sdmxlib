@@ -396,7 +396,9 @@ class Manifest(msgspec.Struct, frozen=True, kw_only=True):
         artefacts: Every maintainable artefact in the store but the
             bindings, sorted by URN.
         canonical_form: The version of the canonical text every fingerprint
-            here hashes. Fingerprints at different forms are never compared.
+            here hashes: ``"2"`` from sdmxlib 0.100.1, ``"1"`` before it.
+            A reader decodes either. Fingerprints at different forms are
+            never compared.
         content_fingerprint: The product fingerprint: every artefact
             fingerprint and every table fingerprint, so two editions with
             equal content have equal ones.

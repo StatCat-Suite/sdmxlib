@@ -62,7 +62,7 @@ def test_the_text_is_the_golden(name: str) -> None:
 
 
 def test_the_form_is_versioned() -> None:
-    assert CANONICAL_FORM == "1"
+    assert CANONICAL_FORM == "2"
 
 
 # ── every field reaches the text ──────────────────────────────────────────
