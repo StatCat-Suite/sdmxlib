@@ -58,7 +58,7 @@ Changelog     = "https://github.com/StatCat-Suite/sdmxlib/blob/main/CHANGELOG.md
 "Issue Tracker" = "https://github.com/StatCat-Suite/sdmxlib/issues"
 
 [build-system]
-requires = ["uv_build>=0.13.0,<0.14.0"]
+requires = ["uv_build>=0.13.0,<0.15.0"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
@@ -137,7 +137,7 @@ dev = [
   "sdmxlib-cli",
   # The scripts under bench/ and tools/ take their arguments through typer, so
   # pyrefly checks each option against its use (GH-326). The CLI's bound.
-  "typer>=0.27.3,<0.28",
+  "typer>=0.29.5,<0.30",
   # Checker versions carry UPPER bounds. uv.lock is gitignored (published
   # library), so every fresh `uv sync` resolves the dev group anew — an
   # unbounded floor means a checker release lands in `just ci` unannounced.
@@ -151,7 +151,7 @@ dev = [
   # and PyYAML (test_query_closure). Dev group only — nothing published needs them.
   "types-jsonschema>=4.21.0",
   "types-PyYAML>=6.0.12",
-  "mkdocs-material>=9.7.6",
+  "mkdocs-material>=9.8.3",
   "mkdocstrings[python]>=1.0.3",
   "polars>=2.0.0",
   "pytest>=9.0.2",
@@ -159,7 +159,9 @@ dev = [
   # The Delta-backed Inventory prototype the conformance suite also runs
   # against (GH-252): a test fixture proving the spec's escape route, not a
   # supported backend. Capped below the next minor, as delta-rs breaks on one.
-  "deltalake>=1.6.6,<1.7",
+  # 1.7 deprecates the pyarrow engine of `to_pyarrow_table`, to be removed in a
+  # later release; the fixture reads with `engine="datafusion"`, which 1.6 lacks.
+  "deltalake>=1.7.0,<1.8",
   "pytest-benchmark>=4.0.0",
   "pytest-cov>=7.1.0",
   "pytest-xdist>=3.8.0",
@@ -179,7 +181,7 @@ dev = [
   "vulture>=2.16,<2.17",
   # Shuffles test order on request (`-p randomly`), to show that a test leans
   # on state another test left behind; `addopts` keeps it off otherwise.
-  "pytest-randomly>=3.16,<4",
+  "pytest-randomly>=5.1.0,<6",
   # 3.8: `process_isolation = "forkserver"`, which `tools/mutmut_forksafe.py`
   # builds on, and the `state()` its import-time credit reads. 3.10: the stats
   # pass reads `item.nodeid`; 3.8 read `item._nodeid`, which pytest 9.2 removed,

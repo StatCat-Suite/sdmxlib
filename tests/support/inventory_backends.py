@@ -241,7 +241,11 @@ class DeltaBackend:
         table = self._table()
         if table is None:
             return None
-        rows = table.to_pyarrow_table().to_pylist()
+        # The datafusion engine keeps no row order. Nothing here reads one: the
+        # metadata row is found by `product_id`, and the leaves are keyed by it.
+        # The table holds two non-null string columns, so none of the NULL or
+        # projection cases where the engines differ arise.
+        rows = table.to_pyarrow_table(engine="datafusion").to_pylist()
         meta = json.loads(next(r["leaf"] for r in rows if r["product_id"] == _META))
         return Snapshot(
             seq=table.version() + 1,
