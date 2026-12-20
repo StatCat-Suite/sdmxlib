@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.100.1] - 2026-12-20
+
+### Bug Fixes
+
+- **edition**: Record canonical form 2 for the local_representation text (GH-663)
+
 ## [0.100.0] - 2026-12-20
 
 ### Breaking Changes
