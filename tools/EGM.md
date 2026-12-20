@@ -85,7 +85,7 @@ design; read it before changing the script.
 - `check_docstrings.py` runs pydoclint; `check_indexes.py` runs
   `git ls-files` and `git check-ignore`.
 - `mkdocs_issue_links.py` rewrites page Markdown in memory during
-  `mkdocs build`, before the other Markdown preprocessors run; it writes no
+  `zensical build`, before the other Markdown preprocessors run; it writes no
   files.
 
 ## Verification

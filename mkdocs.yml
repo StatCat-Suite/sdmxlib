@@ -8,9 +8,10 @@ edit_uri: ""
 # ── Suite configuration ─────────────────────────────────────────────────────
 # The StatCat Suite block, copied from https://statcat-suite.github.io/sites/
 # (the hub repository's docs/sites.md). Change it there first; every project
-# site carries the same block, so the sites share one look. Its
-# `validation.links.anchors: warn` makes a link to a heading that no longer
-# exists fail `mkdocs build --strict` (just docs-build).
+# site carries the same block, so the sites share one look. Zensical reads its
+# `validation.links.anchors: warn` as "check anchors", which is also its
+# default, so `zensical build --strict` (just docs-build) fails on a link to a
+# heading that no longer exists.
 
 validation:
   links:

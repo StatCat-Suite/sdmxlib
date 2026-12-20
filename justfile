@@ -541,12 +541,12 @@ bench-compare NAME:
 # The docs recipes put the repository root on PYTHONPATH, so the builder can
 # import the Markdown extension `mkdocs.yml` names as `tools.mkdocs_issue_links`.
 
-# Serve MkDocs dev server (hot-reload)
+# Serve the docs site with Zensical (hot-reload)
 [group('docs')]
 docs:
-    PYTHONPATH="{{ justfile_directory() }}" uv run mkdocs serve
+    PYTHONPATH="{{ justfile_directory() }}" uv run zensical serve
 
-# Build static MkDocs site. `--strict` because a dangling mkdocstrings
+# Build the static docs site with Zensical, from `mkdocs.yml`. `--strict` because a dangling mkdocstrings
 # reference is otherwise a warning nobody reads: the §6 rename left
 # `::: sdmxlib.local.registry.Registry` behind and the site went on building
 # with a hole where the class reference should be. In the gate for that
@@ -554,7 +554,7 @@ docs:
 # every `:::` directive.
 [group('docs')]
 docs-build:
-    PYTHONPATH="{{ justfile_directory() }}" uv run mkdocs build --strict
+    PYTHONPATH="{{ justfile_directory() }}" uv run zensical build --strict
 
 # ── Bench (concurrency suite) ─────────────────────────────────────────────────
 # Standalone concurrency stress harness (issues #75–#79). Lives under

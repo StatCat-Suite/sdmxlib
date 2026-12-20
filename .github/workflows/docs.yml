@@ -1,4 +1,5 @@
-# Publish the mkdocs site to GitHub Pages.
+# Build the docs site with Zensical (`just docs-build`) and publish it to
+# GitHub Pages.
 #
 # It runs no tests: the quality gate is local (`just ci`). That is a hosting
 # decision, not a design one — see CLAUDE.md, "Testing".
