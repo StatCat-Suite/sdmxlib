@@ -2,6 +2,35 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.100.0] - 2026-12-20
+
+### Breaking Changes
+
+- **model**: A component's own representation is local_representation (GH-622)
+
+### Bug Fixes
+
+- **migration**: Predict FMR dropping a dimension's bare String TextFormat (GH-623)
+- **migration**: Block a codelist whose code parents SDMX-ML 3.0 cannot name (GH-624)
+
+### Documentation
+
+- **bench**: Competitor benchmark findings for 2026-12-20
+
+### Features
+
+- **migration**: Ask when X.Y and X.Y.0 are both held (GH-649)
+- **api**: Send only some of a message's artefacts with FmrRegistry.submit(only=) (GH-625)
+- **migration**: Plan.remediate, the plan's identity-keeping changes as an SDMX 2.1 change set (GH-644)
+
+### Performance
+
+- **api**: Index RestRegistry's refusals by artefact, kept for the registry's lifetime (GH-575)
+
+### Testing
+
+- **fmr**: Record that FMR keeps X.Y and X.Y.0 apart (GH-649)
+
 ## [0.99.0] - 2026-12-18
 
 ### Breaking Changes
