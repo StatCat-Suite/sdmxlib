@@ -42,6 +42,13 @@ statcatlib owns the writer. sdmxlib holds no blob client: the reader takes a
   `verify_entry(entry, manifest)` lists each filled field that differs from
   the manifest, for statcatlib's `verify-catalog`. `ShardRouter` is
   statcat-serve's.
+- Canonical form (`_format.py`, `_routing.py`, spec §6.3; GH-666):
+  `LeafEntry.canonical_form`, its manifest's `canonical_form`, unset when
+  absent. `RoutingFields.canonical_form` copies it from the manifest for a
+  writer to pass to `record` and `reinstate`; `LiveEdition.canonical_form`
+  carries it, None when absent; `verify_entry` checks a filled one. No rule
+  in sdmxlib compares fingerprints across entries; statcatlib's
+  cross-product rules do.
 - `schema(document)` (`__init__.py`): the shipped JSON Schema of `catalog`,
   `current`, `root`, `leaf`, `catalog-2.0`, `root-1.2` (history fields
   required), `history`, `segment-header` or `segment-line`. `generate_schemas`
@@ -54,7 +61,8 @@ statcatlib owns the writer. sdmxlib holds no blob client: the reader takes a
   `Rule` (exported, GH-339). `release_due` and `supersede_schema_all` apply
   `release` and `supersede_schema` across products and report each refusal
   by `<product_id>/<edition_id>`. `record` and `reinstate` take `artefacts`,
-  `dataflows` and `pull_bytes`; every other rule copies them.
+  `dataflows`, `pull_bytes` and `canonical_form`; every other rule copies
+  them.
 - History rules (`_rules.py`, spec §6.6): `change_list` diffs the base
   version, root `seq - 1`, and its leaves against the new version;
   `next_created_at` keeps `created_at` at least `CREATED_AT_STEP` past the
@@ -65,8 +73,8 @@ statcatlib owns the writer. sdmxlib holds no blob client: the reader takes a
   leaf_threads=...)` and `FullInventory(fetch, leaf_threads=...)`
   (`DEFAULT_LEAF_THREADS`, 64), each with `refresh()`, `seq`, `restore_epoch`
   and `skipped`; `LiveInventory.editions()`, `products()` and `head(product)`
-  return `LiveEdition`s, which carry the entry's `dataflows`, `pull_bytes`
-  and `artefacts` (None when absent); `FullInventory.root`, `embargo`,
+  return `LiveEdition`s, which carry the entry's `dataflows`, `pull_bytes`,
+  `artefacts` and `canonical_form` (None when absent); `FullInventory.root`, `embargo`,
   `retired`, `products()`, `leaf()`, `leaves()` and `entries()`. `local_fetch(dir)`
   is a `Fetch` over a directory. A `Fetch` may be called from several threads
   at once.
@@ -80,7 +88,7 @@ statcatlib owns the writer. sdmxlib holds no blob client: the reader takes a
   every check against fresh backends. Its `SCHEMA_VERSION` is
   `storage.schema.SCHEMA_VERSION`, so the checks write editions at the
   current store schema, the one `LiveInventory` reads by default. The routing check reads back the
-  `artefacts` of a structure entry, a reinstated one and a data entry, since
+  `artefacts` and `canonical_form` of a structure entry, a reinstated one and a data entry, since
   a writer fills them in every entry from Phase 5 (spec §6.3). The rollout
   check records a product at an old schema, its first edition at
   `SCHEMA_VERSION` on that live edition, supersedes the old schema with
@@ -124,7 +132,8 @@ statcatlib owns the writer. sdmxlib holds no blob client: the reader takes a
 - A leaf entry carries both routing fields or neither; `dataflows` is sorted
   without duplicates and `pull_bytes` is at least 0. No rule tests
   `format_version` for them, so an entry without them decodes and routes
-  from its manifest.
+  from its manifest. `canonical_form` is optional on the same terms, and an
+  entry without it reads with it unset.
 - A root carries both history fields or neither; `previous_root_sha256` is
   None exactly at version 1; changes are sorted by product, entry items by
   edition, and an entry item carries `entry` exactly when `to` is a state.
@@ -143,7 +152,7 @@ statcatlib owns the writer. sdmxlib holds no blob client: the reader takes a
 
 ## Verification
 
-- `uv run pytest -m unit tests/unit/inventory/test_inventory.py tests/unit/inventory/test_inventory_history.py tests/unit/inventory/test_inventory_reader_fallback.py tests/unit/inventory/test_inventory_history_schemas.py tests/unit/inventory/test_inventory_conformance.py tests/unit/inventory/test_inventory_routing.py tests/unit/inventory/test_inventory_concurrent_leaves.py`.
+- `uv run pytest -m unit tests/unit/inventory/test_inventory.py tests/unit/inventory/test_inventory_history.py tests/unit/inventory/test_inventory_reader_fallback.py tests/unit/inventory/test_inventory_history_schemas.py tests/unit/inventory/test_inventory_conformance.py tests/unit/inventory/test_inventory_routing.py tests/unit/inventory/test_inventory_canonical_form.py tests/unit/inventory/test_inventory_concurrent_leaves.py`.
   The conformance suite runs against two backends in
   `tests/support/inventory_backends.py`: the file protocol, written by the
   reference writer in `tests/support/inventory.py` (it writes the history

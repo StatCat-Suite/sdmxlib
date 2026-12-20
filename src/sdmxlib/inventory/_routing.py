@@ -10,9 +10,10 @@ entry. §7.3 routes from them:
 - an entry without the fields to what its manifest gives, read after its
   ``manifest_sha256`` verifies.
 
-`routing_fields` computes the three from a manifest for a writer to pass to
-`record` and `reinstate`. `route` gives a router one live edition's routes,
-reading the manifest only for a field the entry lacks. `verify_entry` is
+`routing_fields` computes the three, and copies the manifest's
+``canonical_form``, for a writer to pass to `record` and `reinstate`. `route`
+gives a router one live edition's routes, reading the manifest only for a
+field the entry lacks. `verify_entry` is
 ``verify-catalog``'s check that the filled fields equal the manifest's
 (spec §10.3). The router itself, ``ShardRouter``, is statcat-serve's.
 """
@@ -39,11 +40,14 @@ class RoutingFields(msgspec.Struct, frozen=True, kw_only=True):
         artefacts: The artefact records: every full artefact with its
             fingerprint, and every partial with its fingerprint and
             ``partial_of``. A partial without ``partial_of`` has no record.
+        canonical_form: The manifest's ``canonical_form``: the form the
+            fingerprints in ``artefacts`` hash.
     """
 
     dataflows: tuple[str, ...]
     pull_bytes: int
     artefacts: dict[str, PartialRecord]
+    canonical_form: str
 
 
 class Route(msgspec.Struct, frozen=True, kw_only=True):
@@ -80,6 +84,7 @@ def routing_fields(manifest: Manifest) -> RoutingFields:
         dataflows=tuple(sorted({b.dataflow for b in manifest.bindings})),
         pull_bytes=sum(f.size for f in manifest.files if f.tier == "required"),
         artefacts=manifest_records(manifest),
+        canonical_form=manifest.canonical_form,
     )
 
 
@@ -146,4 +151,6 @@ def verify_entry(entry: LeafEntry, manifest: Manifest) -> list[str]:
         found.append(f"{where}: dataflows {list(entry.dataflows)} are not its manifest's {list(expected.dataflows)}")
     if not isinstance(entry.pull_bytes, UnsetType) and entry.pull_bytes != expected.pull_bytes:
         found.append(f"{where}: pull_bytes {entry.pull_bytes} is not its manifest's {expected.pull_bytes}")
+    if not isinstance(entry.canonical_form, UnsetType) and entry.canonical_form != expected.canonical_form:
+        found.append(f"{where}: canonical_form {entry.canonical_form} is not its manifest's {expected.canonical_form}")
     return found

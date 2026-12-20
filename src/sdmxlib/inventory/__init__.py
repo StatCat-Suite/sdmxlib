@@ -14,8 +14,9 @@ validation, the state-transition rules and a reader; statcatlib writes it.
   pure functions over a product's leaf that return the next one or raise
   `TransitionError`, naming the `Rule`.
 - **Routing** (`routing_fields`, `route`, `verify_entry`): a leaf entry's
-  routing fields computed from its manifest for a writer, read back for a
-  router with the manifest as fallback, and checked by ``verify-catalog``.
+  routing fields and ``canonical_form`` computed from its manifest for a
+  writer, read back for a router with the manifest as fallback, and checked
+  by ``verify-catalog``.
 - **Reading** (`LiveInventory`, `FullInventory`): the read protocol over a
   ``fetch(path) -> bytes | None`` callable, since sdmxlib holds no blob
   client. `LiveInventory` holds only live entries; `FullInventory` every

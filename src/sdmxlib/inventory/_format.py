@@ -373,6 +373,12 @@ class LeafEntry(msgspec.Struct, frozen=True, kw_only=True):
         pull_bytes: A routing field: the sum of ``size`` over its manifest's
             ``required``-tier files. Unset in an entry without the routing
             fields.
+        canonical_form: Its manifest's ``canonical_form``: the canonical
+            form its fingerprints, and those in ``artefacts``, hash.
+            Optional in 1.x; unset in an entry without it, whose form is
+            unknown and read from its manifest. A filled value equals the
+            manifest's, so an edition sealed by sdmxlib 0.100.0 records
+            ``"1"`` over form 2 text, as its manifest does.
     """
 
     edition_id: str
@@ -386,6 +392,7 @@ class LeafEntry(msgspec.Struct, frozen=True, kw_only=True):
     artefacts: dict[str, PartialRecord] | None = None
     dataflows: tuple[str, ...] | UnsetType = UNSET
     pull_bytes: Annotated[int, msgspec.Meta(ge=0)] | UnsetType = UNSET
+    canonical_form: str | UnsetType = UNSET
 
     @property
     def has_routing(self) -> bool:

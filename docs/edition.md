@@ -1026,7 +1026,10 @@ places and compares nothing there, giving one finding that names both forms:
 an `expect` manifest at another form, a `structures` edition at another form,
 and a recomputation of a manifest at a form other than the one this sdmxlib
 computes. `seal` carries a previous edition's table fingerprints and
-`partial_of` only from a manifest at its own form.
+`partial_of` only from a manifest at its own form. An Inventory leaf entry
+copies its manifest's `canonical_form`, so a reader comparing fingerprints
+across a catalog's editions reads each one's form from its leaf entry
+(sharded catalog spec §6.3).
 
 The text is compact JSON in UTF-8 with every object's keys sorted, built from
 the model object as follows:

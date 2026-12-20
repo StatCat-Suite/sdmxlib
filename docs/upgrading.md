@@ -19,6 +19,26 @@ Names that left the public API entirely: `Registry`, `FederatedCatalog`,
 
 ---
 
+## A leaf entry records `canonical_form`
+
+An Inventory leaf entry, `sdmxlib.inventory.LeafEntry`, has an optional
+`canonical_form`: the canonical form of the fingerprints its manifest and its
+`artefacts` hold, copied from the manifest
+([GH-666](https://github.com/StatCat-Suite/sdmxlib/issues/666)). The field is
+optional within Inventory format 1.x, so a leaf written without it still
+reads, with `canonical_form` unset, and an earlier 1.x reader ignores it.
+
+A writer passes it to `record` and `reinstate` as `canonical_form=`.
+`routing_fields(manifest)` returns it as `fields.canonical_form`, beside
+`fields.artefacts`, `fields.dataflows` and `fields.pull_bytes`, so a writer
+that passes those adds `canonical_form=fields.canonical_form`. Every other transition copies the field. A reader that compares fingerprints
+across entries takes each entry's form from `LeafEntry.canonical_form`, or
+from `LiveEdition.canonical_form`, which is `None` for an entry without it;
+for such an entry it reads the form from the manifest or applies its own
+rule. `verify_entry` reports a filled `canonical_form` that differs from the
+manifest's. An edition sealed by 0.100.0 records `"1"` in its manifest over
+form 2 text, and its entry records `"1"` as well.
+
 ## Fingerprints are canonical form 2
 
 From 0.100.1, `sdmxlib.edition.CANONICAL_FORM` is `"2"`, and `seal` records
