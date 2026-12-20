@@ -41,7 +41,7 @@
     },
     "LeafEntry": {
       "title": "LeafEntry",
-      "description": "One edition of a product, as the Inventory records it.\n\nAttributes:\n    edition_id: The edition.\n    previous: Its manifest's ``previous``.\n    state: Its state (spec §6.4).\n    manifest_sha256: The SHA-256 of its ``manifest.json``.\n    schema_version: The store schema it was written at.\n    state_changed_at: When it took its state.\n    release_at: For an embargoed entry, when it may be released, or None\n        for no scheduled release; None in every other state.\n    structure_source: Where its structures came from, when a registry is\n        authoritative.\n    artefacts: The artefact records of its manifest, by URN: every full\n        artefact with its fingerprint, and every partial with its\n        fingerprint and ``partial_of``. Optional in 1.x. A writer fills\n        it in every structure entry, and from Phase 5 in every entry it\n        records, so the cross-product rules read it in place of the\n        manifest; a filled value equals the records of the manifest\n        ``manifest_sha256`` names. An entry without it is read from its\n        manifest (spec §6.3).\n    dataflows: A routing field: the URNs of its manifest's bindings,\n        sorted and without duplicates; empty for a structure edition.\n        Unset in an entry without the routing fields.\n    pull_bytes: A routing field: the sum of ``size`` over its manifest's\n        ``required``-tier files. Unset in an entry without the routing\n        fields.",
+      "description": "One edition of a product, as the Inventory records it.\n\nAttributes:\n    edition_id: The edition.\n    previous: Its manifest's ``previous``.\n    state: Its state (spec §6.4).\n    manifest_sha256: The SHA-256 of its ``manifest.json``.\n    schema_version: The store schema it was written at.\n    state_changed_at: When it took its state.\n    release_at: For an embargoed entry, when it may be released, or None\n        for no scheduled release; None in every other state.\n    structure_source: Where its structures came from, when a registry is\n        authoritative.\n    artefacts: The artefact records of its manifest, by URN: every full\n        artefact with its fingerprint, and every partial with its\n        fingerprint and ``partial_of``. Optional in 1.x. A writer fills\n        it in every structure entry, and from Phase 5 in every entry it\n        records, so the cross-product rules read it in place of the\n        manifest; a filled value equals the records of the manifest\n        ``manifest_sha256`` names. An entry without it is read from its\n        manifest (spec §6.3).\n    dataflows: A routing field: the URNs of its manifest's bindings,\n        sorted and without duplicates; empty for a structure edition.\n        Unset in an entry without the routing fields.\n    pull_bytes: A routing field: the sum of ``size`` over its manifest's\n        ``required``-tier files. Unset in an entry without the routing\n        fields.\n    canonical_form: Its manifest's ``canonical_form``: the canonical\n        form its fingerprints, and those in ``artefacts``, hash.\n        Optional in 1.x; unset in an entry without it, whose form is\n        unknown and read from its manifest. A filled value equals the\n        manifest's, so an edition sealed by sdmxlib 0.100.0 records\n        ``\"1\"`` over form 2 text, as its manifest does.",
       "type": "object",
       "properties": {
         "edition_id": {
@@ -120,6 +120,9 @@
         "pull_bytes": {
           "type": "integer",
           "minimum": 0
+        },
+        "canonical_form": {
+          "type": "string"
         }
       },
       "required": [

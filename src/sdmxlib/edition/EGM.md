@@ -95,7 +95,9 @@ seals through `seal(extensions=...)`.
   at different forms are never compared: `check_edition`'s `expect`,
   `partials` and `fingerprints` checks give one finding naming both forms,
   and `seal` and `fold_overlays` carry a previous edition's table
-  fingerprints and `partial_of` only from a manifest at the current form. `table_fingerprint`,
+  fingerprints and `partial_of` only from a manifest at the current form. An
+  Inventory `LeafEntry` copies the manifest's form into its
+  `canonical_form`. `table_fingerprint`,
   `artefact_fingerprint`, `bundle_fingerprint` and `References`
   (`_fingerprint.py`) compute the fingerprints and the reference closure.
   `structure_fingerprint` (internal) hashes a dataflow's closure for each

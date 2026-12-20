@@ -143,6 +143,7 @@ def _moved(entry: LeafEntry, state: State, now: datetime) -> LeafEntry:
         artefacts=entry.artefacts,
         dataflows=entry.dataflows,
         pull_bytes=entry.pull_bytes,
+        canonical_form=entry.canonical_form,
     )
 
 
@@ -199,6 +200,7 @@ def record(
     artefacts: Mapping[str, PartialRecord] | None = None,
     dataflows: Iterable[str] | None = None,
     pull_bytes: int | None = None,
+    canonical_form: str | None = None,
 ) -> Leaf:
     """Record a sealed edition: ``live`` when embargo is off, ``embargoed`` when it is on.
 
@@ -224,6 +226,9 @@ def record(
             entry records sorted and without duplicates.
         pull_bytes: A routing field: the size of its manifest's required
             tier. Pass both routing fields or neither.
+        canonical_form: Its manifest's ``canonical_form``
+            (`RoutingFields.canonical_form`). None records no
+            ``canonical_form``, leaving the entry's form unknown.
 
     Returns:
         The product's next leaf.
@@ -265,6 +270,7 @@ def record(
         artefacts=dict(artefacts) if artefacts is not None else None,
         dataflows=routed,
         pull_bytes=pulled,
+        canonical_form=UNSET if canonical_form is None else canonical_form,
     )
     changed = [entry]
     if not embargo:
@@ -550,6 +556,7 @@ def reinstate(
     artefacts: Mapping[str, PartialRecord] | None = None,
     dataflows: Iterable[str] | None = None,
     pull_bytes: int | None = None,
+    canonical_form: str | None = None,
 ) -> tuple[Leaf, tuple[Tombstone, ...]]:
     """Enter a tombstoned edition again as ``superseded``, so a rollback can make it live.
 
@@ -569,6 +576,8 @@ def reinstate(
         dataflows: A routing field, as `record` takes it.
         pull_bytes: A routing field, as `record` takes it. Pass both routing
             fields or neither.
+        canonical_form: Its manifest's ``canonical_form``, as `record`
+            takes it.
 
     Returns:
         The product's next leaf, and the tombstones the next root keeps.
@@ -595,6 +604,7 @@ def reinstate(
         artefacts=dict(artefacts) if artefacts is not None else None,
         dataflows=routed,
         pull_bytes=pulled,
+        canonical_form=UNSET if canonical_form is None else canonical_form,
     )
     kept = tuple(t for t in stones if not (t.product_id == leaf.product_id and t.edition_id == edition_id))
     return _with(leaf, [entry]), kept

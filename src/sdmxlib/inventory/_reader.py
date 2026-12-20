@@ -118,6 +118,9 @@ class LiveEdition(msgspec.Struct, frozen=True, kw_only=True):
         artefacts: The entry's artefact records, or None when it carries none.
             A structure edition's records without ``partial_of`` are the
             artefacts it is the structure home of (spec §7.3).
+        canonical_form: The entry's ``canonical_form``, the form its
+            fingerprints hash, or None when the entry lacks it and the form
+            is read from its manifest.
     """
 
     product_id: str
@@ -129,6 +132,7 @@ class LiveEdition(msgspec.Struct, frozen=True, kw_only=True):
     dataflows: tuple[str, ...] | None = None
     pull_bytes: int | None = None
     artefacts: dict[str, PartialRecord] | None = None
+    canonical_form: str | None = None
 
 
 class _Chain:
@@ -409,6 +413,7 @@ class LiveInventory(_Chain):
             dataflows=None if isinstance(entry.dataflows, UnsetType) else entry.dataflows,
             pull_bytes=None if isinstance(entry.pull_bytes, UnsetType) else entry.pull_bytes,
             artefacts=entry.artefacts,
+            canonical_form=None if isinstance(entry.canonical_form, UnsetType) else entry.canonical_form,
         )
 
     def editions(self) -> Mapping[str, LiveEdition]:

@@ -339,6 +339,8 @@ _FLOWS = (
 _HOME = "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=STC:CL_GEO(1.0)"
 _CUT = "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=STC:CL_FREQ(1.0)"
 _RECORDS = {_HOME: PartialRecord(fingerprint="f1"), _CUT: PartialRecord(fingerprint="f2", partial_of="f3")}
+#: The ``canonical_form`` the routing check records, as a manifest names it.
+_FORM = "2"
 #: A data edition's records: its full data structure and a partial cut from the structure home.
 _DATA_RECORDS = {
     "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=STC:DSD_A(1.0)": PartialRecord(fingerprint="f4"),
@@ -362,6 +364,7 @@ def _routed(leaf: Leaf | None, edition: str, previous: str | None) -> Leaf:
         artefacts=_RECORDS,
         dataflows=(),
         pull_bytes=4096,
+        canonical_form=_FORM,
     )
 
 
@@ -371,11 +374,11 @@ def _routing_of(snapshot: Snapshot | None, product: str, edition: str) -> object
     if entry is None:
         msg = f"{product} records no {edition}"
         raise _fail(msg)
-    return (entry.dataflows, entry.pull_bytes, entry.artefacts)
+    return (entry.dataflows, entry.pull_bytes, entry.artefacts, entry.canonical_form)
 
 
 def check_the_routing_fields_survive_a_commit_and_a_reinstate(new: Callable[[], Backend]) -> None:
-    """An entry's routing fields and ``artefacts`` read back as recorded, and a reinstated entry keeps them.
+    """An entry's routing fields, ``artefacts`` and ``canonical_form`` read back, and a reinstated entry keeps them.
 
     A data entry's ``artefacts`` read back as a structure entry's do, since
     a writer fills them in every entry from Phase 5. An entry recorded
@@ -396,19 +399,25 @@ def check_the_routing_fields_survive_a_commit_and_a_reinstate(new: Callable[[], 
         artefacts=_DATA_RECORDS,
         dataflows=_FLOWS,
         pull_bytes=13131776,
+        canonical_form=_FORM,
     )
     structure = _routed(_routed(None, _edition(3), None), _edition(4), _edition(3))
     base = backend.commit(None, {"d": data, "s": structure})
     reader = backend.reader().refresh()
     for snapshot, who in ((backend.head(), "a fresh reader"), (reader, "a long-lived reader")):
         bare = _routing_of(snapshot, "d", _edition(1))
-        if bare != (msgspec.UNSET, msgspec.UNSET, None):
+        if bare != (msgspec.UNSET, msgspec.UNSET, None, msgspec.UNSET):
             msg = f"{who} read routing fields {bare} into an entry recorded without them"
             raise _fail(msg)
-        if (found := _routing_of(snapshot, "d", _edition(2))) != (tuple(sorted(_FLOWS)), 13131776, _DATA_RECORDS):
+        if (found := _routing_of(snapshot, "d", _edition(2))) != (
+            tuple(sorted(_FLOWS)),
+            13131776,
+            _DATA_RECORDS,
+            _FORM,
+        ):
             msg = f"{who} read the data entry's routing fields as {found}"
             raise _fail(msg)
-        if (found := _routing_of(snapshot, "s", _edition(3))) != ((), 4096, _RECORDS):
+        if (found := _routing_of(snapshot, "s", _edition(3))) != ((), 4096, _RECORDS, _FORM):
             msg = f"{who} read the superseded structure entry's routing fields as {found}"
             raise _fail(msg)
     kept, stones = retire(base.leaves["s"], [_edition(3)], now=_T0 + _MINUTE)
@@ -424,9 +433,10 @@ def check_the_routing_fields_survive_a_commit_and_a_reinstate(new: Callable[[], 
         artefacts=_RECORDS,
         dataflows=(),
         pull_bytes=4096,
+        canonical_form=_FORM,
     )
     after = backend.commit(retired, {"s": back}, retired=left, kind="reinstate")
-    if (found := _routing_of(backend.head(), "s", _edition(3))) != ((), 4096, _RECORDS):
+    if (found := _routing_of(backend.head(), "s", _edition(3))) != ((), 4096, _RECORDS, _FORM):
         msg = f"the reinstated entry in version {after.seq} reads its routing fields as {found}"
         raise _fail(msg)
 

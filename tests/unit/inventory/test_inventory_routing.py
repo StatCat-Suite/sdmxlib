@@ -377,6 +377,7 @@ def test_verify_entry_passes_fields_that_match_the_manifest() -> None:
         artefacts=fields.artefacts,
         dataflows=fields.dataflows,
         pull_bytes=fields.pull_bytes,
+        canonical_form=fields.canonical_form,
     )
     assert verify_entry(leaf.editions[0], manifest) == []
     assert verify_entry(_recorded(None, _A, None, routed=False).editions[0], manifest) == []
@@ -385,7 +386,7 @@ def test_verify_entry_passes_fields_that_match_the_manifest() -> None:
 def test_verify_entry_names_each_field_that_differs() -> None:
     """Discrimination: each filled field can disagree with the manifest."""
     entry = _recorded(None, _A, None, artefacts={_GEO: PartialRecord(fingerprint="other")}).editions[0]
-    entry = msgspec.structs.replace(entry, dataflows=(_DF_A,), pull_bytes=1)
+    entry = msgspec.structs.replace(entry, dataflows=(_DF_A,), pull_bytes=1, canonical_form="2")
     found = verify_entry(entry, _manifest())
-    assert len(found) == 3
-    assert [m.split(": ")[1].split(" ")[0] for m in found] == ["artefacts", "dataflows", "pull_bytes"]
+    assert len(found) == 4
+    assert [m.split(": ")[1].split(" ")[0] for m in found] == ["artefacts", "dataflows", "pull_bytes", "canonical_form"]
