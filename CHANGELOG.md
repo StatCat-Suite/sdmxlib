@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.100.2] - 2026-12-20
+
+### Documentation
+
+- Link tracker references with a Markdown extension in place of the MkDocs hook (GH-668)
+- Build the docs site with Zensical (GH-668)
+
+### Miscellaneous
+
+- **deps**: Move typer to 0.29, in sdmxlib-cli and the dev group
+- **deps**: Move pytest-randomly to 5.1
+- **deps**: Allow uv_build 0.14 as the build backend
+- **deps**: Raise the mkdocs-material floor to 9.8.3
+- **deps**: Move deltalake to 1.7, reading the Delta fixture with the datafusion engine
+
 ## [0.100.1] - 2026-12-20
 
 ### Bug Fixes
