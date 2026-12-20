@@ -23,8 +23,10 @@ classifiers = [
 # `uv tool install sdmxlib-cli` gives an `sdmxlib` command.
 dependencies = [
     "sdmxlib==0.100.1",
-    # Pre-1.0, so capped at the minor.
-    "typer>=0.27.3,<0.28",
+    # Pre-1.0, so capped at the minor. 0.29 validates parameters through
+    # Pydantic, which it now requires; 0.29.5 fixes that validation for
+    # `Annotated` parameters, the form every option here takes.
+    "typer>=0.29.5,<0.30",
 ]
 
 [project.scripts]
