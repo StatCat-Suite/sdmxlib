@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.100.3] - 2026-12-20
+
+### Features
+
+- **inventory**: Record canonical_form in each leaf entry (GH-666)
+
 ## [0.100.2] - 2026-12-20
 
 ### Documentation
