@@ -31,6 +31,7 @@ import attrs
 import msgspec
 from attrs import AttrsInstance, field, frozen
 
+from sdmxlib.edition._canonical import CANONICAL_FORM
 from sdmxlib.edition._write import Lifecycle, seal
 from sdmxlib.local.registry import LocalRegistry
 from sdmxlib.model._refshape import item_fields
@@ -375,7 +376,8 @@ def fold_overlays(
 
     A partial keeps the `partial_of` the earlier manifest records, so a
     product edition's partials can still be checked against the full
-    artefacts after a fold.
+    artefacts after a fold. An earlier manifest at another `CANONICAL_FORM`
+    gives none: its fingerprints are never carried into this form's.
 
     Args:
         path: The sealed edition directory.
@@ -399,6 +401,9 @@ def fold_overlays(
             if changed is not artefact:
                 reg.replace(artefact.urn, changed)
         edition = reg.edition_dir
+    cut: dict[str, str] = {}
+    if previous.canonical_form == CANONICAL_FORM:
+        cut = {entry.urn: entry.partial_of for entry in previous.artefacts if entry.partial_of is not None}
     return seal(
         edition,
         product_id=previous.product_id,
@@ -407,7 +412,7 @@ def fold_overlays(
         extensions={k: dict(v) for k, v in previous.extensions.items()},
         provenance=previous.provenance,
         lifecycle=lifecycle,
-        partial_of={entry.urn: entry.partial_of for entry in previous.artefacts if entry.partial_of is not None},
+        partial_of=cut,
     )
 
 

@@ -101,7 +101,7 @@ two spaces, but a reader MUST NOT depend on the layout.
 | `files` | required | Every file in the edition directory except the manifest, and every data file the lake catalog references, as `EditionFile`s sorted by `root`, then `path`. |
 | `bindings` | required | One `BindingCount` per bound dataflow, sorted by `dataflow`. |
 | `artefacts` | required | One `ArtefactEntry` per maintainable artefact in the store but the `DataflowBinding`s, sorted by `urn`. |
-| `canonical_form` | required | The canonical form every fingerprint in the manifest hashes, `"1"` (§9). Fingerprints at different forms are never compared. |
+| `canonical_form` | required | The canonical form every fingerprint in the manifest hashes, `"2"` (§9). A reader decodes a manifest at form `"1"`. Fingerprints at different forms are never compared. |
 | `content_fingerprint` | optional | The product fingerprint (§9), or `null`. |
 | `producer_fields` | optional | The producer's own fields, as a JSON object. Readers carry it and do not interpret it. |
 | `extensions` | optional | Sections owned by other packages, keyed by package name, each a JSON object. Readers carry them and do not interpret them. |
@@ -1012,9 +1012,21 @@ it.
 An artefact fingerprint hashes the artefact's canonical text, which
 `sdmxlib.edition.canonical_json` produces. Two artefacts with equal content
 give byte-equal text, and a change to any field the model holds changes it.
-The rules below are canonical form `1`, `sdmxlib.edition.CANONICAL_FORM`; a
-change to any of them is a new form, and fingerprints made at different forms
-are never compared.
+The rules below are canonical form `2`, `sdmxlib.edition.CANONICAL_FORM`; a
+change to any of them, or to the name of a field the text holds, is a new
+form, and fingerprints made at different forms are never compared.
+
+Form `2` (sdmxlib 0.100.1) holds the representation a `Dimension`,
+`Attribute`, `Measure` or `MetadataAttribute` states under
+`"local_representation"`. Form `1` (sdmxlib through 0.99) held it under
+`"representation"`, and its rules are otherwise the ones below. sdmxlib
+0.100.0 renamed the field and still recorded form `1`, so its editions record
+form `1` over form `2` text. `check_edition` meets a different form in three
+places and compares nothing there, giving one finding that names both forms:
+an `expect` manifest at another form, a `structures` edition at another form,
+and a recomputation of a manifest at a form other than the one this sdmxlib
+computes. `seal` carries a previous edition's table fingerprints and
+`partial_of` only from a manifest at its own form.
 
 The text is compact JSON in UTF-8 with every object's keys sorted, built from
 the model object as follows:

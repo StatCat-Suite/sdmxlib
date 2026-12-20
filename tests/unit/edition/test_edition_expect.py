@@ -83,9 +83,9 @@ def test_a_finding_names_both_values(first: Path) -> None:
 
 def test_manifests_at_different_canonical_forms_are_not_compared(first: Path) -> None:
     second = _republish(first, rows=5)
-    older = msgspec.structs.replace(read_manifest(first), canonical_form="0")
+    older = msgspec.structs.replace(read_manifest(first), canonical_form="1")
     findings = [f for f in check_edition(second, at="publish", expect=older).findings if f.check == "expect"]
-    assert [(f.subject, f.detail.startswith("canonical_form 1, the expected manifest's is 0")) for f in findings] == [
+    assert [(f.subject, f.detail.startswith("canonical_form 2, the expected manifest's is 1")) for f in findings] == [
         (MANIFEST_NAME, True)
     ]
 

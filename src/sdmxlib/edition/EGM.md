@@ -89,7 +89,13 @@ seals through `seal(extensions=...)`.
   types; `applied`, `overlay_digest` and `OVERLAY_FORMAT` are exported with
   them.
 - `canonical_json` and `CANONICAL_FORM` (`_canonical.py`): the canonical
-  artefact text that fingerprints hash. `table_fingerprint`,
+  artefact text that fingerprints hash. The form is `"2"` from 0.100.1, which
+  names a component's own representation `local_representation`; form `"1"`
+  named it `representation`. A manifest at either form decodes. Fingerprints
+  at different forms are never compared: `check_edition`'s `expect`,
+  `partials` and `fingerprints` checks give one finding naming both forms,
+  and `seal` and `fold_overlays` carry a previous edition's table
+  fingerprints and `partial_of` only from a manifest at the current form. `table_fingerprint`,
   `artefact_fingerprint`, `bundle_fingerprint` and `References`
   (`_fingerprint.py`) compute the fingerprints and the reference closure.
   `structure_fingerprint` (internal) hashes a dataflow's closure for each
