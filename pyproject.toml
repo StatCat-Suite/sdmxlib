@@ -151,7 +151,7 @@ dev = [
   # and PyYAML (test_query_closure). Dev group only — nothing published needs them.
   "types-jsonschema>=4.21.0",
   "types-PyYAML>=6.0.12",
-  "mkdocs-material>=9.7.6",
+  "mkdocs-material>=9.8.3",
   "mkdocstrings[python]>=1.0.3",
   "polars>=2.0.0",
   "pytest>=9.0.2",
