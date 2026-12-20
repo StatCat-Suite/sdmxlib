@@ -100,7 +100,7 @@ per thousand codes.
 | UNSD `CL_COMMODITY`, from the SDMX global registry | 68,191 | 2.1, 3.0, JSON |
 | ECB `CL_PROVIDER_FM_ID` | 103,712 | 2.1 (ECB serves no JSON) |
 | synthetic, two languages and a four-level hierarchy | 1,000 to 500,000 (`--sizes`) | 2.1, 3.0, JSON, as sdmxlib writes them |
-| a 2021 Census Profile bundle's `CL_GEOGRAPHY`, when a bundle is present | 579,951 | 2.1, JSON (sdmxlib refuses 3.0, #432) |
+| a 2021 Census Profile bundle's `CL_GEOGRAPHY`, when a bundle is present | 579,262 | 2.1, JSON (sdmxlib refuses 3.0, #432) |
 
 The real codelists are fetched on first run into `cache/scale/`. The SDMX
 registry takes about two minutes per format. Whatever sdmxlib writes, the
@@ -123,50 +123,47 @@ Two things to keep in mind when reading the numbers:
   are from the one run that included it, and `just bench-compete` still
   compares all three libraries on the BIS corpus.
 
-### What the scale tier found on 2026-10-19
+### What the scale tier found on 2026-12-20
 
-This is `main` after #492 (cb0a40e), on Python 3.14, against pysdmx 1.21.0. The figures are milliseconds per thousand codes, medians of three rounds; the 2026-10-15 column is sdmxlib on the same documents before milestone 22's last fixes, #492 and the move to 3.14. Both runs were at reduced priority, so read differences under about 10% as noise.
+This is `main` at a0496d1b, on Python 3.14, against pysdmx 1.21.0. The figures are milliseconds per thousand codes, medians of three rounds; the 2026-10-19 column is sdmxlib on the same documents at cb0a40e. Both runs were at reduced priority, so read differences under about 10% as noise.
 
-| | sdmxlib | pysdmx | sdmxlib, 2026-10-15 |
+| | sdmxlib | pysdmx | sdmxlib, 2026-10-19 |
 | --- | --- | --- | --- |
-| read 2.1, UNSD / ECB (equal content) | **7.5 / 7.3** | 8.4 / 7.7 | 7.0 / 7.2 |
-| read JSON, UNSD (equal content) | 3.4 | **1.2** | 5.2 |
-| write 2.1, UNSD / ECB (equal content) | 2.2 / 2.2 | 2.6 / 2.0 | 2.2 / 2.2 |
-| write JSON, UNSD (equal content) | 0.37 | 0.39 | — |
-| read 2.1, synthetic 1k → 500k | **9.5 → 10.6** | 13.7 → 23.6 (does less) | 9.1 → 9.5 |
-| read JSON, synthetic 1k → 500k | 2.1 → 3.9 | 0.6 → 0.8 (does less) | 2.2 → 3.3 |
-| write 2.1, synthetic 1k → 500k | 4.3 → 4.1 | 1.4 → 1.3 (does less) | 4.4 → 4.1 |
+| read 2.1, UNSD / ECB (equal content) | **7.2 / 7.1** | 8.3 / 7.7 | 7.5 / 7.3 |
+| read JSON, UNSD (equal content) | 3.4 | **1.2** | 3.4 |
+| write 2.1, UNSD / ECB (equal content) | 2.2 / 2.2 | 3.0 / 2.1 | 2.2 / 2.2 |
+| write JSON, UNSD (equal content) | 0.36 | 0.36 | 0.37 |
+| read 2.1, synthetic 1k → 500k | **10.0 → 10.8** | 13.7 → 23.4 (does less) | 9.5 → 10.6 |
+| read JSON, synthetic 1k → 500k | 2.3 → 4.1 | 0.6 → 0.8 (does less) | 2.1 → 3.9 |
+| write 2.1, synthetic 1k → 500k | 4.3 → 4.0 | 1.4 → 1.4 (does less) | 4.3 → 4.1 |
 
 - **On equal content, SDMX-ML is sdmxlib's and SDMX-JSON is pysdmx's.** UNSD and ECB hold one language, no parents and no annotations, so pysdmx keeps everything counted and does the same work. There, sdmxlib reads 2.1 faster and writes level with pysdmx. pysdmx reads UNSD's JSON 2.8× faster.
 
-  That JSON gap is not what sdmxlib holds beyond pysdmx, because on UNSD there is nothing extra. It is sdmxlib's per-code construction and checks. #493 measured the cyclic GC at 35–58% of a large read, and %24 tracks that.
+  That JSON gap is sdmxlib's per-code construction and checks, because on UNSD sdmxlib holds nothing pysdmx does not. #493 measured the cyclic GC at 35–58% of a large read, and %24 tracks that.
 - **Per-code cost stays roughly flat** from 1,000 to 500,000 codes in every sdmxlib read and write. pysdmx's 2.1 read cost grows 1.7× over the same range.
-- **Since 2026-10-15:**
-  - **faster:** JSON reads of real documents (UNSD 5.2 → 3.4) and JSON writes, from milestone 22;
-  - **slower:** large synthetic reads, 2.1 by 5–11% and JSON at 500k by 18%.
-  
-  Two causes are likely, neither measured apart here: Python 3.14's larger GC share (#493), and #492's construction-time checks, estimated at about 3%.
-- **`CL_GEOGRAPHY`** (579,951 codes, the bundle rebuilt for #492):
-  - sdmxlib now reads its own 2.1 file: 10.7 s, against pysdmx's 27.3 s. On 2026-10-15 it refused it, because of blank names (#452).
-  - JSON: 4.9 s against 2.2 s.
-  - 3.0 is still refused, as designed: 564,684 codes have digit-leading parents that 3.0.0 cannot name (#432).
+- **Since 2026-10-19** every sdmxlib figure is within noise.
+- **`CL_GEOGRAPHY`** (579,262 codes, the edition published at schema 2.55):
+  - 2.1: sdmxlib reads it in 11.0 s, against pysdmx's 24.2 s, and writes it in 3.9 s against 5.1 s.
+  - JSON: sdmxlib reads it in 4.0 s against 1.7 s. On 2026-10-19 sdmxlib took 4.9 s, on an earlier build of the edition.
+  - 3.0 is still refused, as designed: 579,261 codes have digit-leading parents that 3.0.0 cannot name (#432).
   - pysdmx drops the French names and the whole hierarchy here, so its times are for less work.
 
-## What it found on 2026-10-19
+## What it found on 2026-12-20
 
-On the 2026-10-15 snapshot, with sdmxlib `main` (cb0a40e), pysdmx 1.21.0 and sdmx1 2.28.0.
+On the 2026-10-15 snapshot, with sdmxlib `main` (a0496d1b), pysdmx 1.21.0 and sdmx1 2.28.0. Every sdmxlib timing is within noise of the 2026-10-19 run.
 
 - **Speed:**
-  - sdmxlib reads SDMX-ML fastest: codelists 92 ms, against pysdmx 119 and sdmx1 173. It writes codelists level with pysdmx. Milestone 20's read regression (30–130% on 2026-10-15) is gone.
-  - pysdmx reads SDMX-JSON about twice as fast, and writes SDMX-ML DSDs 1.5–2.3× faster. JSON DSD writes are level.
+  - sdmxlib reads SDMX-ML fastest: codelists 92 ms, against pysdmx 120 and sdmx1 171; DSDs 21 ms, against pysdmx 22 and sdmx1 203. It writes codelists level with pysdmx.
+  - pysdmx reads SDMX-JSON 1.6–2.2× faster, and writes SDMX-ML DSDs 1.5–2.3× faster. JSON writes are level.
 - **Agreement:** the three libraries agree on everything all of them hold, in every file each can read.
 - **Fidelity: pysdmx drops content without saying so.** Neither a warning nor `validate=True` changes it.
-  - BIS: it drops all 2,370 code parents in every format, and all 2,104 annotations when reading SDMX-JSON. It keeps them from SDMX-ML. sdmxlib and sdmx1 keep everything counted.
+  - BIS: it drops all 2,370 code parents in every format, and all 2,104 annotations when reading SDMX-JSON. It keeps the annotations from SDMX-ML. sdmxlib and sdmx1 keep everything counted.
   - Probe codelist: pysdmx keeps one name per code and drops the second language.
-  - **It relabels.** After a pysdmx SDMX-ML write, the French-only name reads back as `{'en': 'Seulement en français'}`, because its writer stamps `xml:lang="en"` on every name. After its JSON write the language is lost entirely (`_default`): it writes `name` without the `names` map.
+  - **It relabels.** After a pysdmx SDMX-ML write, the French-only name reads back as `{'en': 'Seulement en français'}`, because its writer stamps `xml:lang="en"` on every name. Its JSON writer writes `name` without the `names` map, so the language is lost.
 - **Output:**
   - Every sdmxlib output the default writes is schema-valid, and every library that reads that format reads it back identically. sdmx1 reads no JSON and no 3.0 DSDs.
-  - Its SDMX-ML 3.0 codelist line says `refused by default`: BIS's `_T` (SDMX's total) as a parent, which 3.0.0 cannot name (#432). Until #500 the report called that file `INVALID`.
+  - Its SDMX-ML 3.0 codelist line says `refused by default`: BIS's `_T` (SDMX's total) as a parent, which 3.0.0 cannot name (#432).
+  - sdmxlib refuses pysdmx's codelist JSON. Every name is a bare `name` with no `names` map, and `meta.contentLanguages` does not declare exactly one language, so the file states no language for it.
   - pysdmx's DSD JSON fails the schema, and none of the three libraries can read it.
   - sdmx1's 2.1 DSD output fails the XSD (`TextFormat` placement). It reads no 3.0 DSDs and no structure JSON, and writes only 2.1.
 - **BIS's JSON:** it still spells the time dimension `timeDimensions`, so sdmxlib's and pysdmx's JSON reads of every DSD lack it. sdmxlib reports this among its read losses.
