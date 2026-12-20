@@ -155,6 +155,7 @@ ALLOWED: dict[tuple[str, str], str] = {
         ),
         _ORACLE,
     ),
+    ("tools/mkdocs_issue_links.py", "extendMarkdown"): "Python-Markdown calls it to register an extension",
     ("tools/mutmut_forksafe.py", "get_mutant_runner"): "replaces mutmut's own function, which mutmut calls",
 }
 

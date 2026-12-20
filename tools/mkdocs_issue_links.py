@@ -1,10 +1,15 @@
-"""MkDocs hook: link the tracker references the docs cite.
+"""Markdown extension: link the tracker references the docs cite.
 
 The design docs cite the GitLab tracker as a bare `#N` (an issue), `!N` (a
 merge request) or `%N` (a milestone), and GitHub's as `GH-N`. The source keeps
-them bare, as CLAUDE.md's "Issue references" asks; on the docs site this hook
-links each one: a GitLab reference to its export under `history/gitlab/`, a
-GitHub one to the issue.
+them bare, as CLAUDE.md's "Issue references" asks; on the docs site this
+extension links each one: a GitLab reference to its export under
+`history/gitlab/`, a GitHub one to the issue.
+
+`mkdocs.yml` lists it under `markdown_extensions` as
+`tools.mkdocs_issue_links:IssueLinksExtension`, with the repository URL as its
+`repo_url` option. The `just` docs recipes put the repository root on
+`PYTHONPATH`, so the builder can import it.
 
 ## What is left alone
 
@@ -15,6 +20,10 @@ a path such as `page.md#12`.
 """
 
 import re
+from typing import override
+
+from markdown import Extension, Markdown
+from markdown.preprocessors import Preprocessor
 
 #: Where the history and the issues live, from `repo_url`.
 _ARCHIVE = "{repo}/blob/main/history/gitlab/{kind}/{number}.md"
@@ -27,6 +36,10 @@ REFERENCE = re.compile(r"(?<![\w/#&!%.\[-])(GH-|[#!%])(\d+)(?![\w-])")
 #: Spans never rewritten: inline code, a link or image, an autolink, a URL, an HTML tag.
 PROTECTED = re.compile(r"`[^`\n]*`|!?\[[^\]\n]*\]\([^)\n]*\)|<https?://[^>\n]*>|https?://\S+|<[^>\n]+>")
 FENCE = re.compile(r"^\s*(```|~~~)")
+
+#: The preprocessor's priority: above `pymdownx.snippets` (32) and every fence
+#: and HTML preprocessor, so it reads the page source as written.
+PRIORITY = 40
 
 
 def link_references(markdown: str, repo: str) -> str:
@@ -67,12 +80,44 @@ def link_references(markdown: str, repo: str) -> str:
     return "\n".join(out)
 
 
-def on_page_markdown(markdown: str, **event: object) -> str:
-    """The MkDocs `on_page_markdown` event: link the page's references.
+class _LinkReferences(Preprocessor):
+    """Runs `link_references` over the lines of one Markdown source."""
 
-    MkDocs passes ``page``, ``config`` and ``files`` by keyword; only
-    ``config`` is read, for `repo_url`.
+    def __init__(self, md: Markdown, repo: str) -> None:
+        super().__init__(md)
+        self.repo = repo
+
+    @override
+    def run(self, lines: list[str]) -> list[str]:
+        """The source's lines with the references linked.
+
+        Args:
+            lines: The Markdown source, split on newlines.
+
+        Returns:
+            The same lines with the references linked.
+        """
+        return link_references("\n".join(lines), self.repo).split("\n")
+
+
+class IssueLinksExtension(Extension):
+    """Links `GH-N`, `#N`, `!N` and `%N` to the repository at `repo_url`.
+
+    Args:
+        repo_url: The repository URL, `repo_url` in `mkdocs.yml`. Empty leaves
+            the Markdown as written.
     """
-    config = event["config"]
-    repo = str(getattr(config, "repo_url", None) or "").rstrip("/")
-    return link_references(markdown, repo) if repo else markdown
+
+    def __init__(self, repo_url: str = "") -> None:
+        super().__init__()
+        self.repo = repo_url.rstrip("/")
+
+    @override
+    def extendMarkdown(self, md: Markdown) -> None:
+        """Register the preprocessor on `md`.
+
+        Args:
+            md: The Markdown instance to extend.
+        """
+        if self.repo:
+            md.preprocessors.register(_LinkReferences(md, self.repo), "issue_links", PRIORITY)

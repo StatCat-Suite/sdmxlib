@@ -151,6 +151,8 @@ dev = [
   # and PyYAML (test_query_closure). Dev group only — nothing published needs them.
   "types-jsonschema>=4.21.0",
   "types-PyYAML>=6.0.12",
+  # Stubs for Markdown, which tools/mkdocs_issue_links.py extends.
+  "types-Markdown>=3.10",
   "mkdocs-material>=9.8.3",
   "mkdocstrings[python]>=1.0.3",
   "polars>=2.0.0",

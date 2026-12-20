@@ -30563,10 +30563,10 @@
       "severity": "error"
     },
     {
-      "column": 17,
+      "column": 53,
       "path": "tests/unit/repo/test_mkdocs_issue_links.py",
       "name": "explicit-any-use",
-      "concise_description": "The type of attribute `on_page_markdown` is an explicit `Any`",
+      "concise_description": "The type of attribute `IssueLinksExtension` is an explicit `Any`",
       "severity": "error"
     },
     {

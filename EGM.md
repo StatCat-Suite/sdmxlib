@@ -26,8 +26,8 @@ design documents are under `docs/design/`.
   `sdmxlib.edition`.
 - tools: [`./tools/EGM.md`](./tools/EGM.md) - repository gates run from the
   justfile (docstring style, prose style, the `Any` ratchet, the package-index
-  allow-list), the XSD table generator, the MkDocs issue-link hook and the
-  mutation-testing wrappers. Nothing here is imported by the package.
+  allow-list), the XSD table generator, the docs site's issue-link Markdown
+  extension and the mutation-testing wrappers. Nothing here is imported by the package.
 - fuzz: [`./fuzz/EGM.md`](./fuzz/EGM.md) - the Atheris runner for the fuzz
   targets in `tests/fuzz/targets.py`, run by `.github/workflows/fuzz.yml`.
 

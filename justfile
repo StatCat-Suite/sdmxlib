@@ -538,10 +538,13 @@ bench-compare NAME:
 
 # ── Docs ──────────────────────────────────────────────────────────────────────
 
+# The docs recipes put the repository root on PYTHONPATH, so the builder can
+# import the Markdown extension `mkdocs.yml` names as `tools.mkdocs_issue_links`.
+
 # Serve MkDocs dev server (hot-reload)
 [group('docs')]
 docs:
-    uv run mkdocs serve
+    PYTHONPATH="{{ justfile_directory() }}" uv run mkdocs serve
 
 # Build static MkDocs site. `--strict` because a dangling mkdocstrings
 # reference is otherwise a warning nobody reads: the §6 rename left
@@ -551,7 +554,7 @@ docs:
 # every `:::` directive.
 [group('docs')]
 docs-build:
-    uv run mkdocs build --strict
+    PYTHONPATH="{{ justfile_directory() }}" uv run mkdocs build --strict
 
 # ── Bench (concurrency suite) ─────────────────────────────────────────────────
 # Standalone concurrency stress harness (issues #75–#79). Lives under
