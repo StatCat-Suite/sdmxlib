@@ -21,7 +21,7 @@ uv.lock
 .env
 .envrc
 
-# MkDocs generated site
+# Docs site built by Zensical
 site/
 public/
 

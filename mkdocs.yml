@@ -8,9 +8,10 @@ edit_uri: ""
 # ── Suite configuration ─────────────────────────────────────────────────────
 # The StatCat Suite block, copied from https://statcat-suite.github.io/sites/
 # (the hub repository's docs/sites.md). Change it there first; every project
-# site carries the same block, so the sites share one look. Its
-# `validation.links.anchors: warn` makes a link to a heading that no longer
-# exists fail `mkdocs build --strict` (just docs-build).
+# site carries the same block, so the sites share one look. Zensical reads its
+# `validation.links.anchors: warn` as "check anchors", which is also its
+# default, so `zensical build --strict` (just docs-build) fails on a link to a
+# heading that no longer exists.
 
 validation:
   links:
@@ -75,6 +76,14 @@ markdown_extensions:
       permalink: true
 
 # ── End of suite configuration ──────────────────────────────────────────────
+
+# This project's own Markdown extensions continue the suite's list above.
+# Links the tracker references the docs cite: `#N` / `!N` / `%N` to the GitLab
+# export under history/gitlab/, `GH-N` to the GitHub issue (GH-85). `repo_url`
+# repeats the top-level key. The `just` docs recipes put the repository root on
+# PYTHONPATH so `tools.` imports.
+  - tools.mkdocs_issue_links:IssueLinksExtension:
+      repo_url: "https://github.com/StatCat-Suite/sdmxlib"
 
 nav:
   - Home: index.md
@@ -141,11 +150,6 @@ nav:
           - Typed msgspec serialisation: design/evidence/serialization.md
           - What the mutation runs measured: design/evidence/mutation-runs.md
   - StatCat Suite: https://statcat-suite.github.io/
-
-# Links the tracker references the docs cite: `#N` / `!N` / `%N` to the GitLab
-# export under history/gitlab/, `GH-N` to the GitHub issue (GH-85).
-hooks:
-  - tools/mkdocs_issue_links.py
 
 plugins:
   - search

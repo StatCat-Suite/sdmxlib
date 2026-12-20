@@ -7,6 +7,7 @@ inside code, or linked inside a link's target fails as surely as one missed.
 import importlib.util
 import re
 
+import markdown
 import pytest
 
 from tests.support.repo import ROOT
@@ -70,11 +71,17 @@ def test_a_fenced_block_is_left_alone_and_the_text_after_it_is_not() -> None:
     assert _link(before) == after
 
 
-def test_the_hook_reads_repo_url_from_the_config() -> None:
-    class Config:
-        repo_url = _REPO + "/"
+def _render(text: str, repo: str) -> str:
+    return markdown.markdown(text, extensions=[hook.IssueLinksExtension(repo_url=repo)])
 
-    assert hook.on_page_markdown("see #1", page=None, config=Config(), files=None) == f"see [#1]({_ISSUE}/1.md)"
+
+def test_the_extension_links_with_its_repo_url_option() -> None:
+    html = _render("see #1, `#2`", _REPO + "/")
+    assert html == f'<p>see <a href="{_ISSUE}/1.md">#1</a>, <code>#2</code></p>'
+
+
+def test_the_extension_without_a_repo_url_leaves_the_text_alone() -> None:
+    assert _render("see #1", "") == "<p>see #1</p>"
 
 
 def test_the_design_docs_are_where_the_links_land() -> None:

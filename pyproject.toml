@@ -151,8 +151,13 @@ dev = [
   # and PyYAML (test_query_closure). Dev group only — nothing published needs them.
   "types-jsonschema>=4.21.0",
   "types-PyYAML>=6.0.12",
-  "mkdocs-material>=9.8.3",
-  "mkdocstrings[python]>=1.0.3",
+  # Stubs for Markdown, which tools/mkdocs_issue_links.py extends.
+  "types-Markdown>=3.10",
+  # Zensical builds the docs site from mkdocs.yml. Capped below the next minor
+  # while it is in beta.
+  "zensical>=0.1.7,<0.2",
+  # 1.0.3 to 1.0.6 fail to build against pymdown-extensions 14 (TypeError in Highlight.__init__).
+  "mkdocstrings[python]>=1.0.7",
   "polars>=2.0.0",
   "pytest>=9.0.2",
   "jsonschema[format-nongpl]>=4.21.0",
