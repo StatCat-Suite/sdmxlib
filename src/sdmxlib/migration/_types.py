@@ -10,15 +10,12 @@ rebuild it with a rule's transform, add one, or leave it out.
 from collections.abc import Callable, Iterable, Mapping
 from typing import Literal, Self
 
-import attrs
 from attrs import field, frozen
 
 from sdmxlib.formats.sdmx_ml._common import StatedDefault
-from sdmxlib.model._items import resolve_item
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.diff import parse_path
 from sdmxlib.model.message import StructureMessage
-from sdmxlib.model.ref import artefact_urn
 from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.model.validation import Deviation
 
@@ -325,84 +322,6 @@ class Expected:
 def _within(where: str, field_path: str) -> bool:
     """Whether *where* is the field *field_path* names, or inside it."""
     return not field_path or where == field_path or where.startswith((f"{field_path}.", f"{field_path}["))
-
-
-@frozen
-class Applied:
-    """The result of `Plan.apply`: the migrated message, and the fate of every artefact.
-
-    Attributes:
-        message: The migrated message.
-        fates: A `Fate` for each artefact of the source message, in its
-            order, then for each one sdmxlib added, by `Fate.urn`.
-        expected: What the target registry is expected to do with each
-            artefact of `message`, by its URN there.
-    """
-
-    message: StructureMessage
-    fates: Mapping[str, Fate] = field(converter=dict)
-    expected: Mapping[str, Expected] = field(converter=dict)
-    #: Each artefact of `message`, by its URN as text, for `moved`.
-    _held: dict[str, object] = field(init=False, repr=False, eq=False)
-
-    def __attrs_post_init__(self) -> None:
-        """Index the result's artefacts by URN."""
-        held = {str(artefact_urn(artefact)): artefact for artefact in self.message.all_artefacts()}
-        object.__setattr__(self, "_held", held)
-
-    def moved(self, urn: str) -> str | None:
-        """The URN in the result of what *urn* named in the source message, an artefact or an item.
-
-        An item, such as a code, a concept or a dimension, moves with the
-        artefact that holds it: the same item id under its owner's new URN.
-        A data platform's column mapping or a consumer's stored query that
-        names an item is re-pointed through this, while `moves` lists only
-        the artefacts.
-
-        Example:
-            applied.moved("urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=AG:CS(1.0).FREQ")
-            # 'urn:sdmx:org.sdmx.infomodel.conceptscheme.Concept=AG:CS(1.0.0).FREQ'
-
-        Args:
-            urn: A URN, as text, of an artefact the source message held or of
-                an item of one.
-
-        Returns:
-            The URN in the result, the same as *urn* where nothing moved; None
-            when nothing in the result carries it: its owner was left out, or
-            a remodel such as ``structure.measure-dimension`` replaced the item.
-
-        Raises:
-            ValueError: If *urn* is not an SDMX URN, or the source message did
-                not hold the artefact it names or holds it.
-        """
-        parsed = SdmxUrn.parse(urn)
-        owner = parsed.owner()
-        fate = self.fates.get(str(owner))
-        if fate is None or fate.kind == "added":
-            msg = f"{urn}: the source message did not hold {owner}"
-            raise ValueError(msg)
-        if fate.new_urn is None:
-            return None
-        new = SdmxUrn.parse(fate.new_urn)
-        moved = attrs.evolve(parsed, agency=new.agency, id=new.id, version=new.version)
-        if moved.item_id is not None and resolve_item(self._held, moved) is None:
-            return None
-        return str(moved)
-
-    @property
-    def moves(self) -> dict[str, str]:
-        """Old URN to new URN, for each source artefact the migration moved.
-
-        A data platform re-links a dataflow or DSD that changed id or
-        version through this map; an artefact that kept its URN is not in
-        it.
-        """
-        return {
-            fate.urn: fate.new_urn
-            for fate in self.fates.values()
-            if fate.kind == "migrated" and fate.new_urn is not None and fate.new_urn != fate.urn
-        }
 
 
 @frozen

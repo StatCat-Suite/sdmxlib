@@ -58,10 +58,16 @@ through `RestRegistry.query` (structures) and `RestRegistry.obs`
   migration back as 3.0, GH-442), `"2.1"` for any other. It forwards only `HttpxTransportOptions`. `FmrRegistry.submit(msg, *, target,
   action, granularity, only)` loads structures (GH-400): it checks the whole message
   with `check_serialisable` for the `sl.migration.Target`, then posts each
-  artefact alone in `submission_order` (or the message whole), or only the
-  artefacts `only` names, in the same order (GH-625), to the
+  artefact alone in `model._order.submission_order` (or the message whole),
+  or only the artefacts `only` names, in the same order (GH-625), to the
   submission URL, derived from a `/ws/public/` endpoint or given as
-  `submit_url=`, and returns a `SubmissionReport`.
+  `submit_url=`, and returns a `SubmissionReport`. Under `action="append"`
+  each agency scheme sent goes first and alone (GH-674): one the registry
+  lacks is appended, and one it holds is read from the registry, past the
+  session cache, and sent under `REPLACE` as `submit.merged` makes it, or
+  not at all (`unchanged`) when the registry declares every agency.
+  Invariant: an append drops no agency the registry declares
+  (`tests/unit/api/test_fmr_submit_append.py`).
 - `RestRegistry.download_structures(resource, *, fmt, agency, id, version,
   to)` and `download_all_structures(to, *, fmt, agency)` (`registry.py`,
   GH-402): a structure resource's bytes as the registry sent them, every
@@ -82,7 +88,7 @@ through `RestRegistry.query` (structures) and `RestRegistry.obs`
   `tests/unit/api/test_rest_registry.py` checks each modelled class against these
   lists (GH-465).
 - `SubmissionReport`, `SubmissionResult`, `SubmissionNotHeldError`,
-  `submission_order`, `results_of` and `submit_url` (`submit.py`): a verdict per
+  `merged`, `results_of` and `submit_url` (`submit.py`): a verdict per
   artefact (`accepted`, `unchanged` for a 200 with no result, `refused` with
   FMR's text); `verify(registry)` reads each accepted artefact back, under
   the URN held, and raises naming any not served. A result is matched to its
@@ -90,7 +96,12 @@ through `RestRegistry.query` (structures) and `RestRegistry.obs`
   becomes `held`; `with_held` reads an unchanged lower-case id back
   upper-cased (one `get` each). `with_follows` names, on a refusal whose
   reason quotes another artefact refused in the same submission (or an item
-  of one), that artefact's URN in `follows`.
+  of one), that artefact's URN in `follows`. A refused append that would
+  replace a held artefact names it in `replaces`, read from FMR's `Error`
+  text (GH-673). `merged(sent, held)` is the agency scheme an append sends
+  in place of `sent`: the new agencies alone for `SDMX:AGENCIES`, to which
+  FMR adds them, and `held` with the new ones for any other scheme, which
+  FMR replaces whole; None when `held` declares them all.
 - `FederatedRegistry` (`federated.py`): read-only router built from a
   `routing` map (agency id to `RegistryReader`) and an optional `default`.
   Provides `get`, `source_for`, `__contains__` and binding checks. `get`

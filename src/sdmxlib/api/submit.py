@@ -20,12 +20,20 @@ space into FMR 12.5.0:
 - **A refusal can follow another.** FMR refuses a dataflow whose DSD it
   refused earlier in the same load, quoting the URN it could not resolve;
   `SubmissionResult.follows` names that refusal.
+- **An append that would replace is refused whole.** Under ``APPEND``, FMR
+  answers a message carrying an artefact it holds changed, or another
+  version of one it holds at a stable version, with an ``Error`` quoting the
+  artefact it holds; `SubmissionResult.replaces` names it.
+- **An agency scheme held is never appended to.** FMR refuses one under
+  ``APPEND``; under ``REPLACE`` it adds the agencies sent to its own
+  ``SDMX:AGENCIES`` and replaces any other agency scheme whole. `merged`
+  is the scheme an append sends under ``REPLACE`` in its place.
 """
 
 # The .Stat-into-FMR load that found these is recorded in GH-399.
 
 import re
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from typing import Literal
 
 import attrs
@@ -33,14 +41,10 @@ import httpx2
 from attrs import frozen
 from lxml import etree
 
-from sdmxlib.model._references import collect_refs
 from sdmxlib.model.errors import SdmxlibError
-from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.organisation import AgencyScheme
-from sdmxlib.model.ref import SupportsUrn, artefact_urn
 from sdmxlib.model.registry import SupportsGet
 from sdmxlib.model.urn import SdmxUrn
-from sdmxlib.model.version import version_key
 
 type SubmissionStatus = Literal["accepted", "unchanged", "refused"]
 
@@ -60,6 +64,10 @@ class SubmissionResult:
             quoted item such as a Concept); None for a refusal of its own.
         held: The URN the registry holds the artefact under, when it differs
             from *urn*: FMR upper-cases a maintainable id. None otherwise.
+        replaces: For a refusal under ``append`` of what would replace an
+            artefact the registry holds, that artefact's URN: the artefact
+            itself, held with other content, or the highest stable version
+            held of it. None otherwise.
     """
 
     urn: str
@@ -67,6 +75,7 @@ class SubmissionResult:
     reason: str | None = None
     follows: str | None = None
     held: str | None = None
+    replaces: str | None = None
 
 
 class SubmissionNotHeldError(SdmxlibError, RuntimeError):
@@ -141,7 +150,9 @@ def results_of(response: httpx2.Response, sent: Sequence[str]) -> tuple[Submissi
     """
     if b"RegistryInterface" not in response.content[:600]:
         reason = _error_text(response)
-        return tuple(SubmissionResult(urn=urn, status="refused", reason=reason) for urn in sent)
+        replaced = _REPLACES.search(reason)
+        replaces = None if replaced is None else replaced[1]
+        return tuple(SubmissionResult(urn=urn, status="refused", reason=reason, replaces=replaces) for urn in sent)
     report = etree.fromstring(response.content)
     named: dict[str, SubmissionResult] = {}
     for result in report.iter("{*}SubmissionResult"):
@@ -163,6 +174,27 @@ def _as_sent(result: SubmissionResult | None, urn: str, fallback: SubmissionStat
     held = result.urn if result.urn != urn else None
     return SubmissionResult(urn=urn, status=result.status, reason=result.reason, held=held)
 
+
+def merged(sent: AgencyScheme, held: AgencyScheme) -> AgencyScheme | None:
+    """The scheme that adds *sent*'s agencies to the *held* one, or None when it holds them all.
+
+    The result is *held* with each agency of *sent* it lacks, so nothing the
+    registry holds changes: an agency both declare stays as held. For
+    ``SDMX:AGENCIES`` it carries the new agencies only, since FMR adds the
+    agencies sent to that scheme and keeps the rest untouched.
+    """
+    known = {agency.id for agency in held.agencies}
+    new = [agency for agency in sent.agencies if agency.id not in known]
+    if not new:
+        return None
+    if held.agency_id == "SDMX":
+        return attrs.evolve(held, agencies=new)
+    return held.add(new)
+
+
+#: The held artefact FMR quotes when it refuses an append:
+#: ``... as it is attempting to REPLACE the structure 'urn:sdmx:...'``.
+_REPLACES = re.compile(r"attempting to REPLACE the structure\s+'(urn:sdmx:[^']+)'")
 
 #: A URN FMR quotes in a reason: ``... to structure Concept 'urn:sdmx:...'``.
 _QUOTED_URN = re.compile(r"'(urn:sdmx:[^']+)'")
@@ -228,73 +260,3 @@ def _error_text(response: httpx2.Response) -> str:
         return f"HTTP {response.status_code}: {response.text[:500]}"
     texts = [t.text.strip() for t in root.iter("{*}Text") if t.text and t.text.strip()]
     return texts[0] if texts else f"HTTP {response.status_code}"
-
-
-def submission_order(msg: StructureMessage) -> list[SupportsUrn]:
-    """*msg*'s artefacts in an order each can be loaded alone in.
-
-    An artefact comes after what it references in the message, and after the
-    agency scheme that declares its maintainer (a sub-agency ``CA1.QOL`` needs
-    ``CA1:AGENCIES``). Versions of one artefact go in ascending order, since a
-    registry judges each against the one before it. A cycle is broken where
-    it is met.
-    """
-    artefacts = sorted(msg.all_artefacts(), key=_sort_key)
-    by_urn = {str(artefact_urn(a)): a for a in artefacts}
-    declares = _agency_declarations(msg)
-    ordered: list[SupportsUrn] = []
-    state: dict[str, Literal["visiting", "done"]] = {}
-
-    def visit(urn: str) -> None:
-        if state.get(urn) is not None:
-            return
-        state[urn] = "visiting"
-        for needed in _needs(by_urn[urn], by_urn, declares):
-            visit(needed)
-        state[urn] = "done"
-        ordered.append(by_urn[urn])
-
-    for artefact in artefacts:
-        visit(str(artefact_urn(artefact)))
-    return ordered
-
-
-def _sort_key(artefact: SupportsUrn) -> tuple[str, str, str, str]:
-    return (artefact.sdmx_class, artefact.agency_id, artefact.id, version_key(artefact.version))
-
-
-def _agency_declarations(msg: StructureMessage) -> dict[str, str]:
-    """Agency id, as a maintainer spells it, to the URN of the scheme declaring it."""
-    declared: dict[str, str] = {}
-    for scheme in msg.agency_schemes:
-        prefix = "" if scheme.agency_id == "SDMX" else f"{scheme.agency_id}."
-        for agency in _agencies(scheme):
-            declared.setdefault(f"{prefix}{agency}", str(artefact_urn(scheme)))
-    return declared
-
-
-def _agencies(scheme: AgencyScheme) -> Iterator[str]:
-    yield from (agency.id for agency in scheme.agencies)
-
-
-def _needs(artefact: SupportsUrn, by_urn: Mapping[str, SupportsUrn], declares: Mapping[str, str]) -> Iterable[str]:
-    """The URNs in the message *artefact* must follow."""
-    own = str(artefact_urn(artefact))
-    scheme = declares.get(artefact.agency_id)
-    if scheme is not None and scheme != own:
-        yield scheme
-    for _, ref in collect_refs(artefact, own):
-        try:
-            owner = str(ref.urn.owner())
-        except ValueError:
-            continue
-        if owner in by_urn and owner != own:
-            yield owner
-    same = (artefact.sdmx_class, artefact.agency_id, artefact.id)
-    for earlier in by_urn.values():
-        if (earlier.sdmx_class, earlier.agency_id, earlier.id) == same and _older(earlier, artefact):
-            yield str(artefact_urn(earlier))
-
-
-def _older(one: SupportsUrn, other: SupportsUrn) -> bool:
-    return version_key(one.version) < version_key(other.version)

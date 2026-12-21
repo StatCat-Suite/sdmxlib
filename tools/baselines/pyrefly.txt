@@ -95,7 +95,7 @@
 17 explicit-any-use tests/integration/test_fmr_expected.py
 27 explicit-any-use tests/integration/test_fmr_oracle.py
 7 explicit-any-use tests/integration/test_fmr_refusals.py
-15 explicit-any-use tests/integration/test_fmr_registry_rules.py
+14 explicit-any-use tests/integration/test_fmr_registry_rules.py
 10 explicit-any-use tests/integration/test_fmr_stability.py
 3 explicit-any-use tests/integration/test_fmr_submit.py
 14 explicit-any-use tests/integration/test_fmr_target.py

@@ -4,6 +4,201 @@
     "refusal": "urn:sdmx:org.sdmx.infomodel.registry.DataConstraint=AG:CC_ACTUAL(1.0.0): Submission of DataConstraints with Role specified as 'Actual' is not supported",
     "status": 400
   },
+  "agencies-root-append": {
+    "accepted": [],
+    "refusal": "Can not process submission with action APPEND as it is attempting to REPLACE the structure 'urn:sdmx:org.sdmx.infomodel.base.AgencyScheme=SDMX:AGENCIES(1.0)'.  Change action to REPLACE for submission to succeed.",
+    "status": 400
+  },
+  "agencies-sub-append-held": {
+    "accepted": [],
+    "refusal": "Can not process submission with action APPEND as it is attempting to REPLACE the structure 'urn:sdmx:org.sdmx.infomodel.base.AgencyScheme=AG:AGENCIES(1.0)'.  Change action to REPLACE for submission to succeed.",
+    "status": 400
+  },
+  "agencies-sub-append-new": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.base.AgencyScheme=AG:AGENCIES(1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "agencies-sub-declared-codelist": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG.S1:CL_MAINTAINED(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "agencies-sub-dropped-codelist": {
+    "accepted": [],
+    "refusal": "Could not resolve reference from structure Codelist 'AG.S1:CL_MAINTAINED(1.0.0)' to structure Agency 'urn:sdmx:org.sdmx.infomodel.base.Agency=AG:AGENCIES(1.0).S1'",
+    "status": 404
+  },
+  "agencies-sub-replace-both": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.base.AgencyScheme=AG:AGENCIES(1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "agencies-sub-replace-drops": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.base.AgencyScheme=AG:AGENCIES(1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "agencies-sub-replace-drops-maintainer": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.base.AgencyScheme=AG:AGENCIES(1.0): Can not update structure urn:sdmx:org.sdmx.infomodel.base.AgencyScheme=AG:AGENCIES(1.0) as the update removes a structure urn:sdmx:org.sdmx.infomodel.base.Agency=AG:AGENCIES(1.0).S1 which is cross referenced by structure urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG.S1:CL_MAINTAINED(1.0.0)",
+    "status": 400
+  },
+  "agencies-undeclared-codelist": {
+    "accepted": [],
+    "refusal": "Could not resolve reference from structure Codelist 'AG_UNDECLARED:CL_MAINTAINED(1.0.0)' to structure Agency 'urn:sdmx:org.sdmx.infomodel.base.Agency=SDMX:AGENCIES(1.0).AG_UNDECLARED'",
+    "status": 404
+  },
+  "append-DRAFT-1.0.0-draft": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_APP_DRAFT(1.0.0-draft)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "append-DRAFT-again-changed": {
+    "accepted": [],
+    "refusal": "Can not process submission with action APPEND as it is attempting to REPLACE the structure 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_APP_DRAFT(1.0.0-draft)'.  Change action to REPLACE for submission to succeed.",
+    "status": 400
+  },
+  "append-DRAFT-then-draft": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_APP_DRAFT(1.1.0-draft)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "append-DRAFT-then-second-stable": {
+    "accepted": [],
+    "refusal": "Can not process submission with action APPEND as it is attempting to REPLACE the structure 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_APP_DRAFT(1.2.0)'.  Change action to REPLACE for submission to succeed.",
+    "status": 400
+  },
+  "append-DRAFT-then-stable": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_APP_DRAFT(1.2.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "append-HIGHEST-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_APP_HIGHEST(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "append-HIGHEST-2.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_APP_HIGHEST(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "append-HIGHEST-then-between": {
+    "accepted": [],
+    "refusal": "Can not process submission with action APPEND as it is attempting to REPLACE the structure 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_APP_HIGHEST(2.0.0)'.  Change action to REPLACE for submission to succeed.",
+    "status": 400
+  },
+  "append-LEGACY-1.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_APP_LEGACY(1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "append-LEGACY-then-legacy": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_APP_LEGACY(1.1)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "append-LEGACY-then-stable": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_APP_LEGACY(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "append-STABLE-1.0.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_APP_STABLE(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "append-STABLE-again-changed": {
+    "accepted": [],
+    "refusal": "Can not process submission with action APPEND as it is attempting to REPLACE the structure 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_APP_STABLE(1.0.0)'.  Change action to REPLACE for submission to succeed.",
+    "status": 400
+  },
+  "append-STABLE-again-identical": {
+    "accepted": [],
+    "refusal": null,
+    "status": 200
+  },
+  "append-STABLE-then-draft": {
+    "accepted": [],
+    "refusal": "Can not process submission with action APPEND as it is attempting to REPLACE the structure 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_APP_STABLE(1.0.0)'.  Change action to REPLACE for submission to succeed.",
+    "status": 400
+  },
+  "append-STABLE-then-legacy": {
+    "accepted": [],
+    "refusal": "Can not process submission with action APPEND as it is attempting to REPLACE the structure 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_APP_STABLE(1.0.0)'.  Change action to REPLACE for submission to succeed.",
+    "status": 400
+  },
+  "append-STABLE-then-major": {
+    "accepted": [],
+    "refusal": "Can not process submission with action APPEND as it is attempting to REPLACE the structure 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_APP_STABLE(1.0.0)'.  Change action to REPLACE for submission to succeed.",
+    "status": 400
+  },
+  "append-STABLE-then-major-0": {
+    "accepted": [],
+    "refusal": "Can not process submission with action APPEND as it is attempting to REPLACE the structure 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_APP_STABLE(1.0.0)'.  Change action to REPLACE for submission to succeed.",
+    "status": 400
+  },
+  "append-STABLE-then-minor-adds": {
+    "accepted": [],
+    "refusal": "Can not process submission with action APPEND as it is attempting to REPLACE the structure 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_APP_STABLE(1.0.0)'.  Change action to REPLACE for submission to succeed.",
+    "status": 400
+  },
+  "append-TOGETHER-one-message": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_APP_TOGETHER(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_APP_TOGETHER(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "append-ZERO-0.5.0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_APP_ZERO(0.5.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "append-ZERO-then-major-0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_APP_ZERO(0.6.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "append-ZERO-then-stable": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_APP_ZERO(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
   "base": {
     "accepted": [
       "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL(1.0.0)",

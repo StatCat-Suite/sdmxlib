@@ -32,7 +32,13 @@ migration's FMR rules rest on what FMR did rather than on a note:
   codelist;
 - a text format's start and end time in each spelling;
 - a maintainable id with lower-case letters, and a second one differing from
-  it only by case.
+  it only by case;
+- under ``APPEND``, each kind of version sent to a registry holding a stable,
+  a draft, a major-0 or a legacy version of the artefact, the held version
+  sent again, identical and changed, and two stable versions in one message;
+- an agency scheme the registry holds, sent under ``APPEND`` and under
+  ``REPLACE``, with a codelist for an agency each leaves declared or not, and
+  ``SDMX:AGENCIES`` as FMR serves it once the setup has replaced it.
 
 Writes ``<version>/registry-rules/`` beside the oracle's recordings: each
 document sent, FMR's outcome for it, and what FMR then serves.
@@ -40,7 +46,8 @@ document sent, FMR's outcome for it, and what FMR then serves.
 
 # The migration target is GH-407 and the .Stat load GH-399. The outcomes are
 # recorded in the issue beside each probe: the version rules in `steps()`, the
-# read-back probes in GH-442, GH-447, GH-443 and GH-452.
+# read-back probes in GH-442, GH-447, GH-443 and GH-452, the append probes in
+# GH-673 and the agency scheme probes in GH-674.
 
 import json
 from collections.abc import Callable, Collection, Iterable
@@ -77,7 +84,14 @@ from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.metadata_provision import MetadataProvisionAgreement
 from sdmxlib.model.metadataflow import Metadataflow
 from sdmxlib.model.metadatastructure import MetadataAttribute, MetadataStructure
-from sdmxlib.model.organisation import DataProvider, DataProviderScheme, MetadataProvider, MetadataProviderScheme
+from sdmxlib.model.organisation import (
+    Agency,
+    AgencyScheme,
+    DataProvider,
+    DataProviderScheme,
+    MetadataProvider,
+    MetadataProviderScheme,
+)
 from sdmxlib.model.provision import ProvisionAgreement
 from sdmxlib.model.ref import Ref, artefact_urn
 from sdmxlib.model.representation import Facet
@@ -1290,6 +1304,110 @@ def steps() -> list[tuple[str, bytes]]:
     ]
 
 
+#: The sub-agency the agency scheme steps declare and drop.
+_SUB_AGENCY = f"{_AGENCY}.S1"
+
+
+def _agencies(*ids: str) -> StructureMessage:
+    """``AG:AGENCIES`` declaring the sub-agencies *ids*."""
+    scheme = AgencyScheme(
+        id="AGENCIES",
+        maintainer=_AGENCY,
+        name={"en": "sub-agencies"},
+        agencies=[Agency(id=id_, name={"en": id_}) for id_ in ids],
+    )
+    return StructureMessage(agency_schemes=[scheme])
+
+
+def _maintained(agency: str) -> StructureMessage:
+    """A codelist *agency* maintains."""
+    codelist = Codelist(
+        id="CL_MAINTAINED",
+        maintainer=agency,
+        version="1.0.0",
+        name={"en": "maintained"},
+        codes=[Code(id="A", name={"en": "A"})],
+    )
+    return StructureMessage(codelists=[codelist])
+
+
+def _root_agencies(*ids: str) -> StructureMessage:
+    """``SDMX:AGENCIES`` declaring the agencies *ids*."""
+    scheme = AgencyScheme(
+        id="AGENCIES",
+        maintainer="SDMX",
+        name={"en": "SDMX Agency Scheme"},
+        agencies=[Agency(id=id_, name={"en": id_}) for id_ in ids],
+    )
+    return StructureMessage(agency_schemes=[scheme])
+
+
+def append_steps() -> list[tuple[str, str, bytes]]:
+    """Each step of the append and agency scheme probes: its name, its ``ACTION`` and its document, in order.
+
+    Sent after `steps`, and left out of the setup, which would declare every
+    agency these documents name.
+    """
+    append, replace = "APPEND", "REPLACE"
+
+    def versions(id_: str, *sent: tuple[str, str, str]) -> list[tuple[str, str, bytes]]:
+        return [
+            (f"append-{id_}-{name}", append, _sent(_codelist(version, codes, f"CL_APP_{id_}")))
+            for name, version, codes in sent
+        ]
+
+    together = StructureMessage(
+        codelists=[
+            *_codelist("1.0.0", "AB", "CL_APP_TOGETHER").codelists,
+            *_codelist("1.1.0", "CD", "CL_APP_TOGETHER").codelists,
+        ]
+    )
+    return [
+        # A stable version held, then each kind of version, and itself again.
+        *versions(
+            "STABLE",
+            ("1.0.0", "1.0.0", "AB"),
+            ("then-minor-adds", "1.1.0", "ABC"),
+            ("then-major", "2.0.0", "CD"),
+            ("then-draft", "1.1.0-draft", "AB"),
+            ("then-major-0", "0.5.0", "AB"),
+            ("then-legacy", "1.1", "AB"),
+            ("again-identical", "1.0.0", "AB"),
+            ("again-changed", "1.0.0", "ABC"),
+        ),
+        # A draft held, then a draft, itself changed, and two stable versions.
+        *versions(
+            "DRAFT",
+            ("1.0.0-draft", "1.0.0-draft", "AB"),
+            ("then-draft", "1.1.0-draft", "CD"),
+            ("again-changed", "1.0.0-draft", "ABC"),
+            ("then-stable", "1.2.0", "CD"),
+            ("then-second-stable", "1.3.0", "CD"),
+        ),
+        *versions("ZERO", ("0.5.0", "0.5.0", "AB"), ("then-major-0", "0.6.0", "CD"), ("then-stable", "1.0.0", "CD")),
+        *versions("LEGACY", ("1.0", "1.0", "AB"), ("then-legacy", "1.1", "CD"), ("then-stable", "1.1.0", "CD")),
+        # Two stable versions held, loaded under REPLACE, then one between them.
+        ("append-HIGHEST-1.0.0", replace, _sent(_codelist("1.0.0", "AB", "CL_APP_HIGHEST"))),
+        ("append-HIGHEST-2.0.0", replace, _sent(_codelist("2.0.0", "AB", "CL_APP_HIGHEST"))),
+        ("append-HIGHEST-then-between", append, _sent(_codelist("1.5.0", "AB", "CL_APP_HIGHEST"))),
+        ("append-TOGETHER-one-message", append, _sent(together)),
+        # SDMX:AGENCIES, which the setup has replaced, sent under APPEND; and
+        # a codelist for an agency it does not declare.
+        ("agencies-root-append", append, _sent(_root_agencies(_AGENCY, "AG_UNDECLARED"))),
+        ("agencies-undeclared-codelist", append, _sent(_maintained("AG_UNDECLARED"))),
+        # A sub-agency scheme: appended when new, refused under APPEND once
+        # held, replaced whole under REPLACE, and kept from dropping an
+        # agency that maintains something.
+        ("agencies-sub-append-new", append, _sent(_agencies("S1"))),
+        ("agencies-sub-append-held", append, _sent(_agencies("S1", "S2"))),
+        ("agencies-sub-replace-drops", replace, _sent(_agencies("S2"))),
+        ("agencies-sub-dropped-codelist", append, _sent(_maintained(_SUB_AGENCY))),
+        ("agencies-sub-replace-both", replace, _sent(_agencies("S1", "S2"))),
+        ("agencies-sub-declared-codelist", append, _sent(_maintained(_SUB_AGENCY))),
+        ("agencies-sub-replace-drops-maintainer", replace, _sent(_agencies("S2"))),
+    ]
+
+
 def _write(path: Path, content: bytes | str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     if isinstance(content, str):
@@ -1304,7 +1422,7 @@ def record(url: str, auth: tuple[str, str]) -> Path:
     out = RECORDINGS / fmr.version() / "registry-rules"
     planned = steps()
     setup = documents.setup([body for _, body in planned])
-    agencies = [_AGENCY]
+    agencies = [_SUB_AGENCY, _AGENCY]
     fmr.wipe(agencies)
     fmr.submit(setup).raise_for_status()
     _write(out / "setup.xml", setup)
@@ -1312,8 +1430,14 @@ def record(url: str, auth: tuple[str, str]) -> Path:
     for name, body in planned:
         _write(out / f"{name}.xml", body)
         outcomes[name] = outcome(fmr.submit(body))
-    _write(out / "outcomes.json", json.dumps(outcomes, indent=2, sort_keys=True) + "\n")
     served = fmr.fetch(_AGENCY, FORMATS["ml30"][0])
     _write(out / "back" / f"{_AGENCY}-ml30.xml", served.content)
+    # After the read-back, which holds what `steps` loaded and nothing of these.
+    for name, action, body in append_steps():
+        _write(out / f"{name}.xml", body)
+        outcomes[name] = outcome(fmr.submit(body, action))
+    _write(out / "outcomes.json", json.dumps(outcomes, indent=2, sort_keys=True) + "\n")
+    root = fmr.agencies("SDMX", FORMATS["ml30"][0])
+    _write(out / "back" / "SDMX-AGENCIES-ml30.xml", root.content)
     fmr.wipe(agencies)
     return out

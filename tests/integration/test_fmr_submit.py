@@ -21,13 +21,13 @@ from sdmxlib.api.submit import (
     SubmissionReport,
     SubmissionResult,
     results_of,
-    submission_order,
     submit_url,
     with_follows,
     with_held,
 )
 from sdmxlib.migration import Target
 from sdmxlib.migration._agencies import FMR_ROOT_AGENCIES
+from sdmxlib.model._order import submission_order
 from sdmxlib.model.urn import SdmxUrn
 from tests.support.narrow import present
 

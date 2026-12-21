@@ -73,6 +73,15 @@ It writes `<version>/registry-rules/`: each document sent, `outcomes.json`
   moves to a new major is refused short of its own next major, and one whose
   reference moves a minor, or that changes only its name or an annotation, is
   accepted;
+- under `APPEND`, an artefact held with other content is refused, and so is
+  every version of an artefact held at a stable version ("Can not process
+  submission with action APPEND as it is attempting to REPLACE the
+  structure ..."); a draft, a major-0 or a legacy version held refuses
+  nothing, and two stable versions in one message are both accepted;
+- an agency scheme held is refused under `APPEND`; under `REPLACE`,
+  `SDMX:AGENCIES` keeps its own agencies beside the ones sent, and any other
+  agency scheme is replaced whole, short of dropping an agency that
+  maintains an artefact;
 - an attribute's related dimensions come back in the DSD's order;
 - a metadata attribute's `isMultiLingual="false"` TextFormat is dropped,
   which 3.0 reads as multilingual, and its occurrences come back as 1 to

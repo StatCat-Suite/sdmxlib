@@ -164,7 +164,15 @@ hierarchical roll-ups.
 - `outbound_refs(artefact)` (`outbound.py`, `sl.outbound_refs`): the URN of
   each maintainable an artefact references, one hop, sorted; an item
   reference names its scheme, and a late-bound version stays as spelled
-  (GH-13).
+  (GH-13). `binds(reference, urn)` says whether such a reference names the
+  artefact at `urn`, a late-bound version naming every version it may
+  resolve to.
+- `submission_order(msg)` and `agency_declarations(msg)` (`_order.py`): a
+  message's artefacts in an order each can load alone in, after what it
+  references, after the agency scheme declaring its maintainer, and versions
+  of one artefact ascending; and each agency, as a maintainer spells it, with
+  the URN of the message's scheme declaring it. `FmrRegistry.submit` sends
+  in this order and `migration` predicts an append along it.
 - `diff(left, right, *, ids=False)` (`diff.py`, `sl.diff`): normalised field
   path → first example where two model objects disagree. A `Ref` is equal by
   URN, private fields are skipped, an `ItemList` is compared by id, and a

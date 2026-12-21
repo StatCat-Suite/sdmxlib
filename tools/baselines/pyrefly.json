@@ -18180,6 +18180,20 @@
       "severity": "error"
     },
     {
+      "column": 53,
+      "path": "tests/integration/test_fmr_registry_rules.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of attribute `steps` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
+      "column": 58,
+      "path": "tests/integration/test_fmr_registry_rules.py",
+      "name": "explicit-any-use",
+      "concise_description": "The type of attribute `append_steps` is an explicit `Any`",
+      "severity": "error"
+    },
+    {
       "column": 14,
       "path": "tests/integration/test_fmr_registry_rules.py",
       "name": "explicit-any-use",
@@ -18191,27 +18205,6 @@
       "path": "tests/integration/test_fmr_registry_rules.py",
       "name": "partially-unknown-type",
       "concise_description": "The type of this argument is partially unknown; it contains an implicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 9,
-      "path": "tests/integration/test_fmr_registry_rules.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of `name` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 15,
-      "path": "tests/integration/test_fmr_registry_rules.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of `body` is an explicit `Any`",
-      "severity": "error"
-    },
-    {
-      "column": 38,
-      "path": "tests/integration/test_fmr_registry_rules.py",
-      "name": "explicit-any-use",
-      "concise_description": "The type of attribute `steps` is an explicit `Any`",
       "severity": "error"
     },
     {
