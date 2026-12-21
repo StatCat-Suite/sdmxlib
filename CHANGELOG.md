@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.101.0] - 2026-12-21
+
+### Features
+
+- **api**: Add agencies to a held agency scheme under append (GH-674)
+- **migration**: Applied.expected_for predicts a load under append (GH-673)
+
 ## [0.100.3] - 2026-12-20
 
 ### Features
