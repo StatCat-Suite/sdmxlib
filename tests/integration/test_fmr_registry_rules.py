@@ -10,9 +10,14 @@ the behaviour.
 
 import json
 
+import httpx2
 import pytest
+from lxml import etree
 
+from sdmxlib.api.submit import results_of
 from sdmxlib.formats import parse
+from sdmxlib.migration import _fmr_append
+from sdmxlib.migration._agencies import FMR_ROOT_AGENCIES
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.ref import Ref
 from sdmxlib.model.representation import Facet
@@ -39,8 +44,21 @@ def _message(name: str) -> StructureMessage:
     return msg
 
 
+def _steps() -> list[tuple[str, bytes]]:
+    """The recorder's replace steps, typed here since `importorskip` gives an untyped module."""
+    found: list[tuple[str, bytes]] = registry_rules.steps()
+    return found
+
+
+def _append_steps() -> list[tuple[str, str, bytes]]:
+    """The recorder's append and agency scheme steps, each with its action."""
+    found: list[tuple[str, str, bytes]] = registry_rules.append_steps()
+    return found
+
+
 def test_what_was_sent_is_what_the_recorder_builds_now():
-    for name, body in registry_rules.steps():
+    sent = [*_steps(), *((name, body) for name, _, body in _append_steps())]
+    for name, body in sent:
         assert (_CASE / f"{name}.xml").read_bytes() == body, f"{name} changed: re-record with record-registry-rules"
 
 
@@ -238,3 +256,132 @@ def test_a_legacy_and_a_semantic_version_of_one_codelist_are_two_artefacts():
         "1.0": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_PAIR(1.0)",
         "1.0.0": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_PAIR(1.0.0)",
     }
+
+
+# The append probes, GH-673.
+
+_REPLACES = "Can not process submission with action APPEND as it is attempting to REPLACE the structure"
+
+
+def _replaced(step: str) -> str | None:
+    """The held artefact a refused append names, as `SubmissionResult.replaces` reads it; None for one FMR took."""
+    refusal = _outcome(step)["refusal"]
+    if refusal is None:
+        return None
+    assert isinstance(refusal, str)
+    assert refusal.startswith(_REPLACES), refusal
+    body = f"<Error><Text>{refusal}</Text></Error>".encode()
+    (result,) = results_of(httpx2.Response(400, content=body), ["urn:sent"])
+    return result.replaces
+
+
+def _codelist_urn(id_: str, version: str) -> str:
+    return f"urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_APP_{id_}({version})"
+
+
+@pytest.mark.parametrize("then", ["minor-adds", "major", "draft", "major-0", "legacy"])
+def test_append_refuses_every_other_version_of_an_artefact_held_at_a_stable_version(then: str):
+    assert _outcome("append-STABLE-1.0.0")["refusal"] is None
+    assert _replaced(f"append-STABLE-then-{then}") == _codelist_urn("STABLE", "1.0.0")
+
+
+def test_append_takes_a_held_artefact_only_when_it_is_identical():
+    identical = _outcome("append-STABLE-again-identical")
+    assert (identical["status"], identical["accepted"], identical["refusal"]) == (200, [], None)
+    assert _replaced("append-STABLE-again-changed") == _codelist_urn("STABLE", "1.0.0")
+    assert _replaced("append-DRAFT-again-changed") == _codelist_urn("DRAFT", "1.0.0-draft")
+
+
+@pytest.mark.parametrize(
+    "steps",
+    [
+        ("DRAFT-1.0.0-draft", "DRAFT-then-draft", "DRAFT-then-stable"),
+        ("ZERO-0.5.0", "ZERO-then-major-0", "ZERO-then-stable"),
+        ("LEGACY-1.0", "LEGACY-then-legacy", "LEGACY-then-stable"),
+    ],
+)
+def test_append_takes_a_version_beside_a_draft_a_major_0_or_a_legacy_one(steps: tuple[str, ...]):
+    for step in steps:
+        outcome = _outcome(f"append-{step}")
+        assert outcome["refusal"] is None, step
+        assert outcome["accepted"] != [], step
+
+
+def test_append_names_the_highest_stable_version_held():
+    assert _replaced("append-DRAFT-then-second-stable") == _codelist_urn("DRAFT", "1.2.0")
+    assert _replaced("append-HIGHEST-then-between") == _codelist_urn("HIGHEST", "2.0.0")
+
+
+def test_append_takes_two_stable_versions_in_one_message():
+    assert _outcome("append-TOGETHER-one-message")["accepted"] == [
+        _codelist_urn("TOGETHER", "1.0.0"),
+        _codelist_urn("TOGETHER", "1.1.0"),
+    ]
+
+
+def test_the_append_prediction_agrees_with_fmr_at_every_recorded_step():
+    """Each step judged alone against what FMR had accepted before it, as a load one artefact at a time meets it."""
+    held: set[str] = set()
+    compared = 0
+    refusals = 0
+    for name, action, body in _append_steps():
+        if not name.startswith("append-") or name.endswith(("again-identical", "one-message")):
+            continue
+        message = parse(body)
+        assert isinstance(message, StructureMessage)
+        (urn,) = (str(artefact.urn) for artefact in message.all_artefacts())
+        outcome = _outcome(name)
+        if action == "APPEND":
+            predicted = _fmr_append.expected(message, {}, held=held, only=None, registry="fmr-12.5.0")[urn]
+            assert (predicted.verdict == "refused") == (outcome["refusal"] is not None), name
+            compared += 1
+            refusals += predicted.verdict == "refused"
+        if outcome["refusal"] is None:
+            held.add(urn)
+    # Every single-artefact append step but the identical resend, which a caller does not send.
+    assert (compared, refusals) == (19, 9)
+
+
+# The agency scheme probes, GH-674.
+
+_SUB_SCHEME = "urn:sdmx:org.sdmx.infomodel.base.AgencyScheme=AG:AGENCIES(1.0)"
+
+
+def test_append_refuses_an_agency_scheme_the_registry_holds():
+    assert _replaced("agencies-root-append") == "urn:sdmx:org.sdmx.infomodel.base.AgencyScheme=SDMX:AGENCIES(1.0)"
+    assert _outcome("agencies-sub-append-new")["accepted"] == [_SUB_SCHEME]
+    assert _replaced("agencies-sub-append-held") == _SUB_SCHEME
+
+
+def test_replace_adds_the_agencies_sent_to_the_root_scheme_and_keeps_its_own():
+    # The recorder's setup states a version on the scheme, which `parse` refuses, so its ids are read as XML.
+    setup = etree.fromstring((_CASE / "setup.xml").read_bytes())
+    sent = {agency.get("id") for agency in setup.iter("{*}Agency")}
+    root = _message("back/SDMX-AGENCIES-ml30.xml").agency_schemes
+    served = {agency.id for scheme in root for agency in scheme.agencies}
+    assert sent == {"AG", "SDMX"}
+    assert served >= sent | FMR_ROOT_AGENCIES["fmr-12.5.0"]
+    assert len(FMR_ROOT_AGENCIES["fmr-12.5.0"] - sent) == 18
+
+
+def test_replace_of_a_sub_agency_scheme_drops_the_agencies_not_sent():
+    assert _outcome("agencies-sub-replace-drops")["accepted"] == [_SUB_SCHEME]
+    assert _outcome("agencies-sub-dropped-codelist")["refusal"] == (
+        "Could not resolve reference from structure Codelist 'AG.S1:CL_MAINTAINED(1.0.0)' to structure Agency "
+        "'urn:sdmx:org.sdmx.infomodel.base.Agency=AG:AGENCIES(1.0).S1'"
+    )
+    assert _outcome("agencies-sub-replace-both")["accepted"] == [_SUB_SCHEME]
+    assert _outcome("agencies-sub-declared-codelist")["refusal"] is None
+
+
+def test_replace_cannot_drop_an_agency_that_maintains_an_artefact():
+    refusal = _outcome("agencies-sub-replace-drops-maintainer")["refusal"]
+    assert isinstance(refusal, str)
+    assert "the update removes a structure urn:sdmx:org.sdmx.infomodel.base.Agency=AG:AGENCIES(1.0).S1" in refusal
+
+
+def test_an_artefact_of_an_agency_the_registry_does_not_declare_is_refused():
+    assert _outcome("agencies-undeclared-codelist")["refusal"] == (
+        "Could not resolve reference from structure Codelist 'AG_UNDECLARED:CL_MAINTAINED(1.0.0)' to structure "
+        "Agency 'urn:sdmx:org.sdmx.infomodel.base.Agency=SDMX:AGENCIES(1.0).AG_UNDECLARED'"
+    )

@@ -33,9 +33,9 @@ from sdmxlib.migration._agencies import omit_agencies
 from sdmxlib.migration._conflicts import Conflict, conflicts
 from sdmxlib.migration._omit import omit, referrers
 from sdmxlib.migration._plan import Plan, plan, rules
+from sdmxlib.migration._applied import Applied
 from sdmxlib.migration._types import (
     Add,
-    Applied,
     Blocked,
     Change,
     Edit,

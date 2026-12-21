@@ -37,7 +37,7 @@ and, for an FMR target, the FMR rules
   `deferred` lists the keys of the findings that wait for cutover; `settled`
   lists the keys of the findings a plan of the remediated source no longer
   has, found by planning it again with the inputs `plan` was given.
-- `Applied` and `Fate` (`_types.py`): `Applied.message` is the migrated
+- `Applied` (`_applied.py`) and `Fate` (`_types.py`): `Applied.message` is the migrated
   message; `Applied.fates` holds a `Fate` per source artefact, in message
   order, then per artefact sdmxlib added, by URN. A fate is `migrated` (its
   `new_urn` after every move is composed, perhaps unchanged), `omitted`
@@ -147,6 +147,21 @@ and, for an FMR target, the FMR rules
   `fmr.related-dimensions`, `fmr.related-measures`, `fmr.monolingual`,
   `fmr.bare-text-format`, `fmr.min-occurs` and `fmr.unbounded-occurs` (changes, no edit: what FMR serves back changed,
   checked path for path against the recording).
+- `Applied.expected_for(*, action, held=(), only=None)` (`_applied.py`,
+  prediction in `_fmr_append.py`, GH-673, GH-674): an `Expected` for each
+  artefact sent, in `submission_order`. `replace` answers as `expected`
+  does. `append`, for an FMR target (`Applied.registry`), walks the artefacts
+  sent one at a time from the URNs `held`: `fmr.append-held` refuses an
+  artefact the registry holds, and every version of an artefact held at a
+  stable version, from `held` or accepted earlier in the walk;
+  `fmr.append-agency` refuses an artefact whose maintainer the message's
+  agency scheme declares when that scheme is not sent and neither `held`
+  nor the registry's own `SDMX:AGENCIES` (`FMR_ROOT_AGENCIES`) declares the
+  agency; a referrer of a refused artefact, or an artefact of an agency a
+  refused scheme declares, follows it. An agency scheme sent is expected
+  accepted, as `FmrRegistry.submit` adds its agencies. A refusal in
+  `expected` stands. Both rules are catalogued with no finding kind: they
+  predict and the plan never raises them.
 - The FMR stability rule (`_fmr_stability.py`), for an FMR target:
   `fmr.unstable-reference` (question), one per stable artefact (major 1 or
   more, no suffix) that references a draft or a major-0 one. `plan` runs it
@@ -312,6 +327,11 @@ and, for an FMR target, the FMR rules
   `tests/integration/test_fmr_expected.py`: each verdict, `follows`,
   `held` and `read_back`, and the verdicts held against FMR 12.5.0's recorded
   answers to the registry-rules steps.
+- `tests/unit/migration/test_migration_expected_append.py`: each append
+  refusal and what refuses nothing; and
+  `tests/integration/test_fmr_registry_rules.py`: the append prediction
+  against FMR 12.5.0's recorded answer at each of the 19 single-artefact
+  append steps, 9 of them refusals.
 - `tests/unit/migration/test_migration_fmr_legacy.py`: `fmr.legacy-reference`, and
   `test_fmr_expected.py` holding it to FMR's refusal of each semantic
   referrer of a version it held at `1.0`.

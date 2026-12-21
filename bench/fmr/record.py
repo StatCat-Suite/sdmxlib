@@ -81,6 +81,10 @@ class Fmr:
         """Everything one agency maintains, in one format."""
         return self._client.get(f"/sdmx/v2/structure/*/{agency}/*/*", headers={"Accept": accept})
 
+    def agencies(self, agency: str, accept: str) -> httpx2.Response:
+        """The agency scheme one agency maintains, in one format."""
+        return self._client.get(f"/sdmx/v2/structure/agencyscheme/{agency}/AGENCIES/*", headers={"Accept": accept})
+
     def wipe(self, agencies: list[str]) -> None:
         """Delete what the agencies maintain, until nothing is left (deletes can depend on each other)."""
         for _ in range(5):

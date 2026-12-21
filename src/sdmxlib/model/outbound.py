@@ -11,6 +11,7 @@ leaving one out takes with it (`sdmxlib.migration.referrers`).
 from sdmxlib.model._references import collect_refs
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.urn import SdmxUrn
+from sdmxlib.model.version import late_binds
 
 
 def outbound_refs(artefact: MaintainableArtefact) -> list[SdmxUrn[object]]:
@@ -38,3 +39,14 @@ def outbound_refs(artefact: MaintainableArtefact) -> list[SdmxUrn[object]]:
             urn = ref.urn
         named[str(urn)] = urn
     return [named[key] for key in sorted(named)]
+
+
+def binds(reference: SdmxUrn[object], urn: SdmxUrn[object]) -> bool:
+    """Whether a reference to the maintainable *reference* names the artefact at *urn*.
+
+    A late-bound version (``1.0+.0``, ``latest``) names every version it
+    may resolve to.
+    """
+    if (reference.artefact_class, reference.agency, reference.id) != (urn.artefact_class, urn.agency, urn.id):
+        return False
+    return reference.version == urn.version or reference.is_latest or late_binds(reference.version, urn.version)

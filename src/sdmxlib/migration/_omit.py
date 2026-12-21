@@ -14,10 +14,9 @@ from collections.abc import Iterable, Iterator, Mapping
 
 from sdmxlib.migration._types import Change, Omit, Rule, RuleEntry
 from sdmxlib.model.message import StructureMessage
-from sdmxlib.model.outbound import outbound_refs
+from sdmxlib.model.outbound import binds, outbound_refs
 from sdmxlib.model.ref import artefact_urn
 from sdmxlib.model.urn import SdmxUrn
-from sdmxlib.model.version import late_binds
 
 #: The rule id of `omit`'s changes.
 RULE = "artefact.omitted"
@@ -58,7 +57,7 @@ def referrers(msg: StructureMessage, urns: Iterable[str]) -> dict[str, str]:
         for urn, named in names.items():
             if urn in gone:
                 continue
-            hit = next((text for ref in named for text, target in gone.items() if _binds(ref, target)), None)
+            hit = next((text for ref in named for text, target in gone.items() if binds(ref, target)), None)
             if hit is not None:
                 found[urn] = hit
                 gone[urn] = SdmxUrn.parse(urn)
@@ -105,14 +104,3 @@ def omitted(msg: StructureMessage, why: Mapping[str, str], rule: str) -> Iterato
         yield Change(
             rule=rule, urn=urn, path="", before=None, after=None, reason=because, edits=(Omit(urn=SdmxUrn.parse(urn)),)
         )
-
-
-def _binds(reference: SdmxUrn[object], urn: SdmxUrn[object]) -> bool:
-    """Whether a reference to the maintainable *reference* names the artefact at *urn*.
-
-    A late-bound version (``1.0+.0``, ``latest``) names every version it
-    may resolve to.
-    """
-    if (reference.artefact_class, reference.agency, reference.id) != (urn.artefact_class, urn.agency, urn.id):
-        return False
-    return reference.version == urn.version or reference.is_latest or late_binds(reference.version, urn.version)

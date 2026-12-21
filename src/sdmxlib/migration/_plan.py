@@ -9,6 +9,7 @@ from attrs import field, frozen
 from sdmxlib.migration import (
     _agencies,
     _fmr,
+    _fmr_append,
     _fmr_constraints,
     _fmr_details,
     _fmr_metadata,
@@ -21,9 +22,9 @@ from sdmxlib.migration import (
     _structure,
     _versions,
 )
+from sdmxlib.migration._applied import Applied
 from sdmxlib.migration._types import (
     Add,
-    Applied,
     Blocked,
     Change,
     Edit,
@@ -220,7 +221,12 @@ class Plan:
                 )
         check_serialisable(migrated, version=self.target.version, allow=self.target.allow)
         fates = _fates(self._msg, sources, omitted, adds, moves)
-        return Applied(message=migrated, fates=fates, expected=self._expected(migrated, fates, given, settled))
+        return Applied(
+            message=migrated,
+            fates=fates,
+            expected=self._expected(migrated, fates, given, settled),
+            registry=self.target.registry,
+        )
 
     def remediate(self, answers: Mapping[str, str] | None = None, *, partial: bool = False) -> Remediation:
         """The changes and chosen answers SDMX 2.1 can make now, each keeping every artefact's identity.
@@ -772,6 +778,7 @@ _FMR_CATALOGUE: tuple[RuleEntry, ...] = (
     *_fmr_details.CATALOGUE,
     *_fmr_refusals.CATALOGUE,
     *_fmr_stability.CATALOGUE,
+    *_fmr_append.CATALOGUE,
 )
 
 #: Each built-in rule that asks, and the option ids its questions take.

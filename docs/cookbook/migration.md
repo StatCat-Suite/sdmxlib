@@ -353,9 +353,46 @@ message's order
 ([GH-625](https://github.com/StatCat-Suite/sdmxlib/issues/625)):
 
 ```python
-new = [sl.artefact_urn(a) for a in migrated.all_artefacts() if fmr.get(sl.artefact_urn(a)) is None]
+held = [sl.artefact_urn(a) for a in migrated.all_artefacts() if fmr.get(sl.artefact_urn(a)) is not None]
+new = [
+    sl.artefact_urn(a)
+    for a in migrated.all_artefacts()
+    if isinstance(a, sl.AgencyScheme) or sl.artefact_urn(a) not in held
+]
+expected = applied.expected_for(action="append", held=held, only=new)
 report = fmr.submit(migrated, target=target, only=new, action="append")
 ```
+
+Send each agency scheme with the new artefacts, as `new` does above. FMR
+refuses an agency scheme it holds under `append`, so `submit` reads the held
+scheme and sends the agencies it lacks under `replace`: the new agencies
+alone for `SDMX:AGENCIES`, which FMR adds to its own, and the held agencies
+with the new ones for a sub-agency scheme such as `OECD:AGENCIES`, which FMR
+replaces whole. Every agency the registry declares stays as it holds it. An
+artefact whose agency scheme is held back is refused when FMR does not
+declare its agency
+([GH-674](https://github.com/StatCat-Suite/sdmxlib/issues/674)).
+
+Under `append` FMR 12.5.0 refuses an artefact it holds with other content,
+and every version of an artefact it holds at a stable version, such as
+`1.0.0`: a later one, an earlier one or a draft. A draft, a `0.x` or a
+two-part version held refuses nothing. Sent one at a time, the first stable
+version of an artefact lands and each later version is refused, so a
+migration with several stable versions of one artefact loads them under
+`replace`. Such a refusal names the artefact FMR holds in `replaces`
+([GH-673](https://github.com/StatCat-Suite/sdmxlib/issues/673)):
+
+```python
+for result in report.refused:
+    if result.replaces is not None:
+        print(result.urn, "would replace", result.replaces)
+```
+
+`applied.expected_for(action="append", held=..., only=...)` predicts these
+refusals from the URNs the registry holds, as rules `fmr.append-held` and
+`fmr.append-agency`. An agency the registry declares beyond the ones an
+empty FMR ships with goes in `held` under its own URN, such as
+`urn:sdmx:org.sdmx.infomodel.base.Agency=OECD:AGENCIES(1.0).SDD`.
 
 FMR refuses an artefact that references one it refused earlier in the same
 load: a dataflow whose DSD it refused, or a DSD using a concept of a refused
@@ -371,9 +408,10 @@ An artefact sent with a lower-case id and answered `accept` to
 `fmr.id-case` is held, and served, under the upper-cased id. Its result
 names that URN in `held`, and `verify` reads it back from there.
 
-To score the load, compare each result with `applied.expected` at its URN:
-a refused result against an expected refusal, `follows` included, and a held
-one against the expected `held` URN.
+To score the load, compare each result with `applied.expected` at its URN,
+or with `expected_for`'s answer for an `append`: a refused result against an
+expected refusal, `follows` included, and a held one against the expected
+`held` URN.
 
 To compare what FMR serves with what was sent, read it back through FMR's
 SDMX REST 3.0 endpoint, `/sdmx/v2`. Through 2.1 every final artefact comes
