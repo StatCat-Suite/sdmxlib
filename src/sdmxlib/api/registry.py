@@ -24,8 +24,8 @@ from sdmxlib.api.structure_download import DownloadStatus, StructureDownload, wr
 from sdmxlib.api.submit import (
     SubmissionReport,
     SubmissionResult,
+    merged,
     results_of,
-    submission_order,
     submit_url,
     with_follows,
     with_held,
@@ -42,6 +42,7 @@ from sdmxlib.local.data_store import DuckDBDataStore, column_types
 from sdmxlib.local.registry import LocalRegistry
 from sdmxlib.model._binding import binding
 from sdmxlib.model._drift import validate_binding
+from sdmxlib.model._order import submission_order
 from sdmxlib.model.allowed import allowed_codes, attached_constraints
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.binding import DataflowBinding, DriftError, DriftIssue
@@ -51,6 +52,7 @@ from sdmxlib.model.datastructure import DataStructure
 from sdmxlib.model.errors import Refusal
 from sdmxlib.model.in_memory_registry import InMemoryRegistry
 from sdmxlib.model.message import StructureMessage
+from sdmxlib.model.organisation import AgencyScheme
 from sdmxlib.model.provision import ProvisionAgreement
 from sdmxlib.model.ref import Ref, SupportsUrn, artefact_urn, target_urn
 from sdmxlib.model.urn import SdmxUrn
@@ -1620,7 +1622,11 @@ class FmrRegistry(RestRegistry):
                 (`sl.migration.Target`); SDMX-ML 3.0 by default.
                 `Target.fmr("12.5.0")` writes what FMR accepts beyond the XSD,
                 and the defaults it misreads when absent.
-            action: ``"replace"``, ``"append"`` or ``"delete"``.
+            action: ``"replace"``, ``"append"`` or ``"delete"``. An append
+                adds each agency scheme's agencies to the scheme the registry
+                holds and keeps the ones it declares: FMR refuses a held
+                agency scheme under ``APPEND``, so the scheme is read and
+                sent under ``REPLACE`` with the registry's own agencies.
             granularity: ``"artefact"``, one POST each, or ``"message"``.
             only: The artefacts to send, by URN; None sends every one. The
                 whole message is still checked as writable, so an artefact
@@ -1655,30 +1661,65 @@ class FmrRegistry(RestRegistry):
             err = f"only= names {len(missing)} artefact(s) the message does not hold: {', '.join(missing[:3])}"
             raise ValueError(err)
         gone = {drop.urn for drop in dropped(msg, chosen.version)} | (set(held) - wanted)
+        results: list[SubmissionResult] = []
+        if action == "append":
+            # FMR refuses a held agency scheme under APPEND, so each one goes
+            # first, on its own, as `_append_agencies` sends it.
+            schemes = [a for a in submission_order(msg) if isinstance(a, AgencyScheme) and str(a.urn) not in gone]
+            results.extend(self._append_agencies(scheme, url, chosen) for scheme in schemes)
+            gone |= {str(scheme.urn) for scheme in schemes}
         if granularity == "message":
             sent = [urn for urn in held if urn not in gone]
             kept = [a for a in msg.all_artefacts() if str(artefact_urn(a)) not in gone]
             body = serialize(
-                msg if only is None else StructureMessage.containing(*kept),
+                msg if only is None and not results else StructureMessage.containing(*kept),
                 version=chosen.version,
                 validate=False,
                 stated_defaults=chosen.stated_defaults,
             )
             response = self._client.post_structures(url, body, action=action)
-            return SubmissionReport(with_follows(with_held(results_of(response, sent), self)))
-        results: list[SubmissionResult] = []
+            results.extend(results_of(response, sent))
+            return SubmissionReport(with_follows(with_held(results, self)))
         for artefact in submission_order(msg):
             if str(artefact_urn(artefact)) in gone:
                 continue
-            body = serialize(
-                StructureMessage.containing(artefact),
-                version=chosen.version,
-                validate=False,
-                stated_defaults=chosen.stated_defaults,
-            )
-            response = self._client.post_structures(url, body, action=action)
-            results.extend(results_of(response, [str(artefact_urn(artefact))]))
+            results.extend(self._post(artefact, url, chosen, action))
         return SubmissionReport(with_follows(with_held(results, self)))
+
+    def _post(
+        self, artefact: SupportsUrn, url: str, target: migration.Target, action: str
+    ) -> tuple[SubmissionResult, ...]:
+        """Send *artefact* alone under *action*, for the registry's verdict on it."""
+        body = serialize(
+            StructureMessage.containing(artefact),
+            version=target.version,
+            validate=False,
+            stated_defaults=target.stated_defaults,
+        )
+        response = self._client.post_structures(url, body, action=action)
+        return results_of(response, [str(artefact_urn(artefact))])
+
+    def _append_agencies(self, scheme: AgencyScheme, url: str, target: migration.Target) -> SubmissionResult:
+        """Add *scheme*'s agencies to the registry, keeping every agency it holds.
+
+        A scheme the registry lacks is appended as it is. One it holds is
+        sent under ``REPLACE`` as `merged` makes it, and is unchanged when
+        the registry declares every agency already. The held scheme is read
+        from the registry each time, past this registry's own cache, since a
+        stale one would drop the agencies added since it was read.
+        """
+        urn = scheme.urn
+        try:
+            served = self._client.get_artefact(urn.artefact_class, urn.agency, urn.id, urn.version)
+        except KeyError:
+            return self._post(scheme, url, target, "append")[0]
+        held = next((found for found in served.agency_schemes if found.urn == urn), None)
+        if held is None:
+            return self._post(scheme, url, target, "append")[0]
+        adding = merged(scheme, held)
+        if adding is None:
+            return SubmissionResult(urn=str(urn), status="unchanged")
+        return self._post(adding, url, target, "replace")[0]
 
 
 def _availability_in(msg: StructureMessage) -> AvailabilityConstraint:
