@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.103.0] - 2026-12-22
+
+### Breaking Changes
+
+- **migration**: Compare a held artefact with the one written, and path a nested metadata attribute through its parents (GH-684)
+
 ## [0.102.0] - 2026-12-22
 
 ### Breaking Changes
