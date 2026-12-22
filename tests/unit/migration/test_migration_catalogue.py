@@ -57,7 +57,7 @@ def test_the_catalogue_holds_each_built_in_rule_once():
     plain = [entry.id for entry in rules(Target(version="3.0"))]
     fmr = [entry.id for entry in rules(Target.fmr("12.5.0"))]
     assert len(plain) == len(set(plain)) == 18
-    assert len(fmr) == len(set(fmr)) == 68
+    assert len(fmr) == len(set(fmr)) == 69
     assert not any(rule.startswith("fmr.") for rule in plain)
     assert set(plain) < set(fmr)
 

@@ -22,6 +22,17 @@ hold the artefact at all, and none where a person has to weigh a real loss.
 One refusal needs more than an XPath. FMR refuses two component maps for the
 same source and target ("Duplicate Mapping for Components: DIM-DIM"), which is
 a comparison between siblings; `_duplicate_maps` makes it on the model.
+
+One more is outside the ledger, recorded by `bench/fmr/registry_rules.py`
+(the ``msd-concept-*`` steps):
+
+- **fmr.repeated-concept** (question): FMR refuses a metadata structure
+  with two top-level metadata attributes whose concepts have one id
+  ("Multiple references to the same concept id"), from one concept scheme or
+  two. It takes attributes nested under another that repeat a concept.
+  ``omit`` leaves the structure out and ``keep`` sends it to be refused.
+  No option is recommended, and none strips: which attribute stays is the
+  maintainer's to say.
 """
 
 from collections.abc import Callable, Iterator
@@ -35,6 +46,7 @@ from sdmxlib.formats import parse, to_xml
 from sdmxlib.migration._types import Omit, Option, Question, RuleEntry, Target, Transform, asked
 from sdmxlib.model.mapping import StructureMap
 from sdmxlib.model.message import StructureMessage
+from sdmxlib.model.metadatastructure import MetadataStructure
 from sdmxlib.model.ref import SupportsUrn, artefact_urn
 from sdmxlib.model.urn import SdmxUrn
 
@@ -294,8 +306,26 @@ def _entry(refusal: Refusal) -> RuleEntry:
     )
 
 
+#: The refusal `_repeated_concepts` finds on the model. No XPath: the ledger
+#: holds no document with one, and nothing is stripped for it.
+REPEATED_CONCEPT = Refusal(
+    "fmr.repeated-concept",
+    (),
+    "FMR refuses a metadata structure with two top-level metadata attributes whose concepts have one id "
+    "('Multiple references to the same concept id')",
+    strip=False,
+    recommended=None,
+    title="Concept id used by two top-level metadata attributes",
+    explanation=(
+        "FMR refuses a metadata structure in which two top-level metadata attributes use concepts with the same id."
+    ),
+)
+
 #: The refusal rules, for `rules`.
-CATALOGUE: tuple[RuleEntry, ...] = tuple(_entry(refusal) for refusal in (*REFUSALS, DUPLICATE_MAPS))
+CATALOGUE: tuple[RuleEntry, ...] = (
+    *(_entry(refusal) for refusal in (*REFUSALS, DUPLICATE_MAPS)),
+    attrs.evolve(_entry(REPEATED_CONCEPT), evidence="bench/fmr/registry_rules.py (msd-concept-*)"),
+)
 
 #: Each refusal rule that asks, and the options its questions take.
 QUESTIONS: dict[str, tuple[str, ...]] = asked(CATALOGUE)
@@ -314,9 +344,13 @@ def findings(msg: StructureMessage, target: Target) -> Iterator[Question]:
                 yield _question(refusal, artefact)
         if isinstance(artefact, StructureMap) and _duplicate_maps(artefact):
             yield _question(DUPLICATE_MAPS, artefact)
+        if isinstance(artefact, MetadataStructure):
+            repeated = _repeated_concepts(artefact)
+            if repeated:
+                yield _question(REPEATED_CONCEPT, artefact, detail=f" ({', '.join(repeated)})")
 
 
-def _question(refusal: Refusal, artefact: Artefact) -> Question:
+def _question(refusal: Refusal, artefact: Artefact, *, detail: str = "") -> Question:
     urn = SdmxUrn.parse(str(artefact_urn(artefact)))
     options = [
         *(
@@ -331,7 +365,7 @@ def _question(refusal: Refusal, artefact: Artefact) -> Question:
         key=f"{refusal.rule}@{urn}",
         rule=refusal.rule,
         urn=str(urn),
-        question=f"{urn.agency}:{urn.id}({urn.version}): {refusal.reason}. What should happen to it?",
+        question=f"{urn.agency}:{urn.id}({urn.version}): {refusal.reason}{detail}. What should happen to it?",
         options=tuple(options),
         recommended=refusal.recommended,
     )
@@ -348,6 +382,16 @@ def _written(artefact: Artefact) -> etree._Element | None:
 def _duplicate_maps(structure_map: StructureMap) -> bool:
     pairs = [(component.sources, component.targets) for component in structure_map.maps]
     return len(pairs) != len(set(pairs))
+
+
+def _repeated_concepts(structure: MetadataStructure) -> list[str]:
+    """Each concept id two or more of *structure*'s top-level attributes use, with the attributes using it."""
+    using: dict[str, list[str]] = {}
+    for attribute in structure.attributes:
+        concept = attribute.concept
+        if concept is not None and concept.urn.item_id is not None:
+            using.setdefault(concept.urn.item_id, []).append(attribute.id)
+    return [f"{concept}: {' and '.join(ids)}" for concept, ids in using.items() if len(ids) > 1]
 
 
 def _strip_xpaths(xpaths: tuple[str, ...], artefact: Artefact) -> Artefact:
