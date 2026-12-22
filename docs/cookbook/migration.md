@@ -353,15 +353,20 @@ message's order
 ([GH-625](https://github.com/StatCat-Suite/sdmxlib/issues/625)):
 
 ```python
-held = [sl.artefact_urn(a) for a in migrated.all_artefacts() if fmr.get(sl.artefact_urn(a)) is not None]
+held = [found for a in migrated.all_artefacts() if (found := fmr.get(sl.artefact_urn(a))) is not None]
+holds = {sl.artefact_urn(found) for found in held}
 new = [
     sl.artefact_urn(a)
     for a in migrated.all_artefacts()
-    if isinstance(a, sl.AgencyScheme) or sl.artefact_urn(a) not in held
+    if isinstance(a, sl.AgencyScheme) or sl.artefact_urn(a) not in holds
 ]
 expected = applied.expected_for(action="append", held=held, only=new)
 report = fmr.submit(migrated, target=target, only=new, action="append")
 ```
+
+`submit` drops everything the registry had read, so a `get` after it asks
+FMR again and a read-back on the same `FmrRegistry` sees what the load left
+([GH-679](https://github.com/StatCat-Suite/sdmxlib/issues/679)).
 
 Send each agency scheme with the new artefacts, as `new` does above. FMR
 refuses an agency scheme it holds under `append`, so `submit` reads the held
@@ -388,11 +393,50 @@ for result in report.refused:
         print(result.urn, "would replace", result.replaces)
 ```
 
-`applied.expected_for(action="append", held=..., only=...)` predicts these
-refusals from the URNs the registry holds, as rules `fmr.append-held` and
-`fmr.append-agency`. An agency the registry declares beyond the ones an
-empty FMR ships with goes in `held` under its own URN, such as
-`urn:sdmx:org.sdmx.infomodel.base.Agency=OECD:AGENCIES(1.0).SDD`.
+`applied.expected_for(action="append", held=..., only=...)` predicts the
+load from what the registry holds. `held` takes each held artefact as the
+registry serves it, or its URN:
+
+- An artefact FMR holds as it is sent is `unchanged`, which is also what
+  `SubmissionResult.status` says. FMR counts every difference as other
+  content: a name, a description, an annotation, an item or the order of
+  items. An artefact held with other content is refused as
+  `fmr.append-held`, and the reason names the first field that differs. So
+  is one `held` names by URN alone, since there is nothing to compare
+  ([GH-676](https://github.com/StatCat-Suite/sdmxlib/issues/676)).
+- Another version of an artefact held at a stable version is refused as
+  `fmr.append-held`.
+- An artefact whose maintainer no agency scheme sent declares is refused as
+  `fmr.append-agency` when the registry does not declare the agency. A held
+  agency scheme in `held` names the agencies the registry declares. Without
+  the scheme, an agency beyond the ones an empty FMR ships with goes in
+  `held` under its own URN, such as
+  `urn:sdmx:org.sdmx.infomodel.base.Agency=OECD:AGENCIES(1.0).SDD`.
+- An artefact that references one neither sent nor held is refused as
+  `fmr.append-reference`
+  ([GH-681](https://github.com/StatCat-Suite/sdmxlib/issues/681)).
+- A held agency scheme sent is `accepted` when it adds an agency and
+  `unchanged` when the registry declares them all. Its `read_back` covers
+  what the registry keeps, as rule `fmr.append-agencies-kept`: the scheme's
+  own fields, and each agency the registry declared
+  ([GH-680](https://github.com/StatCat-Suite/sdmxlib/issues/680)).
+
+FMR takes a resend whose annotations are only reordered. The prediction
+compares annotations in order, so it expects that resend refused.
+
+Each prediction above is for one artefact per POST, `submit`'s default.
+With `granularity="message"` FMR takes the message whole or refuses it
+whole, under either action. Pass the same argument to `expected_for`: the
+versions of one artefact sent together do not refuse each other, and one
+refusal refuses every artefact of the message, each naming the first
+refused in `follows`. Under `append` the agency schemes still go first, one
+POST each
+([GH-677](https://github.com/StatCat-Suite/sdmxlib/issues/677)):
+
+```python
+expected = applied.expected_for(action="append", held=held, granularity="message")
+report = fmr.submit(migrated, target=target, action="append", granularity="message")
+```
 
 FMR refuses an artefact that references one it refused earlier in the same
 load: a dataflow whose DSD it refused, or a DSD using a concept of a refused

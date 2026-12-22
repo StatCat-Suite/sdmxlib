@@ -11,6 +11,7 @@ from sdmxlib.migration._agencies import FMR_ROOT_AGENCIES
 from sdmxlib.migration._types import Expected, Fate
 from sdmxlib.model._items import resolve_item
 from sdmxlib.model._order import submission_order
+from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.ref import artefact_urn
 from sdmxlib.model.urn import SdmxUrn
@@ -26,8 +27,9 @@ class Applied:
             order, then for each one sdmxlib added, by `Fate.urn`.
         expected: What the target registry is expected to do with each
             artefact of `message`, by its URN there, when the whole message
-            is loaded under ``replace``. `expected_for` answers for
-            ``append``.
+            is loaded under ``replace``, one artefact at a time.
+            `expected_for` answers for ``append``, and for a load sent as
+            one message.
         registry: The target registry the expectations are for
             (`Target.registry`); None for a target that names none.
     """
@@ -88,44 +90,61 @@ class Applied:
         self,
         *,
         action: Literal["replace", "append"],
-        held: Collection[SdmxUrn[object] | str] = (),
+        held: Collection[SdmxUrn[object] | str | MaintainableArtefact] = (),
         only: Collection[SdmxUrn[object] | str] | None = None,
+        granularity: Literal["artefact", "message"] = "artefact",
     ) -> dict[str, Expected]:
         """What the target registry is expected to do with each artefact sent under *action*.
 
         ``replace`` answers as `expected` does. ``append`` adds what FMR
-        12.5.0 refuses under that action, for a load that sends one artefact
-        at a time in submission order, as `FmrRegistry.submit` does by
-        default:
+        12.5.0 does under that action with what it holds:
 
-        - an artefact the registry holds, which FMR takes only when it is
-          identical, and a caller sends what differs (``fmr.append-held``);
+        - an artefact the registry holds is unchanged when it is the one
+          sent, and refused when it has other content or *held* names it by
+          URN alone, so there is nothing to compare (``fmr.append-held``);
         - any version of an artefact the registry holds at a stable version,
-          from *held* or accepted earlier in the same load, so of two stable
-          versions sent the second is refused (``fmr.append-held``);
-        - an artefact whose maintainer the message's agency scheme declares
-          when that scheme is not sent and the registry does not declare
-          the agency (``fmr.append-agency``);
+          from *held* or accepted earlier in the same load, is refused, so
+          of two stable versions sent one at a time the second is refused
+          (``fmr.append-held``);
+        - an artefact whose maintainer no agency scheme sent declares is
+          refused when the registry does not declare the agency
+          (``fmr.append-agency``);
+        - an artefact that references one neither sent nor held is refused
+          (``fmr.append-reference``);
         - an artefact that references one of those, or is maintained by an
-          agency a refused scheme declares, which names it in `Expected.follows`.
+          agency a refused scheme declares, names it in `Expected.follows`.
 
-        An agency scheme sent is expected accepted: `FmrRegistry.submit` adds
-        its agencies to the scheme the registry holds. For a target that
-        names no FMR registry, ``append`` answers as ``replace`` does.
+        An agency scheme sent is expected accepted, or unchanged when the
+        registry declares every agency it sends: `FmrRegistry.submit` adds
+        its agencies to the scheme the registry holds. `Expected.read_back`
+        covers what the held scheme keeps (``fmr.append-agencies-kept``).
+
+        With ``granularity="message"`` FMR takes the message whole or
+        refuses it whole, under either action: one refusal refuses every
+        artefact, each naming the first refused in `Expected.follows`. Under
+        ``append`` the agency schemes still go first, one at a time, and the
+        versions of one artefact sent together do not refuse each other.
+
+        For a target that names no FMR registry, the answer is `expected`'s
+        whatever the action and granularity.
 
         Example:
-            new = [urn for urn in applied.expected if urn not in held]
-            expected = applied.expected_for(action="append", held=held, only=new)
-            report = fmr.submit(applied.message, target=target, action="append", only=new)
+            held = [found for a in applied.message.all_artefacts() if (found := fmr.get(a.urn)) is not None]
+            expected = applied.expected_for(action="append", held=held)
+            report = fmr.submit(applied.message, target=target, action="append")
 
         Args:
             action: The action the load submits with.
-            held: The URNs the registry holds before the load. An agency the
-                registry declares is named by its own URN, such as
+            held: What the registry holds before the load: each artefact as
+                the registry serves it, or its URN. An agency the registry
+                declares is named by a held agency scheme, or by its own
+                URN, such as
                 ``urn:sdmx:org.sdmx.infomodel.base.Agency=OECD:AGENCIES(1.0).SDD``;
                 the agencies an empty FMR declares need no naming.
             only: The artefacts sent, by URN, as `FmrRegistry.submit` takes
                 them; None for every one.
+            granularity: ``"artefact"``, one POST each in submission order,
+                or ``"message"``, as `FmrRegistry.submit` takes it.
 
         Returns:
             An `Expected` for each artefact sent, by its URN in `message`, in
@@ -139,15 +158,24 @@ class Applied:
         if missing:
             msg = f"only= names {len(missing)} artefact(s) the message does not hold: {', '.join(missing[:3])}"
             raise ValueError(msg)
+        whole = granularity == "message" and self.registry in FMR_ROOT_AGENCIES
         if action == "append" and self.registry in FMR_ROOT_AGENCIES:
+            content = {str(artefact_urn(found)): found for found in held if isinstance(found, MaintainableArtefact)}
             return _fmr_append.expected(
-                self.message, self.expected, held={str(urn) for urn in held}, only=wanted, registry=self.registry
+                self.message,
+                self.expected,
+                held={str(found) for found in held if not isinstance(found, MaintainableArtefact)},
+                content=content,
+                only=wanted,
+                registry=self.registry,
+                whole=whole,
             )
-        return {
+        found = {
             str(artefact_urn(artefact)): self.expected[str(artefact_urn(artefact))]
             for artefact in submission_order(self.message)
             if wanted is None or str(artefact_urn(artefact)) in wanted
         }
+        return _fmr_append.as_one_message(found) if whole else found
 
     @property
     def moves(self) -> dict[str, str]:

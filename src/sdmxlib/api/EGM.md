@@ -67,7 +67,15 @@ through `RestRegistry.query` (structures) and `RestRegistry.obs`
   session cache, and sent under `REPLACE` as `submit.merged` makes it, or
   not at all (`unchanged`) when the registry declares every agency.
   Invariant: an append drops no agency the registry declares
-  (`tests/unit/api/test_fmr_submit_append.py`).
+  (`tests/unit/api/test_fmr_submit_append.py`). A submit, accepted or
+  refused, drops everything the registry read (GH-679,
+  `RestRegistry._forget_read`): the session, the inner `InMemoryRegistry`
+  that `registry` returns, the refusals, the `latest` pointers, the fetch
+  memo and the client's freshness windows. Invariant: a `get` after a
+  `submit` asks FMR (`tests/unit/api/test_fmr_submit_rereads.py`). With
+  `store=`, the store keeps its copies and stops answering a pinned URN
+  before FMR does; each fetch replaces the copy it holds. An artefact
+  handed out before the submit stays as it was read.
 - `RestRegistry.download_structures(resource, *, fmt, agency, id, version,
   to)` and `download_all_structures(to, *, fmt, agency)` (`registry.py`,
   GH-402): a structure resource's bytes as the registry sent them, every

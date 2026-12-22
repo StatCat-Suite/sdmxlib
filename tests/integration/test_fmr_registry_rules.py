@@ -9,6 +9,7 @@ the behaviour.
 # The replay is GH-407; the FMR target it supports is GH-399.
 
 import json
+from collections import Counter
 
 import httpx2
 import pytest
@@ -18,6 +19,9 @@ from sdmxlib.api.submit import results_of
 from sdmxlib.formats import parse
 from sdmxlib.migration import _fmr_append
 from sdmxlib.migration._agencies import FMR_ROOT_AGENCIES
+from sdmxlib.migration._fmr_refusals import _repeated_concepts
+from sdmxlib.model.base import MaintainableArtefact
+from sdmxlib.model.diff import diff
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.ref import Ref
 from sdmxlib.model.representation import Facet
@@ -54,6 +58,12 @@ def _append_steps() -> list[tuple[str, str, bytes]]:
     """The recorder's append and agency scheme steps, each with its action."""
     found: list[tuple[str, str, bytes]] = registry_rules.append_steps()
     return found
+
+
+def _resent() -> list[str]:
+    """The recorder's resend probes, by name, read off its steps."""
+    resends = [name for name, _, _ in _append_steps() if name.startswith("append-RESEND-") and name.endswith("-again")]
+    return [name.removeprefix("append-RESEND-").removesuffix("-again") for name in resends]
 
 
 def test_what_was_sent_is_what_the_recorder_builds_now():
@@ -319,27 +329,129 @@ def test_append_takes_two_stable_versions_in_one_message():
     ]
 
 
+#: The resend FMR takes as unchanged and the comparison counts as other content.
+_REORDERED = "append-RESEND-annotation-order-again"
+
+
+def _declared(agency: str, parent: str = "SDMX") -> str:
+    return f"urn:sdmx:org.sdmx.infomodel.base.Agency={parent}:AGENCIES(1.0).{agency}"
+
+
 def test_the_append_prediction_agrees_with_fmr_at_every_recorded_step():
-    """Each step judged alone against what FMR had accepted before it, as a load one artefact at a time meets it."""
-    held: set[str] = set()
-    compared = 0
-    refusals = 0
+    """Each step judged against the artefacts FMR had accepted before it, with their content."""
+    held: dict[str, MaintainableArtefact] = {}
+    verdicts: Counter[str] = Counter()
     for name, action, body in _append_steps():
-        if not name.startswith("append-") or name.endswith(("again-identical", "one-message")):
+        if not name.startswith("append-"):
             continue
         message = parse(body)
         assert isinstance(message, StructureMessage)
-        (urn,) = (str(artefact.urn) for artefact in message.all_artefacts())
+        sent = {str(artefact.urn): artefact for artefact in message.all_artefacts()}
         outcome = _outcome(name)
+        taken = outcome["accepted"]
+        assert isinstance(taken, list)
+        accepted = [str(urn) for urn in taken]
         if action == "APPEND":
-            predicted = _fmr_append.expected(message, {}, held=held, only=None, registry="fmr-12.5.0")[urn]
-            assert (predicted.verdict == "refused") == (outcome["refusal"] is not None), name
-            compared += 1
-            refusals += predicted.verdict == "refused"
-        if outcome["refusal"] is None:
-            held.add(urn)
-    # Every single-artefact append step but the identical resend, which a caller does not send.
-    assert (compared, refusals) == (19, 9)
+            predicted = _fmr_append.expected(
+                message,
+                {},
+                held=[_declared("AG")],
+                content=held,
+                only=None,
+                registry="fmr-12.5.0",
+                whole=len(sent) > 1,
+            )
+            refused = dict.fromkeys(sent, "refused")
+            loaded = dict.fromkeys(sent, "unchanged") | dict.fromkeys(accepted, "accepted")
+            recorded = refused if outcome["refusal"] is not None else loaded
+            found = {urn: expected.verdict for urn, expected in predicted.items()}
+            # FMR takes a resend whose annotations are only reordered; `_fmr_append` says why it is not predicted.
+            assert found == (refused if name == _REORDERED else recorded), name
+            verdicts.update(recorded.values())
+        held |= {urn: sent[urn] for urn in accepted}
+    assert verdicts == {"accepted": 22, "unchanged": 4, "refused": 20}
+
+
+def test_append_counts_every_difference_but_the_order_of_annotations_as_other_content():
+    for probe in _resent():
+        assert _outcome(f"append-RESEND-{probe}")["refusal"] is None, probe
+        again = _outcome(f"append-RESEND-{probe}-again")
+        if probe == "annotation-order":
+            assert (again["status"], again["accepted"], again["refusal"]) == (200, [], None)
+        else:
+            assert _replaced(f"append-RESEND-{probe}-again") == _codelist_urn(
+                f"RESEND_{probe.upper().replace('-', '_')}", "1.0.0"
+            ), probe
+    assert len(_resent()) == 8
+
+
+def test_append_takes_an_identical_resend_below_the_highest_stable_version_held():
+    outcome = _outcome("append-HIGHEST-again-lower-identical")
+    assert (outcome["status"], outcome["accepted"], outcome["refusal"]) == (200, [], None)
+
+
+def test_append_refuses_a_whole_message_for_one_artefact_it_would_replace():
+    assert _outcome("append-TOGETHER-new-and-identical")["accepted"] == [_codelist_urn("NEW_1", "1.0.0")]
+    assert _replaced("append-TOGETHER-new-and-changed") == _codelist_urn("STABLE", "1.0.0")
+    # The codelist sent beside the changed one was not taken: alone, it is new.
+    assert _outcome("append-TOGETHER-new-alone")["accepted"] == [_codelist_urn("NEW_2", "1.0.0")]
+
+
+def test_a_reference_to_an_artefact_neither_sent_nor_held_is_refused():
+    assert _outcome("append-REFERENCE-unresolved")["refusal"] == (
+        "Could not resolve reference from structure Concept 'AG:CS_APP_REFERENCE(1.0.0).C' to structure Codelist "
+        "'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_APP_NOWHERE(1.0.0)'"
+    )
+
+
+def test_a_sub_agency_scheme_whose_maintainer_no_scheme_declares_is_refused():
+    assert _outcome("append-AGENCY-scheme-undeclared")["refusal"] == (
+        "Could not resolve reference from structure Agency Scheme 'AG.SX:AGENCIES(1.0)' to structure Agency "
+        f"'{_declared('SX', 'AG')}'"
+    )
+
+
+@pytest.mark.parametrize(
+    ("probe", "refused"),
+    [("top-level", True), ("two-schemes", True), ("nested", False), ("parent-and-child", False)],
+)
+def test_two_top_level_metadata_attributes_with_one_concept_id_are_refused(probe: str, *, refused: bool):
+    """The plan's ``fmr.repeated-concept`` question is asked of the structures FMR refused, and of no other."""
+    assert _outcome("msd-concept-items")["refusal"] is None
+    refusal = _outcome(f"msd-concept-{probe}")["refusal"]
+    (structure,) = _message(f"msd-concept-{probe}.xml").metadata_structures
+    assert bool(_repeated_concepts(structure)) == refused
+    if refused:
+        assert isinstance(refusal, str)
+        assert refusal.endswith(
+            "Multiple references to the same concept id : "
+            f"urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataAttribute={structure.agency_id}:"
+            f"{structure.id}(1.0.0).PX"
+        )
+    else:
+        assert refusal is None
+
+
+def test_the_root_agency_scheme_reads_back_as_the_append_prediction_covers():
+    """FMR's ``SDMX:AGENCIES`` differs from a scheme sent only where the prediction says it keeps its own."""
+    (served,) = _message("back/SDMX-AGENCIES-ml30.xml").agency_schemes
+    (sent,) = _message("agencies-root-append.xml").agency_schemes
+    predicted = _fmr_append.expected(
+        StructureMessage(agency_schemes=[sent]),
+        {},
+        held=[_declared("AG"), _declared("AG_MD")],
+        content={},
+        only=None,
+        registry="fmr-12.5.0",
+    )[str(sent.urn)]
+    differences = diff(sent, served, ids=True)
+    uncovered = [path for path in differences if not predicted.covers(path)]
+    # The registry declares AG and the oracle's AG_MD beside its own. The agency it lacked is the
+    # one difference a held scheme does not explain: the recorder sent the scheme under APPEND,
+    # which FMR refused, so it was never added.
+    assert uncovered == ["AgencyScheme.agencies[AG_UNDECLARED] (only left)"]
+    assert len(differences) > len(uncovered)
+    assert {change.rule for change in predicted.read_back} == {"fmr.append-agencies-kept"}
 
 
 # The agency scheme probes, GH-674.

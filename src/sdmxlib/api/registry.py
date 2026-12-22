@@ -306,6 +306,10 @@ class RestRegistry:
 
         self.id = id
         self._store = store
+        #: Whether a pinned URN is answered from `store` before the provider
+        #: is asked. `_forget_read` ends it: the store's copies were read
+        #: before a write to the provider, and a fetch replaces each one.
+        self._store_current = True
         #: `latest` URN -> the pinned URN it last resolved to. Read only
         #: after the provider confirms the pointer has not moved; bounded FIFO,
         #: and an eviction costs a fetch rather than a wrong answer.
@@ -455,7 +459,7 @@ class RestRegistry:
         urn = target_urn(target)
         if self._session.get(urn) is not None:
             return True
-        if self._store is not None and urn.version != "latest":
+        if self._store is not None and urn.version != "latest" and self._store_current:
             return urn in self._store
         return False
 
@@ -479,6 +483,24 @@ class RestRegistry:
         if self._store is not None:
             for artefact in msg.all_artefacts():
                 self._store.add(artefact, source_registry=self.id)
+
+    def _forget_read(self) -> None:
+        """Drop everything read from the provider, so the next read of anything asks it again.
+
+        For a write to the provider, which changes what a pinned URN names.
+        An artefact handed out earlier stays as it was read, with its
+        references bound to the registry it was read into. `store` keeps its
+        copies and stops answering before the provider does; each fetch
+        replaces the copy it holds.
+        """
+        self._session = Session()
+        self._registry = InMemoryRegistry()
+        self._refused = {}
+        with self._settled_lock:
+            self._settled.clear()
+        self._fetched.clear()
+        self._client.forget_freshness()
+        self._store_current = False
 
     def _held[T](self, parsed: T | None) -> T | None:
         """The inner registry's copy of *parsed*, which a later fetch's artefacts resolve against.
@@ -528,7 +550,7 @@ class RestRegistry:
         in-process Session and LocalRegistry so subsequent calls in this process
         hit in-memory.
         """
-        if self._store is None or urn.version == "latest":
+        if self._store is None or urn.version == "latest" or not self._store_current:
             return None
         cached = self._store.get(urn)
         if cached is None:
@@ -1616,6 +1638,13 @@ class FmrRegistry(RestRegistry):
         An artefact the format leaves out (`formats.gaps.dropped`, such as a
         StructureSet in 3.0) is not sent, and has no result.
 
+        A submit changes what the registry holds, so this registry drops
+        everything it had read: the next `get` of any artefact asks FMR, and
+        `registry` starts empty. An artefact read earlier stays as it was
+        read. With ``store=``, the store keeps its copies, a pinned URN is
+        no longer answered from it before FMR, and each read replaces the
+        copy the store holds.
+
         Args:
             msg: The structures to load.
             target: The format, deviations and stated defaults to write
@@ -1661,30 +1690,55 @@ class FmrRegistry(RestRegistry):
             err = f"only= names {len(missing)} artefact(s) the message does not hold: {', '.join(missing[:3])}"
             raise ValueError(err)
         gone = {drop.urn for drop in dropped(msg, chosen.version)} | (set(held) - wanted)
+        try:
+            results = self._send(
+                msg, url, chosen, action=action, granularity=granularity, gone=gone, whole=only is None
+            )
+        finally:
+            # FMR holds other content now, for the artefacts sent and for an
+            # agency scheme it rewrites with them, so nothing read before
+            # this answers a read after it.
+            self._forget_read()
+        return SubmissionReport(with_follows(with_held(results, self)))
+
+    def _send(
+        self,
+        msg: StructureMessage,
+        url: str,
+        target: migration.Target,
+        *,
+        action: Literal["replace", "append", "delete"],
+        granularity: Literal["artefact", "message"],
+        gone: set[str],
+        whole: bool,
+    ) -> list[SubmissionResult]:
+        """Post each artefact of *msg* not in *gone*, for the registry's verdict on each.
+
+        With *whole*, one document is *msg* itself unless an agency scheme
+        went ahead of it.
+        """
         results: list[SubmissionResult] = []
         if action == "append":
             # FMR refuses a held agency scheme under APPEND, so each one goes
             # first, on its own, as `_append_agencies` sends it.
             schemes = [a for a in submission_order(msg) if isinstance(a, AgencyScheme) and str(a.urn) not in gone]
-            results.extend(self._append_agencies(scheme, url, chosen) for scheme in schemes)
-            gone |= {str(scheme.urn) for scheme in schemes}
+            results.extend(self._append_agencies(scheme, url, target) for scheme in schemes)
+            gone = gone | {str(scheme.urn) for scheme in schemes}
         if granularity == "message":
-            sent = [urn for urn in held if urn not in gone]
             kept = [a for a in msg.all_artefacts() if str(artefact_urn(a)) not in gone]
             body = serialize(
-                msg if only is None and not results else StructureMessage.containing(*kept),
-                version=chosen.version,
+                msg if whole and not results else StructureMessage.containing(*kept),
+                version=target.version,
                 validate=False,
-                stated_defaults=chosen.stated_defaults,
+                stated_defaults=target.stated_defaults,
             )
             response = self._client.post_structures(url, body, action=action)
-            results.extend(results_of(response, sent))
-            return SubmissionReport(with_follows(with_held(results, self)))
+            results.extend(results_of(response, [str(artefact_urn(a)) for a in kept]))
+            return results
         for artefact in submission_order(msg):
-            if str(artefact_urn(artefact)) in gone:
-                continue
-            results.extend(self._post(artefact, url, chosen, action))
-        return SubmissionReport(with_follows(with_held(results, self)))
+            if str(artefact_urn(artefact)) not in gone:
+                results.extend(self._post(artefact, url, target, action))
+        return results
 
     def _post(
         self, artefact: SupportsUrn, url: str, target: migration.Target, action: str

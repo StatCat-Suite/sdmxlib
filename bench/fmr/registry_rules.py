@@ -35,7 +35,13 @@ migration's FMR rules rest on what FMR did rather than on a note:
   it only by case;
 - under ``APPEND``, each kind of version sent to a registry holding a stable,
   a draft, a major-0 or a legacy version of the artefact, the held version
-  sent again, identical and changed, and two stable versions in one message;
+  sent again, identical and with each kind of difference, and two stable
+  versions in one message;
+- under ``APPEND``, one message of an artefact the registry lacks and one it
+  holds, identical and changed; a reference to an artefact neither sent nor
+  held; and a sub-agency scheme whose maintainer no scheme declares;
+- a metadata structure whose metadata attributes share a concept id, at the
+  top level, from two concept schemes, and nested;
 - an agency scheme the registry holds, sent under ``APPEND`` and under
   ``REPLACE``, with a codelist for an agency each leaves declared or not, and
   ``SDMX:AGENCIES`` as FMR serves it once the setup has replaced it.
@@ -1342,6 +1348,74 @@ def _root_agencies(*ids: str) -> StructureMessage:
     return StructureMessage(agency_schemes=[scheme])
 
 
+#: Each difference a resend makes to the codelist the registry holds, one per probe.
+RESENT: dict[str, Callable[[Codelist], Codelist]] = {
+    "name-text": lambda c: attrs.evolve(c, name={"en": "renamed"}),
+    "name-language": lambda c: attrs.evolve(c, name={"en": "versioned", "fr": "versionné"}),
+    "description": lambda c: attrs.evolve(c, description={"en": "described"}),
+    "annotation-added": lambda c: attrs.evolve(c, annotations=[*c.annotations, Annotation(id="N3", type="NOTE")]),
+    "annotation-removed": lambda c: attrs.evolve(c, annotations=[c.annotations[0]]),
+    "annotation-order": lambda c: attrs.evolve(c, annotations=list(reversed(c.annotations))),
+    "code-order": lambda c: attrs.evolve(c, codes=list(reversed(c.codes))),
+    "code-name": lambda c: attrs.evolve(c, codes=[attrs.evolve(c.codes[0], name={"en": "renamed"}), c.codes[1]]),
+}
+
+
+def _resent(probe: str) -> Codelist:
+    """The codelist the ``append-RESEND-<probe>`` steps hold, with two annotations."""
+    (held,) = _codelist("1.0.0", "AB", f"CL_APP_RESEND_{probe.upper().replace('-', '_')}").codelists
+    return attrs.evolve(
+        held, annotations=[Annotation(id="N1", type="NOTE", title="one"), Annotation(id="N2", type="NOTE", title="two")]
+    )
+
+
+def _concept_msd(probe: str, attributes: list[MetadataAttribute]) -> StructureMessage:
+    """A metadata structure whose attributes use the probe concepts as *attributes* say."""
+    structure = MetadataStructure(
+        id=f"MSD_CONCEPT_{probe.upper().replace('-', '_')}",
+        maintainer=_AGENCY,
+        version="1.0.0",
+        name={"en": "probe"},
+        attributes=attributes,
+    )
+    return StructureMessage(metadata_structures=[structure])
+
+
+def _concept_steps() -> list[tuple[str, str, bytes]]:
+    """Metadata attributes that share a concept id: at the top level, from two schemes, and nested."""
+    second = ConceptScheme(
+        id="CS_P2",
+        maintainer=_AGENCY,
+        version="1.0.0",
+        name={"en": "probe"},
+        concepts=[Concept(id="PM", name={"en": "PM"})],
+    )
+
+    def attribute(id_: str, concept: Ref[Concept], children: Iterable[MetadataAttribute] = ()) -> MetadataAttribute:
+        return MetadataAttribute(
+            id=id_, concept=concept, local_representation=Facet(type="String"), max_occurs=1, children=list(children)
+        )
+
+    first, other = _probe_concept("PM"), second.ref_to("PM")
+    probes = {
+        "top-level": [attribute("PM", first), attribute("PX", first)],
+        "two-schemes": [attribute("PM", first), attribute("PX", other)],
+        "nested": [attribute("PN", _probe_concept("PN"), [attribute("PM", first), attribute("PX", first)])],
+        "parent-and-child": [attribute("PM", first, [attribute("PX", first)])],
+    }
+    return [
+        (
+            "msd-concept-items",
+            "REPLACE",
+            _sent(StructureMessage(concept_schemes=[*_probe_items().concept_schemes, second])),
+        ),
+        *(
+            (f"msd-concept-{probe}", "REPLACE", _sent(_concept_msd(probe, attributes)))
+            for probe, attributes in probes.items()
+        ),
+    ]
+
+
 def append_steps() -> list[tuple[str, str, bytes]]:
     """Each step of the append and agency scheme probes: its name, its ``ACTION`` and its document, in order.
 
@@ -1361,6 +1435,32 @@ def append_steps() -> list[tuple[str, str, bytes]]:
             *_codelist("1.0.0", "AB", "CL_APP_TOGETHER").codelists,
             *_codelist("1.1.0", "CD", "CL_APP_TOGETHER").codelists,
         ]
+    )
+
+    def beside(id_: str, held: StructureMessage) -> StructureMessage:
+        """A codelist the registry lacks, in one message with *held*."""
+        return StructureMessage(codelists=[*_codelist("1.0.0", "AB", f"CL_APP_{id_}").codelists, *held.codelists])
+
+    unresolved = ConceptScheme(
+        id="CS_APP_REFERENCE",
+        maintainer=_AGENCY,
+        version="1.0.0",
+        name={"en": "referrer"},
+        concepts=[
+            Concept(
+                id="C",
+                name={"en": "C"},
+                core_representation=Ref[Codelist].unresolved(
+                    Codelist.urn_for(agency=_AGENCY, id="CL_APP_NOWHERE", version="1.0.0")
+                ),
+            )
+        ],
+    )
+    sub_scheme = AgencyScheme(
+        id="AGENCIES",
+        maintainer=f"{_AGENCY}.SX",
+        name={"en": "sub-agencies"},
+        agencies=[Agency(id="S9", name={"en": "S9"})],
     )
     return [
         # A stable version held, then each kind of version, and itself again.
@@ -1390,7 +1490,31 @@ def append_steps() -> list[tuple[str, str, bytes]]:
         ("append-HIGHEST-1.0.0", replace, _sent(_codelist("1.0.0", "AB", "CL_APP_HIGHEST"))),
         ("append-HIGHEST-2.0.0", replace, _sent(_codelist("2.0.0", "AB", "CL_APP_HIGHEST"))),
         ("append-HIGHEST-then-between", append, _sent(_codelist("1.5.0", "AB", "CL_APP_HIGHEST"))),
+        ("append-HIGHEST-again-lower-identical", append, _sent(_codelist("1.0.0", "AB", "CL_APP_HIGHEST"))),
         ("append-TOGETHER-one-message", append, _sent(together)),
+        # One message of a codelist the registry lacks and one it holds: as it
+        # holds it, then changed, which refuses the new one too.
+        (
+            "append-TOGETHER-new-and-identical",
+            append,
+            _sent(beside("NEW_1", _codelist("1.0.0", "AB", "CL_APP_STABLE"))),
+        ),
+        ("append-TOGETHER-new-and-changed", append, _sent(beside("NEW_2", _codelist("1.0.0", "ABC", "CL_APP_STABLE")))),
+        ("append-TOGETHER-new-alone", append, _sent(_codelist("1.0.0", "AB", "CL_APP_NEW_2"))),
+        # A codelist held, then sent again with one difference.
+        *(
+            step
+            for probe, change in RESENT.items()
+            for step in (
+                (f"append-RESEND-{probe}", append, _sent(StructureMessage(codelists=[_resent(probe)]))),
+                (f"append-RESEND-{probe}-again", append, _sent(StructureMessage(codelists=[change(_resent(probe))]))),
+            )
+        ),
+        # A reference to a codelist neither sent nor held, and a sub-agency
+        # scheme whose maintainer no agency scheme declares.
+        ("append-REFERENCE-unresolved", append, _sent(StructureMessage(concept_schemes=[unresolved]))),
+        ("append-AGENCY-scheme-undeclared", append, _sent(StructureMessage(agency_schemes=[sub_scheme]))),
+        *_concept_steps(),
         # SDMX:AGENCIES, which the setup has replaced, sent under APPEND; and
         # a codelist for an agency it does not declare.
         ("agencies-root-append", append, _sent(_root_agencies(_AGENCY, "AG_UNDECLARED"))),
