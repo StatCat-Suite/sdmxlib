@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.102.0] - 2026-12-22
+
+### Breaking Changes
+
+- **migration**: Predict an append from held content, sent one at a time or as one message (GH-676, GH-677, GH-680, GH-681)
+
+### Bug Fixes
+
+- **api**: FmrRegistry.submit drops what the registry read (GH-679)
+- **migration**: Declare every agency above a maintainer (GH-681)
+
+### Features
+
+- **migration**: Ask about a metadata structure FMR refuses for a repeated concept id (GH-681)
+
 ## [0.101.0] - 2026-12-21
 
 ### Features
