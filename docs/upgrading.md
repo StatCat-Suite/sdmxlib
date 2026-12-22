@@ -19,6 +19,64 @@ Names that left the public API entirely: `Registry`, `FederatedCatalog`,
 
 ---
 
+## An append prediction can be `unchanged`, and `held=` takes artefacts
+
+`sl.migration.Verdict` gains `"unchanged"`, which
+`Applied.expected_for(action="append")` gives for an artefact FMR holds as
+it is sent, and for an agency scheme whose agencies FMR all declares
+([GH-676](https://github.com/StatCat-Suite/sdmxlib/issues/676)). It is the
+word `SubmissionResult.status` uses. Code that treats every verdict other
+than `"refused"` as loaded keeps working; code that matches on
+`"accepted"` and `"held"` alone adds `"unchanged"`.
+
+`held=` takes each held artefact as the registry serves it, or its URN. A
+held artefact given by URN alone is still expected refused, since nothing
+is compared. A held `AgencyScheme` names the agencies the registry
+declares, so their `Agency=` URNs are needed only when the scheme is not
+passed. [Submit and verify](cookbook/migration.md#6-submit-and-verify) shows
+the call with what `fmr.get` returns for each artefact of the message.
+
+Three predictions under `append` change for the same arguments:
+
+- An artefact that references one neither sent nor in `held` is refused as
+  `fmr.append-reference`
+  ([GH-681](https://github.com/StatCat-Suite/sdmxlib/issues/681)). `held`
+  therefore names every artefact the registry holds that the load
+  references, as well as the ones the message holds.
+- An artefact whose maintainer no agency scheme of the message declares is
+  refused as `fmr.append-agency` unless the registry declares the agency.
+  It was expected accepted.
+- An agency scheme sent and held carries `fmr.append-agencies-kept` changes
+  in `read_back`
+  ([GH-680](https://github.com/StatCat-Suite/sdmxlib/issues/680)).
+
+`expected_for` takes `granularity=`, as `FmrRegistry.submit` does
+([GH-677](https://github.com/StatCat-Suite/sdmxlib/issues/677)). The default,
+`"artefact"`, is the prediction it gave before.
+
+## A plan declares every agency above a maintainer, and asks about a repeated concept
+
+Two changes to `sl.migration.plan` can add findings to a plan that had none
+([GH-681](https://github.com/StatCat-Suite/sdmxlib/issues/681)):
+
+- For a maintainer `CA1.QOL.X`, the plan declares `QOL` in `CA1:AGENCIES`
+  as well as `X` in `CA1.QOL:AGENCIES`, since `CA1.QOL` maintains the scheme
+  that declares `X`. `agency_names=` needs a name for `CA1.QOL`, or the plan
+  blocks it as `agency.unnamed`.
+- For an FMR target, a metadata structure with two top-level metadata
+  attributes whose concepts have one id gets an `fmr.repeated-concept`
+  question, with options `omit` and `keep` and no recommendation. `apply`
+  needs an answer for it, or `partial=True`.
+
+## `FmrRegistry.submit` drops what the registry read
+
+After `FmrRegistry.submit`, a `get` on the same registry asks FMR again and
+returns what the submit left there
+([GH-679](https://github.com/StatCat-Suite/sdmxlib/issues/679)). It returned
+the copy read before the submit. `FmrRegistry.registry` is a new, empty
+`InMemoryRegistry` after each submit. A second `FmrRegistry` opened only to
+read a load back is no longer needed.
+
 ## A leaf entry records `canonical_form`
 
 An Inventory leaf entry, `sdmxlib.inventory.LeafEntry`, has an optional

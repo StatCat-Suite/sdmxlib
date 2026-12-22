@@ -260,7 +260,7 @@ class Fate:
     answers: Mapping[str, str] = field(factory=dict, converter=dict)
 
 
-type Verdict = Literal["accepted", "refused", "held"]
+type Verdict = Literal["accepted", "refused", "held", "unchanged"]
 
 
 @frozen
@@ -269,16 +269,18 @@ class Expected:
 
     Attributes:
         urn: The artefact's URN in the migrated message, as text.
-        verdict: ``"accepted"``; ``"refused"``; or ``"held"``, accepted under
-            another URN.
+        verdict: ``"accepted"``; ``"refused"``; ``"held"``, accepted under
+            another URN; or ``"unchanged"``, held already as it is sent, as
+            `SubmissionResult.status` says it.
         rule: For one refused or held, the rule that predicts it; None for
             one refused because it follows another.
-        reason: For one refused or held, why.
-        held: For one held, the URN the target holds it under.
+        reason: For one refused, held or unchanged, why.
+        held: For one held, or one unchanged that the target holds under
+            another URN, that URN.
         follows: For one refused because it references an artefact the
-            target refuses, that artefact's URN, as `SubmissionResult.follows`
-            names it.
-        read_back: For one accepted or held, what the target changes in it,
+            target refuses, or is sent in one message with it, that
+            artefact's URN, as `SubmissionResult.follows` names it.
+        read_back: For one accepted, held or unchanged, what the target changes in it,
             seen on reading it back: each `Change` with its rule and `path`.
             `covers` says whether a difference `sl.diff` reports is one of them.
     """

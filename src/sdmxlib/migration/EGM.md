@@ -50,8 +50,9 @@ and, for an FMR target, the FMR rules
   the owner was left out or the result lacks the item, and `ValueError` for
   an owner the source did not hold (GH-483).
   `Applied.expected` holds an `Expected` per URN of the result (GH-479): the
-  verdict the target registry is expected to give (`accepted`, `refused` or
-  `held` under another URN), the rule and reason, the refused artefact a
+  verdict the target registry is expected to give (`accepted`, `refused`,
+  `held` under another URN, or `unchanged`, which only `expected_for` gives
+  under `append`), the rule and reason, the refused artefact a
   refusal `follows` by reference, and the `read_back` changes: the registry
   rules' no-edit `Change`s and the chosen options' `Option.read_back`. Each
   `Option` states its own outcome in `refuses`, `held_id` and `read_back`; an
@@ -147,21 +148,35 @@ and, for an FMR target, the FMR rules
   `fmr.related-dimensions`, `fmr.related-measures`, `fmr.monolingual`,
   `fmr.bare-text-format`, `fmr.min-occurs` and `fmr.unbounded-occurs` (changes, no edit: what FMR serves back changed,
   checked path for path against the recording).
-- `Applied.expected_for(*, action, held=(), only=None)` (`_applied.py`,
-  prediction in `_fmr_append.py`, GH-673, GH-674): an `Expected` for each
+- `Applied.expected_for(*, action, held=(), only=None,
+  granularity="artefact")` (`_applied.py`, prediction in `_fmr_append.py`,
+  GH-673, GH-674, GH-676, GH-677, GH-680, GH-681): an `Expected` for each
   artefact sent, in `submission_order`. `replace` answers as `expected`
   does. `append`, for an FMR target (`Applied.registry`), walks the artefacts
-  sent one at a time from the URNs `held`: `fmr.append-held` refuses an
-  artefact the registry holds, and every version of an artefact held at a
-  stable version, from `held` or accepted earlier in the walk;
-  `fmr.append-agency` refuses an artefact whose maintainer the message's
-  agency scheme declares when that scheme is not sent and neither `held`
-  nor the registry's own `SDMX:AGENCIES` (`FMR_ROOT_AGENCIES`) declares the
-  agency; a referrer of a refused artefact, or an artefact of an agency a
-  refused scheme declares, follows it. An agency scheme sent is expected
-  accepted, as `FmrRegistry.submit` adds its agencies. A refusal in
-  `expected` stands. Both rules are catalogued with no finding kind: they
-  predict and the plan never raises them.
+  sent one at a time from `held`, whose members are held artefacts as the
+  registry serves them, or their URNs. An artefact held with the content
+  sent is `unchanged`: `sl.diff` finds no difference `Expected.read_back`
+  does not predict, and every item list is in the same order.
+  `fmr.append-held` refuses an artefact held with other content, one held
+  by URN alone, and every version of an artefact held at a stable version,
+  from `held` or accepted earlier in the walk; `fmr.append-agency` refuses
+  an artefact whose maintainer no agency scheme sent declares when neither
+  `held` (an agency scheme's content, or an Agency URN) nor the registry's
+  own `SDMX:AGENCIES` (`FMR_ROOT_AGENCIES`) declares the agency;
+  `fmr.append-reference` refuses an artefact that references one neither
+  sent nor held; a referrer of a refused artefact, or an artefact of an
+  agency a refused scheme declares, follows it. An agency scheme sent is
+  expected accepted, or `unchanged` when the registry declares every agency
+  it sends, as `FmrRegistry.submit` adds its agencies; for a held one,
+  `read_back` holds an `fmr.append-agencies-kept` change for each path the
+  registry keeps as it held it. A refusal in `expected` stands. With
+  `granularity="message"`, for an FMR target and either action, one refusal
+  refuses every artefact, each following the first refused
+  (`as_one_message`); under `append` the agency schemes are judged first and
+  apart, and the rest against what the registry held before the message.
+  The three refusal rules are catalogued with no finding kind: they predict
+  and the plan never raises them. Limit: a resend whose annotations are
+  only reordered is predicted refused, and FMR takes it as unchanged.
 - The FMR stability rule (`_fmr_stability.py`), for an FMR target:
   `fmr.unstable-reference` (question), one per stable artefact (major 1 or
   more, no suffix) that references a draft or a major-0 one. `plan` runs it
@@ -211,12 +226,19 @@ and, for an FMR target, the FMR rules
   constraints, duplicate component maps and 13 more), each `strip` (where the
   artefact survives), `omit` or `keep`. A construct is found and stripped by
   the XPath the FMR oracle's ledger recorded its refusal under.
+  `fmr.repeated-concept` (GH-681) is found on the model and recorded by
+  `bench/fmr/registry_rules.py`: a metadata structure with two top-level
+  metadata attributes whose concepts have one id, from one concept scheme or
+  two; `omit` or `keep`, none recommended. Nested attributes may repeat a
+  concept.
 - `Transform(urn, name)` (`_types.py`): an edit that rebuilds an artefact with
   a rule's transform (`_plan.TRANSFORMS`). `Add(artefact, versioned_as=None)`: an
   edit that puts an artefact in the result, replacing one with its URN; with
   `versioned_as`, its version moves as that artefact's does.
 - The agency rule (`_agencies.py`): `agency.scheme` (change) adds or extends
-  the agency scheme a sub-agency maintainer (`CA1.QOL`) needs, and extends
+  the agency scheme a sub-agency maintainer (`CA1.QOL`) needs, and the one
+  each agency above a maintainer needs (`CA1:AGENCIES` declaring `QOL` for
+  `CA1.QOL.X`, whose scheme `CA1.QOL` maintains, GH-681), and extends
   a held `SDMX:AGENCIES` with each top-level agency (`UNICEF`) it lacks,
   named from `plan(..., agency_names=)`; `agency.unnamed` (blocked) when a
   name is missing, since the IM requires one and the plan invents none: one
