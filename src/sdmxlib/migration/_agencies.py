@@ -3,7 +3,9 @@
 A maintainer ``CA1.QOL`` is agency ``QOL`` declared in the agency scheme
 ``CA1`` maintains, ``CA1:AGENCIES(1.0)``. A registry resolves every
 maintainer that way, and FMR refuses an artefact whose maintainer it cannot
-resolve. .Stat NSI serves sub-agencies whose scheme it does not serve.
+resolve. .Stat NSI serves sub-agencies whose scheme it does not serve. The
+scheme declaring ``CA1.QOL.X`` is itself maintained by ``CA1.QOL``, so every
+agency above a maintainer needs declaring too.
 
 - **agency.scheme** (change): the message's artefacts are maintained by
   sub-agencies their parent's scheme does not declare, and each has a name in
@@ -133,7 +135,7 @@ def _needed(
     root_known = _ROOT in held or bool(declared_by_registry)
     maintainers = {artefact.agency_id for artefact in msg.all_artefacts() if str(artefact_urn(artefact)) not in omitted}
     needed: dict[str, list[str]] = {}
-    for maintainer in sorted(maintainers | {m.partition(".")[0] for m in maintainers if root_known}):
+    for maintainer in sorted(_with_ancestors(maintainers, top_level=root_known)):
         parent, dot, child = maintainer.rpartition(".")
         if not dot:
             if maintainer == _ROOT or not root_known or maintainer in declared_by_registry:
@@ -144,6 +146,20 @@ def _needed(
             continue
         needed.setdefault(parent, []).append(maintainer)
     return needed
+
+
+def _with_ancestors(maintainers: Iterable[str], *, top_level: bool) -> set[str]:
+    """*maintainers* and every agency above one: ``CA1.QOL`` for ``CA1.QOL.X``, and ``CA1`` with *top_level*.
+
+    The scheme declaring ``CA1.QOL.X`` is one ``CA1.QOL`` maintains, so
+    ``CA1:AGENCIES`` must declare ``QOL`` though ``CA1.QOL`` maintains
+    nothing else in the message.
+    """
+    found = set(maintainers)
+    for maintainer in maintainers:
+        parts = maintainer.split(".")
+        found |= {".".join(parts[:depth]) for depth in range(1 if top_level else 2, len(parts))}
+    return found
 
 
 @frozen

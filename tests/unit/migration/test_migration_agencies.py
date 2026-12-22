@@ -77,9 +77,28 @@ def test_a_declared_sub_agency_and_a_top_level_agency_ask_nothing():
     assert _rules(sl.migration.plan(sl.StructureMessage(codelists=[_codelist("CA1")]), target=_TARGET)) == set()
 
 
-def test_a_deeper_sub_agency_needs_its_own_parent_scheme():
-    plan = sl.migration.plan(sl.StructureMessage(codelists=[_codelist("CA1.QOL.X")]), target=_TARGET)
-    assert set(_unnamed(plan)) == {"CA1.QOL:AGENCIES(1.0).X", "CA1.QOL:AGENCIES(1.0)"}
+def test_a_deeper_sub_agency_needs_every_agency_above_it_declared():
+    """``CA1.QOL`` maintains nothing in the message but the scheme that must declare ``X``."""
+    codelist = _codelist("CA1.QOL.X")
+    plan = sl.migration.plan(sl.StructureMessage(codelists=[codelist]), target=_TARGET)
+    blocked = _unnamed(plan)
+    assert set(blocked) == {
+        "CA1.QOL:AGENCIES(1.0).X",
+        "CA1.QOL:AGENCIES(1.0)",
+        "CA1:AGENCIES(1.0).QOL",
+        "CA1:AGENCIES(1.0)",
+    }
+    assert blocked["CA1:AGENCIES(1.0).QOL"].holds == (str(codelist.urn),)
+
+
+def test_a_held_parent_scheme_is_extended_with_the_agency_a_new_scheme_needs():
+    """The parent's scheme declares other agencies, and gains the one that maintains the scheme added."""
+    names = {"CA1.QOL": {"en": "Quality of life"}, "CA1.QOL.X": {"en": "X"}, "CA1.QOL:AGENCIES": {"en": "QOL"}}
+    msg = sl.StructureMessage(codelists=[_codelist("CA1.QOL.X")], agency_schemes=[_scheme("CA1", "ENV")])
+    plan = sl.migration.plan(msg, target=_TARGET, agency_names=names)
+    assert _rules(plan) == {"agency.scheme"}
+    schemes = {scheme.agency_id: scheme.agencies.ids() for scheme in plan.apply().message.agency_schemes}
+    assert schemes == {"CA1": ["ENV", "QOL"], "CA1.QOL": ["X"]}
 
 
 def test_every_sub_agency_of_one_parent_is_declared_in_one_change():
