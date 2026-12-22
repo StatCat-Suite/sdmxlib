@@ -26,6 +26,9 @@ migration's FMR rules rest on what FMR did rather than on a note:
   observation attribute, served back, and each text format sent
   multilingual as well, a metadata attribute's occurrence bounds, and a
   component's and a concept's;
+- a metadata attribute nested in another, each represented each way at
+  ``0..1`` and ``0..unbounded``, served back, and the same metadata
+  structure sent again under ``APPEND``;
 - each feature of a cube region and a key set, one per constraint, and a
   region component's and each value's cascade and language;
 - links, annotation URLs, a uri and isExternalReference, one variant per
@@ -818,6 +821,59 @@ def _occurrences(suffix: str = "OCC") -> StructureMessage:
     return StructureMessage(concept_schemes=[concepts], metadata_structures=[msd])
 
 
+#: How `_nested` represents a metadata attribute: a String with a length,
+#: multilingual (``R``, served as sent) and monolingual (``M``), a bare String
+#: (``B``), and none (``N``).
+NESTED: dict[str, Facet | None] = {
+    "R": Facet(type="String", max_length=10, is_multilingual=True),
+    "M": Facet(type="String", max_length=10, is_multilingual=False),
+    "B": Facet(type="String"),
+    "N": None,
+}
+
+
+def _nested() -> StructureMessage:
+    """Metadata attributes with one child each, parent and child represented alike at the same bounds.
+
+    One parent for each representation of `NESTED` at ``0..1`` and at
+    ``0..unbounded``: ``PB0_U`` is a parent with a bare String at
+    ``0..unbounded``, and ``CB0_U`` its child. The artefacts are ``CS_NEST``
+    and ``MSD_NEST``.
+    """
+    cases = [
+        (f"{kind}{low}_{'U' if high is None else high}", representation, low, high)
+        for kind, representation in NESTED.items()
+        for low, high in ((0, 1), (0, None))
+    ]
+    concepts = ConceptScheme(
+        id="CS_NEST",
+        maintainer=_AGENCY,
+        version="1.0.0",
+        name={"en": "nested"},
+        concepts=[Concept(id=f"{level}{name}", name={"en": name}) for name, *_ in cases for level in "PC"],
+    )
+
+    def attribute(level: str, case: tuple[str, Facet | None, int, int | None]) -> MetadataAttribute:
+        name, representation, low, high = case
+        return MetadataAttribute(
+            id=f"{level}{name}",
+            concept=concepts.ref_to(f"{level}{name}"),
+            local_representation=representation,
+            min_occurs=low,
+            max_occurs=high,
+            children=[attribute("C", case)] if level == "P" else [],
+        )
+
+    msd = MetadataStructure(
+        id="MSD_NEST",
+        maintainer=_AGENCY,
+        version="1.0.0",
+        name={"en": "nested"},
+        attributes=[attribute("P", case) for case in cases],
+    )
+    return StructureMessage(concept_schemes=[concepts], metadata_structures=[msd])
+
+
 def _component_occurrences() -> StructureMessage:
     """DSD attributes, measures and concepts at each of `OCCURRENCES`.
 
@@ -1277,6 +1333,8 @@ def steps() -> list[tuple[str, bytes]]:
         # The same bounds as `to_xml` writes them by default, minimal: FMR
         # reads an absent maxOccurs as unbounded.
         ("read-back-occurrences-minimal", to_xml(_occurrences("OCC_MIN"), version="3.0")),
+        # A metadata attribute nested in another, represented each way.
+        ("read-back-nested", _sent(_nested())),
         ("read-back-component-occurrences", _sent(_component_occurrences())),
         ("read-back-constraints", _sent(_constraints())),
         ("read-back-constraint-details", _sent(_constraint_details())),
@@ -1515,6 +1573,8 @@ def append_steps() -> list[tuple[str, str, bytes]]:
         ("append-REFERENCE-unresolved", append, _sent(StructureMessage(concept_schemes=[unresolved]))),
         ("append-AGENCY-scheme-undeclared", append, _sent(StructureMessage(agency_schemes=[sub_scheme]))),
         *_concept_steps(),
+        # The nested metadata structure `steps` loaded, sent again as it was.
+        ("nested-resend", append, _sent(_nested())),
         # SDMX:AGENCIES, which the setup has replaced, sent under APPEND; and
         # a codelist for an agency it does not declare.
         ("agencies-root-append", append, _sent(_root_agencies(_AGENCY, "AG_UNDECLARED"))),

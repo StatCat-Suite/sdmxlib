@@ -19,6 +19,31 @@ Names that left the public API entirely: `Registry`, `FederatedCatalog`,
 
 ---
 
+## `Applied.target` replaces `Applied.registry`, and `Applied.written` gives the artefact sent
+
+`sl.migration.Applied` carries the `Target` the message was migrated for.
+`applied.registry` is now `applied.target.registry`.
+
+`applied.written(urn)` gives an artefact of the message as the target's
+format carries it: written alone, as `FmrRegistry.submit` sends it, and read
+again. Compare that artefact with what a registry serves. The message's own
+artefact can carry what the format has no place for, such as the targets of
+a 2.1 metadata structure, which no 3.0 registry holds. A caller that wrote
+and read each artefact itself before `sl.diff` can call `written`.
+
+`expected_for(action="append", held=...)` compares the written artefact
+with the held one, so a held metadata structure that was expected refused
+as `fmr.append-held` at `MetadataStructure.targets (length)` is now
+`unchanged`
+([GH-684](https://github.com/StatCat-Suite/sdmxlib/issues/684)).
+
+The path of an `fmr.monolingual`, `fmr.bare-text-format` or
+`fmr.min-occurs` change on a metadata attribute nested in another runs
+through its parents, as `sl.diff(..., ids=True)` writes it:
+`attributes[VAR].children[VAR_NOTES].min_occurs`, which was
+`attributes[VAR_NOTES].min_occurs`. `Expected.covers` now matches those
+differences.
+
 ## An append prediction can be `unchanged`, and `held=` takes artefacts
 
 `sl.migration.Verdict` gains `"unchanged"`, which

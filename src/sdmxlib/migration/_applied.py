@@ -8,7 +8,8 @@ from attrs import field, frozen
 
 from sdmxlib.migration import _fmr_append
 from sdmxlib.migration._agencies import FMR_ROOT_AGENCIES
-from sdmxlib.migration._types import Expected, Fate
+from sdmxlib.migration._types import Expected, Fate, Target
+from sdmxlib.migration._written import written
 from sdmxlib.model._items import resolve_item
 from sdmxlib.model._order import submission_order
 from sdmxlib.model.base import MaintainableArtefact
@@ -30,14 +31,15 @@ class Applied:
             is loaded under ``replace``, one artefact at a time.
             `expected_for` answers for ``append``, and for a load sent as
             one message.
-        registry: The target registry the expectations are for
-            (`Target.registry`); None for a target that names none.
+        target: The target the message was migrated for. Its format is the
+            one `written` writes, and its `Target.registry` is the registry
+            the expectations are for.
     """
 
     message: StructureMessage
     fates: Mapping[str, Fate] = field(converter=dict)
     expected: Mapping[str, Expected] = field(converter=dict)
-    registry: str | None = None
+    target: Target
     #: Each artefact of `message`, by its URN as text, for `moved`.
     _held: dict[str, object] = field(init=False, repr=False, eq=False)
 
@@ -86,6 +88,36 @@ class Applied:
             return None
         return str(moved)
 
+    def written(self, urn: SdmxUrn[object] | str) -> MaintainableArtefact | None:
+        """The artefact of `message` under *urn* as the target's format carries it.
+
+        The artefact is written alone for `target`, as `FmrRegistry.submit`
+        sends it, and read again. A format leaves out what it has no place
+        for, such as a metadata structure's targets in SDMX 3.0
+        (``msd.target-layer``), so this is the artefact a registry is sent:
+        the one to compare with what the registry holds.
+
+        Example:
+            sent = applied.written(urn)
+            served = fmr.get(urn)
+            unexpected = [p for p in sl.diff(sent, served, ids=True) if not applied.expected[urn].covers(p)]
+
+        Args:
+            urn: The URN of an artefact of `message`.
+
+        Returns:
+            The artefact as written, or None when the format has no place
+            for one of its class, so nothing is sent for it.
+
+        Raises:
+            ValueError: If `message` holds no artefact under *urn*.
+        """
+        artefact = self._held.get(str(urn))
+        if artefact is None:
+            msg = f"{urn}: the message holds no such artefact"
+            raise ValueError(msg)
+        return written(artefact, self.target) if isinstance(artefact, MaintainableArtefact) else None
+
     def expected_for(
         self,
         *,
@@ -100,8 +132,9 @@ class Applied:
         12.5.0 does under that action with what it holds:
 
         - an artefact the registry holds is unchanged when it is the one
-          sent, and refused when it has other content or *held* names it by
-          URN alone, so there is nothing to compare (``fmr.append-held``);
+          sent, as `written` gives it, and refused when it has other content
+          or *held* names it by URN alone, so there is nothing to compare
+          (``fmr.append-held``);
         - any version of an artefact the registry holds at a stable version,
           from *held* or accepted earlier in the same load, is refused, so
           of two stable versions sent one at a time the second is refused
@@ -158,8 +191,9 @@ class Applied:
         if missing:
             msg = f"only= names {len(missing)} artefact(s) the message does not hold: {', '.join(missing[:3])}"
             raise ValueError(msg)
-        whole = granularity == "message" and self.registry in FMR_ROOT_AGENCIES
-        if action == "append" and self.registry in FMR_ROOT_AGENCIES:
+        root = None if self.target.registry is None else FMR_ROOT_AGENCIES.get(self.target.registry)
+        whole = granularity == "message" and root is not None
+        if action == "append" and root is not None:
             content = {str(artefact_urn(found)): found for found in held if isinstance(found, MaintainableArtefact)}
             return _fmr_append.expected(
                 self.message,
@@ -167,7 +201,8 @@ class Applied:
                 held={str(found) for found in held if not isinstance(found, MaintainableArtefact)},
                 content=content,
                 only=wanted,
-                registry=self.registry,
+                target=self.target,
+                root=root,
                 whole=whole,
             )
         found = {

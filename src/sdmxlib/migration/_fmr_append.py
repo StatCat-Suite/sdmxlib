@@ -28,9 +28,12 @@ An artefact FMR holds as it is sent is ``unchanged``: FMR answers 200 with
 no result for it. FMR counts every difference as other content, in a name,
 a description, an annotation or an item, and the order of items; it takes a
 resend whose annotations are only reordered, which the comparison here
-counts as a difference. The held artefact is compared as the registry
-serves it, so a difference `Expected.read_back` predicts is not one. A held
-artefact named by its URN alone cannot be compared, and is expected refused.
+counts as a difference. The artefact compared is the one written for the
+target and read again (`_written.written`): the format leaves out what it
+has no place for, such as a metadata structure's 2.1 targets, and FMR never
+holds that. The held artefact is compared as the registry serves it, so a
+difference `Expected.read_back` predicts is not one. A held artefact named
+by its URN alone cannot be compared, and is expected refused.
 
 An agency scheme sent is expected accepted, or unchanged when the registry
 declares every agency it sends. An artefact that references a refused one,
@@ -50,10 +53,10 @@ from typing import TypeIs
 
 import attrs
 
-from sdmxlib.migration._agencies import FMR_ROOT_AGENCIES
 from sdmxlib.migration._fmr_stability import stable
-from sdmxlib.migration._types import Change, Expected, RuleEntry, registry_change
+from sdmxlib.migration._types import Change, Expected, RuleEntry, Target, registry_change
 from sdmxlib.migration._walk import fields
+from sdmxlib.migration._written import written
 from sdmxlib.model._order import agency_declarations, submission_order
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.collections import ItemList, SupportsId
@@ -142,7 +145,8 @@ def expected(
     held: Collection[str],
     content: Mapping[str, MaintainableArtefact],
     only: Collection[str] | None,
-    registry: str,
+    target: Target,
+    root: frozenset[str],
     whole: bool = False,
 ) -> dict[str, Expected]:
     """What FMR is expected to do with each artefact of *message* sent under ``append``, in the order sent.
@@ -156,8 +160,9 @@ def expected(
         content: The held artefacts whose content is known, as the registry
             serves them, by URN; each is held whether or not *held* names it.
         only: The URNs sent; None for every artefact.
-        registry: The FMR release (`Target.registry`), whose own
-            ``SDMX:AGENCIES`` declares its agencies.
+        target: The target the message is written for; each artefact is
+            compared with the held one as `written` gives it.
+        root: The agencies the FMR release's own ``SDMX:AGENCIES`` declares.
         whole: Whether the artefacts that are not agency schemes go as one
             message, as ``granularity="message"`` sends them.
     """
@@ -165,7 +170,8 @@ def expected(
         content={urn.upper(): artefact for urn, artefact in content.items()},
         declares=agency_declarations(message),
         sent={str(artefact_urn(a)) for a in message.all_artefacts()} if only is None else set(only),
-        root=FMR_ROOT_AGENCIES[registry],
+        root=root,
+        target=target,
     )
     for urn in (*held, *content):
         state.hold(SdmxUrn.parse(urn))
@@ -220,6 +226,7 @@ class _State:
         declares: Mapping[str, str],
         sent: set[str],
         root: frozenset[str],
+        target: Target,
     ) -> None:
         #: Every URN held, upper-cased as FMR holds an id.
         self.known: set[str] = {_agency_urn("SDMX", agency).upper() for agency in root}
@@ -234,6 +241,7 @@ class _State:
         #: An agency, as a maintainer spells it, to the message's scheme declaring it.
         self.declares = declares
         self.sent = sent
+        self.target = target
         #: What each artefact sent names in a reference to it.
         self.sending = [SdmxUrn.parse(urn) for urn in sent]
         self.hold(AgencyScheme.urn_for(agency="SDMX", id="AGENCIES", version="1.0"))
@@ -286,8 +294,12 @@ class _State:
                 "the held content was not given to compare"
             )
             return Expected(urn=first.urn, verdict="refused", rule=HELD, reason=reason)
-        unpredicted = (path for path in diff(artefact, held, ids=True) if not _predicted(path, first))
-        differs = next(unpredicted, None) or _reordered(artefact, held)
+        # The format leaves out what it has no place for, and FMR never holds that.
+        sent = written(artefact, self.target)
+        if sent is None:
+            return first
+        unpredicted = (path for path in diff(sent, held, ids=True) if not _predicted(path, first))
+        differs = next(unpredicted, None) or _reordered(sent, held)
         if differs is not None:
             reason = f"FMR holds it with other content, at {differs}, and under append refuses that"
             return Expected(urn=first.urn, verdict="refused", rule=HELD, reason=reason)
@@ -300,6 +312,9 @@ class _State:
         if urn not in self.known:
             return first
         held = self.content.get(urn)
+        sent = written(scheme, self.target)
+        if isinstance(sent, AgencyScheme):
+            scheme = sent
         if isinstance(held, AgencyScheme):
             declared = set(held.agencies.ids())
             adding = [agency for agency in scheme.agencies if agency.id not in declared]

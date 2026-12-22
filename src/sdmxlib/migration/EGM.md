@@ -38,7 +38,15 @@ and, for an FMR target, the FMR rules
   lists the keys of the findings a plan of the remediated source no longer
   has, found by planning it again with the inputs `plan` was given.
 - `Applied` (`_applied.py`) and `Fate` (`_types.py`): `Applied.message` is the migrated
-  message; `Applied.fates` holds a `Fate` per source artefact, in message
+  message and `Applied.target` the `Target` it was migrated for.
+  `Applied.written(urn)` gives the artefact of the message as the target's
+  format carries it (`_written.py`, GH-684): written alone as
+  `FmrRegistry.submit` sends it (`serialized`) and read again, None when the
+  format has no place for its class, and `ValueError` for a URN the message
+  does not hold. Invariant: `submit` and `written` write through the one
+  `serialized`, so the artefact compared with what a registry holds is the
+  artefact sent (`tests/unit/migration/test_migration_written.py`).
+  `Applied.fates` holds a `Fate` per source artefact, in message
   order, then per artefact sdmxlib added, by URN. A fate is `migrated` (its
   `new_urn` after every move is composed, perhaps unchanged), `omitted`
   (`rule` and `reason` from the `Change` or chosen `Option` with the `Omit`)
@@ -62,7 +70,8 @@ and, for an FMR target, the FMR rules
   inside it, and a normalised path raises `ValueError` (GH-538).
   Invariant: a `Change.path` spells a member as `sl.diff(..., ids=True)` does,
   through `model.diff.member_key` (`_walk.fields` and the rules that build a
-  path by hand), so each change FMR made to the recorded loads is covered
+  path by hand), a nested metadata attribute through its parents
+  (`attributes[VAR].children[VAR_NOTES]`, GH-684), so each change FMR made to the recorded loads is covered
   and each prediction covers one
   (`tests/integration/test_fmr_target.py`).
   Invariant: the source URNs are exactly the `migrated` and `omitted` fates,
@@ -152,11 +161,13 @@ and, for an FMR target, the FMR rules
   granularity="artefact")` (`_applied.py`, prediction in `_fmr_append.py`,
   GH-673, GH-674, GH-676, GH-677, GH-680, GH-681): an `Expected` for each
   artefact sent, in `submission_order`. `replace` answers as `expected`
-  does. `append`, for an FMR target (`Applied.registry`), walks the artefacts
-  sent one at a time from `held`, whose members are held artefacts as the
-  registry serves them, or their URNs. An artefact held with the content
-  sent is `unchanged`: `sl.diff` finds no difference `Expected.read_back`
-  does not predict, and every item list is in the same order.
+  does. `append`, for an FMR target (`Applied.target.registry`), walks the
+  artefacts sent one at a time from `held`, whose members are held artefacts
+  as the registry serves them, or their URNs. An artefact held with the
+  content sent is `unchanged`: between the artefact as written
+  (`Applied.written`) and the held one, `sl.diff` finds no difference
+  `Expected.read_back` does not predict, and every item list is in the same
+  order.
   `fmr.append-held` refuses an artefact held with other content, one held
   by URN alone, and every version of an artefact held at a stable version,
   from `held` or accepted earlier in the walk; `fmr.append-agency` refuses

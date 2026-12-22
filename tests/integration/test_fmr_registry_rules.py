@@ -11,18 +11,20 @@ the behaviour.
 import json
 from collections import Counter
 
+import attrs
 import httpx2
 import pytest
 from lxml import etree
 
 from sdmxlib.api.submit import results_of
 from sdmxlib.formats import parse
-from sdmxlib.migration import _fmr_append
+from sdmxlib.migration import Target, _fmr_append, plan
 from sdmxlib.migration._agencies import FMR_ROOT_AGENCIES
 from sdmxlib.migration._fmr_refusals import _repeated_concepts
 from sdmxlib.model.base import MaintainableArtefact
-from sdmxlib.model.diff import diff
+from sdmxlib.model.diff import diff, parse_path
 from sdmxlib.model.message import StructureMessage
+from sdmxlib.model.metadatastructure import MetadataTarget, TargetObject
 from sdmxlib.model.ref import Ref
 from sdmxlib.model.representation import Facet
 from tests.support.fmr_oracle import recordings
@@ -32,6 +34,7 @@ pytestmark = pytest.mark.integration
 registry_rules = pytest.importorskip("bench.fmr.registry_rules")
 
 _CASE = recordings("12.5.0") / "registry-rules"
+_TARGET = Target.fmr("12.5.0")
 
 
 def _outcome(step: str) -> dict[str, object]:
@@ -358,7 +361,8 @@ def test_the_append_prediction_agrees_with_fmr_at_every_recorded_step():
                 held=[_declared("AG")],
                 content=held,
                 only=None,
-                registry="fmr-12.5.0",
+                target=_TARGET,
+                root=FMR_ROOT_AGENCIES["fmr-12.5.0"],
                 whole=len(sent) > 1,
             )
             refused = dict.fromkeys(sent, "refused")
@@ -442,7 +446,8 @@ def test_the_root_agency_scheme_reads_back_as_the_append_prediction_covers():
         held=[_declared("AG"), _declared("AG_MD")],
         content={},
         only=None,
-        registry="fmr-12.5.0",
+        target=_TARGET,
+        root=FMR_ROOT_AGENCIES["fmr-12.5.0"],
     )[str(sent.urn)]
     differences = diff(sent, served, ids=True)
     uncovered = [path for path in differences if not predicted.covers(path)]
@@ -497,3 +502,49 @@ def test_an_artefact_of_an_agency_the_registry_does_not_declare_is_refused():
         "Could not resolve reference from structure Codelist 'AG_UNDECLARED:CL_MAINTAINED(1.0.0)' to structure "
         "Agency 'urn:sdmx:org.sdmx.infomodel.base.Agency=SDMX:AGENCIES(1.0).AG_UNDECLARED'"
     )
+
+
+_NESTED = "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_NEST(1.0.0)"
+_NESTED_CONCEPTS = "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_NEST(1.0.0)"
+
+
+def test_a_nested_metadata_attribute_is_served_changed_where_the_plan_says_by_its_path():
+    """Each difference between the nested structure sent and served is a read-back change, at `sl.diff`'s path."""
+    sent = _message("read-back-nested.xml")
+    served = _message("back/AG-ml30.xml").metadata_structures["AG:MSD_NEST"]
+    differences = diff(sent.metadata_structures["AG:MSD_NEST"], served, ids=True)
+    changes = [c for c in plan(sent, target=_TARGET).changes if c.urn == _NESTED and c.rule.startswith("fmr.")]
+    assert {parse_path(path)[1] for path in differences} == {change.path for change in changes}
+    assert Counter(change.rule for change in changes) == {
+        "fmr.monolingual": 4,
+        "fmr.bare-text-format": 4,
+        "fmr.min-occurs": 4,
+    }
+    # A parent and its child are served alike: each kind of change is half on a child.
+    assert Counter(".children[" in change.path for change in changes) == {True: 6, False: 6}
+    assert "attributes[PB0_U].children[CB0_U].min_occurs" in {change.path for change in changes}
+
+
+def test_append_takes_a_held_metadata_structure_sent_with_what_the_format_leaves_out():
+    """A metadata structure FMR holds is unchanged when it differs only by its 2.1 targets and the read-back."""
+    assert _outcome("nested-resend") == {"status": 200, "accepted": [], "refusal": None}
+    source = _message("read-back-nested.xml")
+    target = MetadataTarget(
+        id="T", target_objects=[TargetObject(id="F", kind="IdentifiableObjectTarget", object_type="Dataflow")]
+    )
+    msd = attrs.evolve(source.metadata_structures["AG:MSD_NEST"], targets=(target,))
+    served = _message("back/AG-ml30.xml")
+    held = [served.concept_schemes["AG:CS_NEST"], served.metadata_structures["AG:MSD_NEST"]]
+    applied = plan(StructureMessage.containing(*source.concept_schemes, msd), target=_TARGET).apply()
+    found = applied.expected_for(action="append", held=[*held, _declared("AG")])
+    assert {urn: expected.verdict for urn, expected in found.items()} == {
+        _NESTED_CONCEPTS: "unchanged",
+        _NESTED: "unchanged",
+    }
+    assert len(found[_NESTED].read_back) == 12
+    # The message's own artefact carries the targets, and the one written does not.
+    in_message = applied.message.metadata_structures["AG:MSD_NEST"]
+    written = applied.written(_NESTED)
+    assert isinstance(written, type(in_message))
+    assert (len(in_message.targets), len(written.targets)) == (1, 0)
+    assert "MetadataStructure.targets (length)" in diff(in_message, held[1], ids=True)
