@@ -57,6 +57,10 @@ will do before anything is sent:
   ``0..unbounded`` as ``1..unbounded``. Every other recorded bound, ``0..1``
   to ``2..5``, is served as sent when written as `Target.fmr` writes it,
   with ``maxOccurs`` stated: FMR reads an absent one as unbounded.
+
+FMR serves a metadata attribute nested in another as it serves a top-level
+one, and a change's path runs through the parents as `sl.diff` writes it:
+``attributes[VAR].children[VAR_NOTES].min_occurs``.
 - **fmr.unbounded-occurs** (change, no edit): FMR serves a DSD attribute's,
   a measure's and a concept's ``maxOccurs="unbounded"`` as absent, which
   reads as 1, and spells a bound of 1 the same way in SDMX-JSON 2.0: a
@@ -761,8 +765,8 @@ def _representations(msg: StructureMessage) -> Iterator[tuple[SdmxUrn[object], s
             yield urn, f"measures[{measure.id}].local_representation", measure.local_representation
     for msd in msg.metadata_structures:
         urn = _urn(msd)
-        for attribute in _every_attribute(msd.attributes):
-            yield urn, f"attributes[{attribute.id}].local_representation", attribute.local_representation
+        for path, attribute in _metadata_attributes(msd.attributes):
+            yield urn, f"{path}.local_representation", attribute.local_representation
     for scheme in msg.concept_schemes:
         urn = _urn(scheme)
         for concept in scheme.concepts:
@@ -772,14 +776,14 @@ def _representations(msg: StructureMessage) -> Iterator[tuple[SdmxUrn[object], s
 def _min_occurs(msg: StructureMessage) -> Iterator[Finding]:
     """`fmr.min-occurs`, for each metadata attribute FMR serves with a minimum of 1 for 0."""
     for msd in msg.metadata_structures:
-        for attribute in _every_attribute(msd.attributes):
+        for path, attribute in _metadata_attributes(msd.attributes):
             representation = attribute.local_representation
             served_bare = representation is None or (isinstance(representation, Facet) and _bare(representation))
             if served_bare and attribute.min_occurs == 0 and attribute.max_occurs is None:
                 yield Change(
                     rule="fmr.min-occurs",
                     urn=str(_urn(msd)),
-                    path=f"attributes[{attribute.id}].min_occurs",
+                    path=f"{path}.min_occurs",
                     before="0",
                     after="1",
                     reason="FMR serves a metadata attribute with no representation at 0..unbounded as 1..unbounded",
@@ -830,11 +834,17 @@ def _bare(facet: Facet) -> bool:
     )
 
 
-def _every_attribute(attributes: Iterable[MetadataAttribute]) -> Iterator[MetadataAttribute]:
-    """Each metadata attribute and, depth first, its children."""
+def _metadata_attributes(
+    attributes: Iterable[MetadataAttribute], path: str = "attributes"
+) -> Iterator[tuple[str, MetadataAttribute]]:
+    """Each metadata attribute and, depth first, its children, with its path as `sl.diff` writes it.
+
+    A child's path runs through its parents: ``attributes[VAR].children[VAR_NOTES]``.
+    """
     for attribute in attributes:
-        yield attribute
-        yield from _every_attribute(attribute.children)
+        where = f"{path}[{attribute.id}]"
+        yield where, attribute
+        yield from _metadata_attributes(attribute.children, f"{where}.children")
 
 
 def _id_case(msg: StructureMessage) -> Iterator[Finding]:

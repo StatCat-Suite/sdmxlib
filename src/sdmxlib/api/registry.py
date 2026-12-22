@@ -31,7 +31,6 @@ from sdmxlib.api.submit import (
     with_held,
 )
 from sdmxlib.formats import parse as _parse
-from sdmxlib.formats import serialize
 from sdmxlib.formats.data_format import DataFormat
 from sdmxlib.formats.gaps import dropped
 from sdmxlib.formats.sdmx_csv.reader import STRUCTURE_KINDS, parse_dataflow_id, peek_structure
@@ -40,6 +39,7 @@ from sdmxlib.formats.structure_format import StructureFormat
 from sdmxlib.local._scan import resolve_flow, scan_csv_into, scan_frame_into
 from sdmxlib.local.data_store import DuckDBDataStore, column_types
 from sdmxlib.local.registry import LocalRegistry
+from sdmxlib.migration._written import serialized
 from sdmxlib.model._binding import binding
 from sdmxlib.model._drift import validate_binding
 from sdmxlib.model._order import submission_order
@@ -1726,12 +1726,7 @@ class FmrRegistry(RestRegistry):
             gone = gone | {str(scheme.urn) for scheme in schemes}
         if granularity == "message":
             kept = [a for a in msg.all_artefacts() if str(artefact_urn(a)) not in gone]
-            body = serialize(
-                msg if whole and not results else StructureMessage.containing(*kept),
-                version=target.version,
-                validate=False,
-                stated_defaults=target.stated_defaults,
-            )
+            body = serialized(msg if whole and not results else StructureMessage.containing(*kept), target)
             response = self._client.post_structures(url, body, action=action)
             results.extend(results_of(response, [str(artefact_urn(a)) for a in kept]))
             return results
@@ -1744,12 +1739,7 @@ class FmrRegistry(RestRegistry):
         self, artefact: SupportsUrn, url: str, target: migration.Target, action: str
     ) -> tuple[SubmissionResult, ...]:
         """Send *artefact* alone under *action*, for the registry's verdict on it."""
-        body = serialize(
-            StructureMessage.containing(artefact),
-            version=target.version,
-            validate=False,
-            stated_defaults=target.stated_defaults,
-        )
+        body = serialized(StructureMessage.containing(artefact), target)
         response = self._client.post_structures(url, body, action=action)
         return results_of(response, [str(artefact_urn(artefact))])
 

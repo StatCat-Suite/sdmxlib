@@ -61,7 +61,8 @@ through `RestRegistry.query` (structures) and `RestRegistry.obs`
   artefact alone in `model._order.submission_order` (or the message whole),
   or only the artefacts `only` names, in the same order (GH-625), to the
   submission URL, derived from a `/ws/public/` endpoint or given as
-  `submit_url=`, and returns a `SubmissionReport`. Under `action="append"`
+  `submit_url=`, and returns a `SubmissionReport`. Each document is written
+  by `migration._written.serialized`, which `Applied.written` reads back. Under `action="append"`
   each agency scheme sent goes first and alone (GH-674): one the registry
   lacks is appended, and one it holds is read from the registry, past the
   session cache, and sent under `REPLACE` as `submit.merged` makes it, or

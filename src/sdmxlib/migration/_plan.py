@@ -225,7 +225,7 @@ class Plan:
             message=migrated,
             fates=fates,
             expected=self._expected(migrated, fates, given, settled),
-            registry=self.target.registry,
+            target=self.target,
         )
 
     def remediate(self, answers: Mapping[str, str] | None = None, *, partial: bool = False) -> Remediation:

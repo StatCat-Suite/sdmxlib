@@ -398,7 +398,11 @@ load from what the registry holds. `held` takes each held artefact as the
 registry serves it, or its URN:
 
 - An artefact FMR holds as it is sent is `unchanged`, which is also what
-  `SubmissionResult.status` says. FMR counts every difference as other
+  `SubmissionResult.status` says. The artefact sent is the one
+  `applied.written(urn)` gives: SDMX 3.0 has no place for a 2.1 metadata
+  structure's targets, so the message's own artefact carries them and the
+  one written does not
+  ([GH-684](https://github.com/StatCat-Suite/sdmxlib/issues/684)). FMR counts every difference as other
   content: a name, a description, an annotation, an item or the order of
   items. An artefact held with other content is refused as
   `fmr.append-held`, and the reason names the first field that differs. So
@@ -463,11 +467,12 @@ back with `legacy_is_final`, which the 3.0 artefact sent did not carry:
 
 ```python
 fmr_v2_url = "https://fmr.example.org/sdmx/v2"
-sent = migrated.codelists[0]
+urn = str(sl.artefact_urn(migrated.codelists[0]))
+sent = applied.written(urn)
 with sl.FmrRegistry(fmr_v2_url, api="3.0", auth=("user", "password")) as fmr:
-    served = fmr.get(sl.artefact_urn(sent))
+    served = fmr.get(sl.SdmxUrn.parse(urn))
 changed = sl.diff(sent, served, ids=True)
-unexpected = [path for path in changed if not applied.expected[str(sl.artefact_urn(sent))].covers(path)]
+unexpected = [path for path in changed if not applied.expected[urn].covers(path)]
 ```
 
 With `ids=True` each path names the item it is on, as

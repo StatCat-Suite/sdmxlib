@@ -1261,6 +1261,11 @@
     "refusal": null,
     "status": 200
   },
+  "nested-resend": {
+    "accepted": [],
+    "refusal": null,
+    "status": 200
+  },
   "probe-items": {
     "accepted": [
       "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_PROBE(1.0.0)",
@@ -1456,6 +1461,14 @@
       "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_ML(1.0.0)",
       "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_ML(1.0.0)",
       "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_ML(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "read-back-nested": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_NEST(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_NEST(1.0.0)"
     ],
     "refusal": null,
     "status": 200
