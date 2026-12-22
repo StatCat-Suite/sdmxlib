@@ -157,15 +157,15 @@ against requirements 1–3 and a lifecycle:
 
 | Cache | Where | Single-flight | Bound | Cleared by |
 | --- | --- | --- | --- | --- |
-| `RestRegistry._fetched` | `api/registry.py` | yes, `SingleFlight` | `fetch_cache_size` keys, FIFO | the registry instance; a data fetch that overwrites a dataflow's table evicts the earlier question |
+| `RestRegistry._fetched` | `api/registry.py` | yes, `SingleFlight` | `fetch_cache_size` keys, FIFO | the registry instance; a data fetch that overwrites a dataflow's table evicts the earlier question; `FmrRegistry.submit` clears it |
 | `storage._parsed.parsed` (SQL text → parsed `Statement`) | `storage/_parsed.py` | yes, `SingleFlight` | `MAX_TEXTS` (256) texts | never; a module global, keyed on immutable SQL text |
 | `FIFOCache` (the resolver cache) | `local/_caches.py` | **no**: lock-free hits, locked inserts; two threads that miss one URN both read it | `resolve_cache_items` items, FIFO | every write (`add`, `drop`, a transaction) and `clear_resolve_cache()` |
 | `CallScopedMemo` | `local/_caches.py` | per call, so no sharing | none; lives for one call | end of the call, promoting into `FIFOCache` |
 | `LazyCodelist._code_map_cache` | `storage/lazy.py` | double-checked lock, one lock per instance across all languages | languages asked for | the instance's lifetime |
 | `SchemaInspector`'s column, key-count and partition caches | `local/sql.py` | one lock per inspector | tables described | `invalidate` / `invalidate_all` on a lake write |
 | `SdmxClient._freshness` | `api/client.py` | locked writes, not single-flight | `freshness_size`, FIFO | `forget_freshness` |
-| `RestRegistry._settled` (`latest` → pinned) | `api/registry.py` | no; `_settled_lock` guards the insert, the eviction and `_forget`, and reads take no lock | 256, FIFO | `_forget` |
-| `RestRegistry._refused` (by class, agency and id, then URN) | `api/registry.py` | no lock; reads take a snapshot of one artefact's refusals | one entry per refused artefact, as the registry's accepted artefacts are unbounded (GH-575) | the registry instance |
+| `RestRegistry._settled` (`latest` → pinned) | `api/registry.py` | no; `_settled_lock` guards the insert, the eviction and `_forget`, and reads take no lock | 256, FIFO | `_forget`; `FmrRegistry.submit` clears it |
+| `RestRegistry._refused` (by class, agency and id, then URN) | `api/registry.py` | no lock; reads take a snapshot of one artefact's refusals | one entry per refused artefact, as the registry's accepted artefacts are unbounded (GH-575) | the registry instance; `FmrRegistry.submit` empties it |
 | `functools.cache` / `lru_cache` | 22 sites in 12 modules, among them `api/federated.py` (unbounded), `model/urn.py` and `local/_resolution.py` (512 each), and 8 in `model/_refshape.py` | n/a; pure functions of immutable input, except the two below | per site | never |
 | `model/_items._subclasses` and `_owner_map` | `model/_items.py` | n/a | `_subclasses` holds 1, keyed on a counter of subclass definitions; `_owner_map` holds one map per class tuple `_subclasses` returns | never; a new subclass definition adds a key |
 | `SdmxUrn._str_cache` (the URN's string) | `model/urn.py` | n/a; per instance, a pure function of the frozen fields | one string | the instance's lifetime |
