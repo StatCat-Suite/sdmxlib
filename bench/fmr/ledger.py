@@ -60,6 +60,13 @@ def _el(*names: str) -> str:
 
 _L = "local-name()"
 
+#: A local representation FMR refuses on a presentational metadata attribute:
+#: a codelist, or a text format with a type other than String or with a facet.
+_PRESENTED = (
+    f"*[{_L}='Enumeration'] or *[{_L}='TextFormat']"
+    f"[(@textType and @textType!='String') or @*[{_L}!='textType' and {_L}!='isMultiLingual'] or *]"
+)
+
 
 def _both(document: Document, xpath: str, kind: Kind, reason: str) -> tuple[Adjustment, Adjustment]:
     """The same adjustment for 2.1 and 3.0, where FMR's two readers refuse alike."""
@@ -91,10 +98,11 @@ ADJUSTMENTS: tuple[Adjustment, ...] = (
     # Rules FMR enforces that neither the XSD nor the IM states.
     *_both(
         "maximal",
-        _el("MetadataAttribute") + f"[@isPresentational='true']/*[{_L}='LocalRepresentation']",
+        _el("MetadataAttribute") + f"[@isPresentational='true']/*[{_L}='LocalRepresentation'][{_PRESENTED}]",
         "fmr-rule",
-        "FMR: 'presentational so can not have coded representation'. IM 7.3.4.2 says only that no value is "
-        "expected for one; the maximal attribute sets both",
+        "FMR: 'presentational so can not have coded representation', and 'can not define a Text Format' for one "
+        "that says more than String. IM 7.3.4.2 says only that no value is expected for one; the maximal "
+        "attribute sets both",
     ),
     *_both(
         "maximal",

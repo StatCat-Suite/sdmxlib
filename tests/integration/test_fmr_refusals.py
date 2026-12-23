@@ -8,6 +8,8 @@ product's table to that ledger: the same XPaths, matched in the same
 documents, and gone once the plan strips them.
 """
 
+import json
+
 import pytest
 from lxml import etree
 
@@ -15,6 +17,7 @@ import sdmxlib as sl
 from sdmxlib.migration._fmr_refusals import DUPLICATE_MAPS, REFUSALS, _duplicate_maps, _written
 from sdmxlib.model.mapping import StructureMap
 from tests.support import maximal, shapes
+from tests.support.fmr_oracle import recordings
 
 pytestmark = pytest.mark.integration
 
@@ -118,3 +121,31 @@ def test_every_fmr_option_that_omits_takes_the_referrers_and_no_other_rule_does(
     ]
     assert {own for own, _ in omits} == {True, False}
     assert all(own == referrers for own, referrers in omits)
+
+
+_RULES = recordings("12.5.0") / "registry-rules"
+
+
+def _presentational() -> dict[str, str | None]:
+    """Each presentational probe with FMR's refusal of it, or None where FMR took it."""
+    outcomes: dict[str, dict[str, str | None]] = json.loads((_RULES / "outcomes.json").read_text())
+    return {step: found["refusal"] for step, found in outcomes.items() if step.startswith("msd-presentational-")}
+
+
+@pytest.mark.parametrize("step", sorted(_presentational()))
+def test_a_presentational_attribute_is_asked_about_exactly_when_fmr_refused_its_representation(step: str):
+    sent = sl.parse((_RULES / f"{step}.xml").read_bytes())
+    assert isinstance(sent, sl.StructureMessage)
+    plan = sl.migration.plan(sent, target=_TARGET)
+    asked = [q for q in plan.questions if q.rule == "fmr.presentational-representation"]
+    assert bool(asked) == (_presentational()[step] is not None)
+    if asked:
+        (question,) = asked
+        (structure,) = plan.apply({question.key: "strip"}, partial=True).message.metadata_structures
+        (attribute,) = structure.attributes
+        assert (attribute.is_presentational, attribute.local_representation) == (True, None)
+
+
+def test_the_presentational_probes_hold_representations_fmr_took_and_refused():
+    taken = sorted(step.removeprefix("msd-presentational-") for step, why in _presentational().items() if why is None)
+    assert (taken, len(_presentational())) == (["multilingual", "none", "text"], 6)

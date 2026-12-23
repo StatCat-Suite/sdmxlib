@@ -412,6 +412,10 @@ and, for an FMR target, the FMR rules
 - `tests/integration/test_fmr_refusals.py`: the refusal table equal to the
   ledger's 3.0 adjustments for 12.5.0, each fixture matching exactly its
   ledger adjustments, and nothing the ledger removed left once stripped.
+  `fmr.presentational-representation` asks exactly where FMR refused a
+  recorded `msd-presentational-*` probe: a codelist, or a text format with
+  a facet or a type other than String. FMR takes a plain String text
+  format there.
 - `tests/unit/migration/test_migration_fmr_constraints.py`: when
   `fmr.constraint-content` offers `rewrite`, and what it rewrites to.
 - `tests/integration/test_fmr_target.py`: every change FMR made to the

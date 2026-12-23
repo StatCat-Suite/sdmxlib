@@ -9,7 +9,7 @@
     "accepted": [],
     "refusal": "Error while creating structure: urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD(1.0)\nStructure Fails Validation: urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataAttribute=AG:MSD(1.0).MA\nMetadata Attribute 'MA' is presentational so can not have coded representation",
     "status": 400,
-    "xpath": "//*[local-name()='MetadataAttribute'][@isPresentational='true']/*[local-name()='LocalRepresentation']"
+    "xpath": "//*[local-name()='MetadataAttribute'][@isPresentational='true']/*[local-name()='LocalRepresentation'][*[local-name()='Enumeration'] or *[local-name()='TextFormat'][(@textType and @textType!='String') or @*[local-name()!='textType' and local-name()!='isMultiLingual'] or *]]"
   },
   {
     "accepted": [],

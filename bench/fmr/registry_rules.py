@@ -1803,6 +1803,41 @@ def _concept_steps() -> list[tuple[str, str, bytes]]:
     ]
 
 
+#: The representation each presentational probe gives its presentational attribute.
+PRESENTATIONAL: dict[str, Callable[[], Facet | Ref[Codelist] | None]] = {
+    "none": lambda: None,
+    "text": lambda: Facet(type="String"),
+    "multilingual": lambda: Facet(type="String", is_multilingual=True),
+    "length": lambda: Facet(type="String", max_length=10),
+    "integer": lambda: Facet(type="Integer"),
+    "codelist": _probe_codelist,
+}
+
+
+def _presentational_steps() -> list[tuple[str, str, bytes]]:
+    """A metadata structure with a presentational attribute, one per representation of `PRESENTATIONAL`."""
+    found: list[tuple[str, str, bytes]] = []
+    for probe, representation in PRESENTATIONAL.items():
+        structure = MetadataStructure(
+            id=f"MSD_PRESENTATIONAL_{probe.upper()}",
+            maintainer=_AGENCY,
+            version="1.0.0",
+            name={"en": "probe"},
+            attributes=[
+                MetadataAttribute(
+                    id="PM",
+                    concept=_probe_concept("PM"),
+                    local_representation=representation(),
+                    max_occurs=1,
+                    is_presentational=True,
+                )
+            ],
+        )
+        sent = _sent(StructureMessage(metadata_structures=[structure]), validate=False)
+        found.append((f"msd-presentational-{probe}", "REPLACE", sent))
+    return found
+
+
 def append_steps() -> list[tuple[str, str, bytes]]:
     """Each step of the append and agency scheme probes: its name, its ``ACTION`` and its document, in order.
 
@@ -1902,6 +1937,7 @@ def append_steps() -> list[tuple[str, str, bytes]]:
         ("append-REFERENCE-unresolved", append, _sent(StructureMessage(concept_schemes=[unresolved]))),
         ("append-AGENCY-scheme-undeclared", append, _sent(StructureMessage(agency_schemes=[sub_scheme]))),
         *_concept_steps(),
+        *_presentational_steps(),
         # The nested metadata structure `steps` loaded, sent again as it was.
         ("nested-resend", append, _sent(_nested())),
         # SDMX:AGENCIES, which the setup has replaced, sent under APPEND; and
