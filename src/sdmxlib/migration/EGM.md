@@ -160,7 +160,9 @@ and, for an FMR target, the FMR rules
   `version.semantic-clash`'s `bump` to the next major version the artefact
   has none at when FMR would refuse the next minor one, or the version
   after it, GH-687. A final legacy `X.Y` whose `X.Y.0` the message holds is
-  the clash question's and is in no run),
+  the clash question's and is in no run, and neither is a major-0 version,
+  which FMR does not judge. A component's representation is compared as
+  FMR holds it, a bare String as none and whatever its multilinguality),
   `fmr.id-case-clash`
   (blocked),
   `fmr.related-dimensions`, `fmr.related-measures`, `fmr.monolingual`,
@@ -174,8 +176,15 @@ and, for an FMR target, the FMR rules
   with `held` given (`_fmr_replace.py`, GH-692), a stable version lower
   than the highest stable version held of the artefact in the same major,
   from `held` or accepted earlier in the load, is refused as
-  `fmr.lower-version`, and what references it follows; a draft, a major-0
-  or a legacy `X.Y` version is neither refused nor counted as held.
+  `fmr.lower-version`. One numbered below the step its change needs from
+  the highest stable version held below it, of any major, is refused as
+  `fmr.version-increment` (GH-694); that takes the held artefact with its
+  content, and one named by URN alone is not judged against. What
+  references a refused version follows it. A draft, a major-0 or a legacy
+  `X.Y` version is neither refused nor counted as held. FMR does not judge
+  the versions of one message against each other, and a version
+  `Applied.expected` gives as refused stays refused under
+  `granularity="message"`.
   `append`, for an FMR target (`Applied.target.registry`), walks the
   artefacts sent one at a time from `held`, whose members are held artefacts
   as the registry serves them, or their URNs. An artefact held with the
@@ -424,6 +433,10 @@ and, for an FMR target, the FMR rules
   `tests/integration/test_fmr_target.py` holding the version each
   `renumber` moves to against the one FMR named at every patch and concept
   probe.
+- `tests/integration/test_fmr_held_step.py`: each later version the
+  recorder sent alone, judged against the earlier versions as FMR served
+  them, and the `held-step-*` probes, each expected refused exactly where
+  FMR refused it and at the version FMR named.
 - `tests/integration/test_fmr_lower_version.py`: `fmr.lower-version`
   expected exactly where FMR refused a version sent to a registry holding
   others, over the recorded `lower-version-*` steps; and

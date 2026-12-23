@@ -157,7 +157,10 @@ class Applied:
         Under ``replace`` FMR refuses a stable version lower than the
         highest stable version it holds of the artefact in the same major,
         from *held* or accepted earlier in the same load
-        (``fmr.lower-version``), and what references it follows.
+        (``fmr.lower-version``), and one numbered below the step its
+        change needs from the highest stable version held below it
+        (``fmr.version-increment``), which takes that artefact in *held*
+        with its content. What references a refused version follows it.
 
         Under ``replace`` FMR also keeps the agencies its own ``SDMX:AGENCIES``
         declares, so the scheme sent reads back with them
@@ -224,7 +227,10 @@ class Applied:
         }
         if root is not None:
             names = {str(artefact_urn(h) if isinstance(h, MaintainableArtefact) else h) for h in held}
-            found = _fmr_replace.expected(self.message, self.expected, held=names, only=wanted, whole=whole)
+            content = [h for h in held if isinstance(h, MaintainableArtefact)]
+            found = _fmr_replace.expected(
+                self.message, self.expected, held=names, content=content, only=wanted, whole=whole
+            )
             found.update(self._root_kept(found, [h for h in held if isinstance(h, AgencyScheme)]))
         return _fmr_append.as_one_message(found) if whole else found
 

@@ -123,6 +123,7 @@ import attrs
 from attrs import field, frozen
 
 from sdmxlib.migration import _fmr_constraints, _fmr_details, _fmr_metadata, _fmr_time
+from sdmxlib.migration._fmr_stability import stable
 from sdmxlib.migration._types import (
     Blocked,
     Change,
@@ -406,7 +407,8 @@ def _runs(shaped: Iterable[tuple[MaintainableArtefact, _Shape]]) -> dict[_Identi
         identity = (artefact.sdmx_class, artefact.agency_id, artefact.id)
         numbered.setdefault(identity, set()).add(artefact.version)
         semantic = _final_semantic(artefact)
-        if semantic is None:
+        # FMR judges no major-0 version and judges none against one.
+        if semantic is None or semantic.startswith("0."):
             held.setdefault(identity, set()).add(artefact.version)
         else:
             finals.setdefault(identity, []).append(_Final(artefact, semantic, shape))
@@ -431,6 +433,41 @@ def _judged(shaped: Iterable[tuple[MaintainableArtefact, _Shape]]) -> Iterator[F
         finding = _increment_run(list(run.finals), run.held)
         if finding is not None:
             yield finding
+
+
+def stable_shapes(msg: StructureMessage) -> dict[str, _Final]:
+    """Each artefact of *msg* FMR judges by its version's step, at a stable version, by its URN as text.
+
+    The versions are the message's own, so a legacy ``X.Y`` and a major-0
+    version, which FMR neither judges nor judges against, are left out.
+    """
+    shaped = (
+        *_item_shaped(msg),
+        *_concept_shaped(msg, {}, ()),
+        *_structure_shaped(msg, {}, ()),
+        *_flow_shaped(msg, {}, ()),
+        *_agreement_shaped(msg, {}, ()),
+    )
+    return {
+        str(_urn(artefact)): _Final(artefact, artefact.version, shape)
+        for artefact, shape in shaped
+        if stable(artefact.version)
+    }
+
+
+def short_after(before: _Final, after: _Final) -> str | None:
+    """Why FMR refuses *after* sent to a registry that holds *before*, or None when it takes it.
+
+    Args:
+        before: The highest stable version the registry holds below *after*.
+        after: The stable version sent.
+    """
+    step = _step(before, after)
+    if step is None:
+        return None
+    did = _did(after.artefact, step, before.version)
+    refused = _refused_for(after.artefact, step)
+    return f"it {did}, which FMR holds, and FMR refuses a version that {refused} short of {step.expected}"
 
 
 def _step(before: _Final, after: _Final) -> _Step | None:
@@ -524,7 +561,7 @@ def _concept_shaped(
 
 
 def _represented(value: object, versions: Mapping[str, str], parts: int) -> str:
-    """A concept's core representation as FMR compares it: a bare String is none, whatever its multilinguality."""
+    """A representation as FMR holds and compares it: a bare String is none, whatever its multilinguality."""
     if isinstance(value, Facet):
         return "None" if _bare(value) else repr(attrs.evolve(value, is_multilingual=True))
     return _referenced(value, versions, parts)
@@ -718,13 +755,13 @@ def _dsd_shape(dsd: DataStructure, versions: Mapping[str, str], parts: int) -> d
     for dimension in dimensions:
         own = dimension.local_representation if isinstance(dimension, Dimension) else dimension.representation
         shape[f"dimension {dimension.id}"] = (
-            f"{_referenced(dimension.concept, versions, parts)} {_referenced(own, versions, parts)}"
+            f"{_referenced(dimension.concept, versions, parts)} {_represented(own, versions, parts)}"
         )
     for attribute in dsd.attributes:
         shape[f"attribute {attribute.id}"] = " ".join(
             (
                 _referenced(attribute.concept, versions, parts),
-                _referenced(attribute.local_representation, versions, parts),
+                _represented(attribute.local_representation, versions, parts),
                 attribute.usage.value,
                 str(attribute.attachment),
                 ",".join(sorted(attribute.related_dimensions or ())),
@@ -733,7 +770,7 @@ def _dsd_shape(dsd: DataStructure, versions: Mapping[str, str], parts: int) -> d
         )
     for measure in dsd.measures:
         concept = _referenced(measure.concept, versions, parts)
-        shape[f"measure {measure.id}"] = f"{concept} {_referenced(measure.local_representation, versions, parts)}"
+        shape[f"measure {measure.id}"] = f"{concept} {_represented(measure.local_representation, versions, parts)}"
     for kind, components in (("attributes", dsd.attributes), ("measures", dsd.measures)):
         mandatory = sorted(c.id for c in components if c.usage is AttributeUsage.MANDATORY)
         shape[f"mandatory {kind}"] = ", ".join(mandatory)
@@ -747,7 +784,7 @@ def _msd_facts(
     for attribute in attributes:
         path = f"{prefix}{attribute.id}"
         concept = _referenced(attribute.concept, versions, parts)
-        yield f"attribute {path}", f"{concept} {_referenced(attribute.local_representation, versions, parts)}"
+        yield f"attribute {path}", f"{concept} {_represented(attribute.local_representation, versions, parts)}"
         yield from _msd_facts(attribute.children, f"{path}.", versions, parts)
 
 
