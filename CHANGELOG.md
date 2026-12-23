@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.104.0] - 2026-12-23
+
+### Breaking Changes
+
+- **migration**: Predict FMR's version steps, reserved TIME_PERIOD id, unresolved constraint codes and kept root agencies (GH-687, GH-688)
+
 ## [0.103.0] - 2026-12-22
 
 ### Breaking Changes
