@@ -116,7 +116,13 @@ needs. A version that removes an item or a component, or changes one
 incompatibly, needs the next major. A version that adds one, or references
 something at a new minor version, needs the next minor, so `1.0.3` cannot
 add a code to `1.0.0`. A patch version may change names, descriptions,
-annotations and the order of items. `fmr.version-increment` asks once per
+annotations and the order of items. Occurrences count too
+([GH-700](https://github.com/StatCat-Suite/sdmxlib/issues/700)): a metadata
+attribute whose bounded `max_occurs` rises needs the next minor, and one
+whose maximum falls, or moves to or from unbounded, needs the next major, as
+does one made presentational. A data attribute or a concept needs the next
+major when its `min_occurs` moves to or from 0, or its `max_occurs` moves
+between 1 and a higher bound. `fmr.version-increment` asks once per
 artefact: `renumber` (recommended) moves each such version to the step it
 needs, with the versions after it and every reference following,
 `omit-earlier` leaves out the versions before the last such change, with

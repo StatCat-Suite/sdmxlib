@@ -171,7 +171,13 @@ and, for an FMR target, the FMR rules
   after it, GH-687. A final legacy `X.Y` whose `X.Y.0` the message holds is
   the clash question's and is in no run, and neither is a major-0 version,
   which FMR does not judge. A component's representation is compared as
-  FMR holds it, a bare String as none and whatever its multilinguality),
+  FMR holds it, a bare String as none and whatever its multilinguality.
+  A data attribute's and a concept's occurrences count by whether the
+  minimum is 0 and whether a bounded maximum is above 1. A metadata
+  attribute's bounded maximum is a ceiling (`_Shape.ceilings`): raised it
+  needs the next minor, and lowered, or moved to or from unbounded, the
+  next major, as `is_presentational` changing does; its minimum does not
+  count, GH-700),
   `fmr.id-case-clash`
   (blocked),
   `fmr.related-dimensions`, `fmr.related-measures`, `fmr.monolingual`,

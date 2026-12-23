@@ -378,9 +378,19 @@ DSD_CHANGES: dict[str, Callable[[DataStructure], DataStructure]] = {
     "attribute-attachment": lambda d: attrs.evolve(d, attributes=[_attribute("PA", related="P2")]),
     "measure-type": lambda d: attrs.evolve(d, measures=[_measure("PO", "String"), d.measures["PN"]]),
     "removes-measure": lambda d: attrs.evolve(d, measures=[d.measures["PO"]]),
+    "attribute-repeatable": lambda d: attrs.evolve(d, attributes=[attrs.evolve(_attribute("PA"), max_occurs=3)]),
+    "attribute-max-unbounded": lambda d: attrs.evolve(d, attributes=[attrs.evolve(_attribute("PA"), max_occurs=None)]),
+    "attribute-min-occurs": lambda d: attrs.evolve(d, attributes=[attrs.evolve(_attribute("PA"), min_occurs=0)]),
+    "measure-repeatable": lambda d: attrs.evolve(
+        d, measures=[attrs.evolve(d.measures["PO"], max_occurs=3), d.measures["PN"]]
+    ),
     "name": lambda d: attrs.evolve(d, name={"en": "probe renamed"}),
     "annotation": lambda d: attrs.evolve(d, annotations=Annotations([Annotation(id="NOTE", text={"en": "a note"})])),
 }
+
+
+#: The maximum occurrences of ``PN`` a probe's MSD starts from, where it is other than 1.
+MSD_MAXIMA: dict[str, int | None] = {"attribute-max-lowered": 3, "attribute-max-bounded": None}
 
 
 def _probe_msd(probe: str, version: str) -> MetadataStructure:
@@ -390,10 +400,20 @@ def _probe_msd(probe: str, version: str) -> MetadataStructure:
         version=version,
         name={"en": "probe"},
         attributes=[
-            MetadataAttribute(id=a, concept=_probe_concept(a), local_representation=Facet(type="String"), max_occurs=1)
+            MetadataAttribute(
+                id=a,
+                concept=_probe_concept(a),
+                local_representation=Facet(type="String"),
+                max_occurs=MSD_MAXIMA.get(probe, 1) if a == "PN" else 1,
+            )
             for a in ("PM", "PN")
         ],
     )
+
+
+def _with_pn(msd: MetadataStructure, change: Callable[[MetadataAttribute], MetadataAttribute]) -> MetadataStructure:
+    """*msd* with *change* made to its attribute ``PN``."""
+    return attrs.evolve(msd, attributes=[msd.attributes["PM"], change(msd.attributes["PN"])])
 
 
 #: Each change a later MSD version makes to the one before, one per probe.
@@ -429,6 +449,17 @@ MSD_CHANGES: dict[str, Callable[[MetadataStructure], MetadataStructure]] = {
                 id="PN", concept=_probe_concept("PN"), local_representation=Facet(type="Integer"), max_occurs=1
             ),
         ],
+    ),
+    "attribute-max-raised": lambda m: _with_pn(m, lambda a: attrs.evolve(a, max_occurs=3)),
+    "attribute-max-unbounded": lambda m: _with_pn(m, lambda a: attrs.evolve(a, max_occurs=None)),
+    "attribute-max-lowered": lambda m: _with_pn(m, lambda a: attrs.evolve(a, max_occurs=1)),
+    "attribute-max-bounded": lambda m: _with_pn(m, lambda a: attrs.evolve(a, max_occurs=1)),
+    "attribute-min-occurs": lambda m: _with_pn(m, lambda a: attrs.evolve(a, min_occurs=1)),
+    "attribute-text-dropped": lambda m: _with_pn(m, lambda a: attrs.evolve(a, local_representation=None)),
+    # Without its text format, which the probe above shows FMR does not compare: the refusals
+    # ledger records FMR refusing a presentational attribute for a representation.
+    "attribute-presentational": lambda m: _with_pn(
+        m, lambda a: attrs.evolve(a, is_presentational=True, local_representation=None)
     ),
     "name": lambda m: attrs.evolve(m, name={"en": "probe renamed"}),
 }
@@ -690,6 +721,18 @@ CONCEPT_CHANGES: dict[str, tuple[Concept, Concept]] = {
     "codelist-major": (
         attrs.evolve(_A, core_representation=_probe_codelist()),
         attrs.evolve(_A, core_representation=_probe_codelist("CL_PROBE", "2.0.0")),
+    ),
+    "repeatable": (
+        attrs.evolve(_A, core_representation=Facet(type="String")),
+        attrs.evolve(_A, core_representation=Facet(type="String"), max_occurs=3),
+    ),
+    "max-unbounded": (
+        attrs.evolve(_A, core_representation=Facet(type="String")),
+        attrs.evolve(_A, core_representation=Facet(type="String"), max_occurs=None),
+    ),
+    "min-occurs": (
+        attrs.evolve(_A, core_representation=Facet(type="String")),
+        attrs.evolve(_A, core_representation=Facet(type="String"), min_occurs=0),
     ),
     "parent": (_A, attrs.evolve(_A, parent_id="B")),
     "name": (_A, attrs.evolve(_A, name={"en": "renamed"})),

@@ -114,9 +114,9 @@ def test_the_steps_hold_refusals_at_each_step_and_acceptances():
         "taken" if refusal is None else "major" if str(refusal).endswith(".0.0") else "minor"
         for refusal in (_OUTCOMES[step]["refusal"] for step in (*_CHAINS, *_PROBES))
     )
-    assert len(_CHAINS) == 151
+    assert len(_CHAINS) == 190
     assert len(_PROBES) == 12
-    assert named == {"taken": 92, "minor": 16, "major": 55}
+    assert named == {"taken": 114, "minor": 17, "major": 71}
 
 
 def test_held_content_named_by_urn_alone_is_not_judged_against():

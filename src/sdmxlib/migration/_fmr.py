@@ -32,13 +32,20 @@ will do before anything is sent:
   - a concept scheme (`scheme_findings`): a concept removed, or one whose
     parent or core representation changes, needs the next major, and a
     concept added the next minor. A representation is compared as FMR holds
-    it: a bare String is none, and ``isMultiLingual`` does not count;
+    it: a bare String is none, and ``isMultiLingual`` does not count. Its
+    occurrences count as a data attribute's do, below;
   - a DSD and an MSD (`structure_findings`): a DSD may add an optional
     attribute or measure, and an MSD any attribute, at the next minor;
     neither may remove a component or change one's concept or
     representation short of the next major, and a DSD may not change its
     dimensions, add a mandatory attribute or measure, or change an
-    attribute's usage or attachment;
+    attribute's usage or attachment. A data attribute's occurrences count
+    by whether its minimum is 0 and whether its bounded maximum is above 1,
+    FMR reading an unbounded one as 1: either changing needs the next
+    major, a measure's do not count. A metadata attribute's maximum needs
+    the next minor when a bounded one rises, and the next major when it
+    falls or moves to or from unbounded, as making the attribute
+    presentational or reported does; its minimum does not count;
   - a dataflow and a metadataflow by the structure each references, a
     provision agreement by its dataflow, and a metadata provision agreement
     by its metadataflow (`flow_findings`, `agreement_findings`).
@@ -346,10 +353,14 @@ class _Shape:
         minor: Each fact that can hold a reference, to its value with the
             reference at its minor version. A later version short of the
             next minor keeps each value.
+        ceilings: Each fact with a bounded maximum number of occurrences,
+            to that maximum. A later version short of the next major lowers
+            none, and one short of the next minor raises none.
     """
 
     facts: Mapping[str, str]
     minor: Mapping[str, str] = field(factory=dict)
+    ceilings: Mapping[str, int] = field(factory=dict)
 
 
 @frozen
@@ -369,13 +380,14 @@ class _Step:
         tier: The part of the version the change needs moved.
         expected: The lowest version FMR takes it at.
         cause: What it does: ``removes`` a fact, ``changes`` one, ``adds``
-            one, or ``moves`` a reference to a new minor version.
+            one, ``moves`` a reference to a new minor version, or ``raises``
+            a maximum number of occurrences.
         facts: The facts it does that to, sorted.
     """
 
     tier: Literal["major", "minor"]
     expected: str
-    cause: Literal["removes", "changes", "adds", "moves"]
+    cause: Literal["removes", "changes", "adds", "moves", "raises"]
     facts: tuple[str, ...]
 
 
@@ -476,6 +488,7 @@ def _step(before: _Final, after: _Final) -> _Step | None:
     old, new = before.shape, after.shape
     removed = [fact for fact in old.facts if fact not in new.facts]
     changed = [fact for fact, value in old.facts.items() if fact in new.facts and new.facts[fact] != value]
+    changed.extend(fact for fact, top in old.ceilings.items() if new.ceilings.get(fact, top) < top)
     if removed or changed:
         cause: Literal["removes", "changes"] = "changes" if changed else "removes"
         step = _Step("major", _major_after(before.version), cause, tuple(sorted([*removed, *changed])))
@@ -486,6 +499,8 @@ def _step(before: _Final, after: _Final) -> _Step | None:
             step = _Step("minor", _minor_after(before.version), "adds", tuple(added))
         elif moved:
             step = _Step("minor", _minor_after(before.version), "moves", tuple(moved))
+        elif raised := sorted(fact for fact, top in old.ceilings.items() if new.ceilings.get(fact, top) > top):
+            step = _Step("minor", _minor_after(before.version), "raises", tuple(raised))
         else:
             return None
     return None if version_key(after.version) >= version_key(step.expected) else step
@@ -499,6 +514,8 @@ def _did(artefact: MaintainableArtefact, step: _Step, before: str) -> str:
             return f"adds {facts} to the final {before} before it"
         case "moves":
             return f"moves the reference of {facts} to a new minor version since the final {before} before it"
+        case "raises":
+            return f"raises the maximum occurrences of {facts} of the final {before} before it"
         case "changes" if isinstance(artefact, ConceptScheme):
             return f"removes or changes {facts} of the final {before} before it"
         case _:
@@ -513,6 +530,8 @@ def _refused_for(artefact: MaintainableArtefact, step: _Step) -> str:
             return "adds items" if _by_items(artefact) else "adds components"
         case "moves":
             return "moves a reference to a new minor version"
+        case "raises":
+            return "raises a maximum number of occurrences"
         case "changes" if isinstance(artefact, ConceptScheme):
             return "removes a concept or changes its parent or representation"
         case _:
@@ -554,7 +573,13 @@ def _concept_shaped(
         if str(_urn(scheme)) in omitted:
             continue
         facts = {
-            concept.id: f"{concept.parent_id} {_represented(concept.core_representation, versions, 1)}"
+            concept.id: " ".join(
+                (
+                    str(concept.parent_id),
+                    _represented(concept.core_representation, versions, 1),
+                    _occurs(concept.core_representation, concept.min_occurs, concept.max_occurs),
+                )
+            )
             for concept in scheme.concepts
         }
         minor = {concept.id: _represented(concept.core_representation, versions, 2) for concept in scheme.concepts}
@@ -566,6 +591,20 @@ def _represented(value: object, versions: Mapping[str, str], parts: int) -> str:
     if isinstance(value, Facet):
         return "None" if _bare(value) else repr(attrs.evolve(value, is_multilingual=True))
     return _referenced(value, versions, parts)
+
+
+def _occurs(representation: object, min_occurs: int, max_occurs: int | None) -> str:
+    """The occurrences of a data attribute or a concept as FMR compares them.
+
+    FMR compares whether the minimum is 0 and whether a bounded maximum is
+    above 1. It reads an unbounded maximum as 1. The bounds are written on
+    the representation, so a component or concept with none has the default
+    bounds, 1 and 1.
+    """
+    if representation is None:
+        return "required single"
+    optional = "optional" if min_occurs == 0 else "required"
+    return f"{optional} {'repeatable' if max_occurs is not None and max_occurs > 1 else 'single'}"
 
 
 def structure_findings(
@@ -601,11 +640,17 @@ def _structure_shaped(
             yield dsd, _Shape(_dsd_shape(dsd, versions, 1), _dsd_shape(dsd, versions, 2))
     for msd in msg.metadata_structures:
         if str(_urn(msd)) not in omitted:
+            ceilings = {
+                f"attribute {path}": attribute.max_occurs
+                for path, attribute in _nested(msd.attributes, "")
+                if attribute.max_occurs is not None
+            }
             yield (
                 msd,
                 _Shape(
-                    dict(_msd_facts(msd.attributes, "", versions, 1)),
-                    dict(_msd_facts(msd.attributes, "", versions, 2)),
+                    dict(_msd_facts(msd.attributes, versions, 1)),
+                    dict(_msd_facts(msd.attributes, versions, 2)),
+                    ceilings,
                 ),
             )
 
@@ -763,6 +808,7 @@ def _dsd_shape(dsd: DataStructure, versions: Mapping[str, str], parts: int) -> d
             (
                 _referenced(attribute.concept, versions, parts),
                 _represented(attribute.local_representation, versions, parts),
+                _occurs(attribute.local_representation, attribute.min_occurs, attribute.max_occurs),
                 attribute.usage.value,
                 str(attribute.attachment),
                 ",".join(sorted(attribute.related_dimensions or ())),
@@ -779,14 +825,34 @@ def _dsd_shape(dsd: DataStructure, versions: Mapping[str, str], parts: int) -> d
 
 
 def _msd_facts(
-    attributes: Iterable[MetadataAttribute], prefix: str, versions: Mapping[str, str], parts: int
+    attributes: Iterable[MetadataAttribute], versions: Mapping[str, str], parts: int
 ) -> Iterator[tuple[str, str]]:
-    """Each metadata attribute's path and its concept and representation, depth first."""
+    """Each metadata attribute's path, depth first, and what FMR compares of it but a bounded maximum.
+
+    FMR compares its concept, its representation, whether it is
+    presentational, and whether its maximum is unbounded. It does not compare
+    the minimum.
+    """
+    for path, attribute in _nested(attributes, ""):
+        yield (
+            f"attribute {path}",
+            " ".join(
+                (
+                    _referenced(attribute.concept, versions, parts),
+                    _represented(attribute.local_representation, versions, parts),
+                    "presentational" if attribute.is_presentational else "reported",
+                    "unbounded" if attribute.max_occurs is None else "bounded",
+                )
+            ),
+        )
+
+
+def _nested(attributes: Iterable[MetadataAttribute], prefix: str) -> Iterator[tuple[str, MetadataAttribute]]:
+    """Each metadata attribute with its dotted path, depth first."""
     for attribute in attributes:
         path = f"{prefix}{attribute.id}"
-        concept = _referenced(attribute.concept, versions, parts)
-        yield f"attribute {path}", f"{concept} {_represented(attribute.local_representation, versions, parts)}"
-        yield from _msd_facts(attribute.children, f"{path}.", versions, parts)
+        yield path, attribute
+        yield from _nested(attribute.children, f"{path}.")
 
 
 def _major_after(version: str) -> str:
