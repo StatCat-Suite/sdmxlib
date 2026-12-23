@@ -471,6 +471,14 @@ refused as `fmr.lower-version`, with what references it. A draft, a `0.x`
 or a two-part version is taken, and so is a version of an earlier major
 ([GH-692](https://github.com/StatCat-Suite/sdmxlib/issues/692)).
 
+FMR also judges a version's step against the versions it holds. With
+`1.0.0` held, `1.0.1` cannot add a code, as it could not in one message
+with `1.0.0`. Give `held` the artefacts as the registry serves them, and
+`expected_for` expects such a version refused as `fmr.version-increment`,
+judged against the highest stable version held below it. A held version
+named by its URN alone has no content to compare and is not judged against
+([GH-694](https://github.com/StatCat-Suite/sdmxlib/issues/694)).
+
 Each prediction above is for one artefact per POST, `submit`'s default.
 With `granularity="message"` FMR takes the message whole or refuses it
 whole, under either action. Pass the same argument to `expected_for`: the

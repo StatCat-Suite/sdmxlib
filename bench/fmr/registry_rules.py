@@ -55,6 +55,9 @@ migration's FMR rules rest on what FMR did rather than on a note:
 - under ``REPLACE``, a version sent to a registry holding a higher or a
   lower version of the artefact, of each kind of version and artefact, and a
   message of two versions;
+- under ``REPLACE``, a version that adds or removes a code sent to a
+  registry holding a draft, a major-0, a legacy or several stable versions
+  of the codelist, and two such versions in one message;
 - an agency scheme the registry holds, sent under ``APPEND`` and under
   ``REPLACE``, with a codelist for an agency each leaves declared or not, and
   ``SDMX:AGENCIES`` as FMR serves it once the setup has replaced it.
@@ -1907,6 +1910,30 @@ LOWER_PROBES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
 LOWER_KINDS = (*SCHEMES, "dsd", "dataflow")
 
 
+#: Each probe of a codelist version judged by its step from what the
+#: registry holds: the versions held, then the versions sent in one message,
+#: each with a code per letter.
+STEP_PROBES: dict[str, tuple[tuple[tuple[str, str], ...], tuple[tuple[str, str], ...]]] = {
+    "draft-held-adds": ((("1.0.0-draft", "AB"),), (("1.0.1", "ABC"),)),
+    "legacy-held-adds": ((("1.0", "AB"),), (("1.0.1", "ABC"),)),
+    "major-0-removes": ((("0.1.0", "AB"),), (("0.1.1", "A"),)),
+    "draft-sent-removes": ((("1.0.0", "AB"),), (("1.0.1-draft", "A"),)),
+    "highest-held-removes": ((("1.0.0", "AB"), ("1.1.0", "ABC")), (("1.2.0", "AB"),)),
+    "highest-held-adds": ((("1.0.0", "AB"), ("1.1.0", "ABC")), (("1.1.1", "ABCD"),)),
+    "later-major-held-removes": ((("1.0.0", "AB"), ("2.0.0", "ABC")), (("1.1.0", "A"),)),
+    "earlier-major-held-adds": ((("1.0.0", "AB"),), (("2.0.0", "ABC"),)),
+    "message-patch-adds": ((("1.0.0", "AB"),), (("1.0.1", "ABC"), ("1.1.0", "ABC"))),
+    "message-second-adds": ((("1.0.0", "AB"),), (("1.1.0", "ABC"), ("1.1.1", "ABCD"))),
+    "message-second-removes": ((("1.0.0", "AB"),), (("1.1.0", "ABC"), ("1.2.0", "A"))),
+    "message-none-held": ((), (("1.0.0", "AB"), ("1.0.1", "A"))),
+}
+
+
+def _step_codelists(probe: str, versions: tuple[tuple[str, str], ...]) -> StructureMessage:
+    id_ = f"CL_STEP_{probe.upper().replace('-', '_')}"
+    return StructureMessage(codelists=[*(_codelist(v, codes, id_).codelists[0] for v, codes in versions)])
+
+
 def _lower_kind(kind: str, version: str) -> StructureMessage:
     """One *kind* of artefact at *version*, the same but for the version."""
     structure = attrs.evolve(_probe_dsd("lower", "1.1.0"), id="DSD_LOW_REF")
@@ -1943,6 +1970,10 @@ def lower_steps() -> list[tuple[str, bytes]]:
     for kind in LOWER_KINDS:
         found.append((f"lower-version-kind-{kind}-held", _sent(_lower_kind(kind, "1.1.0"))))
         found.append((f"lower-version-kind-{kind}", _sent(_lower_kind(kind, "1.0.1"))))
+    for probe, (held, sent) in STEP_PROBES.items():
+        if held:
+            found.append((f"held-step-{probe}-held", _sent(_step_codelists(probe, held), validate=False)))
+        found.append((f"held-step-{probe}", _sent(_step_codelists(probe, sent), validate=False)))
     return found
 
 

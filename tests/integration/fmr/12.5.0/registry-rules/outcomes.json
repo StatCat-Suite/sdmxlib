@@ -1615,6 +1615,162 @@
     "refusal": null,
     "status": 200
   },
+  "held-step-draft-held-adds": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_DRAFT_HELD_ADDS(1.0.1)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-step-draft-held-adds-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_DRAFT_HELD_ADDS(1.0.0-draft)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-step-draft-sent-removes": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_DRAFT_SENT_REMOVES(1.0.1-draft)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-step-draft-sent-removes-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_DRAFT_SENT_REMOVES(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-step-earlier-major-held-adds": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_EARLIER_MAJOR_HELD_ADDS(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-step-earlier-major-held-adds-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_EARLIER_MAJOR_HELD_ADDS(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-step-highest-held-adds": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_HIGHEST_HELD_ADDS(1.1.1): Version is lower then the expected version of 1.2.0",
+    "status": 400
+  },
+  "held-step-highest-held-adds-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_HIGHEST_HELD_ADDS(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_HIGHEST_HELD_ADDS(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-step-highest-held-removes": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_HIGHEST_HELD_REMOVES(1.2.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "held-step-highest-held-removes-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_HIGHEST_HELD_REMOVES(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_HIGHEST_HELD_REMOVES(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-step-later-major-held-removes": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_LATER_MAJOR_HELD_REMOVES(1.1.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "held-step-later-major-held-removes-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_LATER_MAJOR_HELD_REMOVES(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_LATER_MAJOR_HELD_REMOVES(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-step-legacy-held-adds": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_LEGACY_HELD_ADDS(1.0.1)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-step-legacy-held-adds-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_LEGACY_HELD_ADDS(1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-step-major-0-removes": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_MAJOR_0_REMOVES(0.1.1)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-step-major-0-removes-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_MAJOR_0_REMOVES(0.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-step-message-none-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_MESSAGE_NONE_HELD(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_MESSAGE_NONE_HELD(1.0.1)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-step-message-patch-adds": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_MESSAGE_PATCH_ADDS(1.0.1): Version is lower then the expected version of 1.1.0",
+    "status": 400
+  },
+  "held-step-message-patch-adds-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_MESSAGE_PATCH_ADDS(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-step-message-second-adds": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_MESSAGE_SECOND_ADDS(1.1.0)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_MESSAGE_SECOND_ADDS(1.1.1)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-step-message-second-adds-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_MESSAGE_SECOND_ADDS(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-step-message-second-removes": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_MESSAGE_SECOND_REMOVES(1.2.0): Version is lower then the expected version of 2.0.0",
+    "status": 400
+  },
+  "held-step-message-second-removes-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_STEP_MESSAGE_SECOND_REMOVES(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
   "lower-version-between": {
     "accepted": [],
     "refusal": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_BETWEEN(1.1.0): Version '1.1.0' is lower then the latest version '1.2.0' for this the major release",

@@ -2,7 +2,9 @@
 
 `Applied.expected` says what FMR does with the message in a registry that
 holds none of its artefacts. `expected` here takes what the registry holds
-and walks the artefacts sent in submission order, one POST each:
+and walks the artefacts sent in submission order, one POST each. FMR judges
+each stable version sent, one that is semantic, final and of major 1 or
+more, against the stable versions it holds of the artefact:
 
 - **fmr.lower-version** (refusal): FMR refuses a stable version lower than
   the highest stable version it holds of the artefact in the same major,
@@ -13,18 +15,31 @@ and walks the artefacts sent in submission order, one POST each:
   than every one held is taken. FMR judges every maintainable this way,
   whatever the lower version holds.
 
+- **fmr.version-increment** (refusal): FMR judges a stable version's step
+  against the highest stable version it holds below it, of any major, with
+  "Version is lower then the expected version of 1.1.0": the next major for
+  a removal or an incompatible change, the next minor for an addition or a
+  reference moved to a new minor version, as `_fmr` judges the versions of
+  one message. A draft, a major-0 or a legacy ``X.Y`` version is not
+  judged, and one held is not judged against. The comparison needs the
+  held artefact's content, so one named by its URN alone is not judged
+  against.
+
 An artefact accepted earlier in the load is held when the next one arrives.
 `submission_order` sends the versions of one artefact in ascending order, so
-the versions of one load do not refuse each other. An artefact that
-references a refused one follows it.
+the versions of one load do not refuse each other as lower. An artefact
+that references a refused one follows it.
 
 Sent as one message (``granularity="message"``), FMR judges every artefact
 against what it held before, and one refusal refuses every artefact of the
-message (`_fmr_append.as_one_message`).
+message (`_fmr_append.as_one_message`). FMR does not judge the versions of
+one message against each other; a version `Applied.expected` gives as
+refused stays refused here.
 """
 
 from collections.abc import Collection, Mapping
 
+from sdmxlib.migration import _fmr
 from sdmxlib.migration._fmr_stability import stable
 from sdmxlib.migration._types import Expected, RuleEntry
 from sdmxlib.model._order import submission_order
@@ -36,6 +51,7 @@ from sdmxlib.model.urn import SdmxUrn
 from sdmxlib.model.version import version_key
 
 LOWER = "fmr.lower-version"
+INCREMENT = "fmr.version-increment"
 
 CATALOGUE: tuple[RuleEntry, ...] = (
     RuleEntry(
@@ -51,6 +67,9 @@ CATALOGUE: tuple[RuleEntry, ...] = (
     ),
 )
 
+#: An artefact across its versions, as FMR holds it: class, agency, upper-cased id.
+type _Family = tuple[str, str, str]
+
 #: An artefact across the versions of one major, as FMR holds it: class,
 #: agency, upper-cased id, major.
 type _Line = tuple[str, str, str, str]
@@ -61,6 +80,7 @@ def expected(
     replacing: Mapping[str, Expected],
     *,
     held: Collection[str],
+    content: Collection[MaintainableArtefact] = (),
     only: Collection[str] | None,
     whole: bool = False,
 ) -> dict[str, Expected]:
@@ -71,6 +91,8 @@ def expected(
         replacing: What FMR does with each artefact in a registry that holds
             none of them (`Applied.expected`); a refusal there stands.
         held: The URNs the registry holds before the load.
+        content: The held artefacts whose content is known, as the registry
+            serves them.
         only: The URNs sent; None for every artefact.
         whole: Whether the artefacts go as one message, as
             ``granularity="message"`` sends them.
@@ -78,6 +100,10 @@ def expected(
     latest: dict[_Line, str] = {}
     for urn in held:
         _hold(latest, SdmxUrn.parse(urn))
+    sending = _fmr.stable_shapes(message)
+    below: dict[_Family, list[_fmr._Final]] = {}
+    for urn, final in _fmr.stable_shapes(StructureMessage.containing(*content)).items():
+        below.setdefault(_family(SdmxUrn.parse(urn)), []).append(final)
     refused: dict[str, SdmxUrn[object]] = {}
     found: dict[str, Expected] = {}
     for artefact in submission_order(message):
@@ -88,13 +114,36 @@ def expected(
         verdict = first
         if first.verdict != "refused":
             name = SdmxUrn.parse(first.held or urn)
-            verdict = _following(urn, outbound_refs(artefact), refused) or _lower(first, name, latest) or first
+            sent = sending.get(urn)
+            verdict = (
+                _following(urn, outbound_refs(artefact), refused)
+                or _lower(first, name, latest)
+                or _short(first, sent, below.get(_family(name), ()))
+                or first
+            )
             if verdict.verdict == "refused":
                 refused[urn] = SdmxUrn.parse(urn)
             elif not whole:
                 _hold(latest, name)
+                if sent is not None:
+                    below.setdefault(_family(name), []).append(sent)
         found[urn] = verdict
     return found
+
+
+def _family(urn: SdmxUrn[object]) -> _Family:
+    return (urn.artefact_class, urn.agency, urn.id.upper())
+
+
+def _short(first: Expected, sent: _fmr._Final | None, held: Collection[_fmr._Final]) -> Expected | None:
+    """The refusal of the version *sent* for its step from the highest of the *held* versions below it."""
+    if sent is None:
+        return None
+    lower = [final for final in held if version_key(final.version) < version_key(sent.version)]
+    if not lower:
+        return None
+    reason = _fmr.short_after(max(lower, key=lambda final: version_key(final.version)), sent)
+    return None if reason is None else Expected(urn=first.urn, verdict="refused", rule=INCREMENT, reason=reason)
 
 
 def _line(urn: SdmxUrn[object]) -> _Line | None:
