@@ -225,7 +225,11 @@ and, for an FMR target, the FMR rules
   `fmr.unstable-reference` (question), one per stable artefact (major 1 or
   more, no suffix) that references a draft or a major-0 one. `plan` runs it
   last, on the versions the other findings make: a change's move, else the
-  policy's answer, else the recommended option. `fmr.legacy-reference`
+  policy's answer, else the recommended option. It runs again with each
+  open question that recommends nothing at an option that moves to a draft
+  (`_plan._destabilised`), and asks about the referrers that leaves
+  unstable too, so the answer can be given with that option (GH-702).
+  `fmr.legacy-reference`
   (question), on the same versions, one per semantic artefact that
   references a two-part version held elsewhere, which `version.external`'s
   `leave` makes (GH-488): `omit` (recommended) or `keep`, and refused.

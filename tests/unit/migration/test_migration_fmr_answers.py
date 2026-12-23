@@ -161,9 +161,9 @@ def test_settled_names_the_stability_question_once_a_question_it_depends_on_move
     (question,) = [q for q in planned.questions if q.rule == rule]
     (depended,) = question.depends_on
     assert depended in {q.key for q in planned.questions}
-    assert planned.settled({depended: moving}) == {question.key}
-    assert planned.settled({depended: staying}) == frozenset()
-    assert planned.settled({}) == frozenset()
+    assert question.key in planned.settled({depended: moving})
+    assert question.key not in planned.settled({depended: staying})
+    assert question.key not in planned.settled({})
 
 
 def test_settled_refuses_an_option_its_question_does_not_take():
@@ -171,3 +171,51 @@ def test_settled_refuses_an_option_its_question_does_not_take():
     (question,) = [q for q in planned.questions if q.rule == "fmr.legacy-reference"]
     with pytest.raises(ValueError, match="nonsense"):
         planned.settled({question.depends_on[0]: "nonsense"})
+
+
+def _clash() -> tuple[Plan, sl.ConceptScheme]:
+    """A final concept scheme over a non-final ``1.0`` codelist whose ``1.0.0`` the message holds too."""
+
+    def codelist(version: str, *, final: bool) -> sl.Codelist:
+        return sl.Codelist(
+            id="CL",
+            maintainer="AG",
+            version=version,
+            name={"en": "c"},
+            legacy_is_final=final,
+            codes=[sl.Code(id="A", name={"en": "a"})],
+        )
+
+    legacy = codelist("1.0", final=False)
+    scheme = sl.ConceptScheme(
+        id="CS",
+        maintainer="AG",
+        version="1.0",
+        name={"en": "cs"},
+        legacy_is_final=True,
+        concepts=[sl.Concept(id="D", name={"en": "d"}, core_representation=sl.Ref.to(legacy))],
+    )
+    msg = sl.StructureMessage(codelists=[legacy, codelist("1.0.0", final=True)], concept_schemes=[scheme])
+    return plan(msg, target=_FMR), scheme
+
+
+def test_a_referrer_is_asked_about_when_an_open_option_would_move_its_reference_to_a_draft():
+    """``version.semantic-clash`` recommends nothing, and its ``bump`` moves the non-final codelist to a draft."""
+    planned, scheme = _clash()
+    (clash,) = [q for q in planned.questions if q.rule == "version.semantic-clash"]
+    assert clash.recommended is None
+    (question,) = [q for q in planned.questions if q.rule == "fmr.unstable-reference"]
+    assert question.urn == str(scheme.urn)
+    assert question.depends_on == (clash.key,)
+    applied = planned.apply({clash.key: "bump", question.key: "draft-referrer"})
+    assert [(a.id, a.version) for a in applied.message.concept_schemes] == [("CS", "1.0.0-draft")]
+
+
+def test_the_referrer_question_is_settled_by_an_answer_that_keeps_its_reference_stable():
+    planned, _ = _clash()
+    (clash,) = [q for q in planned.questions if q.rule == "version.semantic-clash"]
+    (question,) = [q for q in planned.questions if q.rule == "fmr.unstable-reference"]
+    assert planned.settled({clash.key: "keep-semantic"}) == {question.key}
+    assert planned.settled({clash.key: "bump"}) == frozenset()
+    applied = planned.apply({clash.key: "keep-semantic"})
+    assert [(a.id, a.version) for a in applied.message.concept_schemes] == [("CS", "1.0.0")]
