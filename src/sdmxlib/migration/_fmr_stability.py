@@ -43,6 +43,7 @@ from collections.abc import Collection, Iterator, Mapping
 
 import attrs
 
+from sdmxlib.migration._omit import LEFT_OUT
 from sdmxlib.migration._types import Move, Omit, Option, Question, RuleEntry, asked
 from sdmxlib.model._references import collect_refs
 from sdmxlib.model.message import StructureMessage
@@ -62,7 +63,7 @@ CATALOGUE: tuple[RuleEntry, ...] = (
                 "the referrer made a draft, with every final artefact that references it; references follow"
             ),
             "stabilise": "each draft or 0.x version it references made final; references follow",
-            "omit-referrer": "the referrer left out of the result",
+            "omit-referrer": f"the referrer {LEFT_OUT}",
             "keep": "sent, and refused by FMR",
         },
         evidence="bench/fmr/registry_rules.py",
@@ -76,7 +77,7 @@ CATALOGUE: tuple[RuleEntry, ...] = (
         ),
         produces=("question",),
         source="registry",
-        options={"omit": "left out of the result", "keep": "sent, and refused by FMR"},
+        options={"omit": LEFT_OUT, "keep": "sent, and refused by FMR"},
         evidence="bench/fmr/registry_rules.py",
     ),
 )
@@ -253,10 +254,10 @@ def _question(referrer: SdmxUrn[object], targets: list[SdmxUrn[object]], project
             )
         )
     dependants = projected.referrers(referrer)
-    unresolved = f", and FMR refuses the {len(dependants)} artefacts that reference it" if dependants else ""
+    followed = ", with what references it" if dependants else ""
     options.extend(
         [
-            Option(id="omit-referrer", consequence=f"left out{unresolved}", edits=(Omit(urn=referrer),)),
+            Option(id="omit-referrer", consequence=f"left out{followed}", edits=(Omit(urn=referrer, referrers=True),)),
             Option(
                 id="keep",
                 consequence=f"sent as {projected.version(referrer)}, and FMR refuses it",
@@ -303,7 +304,7 @@ def legacy_findings(
         if targets:
             shown = ", ".join(projected.at(target) for target in targets)
             dependants = projected.referrers(referrer)
-            unresolved = f", and FMR refuses the {len(dependants)} artefacts that reference it" if dependants else ""
+            followed = ", with what references it" if dependants else ""
             yield Question(
                 key=f"fmr.legacy-reference@{referrer}",
                 rule="fmr.legacy-reference",
@@ -314,7 +315,7 @@ def legacy_findings(
                     "otherwise, what should happen to the referrer?"
                 ),
                 options=(
-                    Option(id="omit", consequence=f"left out{unresolved}", edits=(Omit(urn=referrer),)),
+                    Option(id="omit", consequence=f"left out{followed}", edits=(Omit(urn=referrer, referrers=True),)),
                     Option(
                         id="keep",
                         consequence=f"sent as {projected.version(referrer)}, and FMR refuses it",

@@ -29,6 +29,7 @@ appear:
 import re
 from collections.abc import Iterator
 
+from sdmxlib.migration._omit import LEFT_OUT
 from sdmxlib.migration._types import (
     Blocked,
     Change,
@@ -88,7 +89,7 @@ CATALOGUE: tuple[RuleEntry, ...] = (
         source="registry",
         options={
             "internal": "sent as not external, as FMR serves every external artefact it takes",
-            "omit": "left out of the result",
+            "omit": LEFT_OUT,
             "keep": "sent, and refused by FMR",
         },
         evidence=_EVIDENCE,
@@ -170,7 +171,7 @@ def _external(artefact: MaintainableArtefact, urn: SdmxUrn[object]) -> Iterator[
                 consequence="sent as not external, as FMR serves every external artefact it takes",
                 edits=(SetField(urn=urn, name="is_external_reference", value=False),),
             ),
-            Option(id="omit", consequence="left out of the result", edits=(Omit(urn=urn),)),
+            Option(id="omit", consequence=LEFT_OUT, edits=(Omit(urn=urn, referrers=True),)),
             Option(id="keep", consequence="sent, and refused by FMR", edits=(), refuses=(str(urn),)),
         ),
         recommended=None,

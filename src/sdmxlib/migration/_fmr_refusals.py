@@ -52,6 +52,7 @@ from attrs import frozen
 from lxml import etree
 
 from sdmxlib.formats import parse, to_xml
+from sdmxlib.migration._omit import LEFT_OUT
 from sdmxlib.migration._types import Omit, Option, Question, RuleEntry, Target, Transform, asked
 from sdmxlib.model.datastructure import DataStructure
 from sdmxlib.model.mapping import StructureMap
@@ -302,7 +303,7 @@ _EVIDENCE = "bench/fmr/ledger.py"
 def _entry(refusal: Refusal) -> RuleEntry:
     options = {
         **({"strip": "written without what FMR refuses"} if refusal.strip else {}),
-        "omit": "left out of the result",
+        "omit": LEFT_OUT,
         "keep": "sent as it is, and refused by FMR",
     }
     return RuleEntry(
@@ -391,7 +392,7 @@ def _question(refusal: Refusal, artefact: Artefact, *, detail: str = "") -> Ques
             if refusal.strip
             else []
         ),
-        Option(id="omit", consequence="left out of the result", edits=(Omit(urn=urn),)),
+        Option(id="omit", consequence=LEFT_OUT, edits=(Omit(urn=urn, referrers=True),)),
         Option(id="keep", consequence="sent as it is, and refused by FMR", edits=(), refuses=(str(urn),)),
     ]
     return Question(

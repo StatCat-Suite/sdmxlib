@@ -116,8 +116,8 @@ add a code to `1.0.0`. A patch version may change names, descriptions,
 annotations and the order of items. `fmr.version-increment` asks once per
 artefact: `renumber` (recommended) moves each such version to the step it
 needs, with the versions after it and every reference following,
-`omit-earlier` leaves out the versions before the last such change, and
-`keep` sends them to be refused
+`omit-earlier` leaves out the versions before the last such change, with
+what references them, and `keep` sends them to be refused
 ([GH-687](https://github.com/StatCat-Suite/sdmxlib/issues/687)). A dataflow's
 `fmr.version-increment` question,
 asked because its structure moves to a new major, is settled the same way
@@ -221,6 +221,17 @@ Three more FMR questions each concern one artefact FMR refuses:
   reserves for the time dimension: `omit`, or `keep` and be refused.
 - `fmr.repeated-concept` asks about a metadata structure with two top-level
   metadata attributes whose concepts have one id: `omit`, or `keep`.
+
+An option of an `fmr.` rule that leaves an artefact out also leaves out each
+artefact that references it, directly or through another, as `omit` and
+`omit_agencies` do: FMR refuses a reference to an artefact it does not hold.
+A dataflow of a data structure left out goes with it, and so does a
+categorisation of that dataflow; each one's fate gives the reference as its
+reason. The `omit` of `format.loss` and of the `version.` rules leaves
+references naming the artefact, for a target that holds it already. On an FMR
+target `expected` gives each such referrer as refused, naming the artefact in
+`follows`, and `expected_for(held=...)` lifts that when the registry holds it
+([GH-699](https://github.com/StatCat-Suite/sdmxlib/issues/699)).
 
 Three rules remodel what 3.0 has no place for:
 

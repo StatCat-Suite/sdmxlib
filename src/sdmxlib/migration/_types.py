@@ -54,10 +54,13 @@ class Omit:
         by: The same artefact at another version, which references to `urn`
             name instead, following any move of its own; None leaves them
             naming `urn`.
+        referrers: Leave out each artefact that references `urn` too,
+            directly or through another, so the result never names `urn`.
     """
 
     urn: SdmxUrn[object]
     by: SdmxUrn[object] | None = None
+    referrers: bool = False
 
     def __attrs_post_init__(self) -> None:
         by = self.by
@@ -67,6 +70,9 @@ class Omit:
             self.urn.id,
         ):
             msg = f"Omit(by={by}): it must be {self.urn} at another version"
+            raise ValueError(msg)
+        if by is not None and self.referrers:
+            msg = f"Omit(by={by}, referrers=True): references to {self.urn} name {by}, so nothing follows it out"
             raise ValueError(msg)
 
 
