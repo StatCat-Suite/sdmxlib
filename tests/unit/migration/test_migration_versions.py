@@ -183,6 +183,7 @@ def test_every_question_a_rule_asks_is_declared_with_its_options():
         "format.loss",
         "fmr.actual-constraint",
         "fmr.version-increment",
+        "fmr.lower-version",
         "fmr.id-case",
         "fmr.constraint-content",
         "fmr.constraint-code",

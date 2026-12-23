@@ -14,13 +14,22 @@ and, for an FMR target, the FMR rules
 ## Interface
 
 - `plan(msg, *, target, policy=None, annotation_refs=(), agency_names=None,
-  unnamed="block")` (`_plan.py`): returns a `Plan`. `policy` maps a rule id
+  unnamed="block", held=())` (`_plan.py`): returns a `Plan`. `policy` maps a rule id
   to an option id and answers every question of that rule. `annotation_refs`
   names annotation types whose `title` is a reference (.Stat's `METADATA`):
   such a title follows moves, and an artefact only it names gets a
   `version.external` question. `unnamed="omit"` turns each `agency.unnamed`
   block into changes leaving out what it holds back, run with the caller's
-  rules so every other rule sees them left out.
+  rules so every other rule sees them left out. `held` is what an FMR
+  target holds before the load, each artefact as served or its URN
+  (GH-696): `fmr.version-increment` judges each run with the held stable
+  versions whose content is known, which `renumber` leaves as they are,
+  moving a major step above every held major and offering no
+  `omit-earlier`; `fmr.lower-version` (question, `omit` or `keep`) asks
+  about a version below the latest held in its major, which is then not
+  judged for its step; `fmr_bumps` moves a `bump` off a version the
+  registry holds or one not above the latest of its major. `Plan.settled`
+  and `Plan.remediate` judge with the same held versions.
 - `Plan` (`_plan.py`): `target`, `changes`, `questions` (policy answers set
   on `Question.answer`), `blocked`, and `open`, the questions no policy
   answered. `Plan.apply(answers=None, *, partial=False)` returns an
@@ -458,6 +467,12 @@ and, for an FMR target, the FMR rules
   recorder sent alone, judged against the earlier versions as FMR served
   them, and the `held-step-*` probes, each expected refused exactly where
   FMR refused it and at the version FMR named.
+- `tests/integration/test_fmr_plan_held.py`: `plan(held=...)` asks
+  `fmr.version-increment` exactly where FMR refused a later version sent
+  alone, with `renumber` at the version FMR named, and `fmr.lower-version`
+  exactly where FMR refused a `lower-version-*` probe;
+  `tests/unit/migration/test_migration_plan_held.py` holds the renumbering
+  and `bump` above held versions.
 - `tests/integration/test_fmr_lower_version.py`: `fmr.lower-version`
   expected exactly where FMR refused a version sent to a registry holding
   others, over the recorded `lower-version-*` steps; and

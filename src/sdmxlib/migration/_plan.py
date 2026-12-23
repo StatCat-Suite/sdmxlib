@@ -81,6 +81,8 @@ class _Inputs:
     agency_names: Mapping[str, InternationalString]
     #: The URNs the caller's rules leave out, as text.
     omitted: frozenset[str] = frozenset()
+    #: The stable versions the target registry holds.
+    registry: _fmr.Held = field(factory=_fmr.Held)
 
 
 #: The rules a plan runs, in order. Each yields findings for one message.
@@ -88,7 +90,7 @@ _RULES: tuple[Callable[[StructureMessage, _Inputs], Iterator[_Finding]], ...] = 
     lambda msg, given: _versions.findings(msg, annotation_refs=given.annotation_refs),
     lambda msg, given: _structure.findings(msg, given.target),
     lambda msg, _given: _hierarchies.findings(msg),
-    lambda msg, given: _fmr.findings(msg, given.target),
+    lambda msg, given: _fmr.findings(msg, given.target, given.registry),
     lambda msg, given: _fmr_refusals.findings(msg, given.target),
     lambda msg, given: _agencies.findings(msg, given.agency_names, given.omitted, given.target.registry),
 )
@@ -129,6 +131,9 @@ class Plan:
     _policy: Mapping[str, str] = field(alias="policy", factory=dict, repr=False, eq=False)
     _agency_names: Mapping[str, InternationalString] = field(alias="agency_names", factory=dict, repr=False, eq=False)
     _unnamed: Literal["block", "omit"] = field(alias="unnamed", default="block", repr=False, eq=False)
+    _held: tuple[MaintainableArtefact | SdmxUrn[object] | str, ...] = field(
+        alias="held", default=(), converter=tuple, repr=False, eq=False
+    )
 
     @property
     def open(self) -> tuple[Question, ...]:
@@ -294,6 +299,7 @@ class Plan:
             annotation_refs=self.annotation_refs,
             agency_names=self._agency_names,
             unnamed=self._unnamed,
+            held=self._held,
         )
         remaining = again._keys()
         return Remediation(
@@ -408,9 +414,10 @@ class Plan:
             if _stage(question) is None:
                 edits.extend(edits_of(question))
         settled: set[str] = set()
+        registry = _fmr.held_versions(self._held)
         for stage, standing in _STAGES:
             versions, omitted = _versions_and_omitted(self._msg, edits)
-            asked_now = standing(self._msg, versions, omitted)
+            asked_now = standing(self._msg, versions, omitted, registry)
             for question in self.questions:
                 if _stage(question) != stage:
                     continue
@@ -460,6 +467,7 @@ def plan(
     annotation_refs: Collection[str] = (),
     agency_names: Mapping[str, Mapping[str, str] | InternationalString] | None = None,
     unnamed: Literal["block", "omit"] = "block",
+    held: Collection[MaintainableArtefact | SdmxUrn[object] | str] = (),
 ) -> Plan:
     """Find what moving *msg* to *target* takes. Changes nothing.
 
@@ -485,6 +493,16 @@ def plan(
             with no name in *agency_names*. ``"omit"`` is for a plan made to
             test or preview: it leaves out what each such block would hold
             back, and what references that, as ``agency.unnamed`` changes.
+        held: What the target registry holds before the load, as
+            `Applied.expected_for` takes it: each artefact as the registry
+            serves it, or its URN. For an FMR target the version rules judge
+            against the stable versions among them. ``fmr.version-increment``
+            asks about a version short of its step from a held one, which
+            needs the held artefact's content, and ``renumber`` and
+            ``version.semantic-clash``'s ``bump`` land on versions the
+            registry does not hold. ``fmr.lower-version`` asks about a
+            version below the latest held in its major. Other targets do not
+            read it.
 
     Returns:
         The plan: its changes, questions and blocked items.
@@ -508,7 +526,10 @@ def plan(
     elif unnamed != "block":
         error = f"unnamed={unnamed!r}: it takes 'block' or 'omit'"
         raise ValueError(error)
-    given = _Inputs(target=target, annotation_refs=types, agency_names=names, omitted=_omits(callers))
+    registry = _fmr.held_versions(held) if _is_fmr(target) else _fmr.Held()
+    given = _Inputs(
+        target=target, annotation_refs=types, agency_names=names, omitted=_omits(callers), registry=registry
+    )
     found = _without_omitted(
         [*(finding for rule in _RULES for finding in _described(rule(msg, given), entries)), *callers]
     )
@@ -517,13 +538,13 @@ def plan(
     blocked = list(_of(found, Blocked))
     if _is_fmr(target):
         versions, _ = _projection(changes, questions)
-        questions = _fmr.fmr_bumps(msg, questions, versions)
+        questions = _fmr.fmr_bumps(msg, questions, versions, registry)
         # A concept scheme is judged on the versions of the codelists its
         # concepts reference, and a DSD or MSD on those of its concepts and
         # codelists, which the answers before each can move.
         for judged in (_fmr.scheme_findings, _fmr.structure_findings):
             versions, omitted = _projection(changes, questions)
-            structures = list(_described(judged(msg, versions, omitted), entries))
+            structures = list(_described(judged(msg, versions, omitted, registry), entries))
             questions.extend(_answered(_of(structures, Question), policy or {}, asks))
             blocked.extend(_of(structures, Blocked))
         # A flow is judged on the major of the structure it references, and a
@@ -531,7 +552,7 @@ def plan(
         # answers before each can move.
         for judge in (_fmr.flow_findings, _fmr.agreement_findings):
             versions, omitted = _projection(changes, questions)
-            flows = list(_described(judge(msg, versions, omitted, _movers(questions)), entries))
+            flows = list(_described(judge(msg, versions, omitted, registry, _movers(questions)), entries))
             questions.extend(_answered(_of(flows, Question), policy or {}, asks))
             blocked.extend(_of(flows, Blocked))
         movers = _movers(questions)
@@ -554,6 +575,7 @@ def plan(
         policy=dict(policy or {}),
         agency_names=names,
         unnamed=unnamed,
+        held=held,
     )
 
 
@@ -722,22 +744,33 @@ def _stage(question: Question) -> _Stage | None:
     return None
 
 
-def _asked(
-    judge: Callable[[StructureMessage, Mapping[str, str], Collection[str]], Iterable[object]],
-) -> Callable[[StructureMessage, Mapping[str, str], Collection[str]], frozenset[str]]:
-    """The keys of the questions *judge* asks of a message at the versions and omissions given."""
+type _Standing = Callable[[StructureMessage, Mapping[str, str], Collection[str], _fmr.Held], frozenset[str]]
 
-    def asked(msg: StructureMessage, versions: Mapping[str, str], omitted: Collection[str]) -> frozenset[str]:
-        return frozenset(found.key for found in judge(msg, versions, omitted) if isinstance(found, Question))
+
+def _asked(
+    judge: Callable[[StructureMessage, Mapping[str, str], Collection[str], _fmr.Held], Iterable[object]],
+) -> _Standing:
+    """The keys of the questions *judge* asks of a message at the versions, omissions and held versions given."""
+
+    def asked(
+        msg: StructureMessage, versions: Mapping[str, str], omitted: Collection[str], registry: _fmr.Held
+    ) -> frozenset[str]:
+        return frozenset(found.key for found in judge(msg, versions, omitted, registry) if isinstance(found, Question))
 
     return asked
 
 
+def _stability(
+    msg: StructureMessage, versions: Mapping[str, str], omitted: Collection[str], _registry: _fmr.Held
+) -> frozenset[str]:
+    return _fmr_stability.standing(msg, versions, omitted)
+
+
 #: Each stage `Plan.settled` judges, in the order `plan` asks them, with the keys it would ask.
-_STAGES: tuple[tuple[_Stage, Callable[[StructureMessage, Mapping[str, str], Collection[str]], frozenset[str]]], ...] = (
+_STAGES: tuple[tuple[_Stage, _Standing], ...] = (
     ("flow", _asked(_fmr.flow_findings)),
     ("agreement", _asked(_fmr.agreement_findings)),
-    ("stability", _fmr_stability.standing),
+    ("stability", _stability),
 )
 
 
