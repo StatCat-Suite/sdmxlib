@@ -527,11 +527,16 @@ def plan(
             flows = list(_described(judge(msg, versions, omitted, _movers(questions)), entries))
             questions.extend(_answered(_of(flows, Question), policy or {}, asks))
             blocked.extend(_of(flows, Blocked))
-        versions, omitted = _projection(changes, questions)
         movers = _movers(questions)
-        stability = list(_described(_fmr_stability.findings(msg, versions, omitted, movers), entries))
-        legacy = list(_described(_fmr_stability.legacy_findings(msg, versions, omitted, movers), entries))
-        questions.extend(_answered([*stability, *legacy], policy or {}, asks))
+        stable: dict[str, Question] = {}
+        # A question with no recommendation makes no edit as the plan stands, and an option of it can
+        # move an artefact to a draft. Its referrers are asked about as that option leaves them, and
+        # `Plan.settled` settles the question under an answer that keeps the artefact stable.
+        for versions, omitted in (_projection(changes, questions), *_destabilised(changes, questions)):
+            for judge in (_fmr_stability.findings, _fmr_stability.legacy_findings):
+                for found in _described(judge(msg, versions, omitted, movers), entries):
+                    stable.setdefault(found.key, found)
+        questions.extend(_answered(stable.values(), policy or {}, asks))
     return Plan(
         target=target,
         changes=changes,
@@ -657,6 +662,34 @@ def _projection(changes: Iterable[Change], questions: Iterable[Question]) -> tup
         if choice is not None:
             edits.extend(question.option(choice).edits)
     return _versions_and_omitted(None, edits)
+
+
+def _destabilised(
+    changes: Iterable[Change], questions: Iterable[Question]
+) -> Iterator[tuple[dict[str, str], frozenset[str]]]:
+    """The plan as it stands with each open question that recommends nothing at an option that moves to a draft.
+
+    Each projection takes one such option from every one of those questions:
+    the first of each, then the second of each that has one, and so on.
+    """
+    listed = list(questions)
+    moving = [
+        [
+            option
+            for option in question.options
+            if any(isinstance(edit, Move) and _fmr_stability.unstable(edit.new.version) for edit in option.edits)
+        ]
+        for question in listed
+        if question.answer is None and question.recommended is None
+    ]
+    base: list[Edit] = [edit for change in changes for edit in change.edits]
+    for question in listed:
+        choice = question.answer or question.recommended
+        if choice is not None:
+            base.extend(question.option(choice).edits)
+    for index in range(max((len(options) for options in moving), default=0)):
+        taken = [edit for options in moving if index < len(options) for edit in options[index].edits]
+        yield _versions_and_omitted(None, [*base, *taken])
 
 
 type _Stage = Literal["flow", "agreement", "stability"]

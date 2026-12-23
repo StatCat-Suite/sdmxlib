@@ -100,7 +100,10 @@ policy drafts the DSD too, with every final artefact that references it.
 `fmr.unstable-reference` judges the versions the other answers make, and
 `apply` judges it again on the answers it is given: once one of them makes
 the reference stable, the question is settled and its answer changes
-nothing. If answers given to `apply` make a reference it did not ask about,
+nothing. A question that recommends nothing, such as `version.semantic-clash`,
+makes no move until it is answered, so the plan also asks about each referrer
+an option of it would leave on a draft, and settles that question under any
+other answer. If answers given to `apply` make a reference it did not ask about,
 `apply` raises and asks for a new plan. FMR also refuses an artefact at a three-part
 version that references a two-part one, which `version.external` answered
 `leave` makes; `fmr.legacy-reference` asks about each such referrer, and
