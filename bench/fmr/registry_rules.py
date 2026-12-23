@@ -15,7 +15,10 @@ migration's FMR rules rest on what FMR did rather than on a note:
   2.0.0, to find which changes FMR needs the next major for; and a
   dataflow, a metadataflow, a provision agreement and a metadata provision
   agreement the same way, the change a move of the structure, dataflow or
-  metadataflow it references, its name or an annotation;
+  metadataflow it references, its name or an annotation; and each of
+  those at 1.0.1, a patch version, as are an item scheme that adds an item
+  at 1.0.3 and a concept that changes its representation, its parent or its
+  name;
 - a concept scheme at a final, a draft, a major-0 and a legacy version
   referencing a draft, a major-0 and a legacy codelist;
 - an attribute's related dimensions come back in the DSD's order;
@@ -45,6 +48,10 @@ migration's FMR rules rest on what FMR did rather than on a note:
   held; and a sub-agency scheme whose maintainer no scheme declares;
 - a metadata structure whose metadata attributes share a concept id, at the
   top level, from two concept schemes, and nested;
+- a data structure with an attribute, a measure or a dimension whose id is
+  ``TIME_PERIOD``;
+- a constraint whose cube region or key set names a code the component's
+  codelist lacks, one place per constraint;
 - an agency scheme the registry holds, sent under ``APPEND`` and under
   ``REPLACE``, with a codelist for an agency each leaves declared or not, and
   ``SDMX:AGENCIES`` as FMR serves it once the setup has replaced it.
@@ -239,7 +246,7 @@ def _pair_referrer(version: str) -> StructureMessage:
 SCHEMES = ("conceptscheme", "categoryscheme", "valuelist")
 
 
-def _scheme(kind: str, version: str, items: str) -> StructureMessage:
+def _scheme(kind: str, version: str, items: str, suffix: str = "V") -> StructureMessage:
     """One *kind* of item scheme at *version*, holding an item per letter of *items*."""
     name = {"en": "versioned"}
     match kind:
@@ -247,20 +254,22 @@ def _scheme(kind: str, version: str, items: str) -> StructureMessage:
             concepts = [Concept(id=i, name={"en": i}) for i in items]
             return StructureMessage(
                 concept_schemes=[
-                    ConceptScheme(id="CS_V", maintainer=_AGENCY, version=version, name=name, concepts=concepts)
+                    ConceptScheme(id=f"CS_{suffix}", maintainer=_AGENCY, version=version, name=name, concepts=concepts)
                 ]
             )
         case "categoryscheme":
             categories = [Category(id=i, name={"en": i}) for i in items]
             return StructureMessage(
                 category_schemes=[
-                    CategoryScheme(id="CAT_V", maintainer=_AGENCY, version=version, name=name, categories=categories)
+                    CategoryScheme(
+                        id=f"CAT_{suffix}", maintainer=_AGENCY, version=version, name=name, categories=categories
+                    )
                 ]
             )
         case "valuelist":
             values = [ValueItem(id=i, name={"en": i}) for i in items]
             return StructureMessage(
-                value_lists=[ValueList(id="VL_V", maintainer=_AGENCY, version=version, name=name, items=values)]
+                value_lists=[ValueList(id=f"VL_{suffix}", maintainer=_AGENCY, version=version, name=name, items=values)]
             )
         case _:
             msg = f"no item scheme {kind!r}; the ones recorded are {SCHEMES}"
@@ -419,26 +428,46 @@ MSD_CHANGES: dict[str, Callable[[MetadataStructure], MetadataStructure]] = {
 }
 
 
+#: The patch version each structure, flow and concept probe is also sent at.
+_PATCH = "1.0.1"
+
+
 def _structure_steps() -> list[tuple[str, bytes]]:
-    """Each probe's DSD or MSD at 1.0.0, then at 1.1.0 with one change; and at 2.0.0 after a refusal."""
+    """Each probe's DSD or MSD at 1.0.0, then with one change at 1.1.0 and at 2.0.0; and a second one at 1.0.1.
+
+    The patch steps use an artefact of their own, ``<id>_P`` at 1.0.0 and
+    then at 1.0.1: FMR refuses any version below the latest it holds in a
+    major, so 1.0.1 cannot follow 1.1.0.
+    """
     found: list[tuple[str, bytes]] = [("probe-items", _sent(_probe_items()))]
     for probe, change in DSD_CHANGES.items():
         found.append((f"dsd-{probe}-1.0.0", _sent(StructureMessage(data_structures=[_probe_dsd(probe, "1.0.0")]))))
         changed = change(_probe_dsd(probe, "1.1.0"))
-        found.append((f"dsd-{probe}-1.1.0", _sent(StructureMessage(data_structures=[changed]))))
-        found.append(
-            (f"dsd-{probe}-2.0.0", _sent(StructureMessage(data_structures=[attrs.evolve(changed, version="2.0.0")])))
-        )
-    for probe, change in MSD_CHANGES.items():
-        found.append((f"msd-{probe}-1.0.0", _sent(StructureMessage(metadata_structures=[_probe_msd(probe, "1.0.0")]))))
-        changed = change(_probe_msd(probe, "1.1.0"))
-        found.append((f"msd-{probe}-1.1.0", _sent(StructureMessage(metadata_structures=[changed]))))
-        found.append(
+        found.extend(
             (
-                f"msd-{probe}-2.0.0",
-                _sent(StructureMessage(metadata_structures=[attrs.evolve(changed, version="2.0.0")])),
+                f"dsd-{probe}-{version}",
+                _sent(StructureMessage(data_structures=[attrs.evolve(changed, version=version)])),
             )
+            for version in ("1.1.0", "2.0.0")
         )
+        patch = f"{changed.id}_P"
+        for version, dsd in (("1.0.0", _probe_dsd(probe, "1.0.0")), (_PATCH, attrs.evolve(changed, version=_PATCH))):
+            sent = _sent(StructureMessage(data_structures=[attrs.evolve(dsd, id=patch)]))
+            found.append((f"dsd-{probe}-patch-{version}", sent))
+    for probe, msd_change in MSD_CHANGES.items():
+        found.append((f"msd-{probe}-1.0.0", _sent(StructureMessage(metadata_structures=[_probe_msd(probe, "1.0.0")]))))
+        altered = msd_change(_probe_msd(probe, "1.1.0"))
+        found.extend(
+            (
+                f"msd-{probe}-{version}",
+                _sent(StructureMessage(metadata_structures=[attrs.evolve(altered, version=version)])),
+            )
+            for version in ("1.1.0", "2.0.0")
+        )
+        patch = f"{altered.id}_P"
+        for version, msd in (("1.0.0", _probe_msd(probe, "1.0.0")), (_PATCH, attrs.evolve(altered, version=_PATCH))):
+            sent = _sent(StructureMessage(metadata_structures=[attrs.evolve(msd, id=patch)]))
+            found.append((f"msd-{probe}-patch-{version}", sent))
     return found
 
 
@@ -591,7 +620,10 @@ def _alone(flow: _Flow) -> StructureMessage:
 
 
 def _flow_steps() -> list[tuple[str, bytes]]:
-    """Each flow probe at 1.0.0, then at 1.1.0 with one change; and at 2.0.0 after a refusal."""
+    """Each flow probe at 1.0.0, then with one change at 1.1.0 and at 2.0.0; and a second one at 1.0.1.
+
+    The patch steps use a flow of their own, as `_structure_steps` does.
+    """
     found: list[tuple[str, bytes]] = [("flow-items", _sent(_flow_items()))]
     for kind in FLOW_KINDS:
         for probe, change in FLOW_CHANGES.items():
@@ -600,7 +632,239 @@ def _flow_steps() -> list[tuple[str, bytes]]:
                 (f"{kind}-{probe}-{version}", _sent(_alone(_probe_flow(kind, probe, version, change))))
                 for version in ("1.1.0", "2.0.0")
             )
+            for version, flow in (
+                ("1.0.0", _probe_flow(kind, probe, "1.0.0", _FlowChange())),
+                (_PATCH, _probe_flow(kind, probe, _PATCH, change)),
+            ):
+                sent = _sent(_alone(attrs.evolve(flow, id=f"{flow.id}_P")))
+                found.append((f"{kind}-{probe}-patch-{version}", sent))
     return found
+
+
+def _probe_concepts(probe: str, version: str, concept: Concept) -> StructureMessage:
+    """A concept scheme at *version* holding *concept* and a second concept, ``B``."""
+    scheme = ConceptScheme(
+        id=f"CS_{probe.upper().replace('-', '_')}",
+        maintainer=_AGENCY,
+        version=version,
+        name={"en": "probe"},
+        concepts=[concept, Concept(id="B", name={"en": "B"})],
+    )
+    return StructureMessage(concept_schemes=[scheme])
+
+
+#: The concept each concept probe changes.
+_A = Concept(id="A", name={"en": "A"})
+
+#: Each change a later concept scheme version makes to its concept ``A``, one
+#: per probe: the concept before and after. The codelists are `_probe_items`'s.
+CONCEPT_CHANGES: dict[str, tuple[Concept, Concept]] = {
+    "string": (_A, attrs.evolve(_A, core_representation=Facet(type="String"))),
+    "multilingual": (
+        attrs.evolve(_A, core_representation=Facet(type="String", is_multilingual=False)),
+        attrs.evolve(_A, core_representation=Facet(type="String", is_multilingual=True)),
+    ),
+    "type": (
+        attrs.evolve(_A, core_representation=Facet(type="String", max_length=5)),
+        attrs.evolve(_A, core_representation=Facet(type="Integer")),
+    ),
+    "length": (
+        attrs.evolve(_A, core_representation=Facet(type="String", max_length=5)),
+        attrs.evolve(_A, core_representation=Facet(type="String", max_length=9)),
+    ),
+    "codelist": (_A, attrs.evolve(_A, core_representation=_probe_codelist())),
+    "codelist-other": (
+        attrs.evolve(_A, core_representation=_probe_codelist()),
+        attrs.evolve(_A, core_representation=_probe_codelist("CL_PROBE_Q")),
+    ),
+    "codelist-minor": (
+        attrs.evolve(_A, core_representation=_probe_codelist()),
+        attrs.evolve(_A, core_representation=_probe_codelist("CL_PROBE", "1.1.0")),
+    ),
+    "codelist-major": (
+        attrs.evolve(_A, core_representation=_probe_codelist()),
+        attrs.evolve(_A, core_representation=_probe_codelist("CL_PROBE", "2.0.0")),
+    ),
+    "parent": (_A, attrs.evolve(_A, parent_id="B")),
+    "name": (_A, attrs.evolve(_A, name={"en": "renamed"})),
+    "description": (_A, attrs.evolve(_A, description={"en": "described"})),
+}
+
+
+def _increment_steps() -> list[tuple[str, bytes]]:
+    """An item scheme adding an item at a patch version, then at the next minor; and each concept probe.
+
+    A concept probe's scheme is sent at 1.0.0, then with its change at 1.0.1
+    and at 1.1.0.
+    """
+    found: list[tuple[str, bytes]] = []
+    for kind in ("codelist", *SCHEMES):
+        for step, items in (("1.0.0", "AB"), ("1.0.3-adds", "ABC"), ("1.1.0-adds", "ABC")):
+            version = step.split("-")[0]
+            sent = (
+                _codelist(version, items, "CL_PATCH") if kind == "codelist" else _scheme(kind, version, items, "PATCH")
+            )
+            found.append((f"{kind}-patch-{step}", _sent(sent)))
+    for probe, (before, after) in CONCEPT_CHANGES.items():
+        found.append((f"concept-{probe}-1.0.0", _sent(_probe_concepts(probe, "1.0.0", before))))
+        found.extend(
+            (f"concept-{probe}-{version}", _sent(_probe_concepts(probe, version, after)))
+            for version in (_PATCH, "1.1.0")
+        )
+    return found
+
+
+def _time_period(probe: str) -> DataStructure:
+    """A DSD over the probe concepts with one component named for the time dimension, as *probe* says."""
+    dsd = attrs.evolve(_probe_dsd(f"time-{probe}", "1.0.0"), attributes=[], measures=[_measure("PO")])
+    text = Facet(type="String")
+    match probe:
+        case "attribute":
+            named = attrs.evolve(_attribute("PA"), id="TIME_PERIOD")
+            return attrs.evolve(dsd, attributes=[named])
+        case "measure":
+            return attrs.evolve(dsd, measures=[*dsd.measures, attrs.evolve(_measure("PN", "String"), id="TIME_PERIOD")])
+        case "coded-dimension":
+            return attrs.evolve(dsd, dimensions=[*dsd.dimensions, attrs.evolve(_dimension("P3"), id="TIME_PERIOD")])
+        case "text-dimension":
+            named = Dimension(id="TIME_PERIOD", concept=_probe_concept("P3"), local_representation=text)
+            return attrs.evolve(dsd, dimensions=[*dsd.dimensions, named])
+        case _:
+            msg = f"no TIME_PERIOD probe {probe!r}; the ones recorded are {TIME_PERIOD_PROBES}"
+            raise ValueError(msg)
+
+
+#: Where each probe DSD puts the id ``TIME_PERIOD``.
+TIME_PERIOD_PROBES = ("attribute", "measure", "coded-dimension", "text-dimension")
+
+
+def _code_items() -> StructureMessage:
+    """What the constraint code probes constrain: a DSD, its dataflow and a provision agreement.
+
+    The DSD enumerates ``D1`` and the attribute ``A1`` by ``CL_CODES``,
+    ``DC`` through its concept's core representation, and ``DV`` by a value
+    list; ``DT`` and ``AT`` are text.
+    """
+    name = {"en": "codes"}
+    codes = Codelist(
+        id="CL_CODES", maintainer=_AGENCY, version="1.0.0", name=name, codes=[Code(id=c, name={"en": c}) for c in "XY"]
+    )
+    values = ValueList(
+        id="VL_CODES", maintainer=_AGENCY, version="1.0.0", name=name, items=[ValueItem(id="X", name={"en": "X"})]
+    )
+    concepts = ConceptScheme(
+        id="CS_CODES",
+        maintainer=_AGENCY,
+        version="1.0.0",
+        name=name,
+        concepts=[
+            *(Concept(id=c, name={"en": c}) for c in ("D1", "DT", "DV", "A1", "AT", "OBS")),
+            Concept(id="DC", name={"en": "DC"}, core_representation=Ref.to(codes)),
+        ],
+    )
+    text = Facet(type="String")
+    dsd = DataStructure(
+        id="DSD_CODES",
+        maintainer=_AGENCY,
+        version="1.0.0",
+        name=name,
+        dimensions=[
+            Dimension(id="D1", concept=concepts.ref_to("D1"), local_representation=Ref.to(codes)),
+            Dimension(id="DT", concept=concepts.ref_to("DT"), local_representation=text),
+            Dimension(id="DV", concept=concepts.ref_to("DV"), local_representation=Ref.to(values)),
+            Dimension(id="DC", concept=concepts.ref_to("DC")),
+        ],
+        attributes=[
+            Attribute(
+                id=id_,
+                concept=concepts.ref_to(id_),
+                attachment=AttachmentLevel.SERIES,
+                related_dimensions=["D1"],
+                local_representation=representation,
+            )
+            for id_, representation in (("A1", Ref.to(codes)), ("AT", text))
+        ],
+        measures=[Measure(id="OBS", concept=concepts.ref_to("OBS"), local_representation=Facet(type="Double"))],
+    )
+    flow = Dataflow(id="DF_CODES", maintainer=_AGENCY, version="1.0.0", name=name, structure=Ref.to(dsd))
+    agreement = ProvisionAgreement(
+        id="PA_CODES",
+        maintainer=_AGENCY,
+        version="1.0.0",
+        name=name,
+        dataflow=Ref.to(flow),
+        data_provider=_providers().ref_to("P1"),
+    )
+    return StructureMessage(
+        codelists=[codes],
+        value_lists=[values],
+        concept_schemes=[concepts],
+        data_structures=[dsd],
+        dataflows=[flow],
+        data_provider_schemes=[_providers()],
+        provision_agreements=[agreement],
+    )
+
+
+def _region(*keys: KeyValue, components: Iterable[ComponentValueSet] = ()) -> list[CubeRegion]:
+    return [CubeRegion(keys=list(keys), components=list(components))]
+
+
+def _keys(*keys: DataKey, is_included: bool = True) -> list[DataKeySet]:
+    return [DataKeySet(is_included=is_included, keys=list(keys))]
+
+
+_D1_X = KeyValue(dimension_id="D1", values=["X"])
+
+#: Each place a constraint names a value, one per probe: its cube regions and
+#: its key sets. ``Z`` is a code no codelist or value list of `_code_items` holds.
+CODE_PROBES: dict[str, tuple[list[CubeRegion], list[DataKeySet]]] = {
+    "known": (_region(_D1_X), []),
+    "key": (_region(KeyValue(dimension_id="D1", values=["X", "Z"])), []),
+    "key-excluded": (_region(KeyValue(dimension_id="D1", values=["Z"], include=False)), []),
+    "key-cascade": (
+        _region(KeyValue(dimension_id="D1", values=[RegionValue("Z", cascade=CascadeSelection.INCLUDE_DESCENDANTS)])),
+        [],
+    ),
+    "key-concept-codelist": (_region(KeyValue(dimension_id="DC", values=["Z"])), []),
+    "key-value-list": (_region(KeyValue(dimension_id="DV", values=["Z"])), []),
+    "key-text": (_region(KeyValue(dimension_id="DT", values=["Z"])), []),
+    "key-no-dimension": (_region(KeyValue(dimension_id="D9", values=["Z"])), []),
+    "component": (_region(_D1_X, components=[ComponentValueSet(component_id="A1", values=["Z"])]), []),
+    "component-text": (_region(_D1_X, components=[ComponentValueSet(component_id="AT", values=["Z"])]), []),
+    "key-set": ([], _keys(DataKey(values=[("D1", "Z")]))),
+    "key-set-excluded": ([], _keys(DataKey(values=[("D1", "Z")]), is_included=False)),
+    "key-set-component": (
+        [],
+        _keys(DataKey(values=[("D1", "X")], components=[ComponentValueSet(component_id="A1", values=["Z"])])),
+    ),
+}
+
+#: What each attachment probe attaches a constraint naming ``D1=Z`` to, and its version.
+CODE_ATTACHMENTS = {"on-structure": "1.0.0", "on-agreement": "1.0.0", "draft": "1.0.0-draft"}
+
+
+def _code_constraint(probe: str) -> StructureMessage:
+    """The constraint of one code probe, attached to the dataflow unless *probe* names another attachment."""
+    items = _code_items()
+    regions, key_sets = CODE_PROBES.get(probe, CODE_PROBES["key"])
+    match probe:
+        case "on-structure":
+            attachment = ConstraintAttachment(data_structures=[Ref.to(items.data_structures[0])])
+        case "on-agreement":
+            attachment = ConstraintAttachment(provision_agreements=[Ref.to(items.provision_agreements[0])])
+        case _:
+            attachment = ConstraintAttachment(dataflows=[Ref.to(items.dataflows[0])])
+    constraint = DataConstraint(
+        id=f"CC_CODE_{probe.upper().replace('-', '_')}",
+        maintainer=_AGENCY,
+        version=CODE_ATTACHMENTS.get(probe, "1.0.0"),
+        name={"en": probe},
+        attachment=attachment,
+        regions=regions,
+        data_key_sets=key_sets,
+    )
+    return StructureMessage(constraints=[constraint])
 
 
 #: The referrers recorded against a codelist at each kind of version: a concept
@@ -1316,6 +1580,22 @@ def steps() -> list[tuple[str, bytes]]:
         # provision agreement per change kind, each at a minor and then at
         # the next major (GH-521, GH-532).
         *_flow_steps(),
+        # An item scheme that adds an item at a patch version, and a concept
+        # that changes, at a patch and at a minor.
+        *_increment_steps(),
+        # The id FMR reserves for the time dimension, on each kind of
+        # component.
+        *(
+            (f"time-period-{probe}", _sent(StructureMessage(data_structures=[_time_period(probe)]), validate=False))
+            for probe in TIME_PERIOD_PROBES
+        ),
+        # A constraint value FMR resolves against the component's codelist,
+        # in each place a constraint names one.
+        ("constraint-code-items", _sent(_code_items())),
+        *(
+            (f"constraint-code-{probe}", _sent(_code_constraint(probe), validate=False))
+            for probe in (*CODE_PROBES, *CODE_ATTACHMENTS)
+        ),
         ("codelist-non-ncname-parents", _sent(_parented(), allow={"non-ncname-parent"})),
         # A draft, a major-0 and a legacy codelist, then a concept scheme at
         # each kind of version referencing each of them (GH-466).

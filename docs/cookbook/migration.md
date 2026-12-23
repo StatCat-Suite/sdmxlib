@@ -105,7 +105,21 @@ nothing. If answers given to `apply` make a reference it did not ask about,
 version that references a two-part one, which `version.external` answered
 `leave` makes; `fmr.legacy-reference` asks about each such referrer, and
 is settled the same way when `apply` is given `final` or `draft` for that
-`version.external` question. A dataflow's `fmr.next-major` question,
+`version.external` question.
+
+FMR judges each final version of an artefact against the final version
+numbered before it, and refuses one numbered below the step its change
+needs. A version that removes an item or a component, or changes one
+incompatibly, needs the next major. A version that adds one, or references
+something at a new minor version, needs the next minor, so `1.0.3` cannot
+add a code to `1.0.0`. A patch version may change names, descriptions,
+annotations and the order of items. `fmr.version-increment` asks once per
+artefact: `renumber` (recommended) moves each such version to the step it
+needs, with the versions after it and every reference following,
+`omit-earlier` leaves out the versions before the last such change, and
+`keep` sends them to be refused
+([GH-687](https://github.com/StatCat-Suite/sdmxlib/issues/687)). A dataflow's
+`fmr.version-increment` question,
 asked because its structure moves to a new major, is settled the same way
 when `apply` is given `keep` for the structure's question, a provision
 agreement's by its dataflow's, and a metadata provision agreement's by its
@@ -119,7 +133,10 @@ and 3.x numbers `1.0` as `1.0.0`. The plan asks a `version.semantic-clash`
 question for each such `1.0` and recommends no answer, so a person or a
 policy chooses: `keep-legacy` keeps `1.0`, `bump` moves it to the next free
 minor version, `keep-semantic` leaves it out with its references naming
-`1.0.0`, and `omit` leaves it out. `question.differences` lists where the
+`1.0.0`, and `omit` leaves it out. On `Target.fmr`, `bump` moves to the next
+free major version instead when FMR would refuse the minor one, as it
+refuses `2.2.0` holding fewer codes than `2.1.0`, and its consequence says
+so. `question.differences` lists where the
 two versions disagree, empty when they are equal
 ([GH-649](https://github.com/StatCat-Suite/sdmxlib/issues/649)). FMR holds
 the two side by side, and refuses an artefact at a three-part version that
@@ -191,6 +208,19 @@ taken = sl.migration.referrers(msg, blocked)
 A `Rule` of your own yields `Change`, `Question` and `Blocked` findings with
 the same edits, and declares the options its questions take, so a policy
 answers them as it answers the built-in rules.
+
+Three more FMR questions each concern one artefact FMR refuses:
+
+- `fmr.constraint-code` asks about a constraint that names a code the
+  codelist of its dimension or attribute lacks. FMR resolves every value of
+  a cube region and of a key set's key. `strip` (recommended) takes those
+  values out, which selects the same data, and is left out when it would
+  empty an included selection; `omit` and `keep` are the others.
+- `fmr.time-period-id` asks about a data structure with an attribute, or a
+  dimension enumerated by a codelist, whose id is `TIME_PERIOD`, which FMR
+  reserves for the time dimension: `omit`, or `keep` and be refused.
+- `fmr.repeated-concept` asks about a metadata structure with two top-level
+  metadata attributes whose concepts have one id: `omit`, or `keep`.
 
 Three rules remodel what 3.0 has no place for:
 
@@ -326,7 +356,11 @@ normalises on load is its spelling: the plan reports those as
 `fmr.optional-dimensions`, `fmr.hierarchy-level`,
 `fmr.frequency-format-mapping`, `fmr.fixed-value-map-values`,
 `fmr.fixed-value-map-annotation` and `fmr.attribute-list-annotations`. `SDMX:AGENCIES` conflicts on the agencies FMR holds
-of its own, which it keeps beside the ones sent.
+of its own, which it keeps beside the ones sent. `Applied.expected` covers
+those of an empty FMR as `fmr.root-agencies-kept`, and
+`applied.expected_for(action="replace", held=[scheme])` those of the
+`SDMX:AGENCIES` the registry held before the load
+([GH-688](https://github.com/StatCat-Suite/sdmxlib/issues/688)).
 
 ## 6. Submit and verify
 

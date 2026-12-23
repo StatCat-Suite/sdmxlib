@@ -53,6 +53,7 @@ from typing import TypeIs
 
 import attrs
 
+from sdmxlib.migration._agencies import ROOT_KEPT
 from sdmxlib.migration._fmr_stability import stable
 from sdmxlib.migration._types import Change, Expected, RuleEntry, Target, registry_change
 from sdmxlib.migration._walk import fields
@@ -335,7 +336,8 @@ class _State:
             urn=first.urn,
             verdict="accepted" if adding else "unchanged",
             reason=None if adding else "FMR declares every agency it sends",
-            read_back=(*first.read_back, *kept_changes),
+            # `kept_changes` says what an append keeps; the replace prediction is not for this action.
+            read_back=(*(change for change in first.read_back if change.rule != ROOT_KEPT), *kept_changes),
         )
 
     def _resolves(self, reference: SdmxUrn[object], own: SdmxUrn[object]) -> bool:

@@ -46,6 +46,7 @@ from sdmxlib.migration._types import (
 )
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.collections import ArtefactList
+from sdmxlib.model.constraint import DataConstraint
 from sdmxlib.model.diff import diff
 from sdmxlib.model.istring import InternationalString, to_istring
 from sdmxlib.model.message import StructureMessage
@@ -93,6 +94,11 @@ _RULES: tuple[Callable[[StructureMessage, _Inputs], Iterator[_Finding]], ...] = 
 
 #: The transform each `Transform` edit names, from every rule module that has one.
 TRANSFORMS: Mapping[str, Callable[[SupportsUrn], SupportsUrn]] = {**_fmr_refusals.TRANSFORMS, **_fmr_time.TRANSFORMS}
+
+#: The transforms of a data constraint that read the message it is in beside it.
+MESSAGE_TRANSFORMS: Mapping[str, Callable[[DataConstraint, StructureMessage], DataConstraint]] = {
+    **_fmr_constraints.MESSAGE_TRANSFORMS
+}
 
 #: `attrs.evolve` for an artefact whose class the checker cannot see here.
 _evolve: Callable[..., object] = attrs.evolve
@@ -161,11 +167,11 @@ class Plan:
 
         For an FMR target, the questions the plan asked as its other answers
         stand are judged again on the answers given (`settled`): the
-        ``fmr.next-major`` questions of dataflows, metadataflows, provision
+        ``fmr.version-increment`` questions of dataflows, metadataflows, provision
         agreements and metadata provision agreements, then ``fmr.unstable-reference`` and
         ``fmr.legacy-reference``. One whose reference those answers move,
         such as a row answer of ``final`` to the ``version.external`` question
-        of what it references, or of ``keep`` to the ``fmr.next-major``
+        of what it references, or of ``keep`` to the ``fmr.version-increment``
         question of a dataflow's structure, is settled: it needs no answer,
         its answer makes no edit, and `Applied.expected` follows the
         reference as written. `apply` also
@@ -313,7 +319,7 @@ class Plan:
         """
         result = {fate.urn: fate.new_urn for fate in fates.values() if fate.new_urn is not None}
         registry = {entry.id for entry in rules(self.target) if entry.source == "registry"}
-        read_back: dict[str, list[Change]] = {}
+        read_back = self._root_agencies_kept(migrated)
         for change in self.changes:
             if change.rule in registry and not change.edits and change.urn in result:
                 read_back.setdefault(result[change.urn], []).append(change)
@@ -346,11 +352,21 @@ class Plan:
             expected[urn] = attrs.evolve(verdict, read_back=changes)
         return expected
 
+    def _root_agencies_kept(self, migrated: StructureMessage) -> dict[str, list[Change]]:
+        """For an FMR target, what each agency scheme of *migrated* reads back with that an empty FMR declares."""
+        root = _agencies.FMR_ROOT_AGENCIES.get(self.target.registry or "")
+        if root is None:
+            return {}
+        return {
+            str(artefact_urn(scheme)): list(_agencies.root_agencies_kept(scheme, root))
+            for scheme in migrated.agency_schemes
+        }
+
     def settled(self, answers: Mapping[str, str]) -> frozenset[str]:
         """The keys of the questions judged on other answers that *answers* settle.
 
         For an FMR target, the plan asks some questions as its other answers
-        stand: ``fmr.next-major`` of a dataflow or metadataflow on its
+        stand: ``fmr.version-increment`` of a dataflow or metadataflow on its
         structure's major, of a provision agreement on its dataflow's, of a
         metadata provision agreement on its metadataflow's, and
         ``fmr.unstable-reference`` and ``fmr.legacy-reference`` on every
@@ -490,13 +506,16 @@ def plan(
     questions = list(_answered(_of(found, Question), policy or {}, asks))
     blocked = list(_of(found, Blocked))
     if _is_fmr(target):
-        # A DSD or MSD is judged on the versions of what it references, which
-        # the item-scheme answers can move, and stability on every version
-        # the other findings make, so each runs once those are answered.
-        versions, omitted = _projection(changes, questions)
-        structures = list(_described(_fmr.structure_findings(msg, versions, omitted), entries))
-        questions.extend(_answered(_of(structures, Question), policy or {}, asks))
-        blocked.extend(_of(structures, Blocked))
+        versions, _ = _projection(changes, questions)
+        questions = _fmr.fmr_bumps(msg, questions, versions)
+        # A concept scheme is judged on the versions of the codelists its
+        # concepts reference, and a DSD or MSD on those of its concepts and
+        # codelists, which the answers before each can move.
+        for judged in (_fmr.scheme_findings, _fmr.structure_findings):
+            versions, omitted = _projection(changes, questions)
+            structures = list(_described(judged(msg, versions, omitted), entries))
+            questions.extend(_answered(_of(structures, Question), policy or {}, asks))
+            blocked.extend(_of(structures, Blocked))
         # A flow is judged on the major of the structure it references, and a
         # provision agreement on its dataflow's or metadataflow's, which the
         # answers before each can move.
@@ -626,7 +645,7 @@ def _stage(question: Question) -> _Stage | None:
     """Where `Plan.settled` judges *question* again, or None for a question judged on the message alone."""
     if question.rule in _fmr_stability.RULES:
         return "stability"
-    if question.rule == "fmr.next-major":
+    if question.rule == "fmr.version-increment":
         match SdmxUrn.parse(question.urn).artefact_class:
             case "Dataflow" | "Metadataflow":
                 return "flow"
@@ -779,6 +798,7 @@ _FMR_CATALOGUE: tuple[RuleEntry, ...] = (
     *_fmr_refusals.CATALOGUE,
     *_fmr_stability.CATALOGUE,
     *_fmr_append.CATALOGUE,
+    *_agencies.FMR_CATALOGUE,
 )
 
 #: Each built-in rule that asks, and the option ids its questions take.
@@ -973,7 +993,10 @@ def _with_transforms(msg: StructureMessage, transforms: Mapping[str, Sequence[st
     def rebuilt[A](artefact: A, urn: str) -> A:
         new: object = artefact
         for name in transforms.get(urn, ()):
-            if isinstance(new, SupportsUrn):
+            reads = MESSAGE_TRANSFORMS.get(name)
+            if reads is not None:
+                new = reads(new, msg) if isinstance(new, DataConstraint) else new
+            elif isinstance(new, SupportsUrn):
                 new = TRANSFORMS[name](new)
         return new if isinstance(new, type(artefact)) else artefact
 

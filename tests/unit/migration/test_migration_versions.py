@@ -182,9 +182,10 @@ def test_every_question_a_rule_asks_is_declared_with_its_options():
     unasked = {
         "format.loss",
         "fmr.actual-constraint",
-        "fmr.next-major",
+        "fmr.version-increment",
         "fmr.id-case",
         "fmr.constraint-content",
+        "fmr.constraint-code",
         "fmr.external-without-url",
         "fmr.end-time",
         "fmr.unstable-reference",

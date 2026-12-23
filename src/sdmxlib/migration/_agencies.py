@@ -33,6 +33,14 @@ in a new one under FMR's own name. For any other target and a
 message without the scheme, the registry's own scheme declares the agency, so
 nothing is checked. An artefact a caller's rule leaves out needs no agency.
 
+- **fmr.root-agencies-kept** (read-back, for an FMR target): FMR 12.5.0
+  adds the agencies a ``SDMX:AGENCIES`` sent under ``replace`` declares to
+  its own and removes none, so the scheme reads back with each agency the
+  registry declared and the message does not (`root_agencies_kept`).
+  `Applied.expected` counts the 19 of an empty FMR, and
+  `Applied.expected_for` those of the scheme it is given as held. FMR
+  replaces any other agency scheme whole.
+
 `omit_agencies` is a rule a caller adds (`Target(rules=...)`):
 
 - **agency.omitted** (change): an artefact a named agency maintains, or one
@@ -44,7 +52,7 @@ from collections.abc import Iterable, Iterator, Mapping
 from attrs import frozen
 
 from sdmxlib.migration import _omit
-from sdmxlib.migration._types import Add, Blocked, Change, Rule, RuleEntry
+from sdmxlib.migration._types import Add, Blocked, Change, Rule, RuleEntry, registry_change
 from sdmxlib.model.istring import InternationalString, to_istring
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.organisation import Agency, AgencyScheme
@@ -91,6 +99,53 @@ FMR_ROOT_AGENCIES: Mapping[str, frozenset[str]] = {
         }
     ),
 }
+
+
+#: The read-back rule for the agencies FMR keeps in its ``SDMX:AGENCIES``.
+ROOT_KEPT = "fmr.root-agencies-kept"
+
+#: The agency rules of an FMR target, for `rules`.
+FMR_CATALOGUE: tuple[RuleEntry, ...] = (
+    registry_change(
+        ROOT_KEPT,
+        "Registry's own agencies kept",
+        (
+            "FMR adds the agencies sent in SDMX:AGENCIES to the ones it declares and removes none, so the "
+            "scheme reads back with the registry's other agencies too."
+        ),
+        "bench/fmr/registry_rules.py (back/SDMX-AGENCIES-ml30.xml)",
+    ),
+)
+
+
+def root_agencies_kept(scheme: AgencyScheme, declared: Iterable[str]) -> tuple[Change, ...]:
+    """A read-back change for each of *declared* that *scheme*, a ``SDMX:AGENCIES`` sent to FMR, lacks.
+
+    Args:
+        scheme: The scheme as sent.
+        declared: The ids of the agencies the registry declares before the
+            load.
+
+    Returns:
+        One change per agency the registry keeps, at ``agencies[<id>]``, as
+        `sl.diff(sent, served, ids=True)` names it; none for another
+        agency's scheme, which FMR replaces whole.
+    """
+    if (scheme.agency_id, scheme.id) != (_ROOT, _SCHEME_ID):
+        return ()
+    sent = set(scheme.agencies.ids())
+    return tuple(
+        Change(
+            rule=ROOT_KEPT,
+            urn=str(artefact_urn(scheme)),
+            path=f"agencies[{agency}]",
+            before=None,
+            after=agency,
+            reason="FMR keeps each agency its SDMX:AGENCIES declares that a replace does not send",
+            edits=(),
+        )
+        for agency in sorted(set(declared) - sent)
+    )
 
 
 def findings(

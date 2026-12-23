@@ -23,8 +23,8 @@ One refusal needs more than an XPath. FMR refuses two component maps for the
 same source and target ("Duplicate Mapping for Components: DIM-DIM"), which is
 a comparison between siblings; `_duplicate_maps` makes it on the model.
 
-One more is outside the ledger, recorded by `bench/fmr/registry_rules.py`
-(the ``msd-concept-*`` steps):
+Two more are outside the ledger, recorded by `bench/fmr/registry_rules.py`
+(the ``msd-concept-*`` and ``time-period-*`` steps):
 
 - **fmr.repeated-concept** (question): FMR refuses a metadata structure
   with two top-level metadata attributes whose concepts have one id
@@ -33,6 +33,15 @@ One more is outside the ledger, recorded by `bench/fmr/registry_rules.py`
   ``omit`` leaves the structure out and ``keep`` sends it to be refused.
   No option is recommended, and none strips: which attribute stays is the
   maintainer's to say.
+- **fmr.time-period-id** (question): FMR reserves the id ``TIME_PERIOD`` for
+  the time dimension. It refuses a data structure with an attribute of that
+  id ("Attribute can not have an Id of 'TIME_PERIOD'"), whatever its concept,
+  and one with a dimension of that id enumerated by a codelist, which it
+  reads as the time dimension ("Time Dimension can not have a coded
+  representation"). It takes a measure and a text dimension of that id, and
+  an attribute of another id whose concept is ``TIME_PERIOD``. ``omit``
+  leaves the structure out and ``keep`` sends it to be refused. No option
+  is recommended, and none strips: a component's id is what data names it by.
 """
 
 from collections.abc import Callable, Iterator
@@ -44,10 +53,11 @@ from lxml import etree
 
 from sdmxlib.formats import parse, to_xml
 from sdmxlib.migration._types import Omit, Option, Question, RuleEntry, Target, Transform, asked
+from sdmxlib.model.datastructure import DataStructure
 from sdmxlib.model.mapping import StructureMap
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.metadatastructure import MetadataStructure
-from sdmxlib.model.ref import SupportsUrn, artefact_urn
+from sdmxlib.model.ref import Ref, SupportsUrn, artefact_urn
 from sdmxlib.model.urn import SdmxUrn
 
 type Recommendation = str | None
@@ -321,10 +331,29 @@ REPEATED_CONCEPT = Refusal(
     ),
 )
 
+#: The refusal `_time_period_ids` finds on the model. No XPath, as for
+#: `REPEATED_CONCEPT`.
+TIME_PERIOD_ID = Refusal(
+    "fmr.time-period-id",
+    (),
+    "FMR reserves the id TIME_PERIOD for the time dimension, and refuses a data structure that gives it to",
+    strip=False,
+    recommended=None,
+    title="TIME_PERIOD as the id of an attribute or a coded dimension",
+    explanation=(
+        "FMR refuses a data structure with an attribute, or a dimension enumerated by a codelist, whose id is "
+        "TIME_PERIOD, which it reserves for the time dimension."
+    ),
+)
+
+#: The id FMR reserves for the time dimension.
+_TIME_PERIOD = "TIME_PERIOD"
+
 #: The refusal rules, for `rules`.
 CATALOGUE: tuple[RuleEntry, ...] = (
     *(_entry(refusal) for refusal in (*REFUSALS, DUPLICATE_MAPS)),
     attrs.evolve(_entry(REPEATED_CONCEPT), evidence="bench/fmr/registry_rules.py (msd-concept-*)"),
+    attrs.evolve(_entry(TIME_PERIOD_ID), evidence="bench/fmr/registry_rules.py (time-period-*)"),
 )
 
 #: Each refusal rule that asks, and the options its questions take.
@@ -348,6 +377,10 @@ def findings(msg: StructureMessage, target: Target) -> Iterator[Question]:
             repeated = _repeated_concepts(artefact)
             if repeated:
                 yield _question(REPEATED_CONCEPT, artefact, detail=f" ({', '.join(repeated)})")
+        if isinstance(artefact, DataStructure):
+            reserved = _time_period_ids(artefact)
+            if reserved:
+                yield _question(TIME_PERIOD_ID, artefact, detail=f" {' and '.join(reserved)}")
 
 
 def _question(refusal: Refusal, artefact: Artefact, *, detail: str = "") -> Question:
@@ -392,6 +425,18 @@ def _repeated_concepts(structure: MetadataStructure) -> list[str]:
         if concept is not None and concept.urn.item_id is not None:
             using.setdefault(concept.urn.item_id, []).append(attribute.id)
     return [f"{concept}: {' and '.join(ids)}" for concept, ids in using.items() if len(ids) > 1]
+
+
+def _time_period_ids(structure: DataStructure) -> list[str]:
+    """Each kind of component of *structure* with the id FMR reserves for the time dimension and refuses there."""
+    found: list[str] = []
+    if _TIME_PERIOD in structure.attributes.ids():
+        found.append("an attribute")
+    for dimension in structure.dimensions:
+        own = dimension.local_representation
+        if dimension.id == _TIME_PERIOD and isinstance(own, Ref) and own.urn.artefact_class == "Codelist":
+            found.append("a dimension enumerated by a codelist")
+    return found
 
 
 def _strip_xpaths(xpaths: tuple[str, ...], artefact: Artefact) -> Artefact:

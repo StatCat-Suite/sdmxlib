@@ -203,3 +203,97 @@ def test_covers_refuses_a_normalised_path():
     expected = Expected(urn="u", verdict="accepted")
     with pytest.raises(ValueError, match=r"ids=True"):
         expected.covers("ConceptScheme.concepts[].core_representation.start_time")
+
+
+def _agencies(maintainer: str, *ids: str) -> sl.AgencyScheme:
+    return sl.AgencyScheme(
+        id="AGENCIES",
+        maintainer=maintainer,
+        name={"en": "agencies"},
+        agencies=[sl.Agency(id=id_, name={"en": id_}) for id_ in ids],
+    )
+
+
+def _kept(expected: Expected) -> list[str]:
+    return [change.path for change in expected.read_back if change.rule == "fmr.root-agencies-kept"]
+
+
+def test_the_root_agency_scheme_expects_the_agencies_an_empty_fmr_keeps():
+    """FMR adds the agencies sent to its own 19, so the 18 the scheme lacks read back with it."""
+    scheme = _agencies("SDMX", "SDMX", "AG")
+    expected = plan(sl.StructureMessage(agency_schemes=[scheme]), target=_FMR).apply().expected[str(scheme.urn)]
+    kept = _kept(expected)
+    assert len(kept) == 18
+    assert "agencies[IAEG]" in kept
+    assert "agencies[SDMX]" not in kept
+    assert expected.covers("AgencyScheme.agencies[IAEG] (only right)")
+    assert not expected.covers("AgencyScheme.agencies[XX] (only right)")
+
+
+def test_only_fmr_and_only_its_root_scheme_keep_agencies():
+    """Discrimination: FMR replaces a sub-agency scheme whole, and a plain target predicts nothing."""
+    root, sub = _agencies("SDMX", "SDMX", "AG"), _agencies("AG", "S1")
+    msg = sl.StructureMessage(agency_schemes=[root, sub])
+    assert _kept(plan(msg, target=_FMR).apply().expected[str(sub.urn)]) == []
+    assert _kept(plan(msg, target=Target(version="3.0")).apply().expected[str(root.urn)]) == []
+
+
+def test_expected_for_replace_counts_the_agencies_of_the_held_root_scheme():
+    """A registry that declares more than an empty FMR keeps those too, once its scheme is given as held."""
+    scheme = _agencies("SDMX", "SDMX", "AG")
+    applied = plan(sl.StructureMessage(agency_schemes=[scheme]), target=_FMR).apply()
+    held = _agencies("SDMX", "SDMX", "AG", "IAEG", "XX")
+    found = applied.expected_for(action="replace", held=[held])[str(scheme.urn)]
+    assert _kept(found) == ["agencies[IAEG]", "agencies[XX]"]
+    assert found.covers("AgencyScheme.agencies[XX] (only right)")
+    assert len(_kept(applied.expected_for(action="replace")[str(scheme.urn)])) == 18
+
+
+def test_an_append_of_the_root_scheme_states_only_what_an_append_keeps():
+    scheme = _agencies("SDMX", "SDMX", "AG")
+    applied = plan(sl.StructureMessage(agency_schemes=[scheme]), target=_FMR).apply()
+    found = applied.expected_for(action="append")[str(scheme.urn)]
+    assert {change.rule for change in found.read_back} == {"fmr.append-agencies-kept"}
+
+
+def _time_period(dsd: sl.DataStructure, concepts: sl.ConceptScheme, codelist: sl.Codelist) -> sl.StructureMessage:
+    return sl.StructureMessage(codelists=[codelist], concept_schemes=[concepts], data_structures=[dsd])
+
+
+@pytest.mark.parametrize(
+    ("component", "named"),
+    [("attribute", "an attribute"), ("dimension", "a dimension enumerated by a codelist")],
+)
+def test_an_attribute_or_a_coded_dimension_named_time_period_is_asked_about(component: str, named: str):
+    codelist = _codelist()
+    msg, dsd, _ = _chain(codelist)
+    (concepts,) = msg.concept_schemes
+    if component == "attribute":
+        attribute = sl.Attribute(
+            id="TIME_PERIOD",
+            concept=concepts.ref_to("D"),
+            attachment=sl.AttachmentLevel.SERIES,
+            related_dimensions=["D"],
+            local_representation=sl.Facet(type="String"),
+        )
+        reserved = attrs.evolve(dsd, attributes=[attribute])
+    else:
+        coded = sl.Dimension(id="TIME_PERIOD", concept=concepts.ref_to("D"), local_representation=sl.Ref.to(codelist))
+        reserved = attrs.evolve(dsd, dimensions=[*dsd.dimensions, coded])
+    found = plan(_time_period(reserved, concepts, codelist), target=_FMR)
+    (question,) = [q for q in found.questions if q.rule == "fmr.time-period-id"]
+    assert question.question == (
+        "AG:DSD(1.0.0): FMR reserves the id TIME_PERIOD for the time dimension, and refuses a data structure that "
+        f"gives it to {named}. What should happen to it?"
+    )
+    assert ([o.id for o in question.options], question.recommended) == (["omit", "keep"], None)
+    assert found.apply({question.key: "keep"}).expected[question.urn].verdict == "refused"
+
+
+def test_a_text_dimension_named_time_period_asks_nothing():
+    codelist = _codelist()
+    msg, dsd, _ = _chain(codelist)
+    (concepts,) = msg.concept_schemes
+    text = sl.Dimension(id="TIME_PERIOD", concept=concepts.ref_to("D"), local_representation=sl.Facet(type="String"))
+    found = plan(_time_period(attrs.evolve(dsd, dimensions=[*dsd.dimensions, text]), concepts, codelist), target=_FMR)
+    assert [q for q in found.questions if q.rule == "fmr.time-period-id"] == []

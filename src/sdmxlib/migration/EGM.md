@@ -26,7 +26,7 @@ and, for an FMR target, the FMR rules
   answered. `Plan.apply(answers=None, *, partial=False)` returns an
   `Applied`; `answers` maps a question key to an option id and overrides the
   policy. `Plan.settled(answers)` returns the keys of the questions judged
-  on other answers (FMR's flow and agreement `fmr.next-major`, then the
+  on other answers (FMR's flow and agreement `fmr.version-increment`, then the
   stability questions) that those answers settle, which `apply` takes no
   answer for.
 - `Plan.remediate(answers=None, *, partial=False)` (`_plan.py`, translation
@@ -139,19 +139,28 @@ and, for an FMR target, the FMR rules
   dimension its codelist enumerates (change), or to each of several
   (question); unbound when there is none (change, no edit).
 - The FMR rules (`_fmr.py`), for an FMR target: `fmr.actual-constraint`,
-  `fmr.next-major` and `fmr.id-case` (questions; `fmr.next-major` asks once
-  per codelist, concept scheme, category scheme or value list and renumbers all its final versions, and is
-  blocked when a renumbered version is one the message holds as non-final;
-  `structure_findings` asks the same of a DSD or an MSD whose later version
-  changes its components incompatibly, judged on the versions the other
-  answers make, so `plan` runs it after them; `flow_findings` asks it of a
-  dataflow or a metadataflow whose structure reference moves to a new major,
-  after the DSD and MSD questions, and `agreement_findings` of a provision
-  agreement whose dataflow reference does and a metadata provision
-  agreement whose metadataflow reference does, after the flow questions;
-  each lists in `depends_on` the questions that can move what it references,
+  `fmr.version-increment` and `fmr.id-case` (questions; `fmr.version-increment`
+  asks once per artefact whose final version is numbered below the step
+  its change needs, the next major for a removal or an incompatible change
+  and the next minor for an addition or a reference moved to a new minor
+  version, and `renumber` moves every such version and the versions after
+  it; it is blocked when a renumbered version is one the message holds as
+  non-final. `findings` judges a codelist, a category scheme and a value
+  list on the message; `scheme_findings` a concept scheme, by its concepts'
+  parents and core representations, and `structure_findings` a DSD or an
+  MSD, each on the versions the answers before it make, so `plan` runs
+  them in that order; `flow_findings` asks it of a dataflow or a
+  metadataflow by its structure reference, after the DSD and MSD
+  questions, and `agreement_findings` of a provision agreement by its
+  dataflow reference and a metadata provision agreement by its
+  metadataflow reference, after the flow questions; each of those two
+  lists in `depends_on` the questions that can move what it references,
   and `Plan.settled` judges it again on the answers `apply` is given, as it
-  does the stability questions, GH-525),
+  does the stability questions, GH-525. `fmr_bumps` moves
+  `version.semantic-clash`'s `bump` to the next major version the artefact
+  has none at when FMR would refuse the next minor one, or the version
+  after it, GH-687. A final legacy `X.Y` whose `X.Y.0` the message holds is
+  the clash question's and is in no run),
   `fmr.id-case-clash`
   (blocked),
   `fmr.related-dimensions`, `fmr.related-measures`, `fmr.monolingual`,
@@ -209,7 +218,14 @@ and, for an FMR target, the FMR rules
   in one `Add`; `omit`; `keep`; `rewrite` is left out, saying why, when a
   codelist is not held, an excluded value carries a cascade, a language or
   validity, or nothing is left), `fmr.time-range`, `fmr.key-validity` and
-  `fmr.value-language` (changes, no edit).
+  `fmr.value-language` (changes, no edit). `fmr.constraint-code` (question,
+  one per constraint that names a code the codelist enumerating the
+  component lacks, in a cube region or a key set's key: `strip`,
+  recommended, takes those values out through a transform that reads the
+  message's codelists, `_plan.MESSAGE_TRANSFORMS`, and is left out when an
+  included selection or the constraint would be left empty; `omit`; `keep`,
+  and refused. A constraint whose structure or codelist the message lacks
+  is not judged).
 - The FMR metadata rules (`_fmr_metadata.py`), for an FMR target, at every
   depth of an artefact: `fmr.metadata-link` (FMR drops a link whose `rel` is
   `metadata`), `fmr.annotation-urls` (it keeps an annotation's last URL,
@@ -241,9 +257,12 @@ and, for an FMR target, the FMR rules
   `bench/fmr/registry_rules.py`: a metadata structure with two top-level
   metadata attributes whose concepts have one id, from one concept scheme or
   two; `omit` or `keep`, none recommended. Nested attributes may repeat a
-  concept.
+  concept. `fmr.time-period-id` (GH-687), found and recorded the same way:
+  a data structure with an attribute, or a dimension enumerated by a
+  codelist, whose id is `TIME_PERIOD`; `omit` or `keep`, none recommended.
 - `Transform(urn, name)` (`_types.py`): an edit that rebuilds an artefact with
-  a rule's transform (`_plan.TRANSFORMS`). `Add(artefact, versioned_as=None)`: an
+  a rule's transform (`_plan.TRANSFORMS`, or `_plan.MESSAGE_TRANSFORMS` for
+  one that reads the message as it stands when the transforms run). `Add(artefact, versioned_as=None)`: an
   edit that puts an artefact in the result, replacing one with its URN; with
   `versioned_as`, its version moves as that artefact's does.
 - The agency rule (`_agencies.py`): `agency.scheme` (change) adds or extends
@@ -260,7 +279,11 @@ and, for an FMR target, the FMR rules
   `Target.fmr`, the 19 agencies an empty FMR 12.5.0 declares
   (`FMR_ROOT_AGENCIES`) count as declared, and with no `SDMX:AGENCIES` in the
   message the others go in a new one under FMR's name, which FMR adds to its
-  own. A maintainer whose artefacts a caller's rule leaves out needs nothing.
+  own. `root_agencies_kept` gives the read-back changes for that:
+  `Applied.expected` holds an `fmr.root-agencies-kept` change for each
+  agency an empty FMR declares that a `SDMX:AGENCIES` sent lacks, and
+  `expected_for(action="replace", held=...)` for each agency of the held
+  `SDMX:AGENCIES` instead (GH-688). A maintainer whose artefacts a caller's rule leaves out needs nothing.
 - `conflicts(migrated, held)` (`_conflicts.py`): each final artefact the
   target holds at the same URN with other content, with `sl.diff`'s paths,
   checked after `apply` and before `submit` against holdings downloaded from
@@ -282,7 +305,7 @@ and, for an FMR target, the FMR rules
   are refused, naming both findings. Moves of one artefact compose part by part, so
   `fmr.id-case`'s rename and the version rule's `1.0.0` make one move;
   where two change the same part, a chosen option's overrides a change's,
-  so `fmr.next-major`'s `2.0.0` wins over the version rule's `1.1.0`. Through `sl.rewrite`, every reference, item reference and
+  so `fmr.version-increment`'s `2.0.0` wins over the version rule's `1.1.0`. Through `sl.rewrite`, every reference, item reference and
   `Link.urn` follows a move. References to an artefact an `Omit` with `by`
   leaves out name `by`, after any move of `by`.
 - The version rules plan no two artefacts onto one URN, whatever the answers:
@@ -389,4 +412,12 @@ and, for an FMR target, the FMR rules
   source, with a sabotage case the comparison catches.
 - `tests/unit/migration/test_migration_fmr_stability.py`: `stabilise` not
   offered when two versions would share `1.0.0`.
+- `tests/unit/migration/test_migration_fmr_increment.py`: each step of
+  `fmr.version-increment`, a concept scheme judged on the codelist answer,
+  and when `bump` moves to the next major; and
+  `tests/integration/test_fmr_target.py` holding the version each
+  `renumber` moves to against the one FMR named at every patch and concept
+  probe.
+- `tests/unit/migration/test_migration_fmr_constraint_code.py`: what `strip`
+  takes out, when it is left out, and that it follows a `rewrite`.
 - Run: `just test` and `just check`.

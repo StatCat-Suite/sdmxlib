@@ -1,4 +1,4 @@
-"""`fmr.next-major` for DSDs, MSDs, flows and agreements, judged on the versions the plan makes."""
+"""`fmr.version-increment` for DSDs, MSDs, flows and agreements, judged on the versions the plan makes."""
 
 import attrs
 import pytest
@@ -54,7 +54,7 @@ def _flow(dsd: sl.DataStructure) -> sl.Dataflow:
 
 
 def _asked(plan: Plan, kind: str) -> list[sl.migration.Question]:
-    return [q for q in plan.questions if q.rule == "fmr.next-major" and f".{kind}=" in q.urn]
+    return [q for q in plan.questions if q.rule == "fmr.version-increment" and f".{kind}=" in q.urn]
 
 
 def test_a_dsd_adding_a_dimension_short_of_the_next_major_is_asked_and_moved():
@@ -67,7 +67,7 @@ def test_a_dsd_adding_a_dimension_short_of_the_next_major_is_asked_and_moved():
     (question,) = _asked(plan, "DataStructure")
     assert question.question.startswith("AG:DSD 1.1 changes dimensions from the final 1.0 before it")
     assert "FMR refuses a version that changes its components incompatibly short of the next major" in question.question
-    migrated = plan.apply({question.key: "major"}).message
+    migrated = plan.apply({question.key: "renumber"}).message
     assert sorted(d.version for d in migrated.data_structures) == ["1.0.0", "2.0.0"]
     structure = migrated.dataflows["AG:DF"].structure
     assert isinstance(structure, sl.Ref)
@@ -94,19 +94,19 @@ def _renumbered_codelist(policy: dict[str, str]) -> Plan:
     return sl.migration.plan(msg, target=_FMR, policy=policy)
 
 
-def test_a_dsd_is_asked_about_once_its_codelist_moves_to_the_next_major():
+def test_a_dsd_is_asked_about_once_its_codelist_moves_to_the_increment():
     """CL 1.1 → 2.0.0 moves DSD 1.1's reference to another major, which FMR refuses short of DSD 2.0.0."""
-    plan = _renumbered_codelist({"fmr.next-major": "major"})
+    plan = _renumbered_codelist({"fmr.version-increment": "renumber"})
     (question,) = _asked(plan, "DataStructure")
     assert "changes dimension D from the final 1.0" in question.question
-    migrated = plan.apply({q.key: "major" for q in plan.questions}).message
+    migrated = plan.apply({q.key: "renumber" for q in plan.questions}).message
     assert sorted(c.version for c in migrated.codelists) == ["1.0.0", "2.0.0"]
     assert sorted(d.version for d in migrated.data_structures) == ["1.0.0", "2.0.0"]
 
 
 def test_a_dsd_is_not_asked_about_while_its_codelist_stays_in_its_major():
     """Discrimination: kept, CL 1.1 becomes 1.1.0, in DSD 1.0's codelist's major, which FMR takes."""
-    assert _asked(_renumbered_codelist({"fmr.next-major": "keep"}), "DataStructure") == []
+    assert _asked(_renumbered_codelist({"fmr.version-increment": "keep"}), "DataStructure") == []
 
 
 def _msd(version: str, *attributes: tuple[str, str]) -> sl.MetadataStructure:
@@ -179,7 +179,7 @@ def _flows(dsd_policy: str | None) -> Plan:
         data_provider_schemes=[providers],
         provision_agreements=agreements,
     )
-    return sl.migration.plan(msg, target=_FMR, policy={"fmr.next-major": dsd_policy} if dsd_policy else None)
+    return sl.migration.plan(msg, target=_FMR, policy={"fmr.version-increment": dsd_policy} if dsd_policy else None)
 
 
 def test_a_dataflow_whose_dsd_moves_a_major_is_asked_and_its_agreement_follows():
@@ -225,7 +225,7 @@ def test_keeping_the_dsd_in_its_major_settles_the_flow_and_agreement_questions()
     """A row answer of keep to the DSD leaves DF 1.1 in DSD 1.0's major, so nothing moves."""
     plan = _flows(None)
     flow, agreement = _key(plan, "Dataflow"), _key(plan, "ProvisionAgreement")
-    answers = {_key(plan, "DataStructure"): "keep", flow: "major", agreement: "major"}
+    answers = {_key(plan, "DataStructure"): "keep", flow: "renumber", agreement: "renumber"}
     assert plan.settled(answers) == {flow, agreement}
     applied = plan.apply(answers)
     assert [f.version for f in applied.message.dataflows] == ["1.0.0", "1.1.0"]
@@ -249,7 +249,7 @@ def test_a_flow_question_stands_while_its_dsd_moves_a_major():
     """Discrimination: at the plan's own answers nothing is settled."""
     plan = _flows(None)
     assert plan.settled({}) == frozenset()
-    assert plan.settled({q.key: "major" for q in plan.questions if q.rule == "fmr.next-major"}) == frozenset()
+    assert plan.settled({q.key: "renumber" for q in plan.questions if q.rule == "fmr.version-increment"}) == frozenset()
 
 
 def _metadata_flows(msd_policy: str | None) -> Plan:
@@ -297,7 +297,7 @@ def _metadata_flows(msd_policy: str | None) -> Plan:
         metadata_provider_schemes=[providers],
         metadata_provision_agreements=agreements,
     )
-    return sl.migration.plan(msg, target=_FMR, policy={"fmr.next-major": msd_policy} if msd_policy else None)
+    return sl.migration.plan(msg, target=_FMR, policy={"fmr.version-increment": msd_policy} if msd_policy else None)
 
 
 def test_a_metadata_agreement_whose_metadataflow_moves_a_major_is_asked_and_moved():

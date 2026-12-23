@@ -34,7 +34,7 @@ needs no list of rules.
 | Edit | In 2.1 | Why |
 |---|---|---|
 | `Move(X.Y → X.Y.0)` of a non-final `X.Y` | `isFinal="true"` on `X.Y` | 3.x reads `X.Y.0` as final `X.Y`; 2.1 says it with the flag |
-| any other `Move`: to `X.Y.0-draft`, `version.semantic`'s final `X.Y → X.Y.0`, a rename, `fmr.next-major`, a bump, `0.x → 1.0.0` | deferred | changes a URN |
+| any other `Move`: to `X.Y.0-draft`, `version.semantic`'s final `X.Y → X.Y.0`, a rename, `fmr.version-increment`, a bump, `0.x → 1.0.0` | deferred | changes a URN |
 | `Add` of an agency scheme the source holds, with more agencies | the scheme, extended | keeps its URN |
 | `Add` of a sub-agency scheme the source lacks | the scheme (D1) | declares what FMR needs; no existing identity changes |
 | `Add` of an `SDMX:AGENCIES` the source lacks | deferred | the live registry serves its own; loading one would replace it |
