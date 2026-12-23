@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.104.1] - 2026-12-23
+
+### Bug Fixes
+
+- **migration**: Expect FMR's refusal of a version below the latest it holds in the same major (GH-692)
+- **migration**: Judge FMR's version step against the versions the registry holds (GH-694)
+
 ## [0.104.0] - 2026-12-23
 
 ### Breaking Changes
