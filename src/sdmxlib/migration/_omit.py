@@ -10,13 +10,18 @@ artefacts out that way:
   references an artefact left out, is left out.
 """
 
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Collection, Iterable, Iterator, Mapping
 
-from sdmxlib.migration._types import Change, Omit, Rule, RuleEntry
+import attrs
+
+from sdmxlib.migration._types import Change, Expected, Omit, Rule, RuleEntry
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.outbound import binds, outbound_refs
 from sdmxlib.model.ref import artefact_urn
 from sdmxlib.model.urn import SdmxUrn
+
+#: What an option that leaves an artefact out with its referrers does, in its consequence.
+LEFT_OUT = "left out of the result, with what references it"
 
 #: The rule id of `omit`'s changes.
 RULE = "artefact.omitted"
@@ -62,6 +67,43 @@ def referrers(msg: StructureMessage, urns: Iterable[str]) -> dict[str, str]:
                 found[urn] = hit
                 gone[urn] = SdmxUrn.parse(urn)
                 changed = True
+    return found
+
+
+def unresolved(msg: StructureMessage, expected: Mapping[str, Expected], gone: Collection[str]) -> dict[str, Expected]:
+    """*expected*, with each artefact of *msg* that references one of *gone* refused.
+
+    A registry that does not hold an artefact the plan left out refuses what
+    still references it, and what references that. Each names the artefact
+    it references in `Expected.follows`. An artefact *expected* refuses
+    already keeps that refusal.
+
+    Args:
+        msg: The migrated message.
+        expected: What the registry is expected to do with each artefact of
+            *msg*, by URN.
+        gone: The URNs, as text, of the artefacts the plan left out and the
+            registry does not hold.
+
+    Returns:
+        *expected*, in its order, with those refusals.
+    """
+    follows = referrers(msg, gone) if gone else {}
+    found = dict(expected)
+    for urn, referenced in follows.items():
+        verdict = found.get(urn)
+        if verdict is None or verdict.verdict == "refused":
+            continue
+        left_out = referenced in gone
+        found[urn] = attrs.evolve(
+            verdict,
+            verdict="refused",
+            rule=None,
+            reason=f"it references {referenced}, which {'the plan leaves out' if left_out else 'the target refuses'}",
+            held=None,
+            follows=referenced,
+            read_back=(),
+        )
     return found
 
 

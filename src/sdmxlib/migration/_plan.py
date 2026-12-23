@@ -195,7 +195,7 @@ class Plan:
         sources.extend(self._chosen(given, partial=partial, settled=settled))
         sourced = [(source.key, edit) for source in sources for edit in source.edits]
         edits = [edit for _, edit in sourced]
-        omitted = {str(edit.urn) for edit in edits if isinstance(edit, Omit)}
+        omitted, follows = _left_out(self._msg, edits)
         adds = _distinct_adds(sourced, omitted)
         kept = _with_added(_without(self._msg, omitted), [add.artefact for add in adds])
         fields: dict[str, dict[str, object]] = {}
@@ -227,12 +227,14 @@ class Plan:
                     wording,
                 )
         check_serialisable(migrated, version=self.target.version, allow=self.target.allow)
-        fates = _fates(self._msg, sources, omitted, adds, moves)
+        fates = _fates(self._msg, sources, omitted, adds, moves, follows)
+        resolved = self._expected(migrated, fates, given, settled)
         return Applied(
             message=migrated,
             fates=fates,
-            expected=self._expected(migrated, fates, given, settled),
+            expected=_omit.unresolved(migrated, resolved, omitted) if _is_fmr(self.target) else resolved,
             target=self.target,
+            resolved=resolved if _is_fmr(self.target) else None,
         )
 
     def remediate(self, answers: Mapping[str, str] | None = None, *, partial: bool = False) -> Remediation:
@@ -275,7 +277,7 @@ class Plan:
         sources.extend(self._chosen(given, partial=partial, settled=self.settled(given)))
         held = {str(artefact_urn(artefact)): artefact for artefact in self._msg.all_artefacts()}
         edits = [edit for source in sources for edit in source.edits]
-        omitted = frozenset(str(edit.urn) for edit in edits if isinstance(edit, Omit))
+        omitted, _ = _left_out(self._msg, edits)
         moves = _composed([edit for edit in edits if isinstance(edit, Move) and str(edit.old) not in omitted])
         applying = _remediate.Applying(held=held, omitted=omitted, moves=moves)
         changed, changes, deferred = _remediate.translate(applying, sources)
@@ -400,7 +402,7 @@ class Plan:
                 edits.extend(edits_of(question))
         settled: set[str] = set()
         for stage, standing in _STAGES:
-            versions, omitted = _versions_and_omitted(edits)
+            versions, omitted = _versions_and_omitted(self._msg, edits)
             asked_now = standing(self._msg, versions, omitted)
             for question in self.questions:
                 if _stage(question) != stage:
@@ -549,11 +551,14 @@ def _fates(
     omitted: Collection[str],
     adds: Sequence[Add],
     moves: Mapping[SdmxUrn[object], SdmxUrn[object]],
+    follows: Mapping[str, str],
 ) -> dict[str, Fate]:
     """A `Fate` for each artefact of *msg*, then for each of *adds* it did not hold.
 
     The findings behind an artefact are those about it (`Change.urn`,
-    `Question.urn`) and those with an edit of it.
+    `Question.urn`) and those with an edit of it. An artefact of *follows*,
+    left out for the artefact it references there, has the finding that left
+    that one out behind it too, and gives the reference as its reason.
     """
     behind: dict[str, list[_Source]] = {}
     for source in sources:
@@ -564,7 +569,12 @@ def _fates(
         held = artefact_urn(artefact)
         text = str(held)
         found = behind.get(text, [])
-        if text in omitted:
+        if text in follows:
+            root = _root(behind, follows, text)
+            reason = f"it references {follows[text]}, which is left out"
+            by = attrs.evolve(root, reason=reason) if root is not None else None
+            fates[text] = _fate(text, "omitted", None, [*found, *([root] if root is not None else [])], by)
+        elif text in omitted:
             fates[text] = _fate(text, "omitted", None, found, _by(found, Omit, text))
         else:
             fates[text] = _fate(text, "migrated", str(moves.get(held, held)), found, None)
@@ -574,6 +584,13 @@ def _fates(
             found = behind.get(text, [])
             fates[text] = _fate(text, "added", str(moves.get(add.urn, add.urn)), found, _by(found, Add, text))
     return fates
+
+
+def _root(behind: Mapping[str, Sequence[_Source]], follows: Mapping[str, str], urn: str) -> _Source | None:
+    """The finding whose `Omit` *urn* follows out, through the artefacts of *follows* between them."""
+    while urn in follows:
+        urn = follows[urn]
+    return _by(behind.get(urn, []), Omit, urn)
 
 
 def _verdicts(question: Question, option: Option, result: Mapping[str, str]) -> Iterator[Expected]:
@@ -629,14 +646,17 @@ def _projection(changes: Iterable[Change], questions: Iterable[Question]) -> tup
     """Each moved artefact's version, and the artefacts left out, as the plan stands.
 
     A question counts at its answer, else at its recommended option; one with
-    neither makes no edit, as `apply` with ``partial=True`` makes none.
+    neither makes no edit, as `apply` with ``partial=True`` makes none. An
+    artefact that follows another out (`Omit.referrers`) counts as kept, so
+    the plan asks about it and another answer can keep it; `Plan.settled`
+    settles its questions when the answers leave it out.
     """
     edits: list[Edit] = [edit for change in changes for edit in change.edits]
     for question in questions:
         choice = question.answer or question.recommended
         if choice is not None:
             edits.extend(question.option(choice).edits)
-    return _versions_and_omitted(edits)
+    return _versions_and_omitted(None, edits)
 
 
 type _Stage = Literal["flow", "agreement", "stability"]
@@ -692,13 +712,35 @@ def _movers(questions: Iterable[Question]) -> dict[str, list[str]]:
     return found
 
 
-def _versions_and_omitted(edits: Iterable[Edit]) -> tuple[dict[str, str], frozenset[str]]:
-    """Each artefact *edits* move, by URN as text, to its version, and the URNs, as text, they leave out."""
+def _versions_and_omitted(msg: StructureMessage | None, edits: Iterable[Edit]) -> tuple[dict[str, str], frozenset[str]]:
+    """Each artefact *edits* move, by URN as text, to its version, and the URNs, as text, they leave out.
+
+    With *msg*, the artefacts of it that follow one out (`Omit.referrers`) are left out too.
+    """
     listed = list(edits)
     omitted = frozenset(str(edit.urn) for edit in listed if isinstance(edit, Omit) and edit.by is None)
+    if msg is not None:
+        omitted |= frozenset(_following(msg, listed))
     moves = _composed([edit for edit in listed if isinstance(edit, Move)])
     _redirect(moves, listed)
     return {str(old): new.version for old, new in moves.items()}, omitted
+
+
+def _following(msg: StructureMessage, edits: Iterable[Edit]) -> dict[str, str]:
+    """Each artefact of *msg* an `Omit` with `Omit.referrers` takes out with its own, to the URN it references.
+
+    The artefact referenced is one such an `Omit` names or another artefact
+    that follows one out.
+    """
+    named = [str(edit.urn) for edit in edits if isinstance(edit, Omit) and edit.referrers]
+    return _omit.referrers(msg, dict.fromkeys(named)) if named else {}
+
+
+def _left_out(msg: StructureMessage, edits: Iterable[Edit]) -> tuple[frozenset[str], dict[str, str]]:
+    """The URNs, as text, *edits* leave out of *msg*, and of those each that follows another out, to that one."""
+    listed = list(edits)
+    follows = _following(msg, listed)
+    return frozenset(str(edit.urn) for edit in listed if isinstance(edit, Omit)) | frozenset(follows), follows
 
 
 def _redirect(moves: dict[SdmxUrn[object], SdmxUrn[object]], edits: Iterable[Edit]) -> None:
@@ -952,7 +994,7 @@ def _distinct_adds(sourced: Iterable[tuple[str, Edit]], omitted: Collection[str]
     return [add for _, add in first.values()]
 
 
-def _without(msg: StructureMessage, omitted: set[str]) -> StructureMessage:
+def _without(msg: StructureMessage, omitted: Collection[str]) -> StructureMessage:
     if not omitted:
         return msg
     kept = {

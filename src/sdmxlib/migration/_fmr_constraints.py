@@ -61,6 +61,7 @@ from typing import Self
 import attrs
 from attrs import frozen
 
+from sdmxlib.migration._omit import LEFT_OUT
 from sdmxlib.migration._types import (
     Add,
     Blocked,
@@ -101,7 +102,7 @@ CATALOGUE: tuple[RuleEntry, ...] = (
         source="registry",
         options={
             "rewrite": "rewritten to select the same in a form FMR keeps",
-            "omit": "left out of the result",
+            "omit": LEFT_OUT,
             "keep": "sent; FMR changes what it selects",
         },
         evidence=_EVIDENCE,
@@ -117,7 +118,7 @@ CATALOGUE: tuple[RuleEntry, ...] = (
         source="registry",
         options={
             "strip": "written without the values the codelist lacks",
-            "omit": "left out of the result",
+            "omit": LEFT_OUT,
             "keep": "sent as it is, and refused by FMR",
         },
         evidence="bench/fmr/registry_rules.py (constraint-code-*)",
@@ -212,7 +213,7 @@ def _content(msg: StructureMessage, constraint: DataConstraint, urn: SdmxUrn[obj
     rewritten = _rewritten(msg, constraint)
     inverted = any(text.startswith("excluded values") for text in found)
     options = [
-        Option(id="omit", consequence="left out of the result", edits=(Omit(urn=urn),)),
+        Option(id="omit", consequence=LEFT_OUT, edits=(Omit(urn=urn, referrers=True),)),
         Option(
             id="keep",
             consequence=f"sent; FMR changes what it selects ({listed})",
@@ -424,7 +425,7 @@ def _unresolved_question(msg: StructureMessage, constraint: DataConstraint, urn:
     listed = "; ".join(f"{component}: {', '.join(sorted(values))}" for component, values in sorted(found.items()))
     stripped = _stripped(constraint, lacking)
     options = [
-        Option(id="omit", consequence="left out of the result", edits=(Omit(urn=urn),)),
+        Option(id="omit", consequence=LEFT_OUT, edits=(Omit(urn=urn, referrers=True),)),
         Option(id="keep", consequence="sent as it is, and refused by FMR", edits=(), refuses=(str(urn),)),
     ]
     question = (

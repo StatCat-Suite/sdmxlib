@@ -49,7 +49,9 @@ and, for an FMR target, the FMR rules
   `Applied.fates` holds a `Fate` per source artefact, in message
   order, then per artefact sdmxlib added, by URN. A fate is `migrated` (its
   `new_urn` after every move is composed, perhaps unchanged), `omitted`
-  (`rule` and `reason` from the `Change` or chosen `Option` with the `Omit`)
+  (`rule` and `reason` from the `Change` or chosen `Option` with the `Omit`;
+  an artefact that follows another out, by `Omit.referrers`, has that
+  finding's rule and the reference as its reason)
   or `added`, and lists the change keys (`rule@urn`) and answered questions
   behind it: those about the artefact and those with an edit of it.
   `Applied.moves` maps each migrated source URN that changed to its new one.
@@ -116,6 +118,13 @@ and, for an FMR target, the FMR rules
 - `Move`, `SetField`, `Omit` and their union `Edit` (`_types.py`): what a
   `Change` or `Option` does when applied. `Omit.by` names the same artefact
   at another version, which references to the left-out one name instead.
+  `Omit.referrers` leaves out each artefact that references the left-out
+  one, directly or through another (`_omit.referrers`); every `fmr.` option
+  that leaves an artefact out sets it, and `plan` still asks about those
+  referrers, whose questions `Plan.settled` settles when the answers leave
+  them out. On an FMR target `Applied.expected` refuses each artefact that
+  references one left out without it (`_omit.unresolved`), and
+  `expected_for` lifts that for an artefact `held` names.
   `Question.differences` holds the `sl.diff` paths of the two artefacts a
   question weighs.
 - The version rules (`_versions.py`): `version.semantic`,

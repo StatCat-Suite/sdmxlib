@@ -1,10 +1,12 @@
 """`Applied.expected`: what the target registry is expected to do with each migrated artefact."""
 
+from typing import Literal
+
 import attrs
 import pytest
 
 import sdmxlib as sl
-from sdmxlib.migration import Change, Expected, Target, _fmr_refusals, plan
+from sdmxlib.migration import Change, Expected, Target, _fmr_refusals, _omit, plan
 
 pytestmark = pytest.mark.unit
 
@@ -297,3 +299,114 @@ def test_a_text_dimension_named_time_period_asks_nothing():
     text = sl.Dimension(id="TIME_PERIOD", concept=concepts.ref_to("D"), local_representation=sl.Facet(type="String"))
     found = plan(_time_period(attrs.evolve(dsd, dimensions=[*dsd.dimensions, text]), concepts, codelist), target=_FMR)
     assert [q for q in found.questions if q.rule == "fmr.time-period-id"] == []
+
+
+def _reserved_chain() -> tuple[sl.StructureMessage, sl.DataStructure, sl.Dataflow, sl.Categorisation]:
+    """A DSD with an attribute named ``TIME_PERIOD``, its flow, and a categorisation of the flow."""
+    codelist = _codelist()
+    msg, dsd, flow = _chain(codelist)
+    (concepts,) = msg.concept_schemes
+    attribute = sl.Attribute(
+        id="TIME_PERIOD",
+        concept=concepts.ref_to("D"),
+        attachment=sl.AttachmentLevel.SERIES,
+        related_dimensions=["D"],
+        local_representation=sl.Facet(type="String"),
+    )
+    reserved = attrs.evolve(dsd, attributes=[attribute])
+    scheme = sl.CategoryScheme(
+        id="TOPICS",
+        maintainer="AG",
+        version="1.0.0",
+        name={"en": "t"},
+        categories=[sl.Category(id="T", name={"en": "t"})],
+    )
+    categorisation = sl.Categorisation(
+        id="CAT",
+        maintainer="AG",
+        version="1.0.0",
+        name={"en": "c"},
+        source=sl.Ref.to(flow),
+        target=sl.Ref[sl.Category].unresolved(scheme.ref_to("T").urn),
+    )
+    msg = attrs.evolve(msg, data_structures=[reserved], category_schemes=[scheme], categorisations=[categorisation])
+    return msg, reserved, flow, categorisation
+
+
+def test_an_fmr_omit_leaves_out_what_references_the_artefact():
+    msg, dsd, flow, categorisation = _reserved_chain()
+    found = plan(msg, target=_FMR)
+    (question,) = [q for q in found.questions if q.rule == "fmr.time-period-id"]
+    assert question.option("omit").consequence == "left out of the result, with what references it"
+    applied = found.apply({question.key: "omit"})
+    left = {urn for urn, fate in applied.fates.items() if fate.kind == "omitted"}
+    assert left == {str(dsd.urn), str(flow.urn), str(categorisation.urn)}
+    assert {str(sl.artefact_urn(a)) for a in applied.message.all_artefacts()} == {
+        str(a.urn) for a in (*msg.codelists, *msg.concept_schemes, *msg.category_schemes)
+    }
+    assert {e.verdict for e in applied.expected.values()} == {"accepted"}
+    flow_fate, categorisation_fate = applied.fates[str(flow.urn)], applied.fates[str(categorisation.urn)]
+    assert (flow_fate.rule, flow_fate.reason) == (
+        "fmr.time-period-id",
+        f"it references {dsd.urn}, which is left out",
+    )
+    assert categorisation_fate.reason == f"it references {flow.urn}, which is left out"
+    assert categorisation_fate.answers == {question.key: "omit"}
+
+
+def test_an_fmr_keep_leaves_the_referrers_in_and_refuses_them():
+    """Discrimination: only the omit takes the referrers out."""
+    msg, dsd, flow, categorisation = _reserved_chain()
+    found = plan(msg, target=_FMR)
+    (question,) = [q for q in found.questions if q.rule == "fmr.time-period-id"]
+    applied = found.apply({question.key: "keep"})
+    assert [fate.kind for fate in applied.fates.values()].count("omitted") == 0
+    assert applied.expected[str(flow.urn)].follows == str(dsd.urn)
+    assert applied.expected[str(categorisation.urn)].follows == str(flow.urn)
+
+
+def test_an_omit_in_favour_of_another_version_takes_no_referrers():
+    urn = sl.Codelist.urn_for(agency="AG", id="CL", version="1.0")
+    with pytest.raises(ValueError, match="nothing follows it out"):
+        sl.migration.Omit(urn=urn, by=attrs.evolve(urn, version="1.0.0"), referrers=True)
+
+
+def _left_out(codelist: sl.Codelist) -> tuple[sl.migration.Applied, sl.DataStructure, sl.Dataflow]:
+    """An FMR result that left *codelist* out and kept the DSD and flow that reference it."""
+    msg, dsd, flow = _chain(codelist)
+    kept = attrs.evolve(msg, codelists=[])
+    urns = [str(sl.artefact_urn(a)) for a in kept.all_artefacts()]
+    resolved = {urn: Expected(urn=urn, verdict="accepted") for urn in urns}
+    fates = {urn: sl.migration.Fate(urn=urn, kind="migrated", new_urn=urn) for urn in urns}
+    fates[str(codelist.urn)] = sl.migration.Fate(urn=str(codelist.urn), kind="omitted", new_urn=None)
+    applied = sl.migration.Applied(
+        message=kept,
+        fates=fates,
+        expected=_omit.unresolved(kept, resolved, [str(codelist.urn)]),
+        target=_FMR,
+        resolved=resolved,
+    )
+    return applied, dsd, flow
+
+
+def test_a_reference_to_an_artefact_left_out_is_expected_refused():
+    codelist = _codelist()
+    applied, dsd, flow = _left_out(codelist)
+    found = applied.expected
+    assert (found[str(dsd.urn)].verdict, found[str(dsd.urn)].follows) == ("refused", str(codelist.urn))
+    assert found[str(dsd.urn)].reason == f"it references {codelist.urn}, which the plan leaves out"
+    assert (found[str(flow.urn)].verdict, found[str(flow.urn)].follows) == ("refused", str(dsd.urn))
+    assert found[str(flow.urn)].reason == f"it references {dsd.urn}, which the target refuses"
+    assert [e.verdict for e in found.values()].count("refused") == 2
+    assert applied.expected_for(action="replace") == dict(found)
+
+
+@pytest.mark.parametrize("action", ["replace", "append"])
+def test_a_reference_to_an_artefact_left_out_and_held_is_not_refused(action: Literal["replace", "append"]):
+    codelist = _codelist()
+    applied, dsd, flow = _left_out(codelist)
+    declared = "urn:sdmx:org.sdmx.infomodel.base.Agency=SDMX:AGENCIES(1.0).AG"
+    found = applied.expected_for(action=action, held=[codelist, declared])
+    assert (found[str(dsd.urn)].verdict, found[str(flow.urn)].verdict) == ("accepted", "accepted")
+    refused = applied.expected_for(action=action, held=[declared])
+    assert (refused[str(dsd.urn)].verdict, refused[str(flow.urn)].verdict) == ("refused", "refused")

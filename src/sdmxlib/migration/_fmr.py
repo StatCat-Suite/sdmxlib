@@ -124,6 +124,7 @@ from attrs import field, frozen
 
 from sdmxlib.migration import _fmr_constraints, _fmr_details, _fmr_metadata, _fmr_time
 from sdmxlib.migration._fmr_stability import stable
+from sdmxlib.migration._omit import LEFT_OUT
 from sdmxlib.migration._types import (
     Blocked,
     Change,
@@ -168,7 +169,7 @@ CATALOGUE: tuple[RuleEntry, ...] = (
         explanation="FMR refuses every data constraint whose role is Actual.",
         produces=("question",),
         source="registry",
-        options={"omit": "left out of the result", "keep": "sent, and refused by FMR"},
+        options={"omit": LEFT_OUT, "keep": "sent, and refused by FMR"},
         evidence=EVIDENCE,
     ),
     RuleEntry(
@@ -184,7 +185,7 @@ CATALOGUE: tuple[RuleEntry, ...] = (
         source="registry",
         options={
             "renumber": "final versions renumbered so each such change takes the step it needs; references follow",
-            "omit-earlier": "every final version before the last such change left out",
+            "omit-earlier": "every final version before the last such change left out, with what references it",
             "keep": "sent as numbered, and FMR refuses each version short of its step",
         },
         evidence=EVIDENCE,
@@ -294,7 +295,7 @@ def _actual_constraints(msg: StructureMessage) -> Iterator[Finding]:
             urn=str(urn),
             question=f"FMR refuses every Actual DataConstraint, and {urn.agency}:{urn.id} is one. Leave it out?",
             options=(
-                Option(id="omit", consequence="left out of the result", edits=(Omit(urn=urn),)),
+                Option(id="omit", consequence=LEFT_OUT, edits=(Omit(urn=urn, referrers=True),)),
                 Option(id="keep", consequence="sent, and refused by FMR", edits=(), refuses=(str(urn),)),
             ),
             recommended="omit",
@@ -908,8 +909,10 @@ def _increment_run(run: list[_Final], held: Collection[str]) -> Finding | None:
             ),
             Option(
                 id="omit-earlier",
-                consequence=f"{_shown([final.artefact.version for final in earlier])} left out",
-                edits=tuple(Omit(urn=_urn(final.artefact)) for final in earlier),
+                consequence=(
+                    f"{_shown([final.artefact.version for final in earlier])} left out, with what references them"
+                ),
+                edits=tuple(Omit(urn=_urn(final.artefact), referrers=True) for final in earlier),
             ),
             Option(
                 id="keep",

@@ -105,3 +105,16 @@ def test_a_strip_keeps_the_artefact():
         d for d in stripped.data_structures if question.urn.startswith(str(sl.artefact_urn(d)).rsplit("(", 1)[0])
     )
     assert all(not getattr(c, "concept_role", ()) for c in (*dsd.dimensions, *dsd.attributes, *dsd.measures))
+
+
+def test_every_fmr_option_that_omits_takes_the_referrers_and_no_other_rule_does():
+    plan = sl.migration.plan(maximal.message(), target=_TARGET)
+    omits = [
+        (question.rule.startswith("fmr."), edit.referrers)
+        for question in plan.questions
+        for option in question.options
+        for edit in option.edits
+        if isinstance(edit, sl.migration.Omit) and edit.by is None
+    ]
+    assert {own for own, _ in omits} == {True, False}
+    assert all(own == referrers for own, referrers in omits)
