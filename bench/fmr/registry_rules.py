@@ -52,6 +52,9 @@ migration's FMR rules rest on what FMR did rather than on a note:
   ``TIME_PERIOD``;
 - a constraint whose cube region or key set names a code the component's
   codelist lacks, one place per constraint;
+- under ``REPLACE``, a version sent to a registry holding a higher or a
+  lower version of the artefact, of each kind of version and artefact, and a
+  message of two versions;
 - an agency scheme the registry holds, sent under ``APPEND`` and under
   ``REPLACE``, with a codelist for an agency each leaves declared or not, and
   ``SDMX:AGENCIES`` as FMR serves it once the setup has replaced it.
@@ -1880,6 +1883,69 @@ def _write(path: Path, content: bytes | str) -> None:
         path.write_bytes(content)
 
 
+#: Each probe of a version sent under ``REPLACE`` to a registry holding
+#: others of the artefact: the versions held, then the versions sent in one
+#: message.
+LOWER_PROBES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
+    "patch": (("1.1.0",), ("1.0.1",)),
+    "patch-below-patch": (("1.0.5",), ("1.0.3",)),
+    "between": (("1.0.0", "1.2.0"), ("1.1.0",)),
+    "earlier-major": (("2.0.0",), ("1.5.0",)),
+    "later-major-held": (("1.0.0", "2.0.0"), ("1.1.0",)),
+    "draft-held": (("1.1.0-draft",), ("1.0.0",)),
+    "draft-sent": (("1.1.0",), ("1.0.1-draft",)),
+    "major-0": (("0.2.0",), ("0.1.0",)),
+    "legacy-held": (("1.1",), ("1.0.1",)),
+    "legacy-sent": (("1.1.0",), ("1.0",)),
+    "resent": (("1.1.0",), ("1.1.0",)),
+    "higher": (("1.1.0",), ("1.1.1",)),
+    "message": (("1.1.0",), ("1.0.1", "1.2.0")),
+    "together": ((), ("1.1.0", "1.0.1")),
+}
+
+#: The artefact kinds beside a codelist sent at ``1.0.1`` to a registry holding ``1.1.0``.
+LOWER_KINDS = (*SCHEMES, "dsd", "dataflow")
+
+
+def _lower_kind(kind: str, version: str) -> StructureMessage:
+    """One *kind* of artefact at *version*, the same but for the version."""
+    structure = attrs.evolve(_probe_dsd("lower", "1.1.0"), id="DSD_LOW_REF")
+    match kind:
+        case "dsd":
+            return StructureMessage(data_structures=[attrs.evolve(structure, id="DSD_LOW", version=version)])
+        case "dataflow":
+            flow = Dataflow(
+                id="DF_LOW", maintainer=_AGENCY, version=version, name={"en": "lower"}, structure=Ref.to(structure)
+            )
+            return StructureMessage(dataflows=[flow])
+        case _:
+            return _scheme(kind, version, "AB", suffix="LOW")
+
+
+def _lower_codelists(probe: str, versions: tuple[str, ...]) -> StructureMessage:
+    id_ = f"CL_LOW_{probe.upper().replace('-', '_')}"
+    return StructureMessage(codelists=[*(_codelist(v, "AB", id_).codelists[0] for v in versions)])
+
+
+def lower_steps() -> list[tuple[str, bytes]]:
+    """Each step sent under ``REPLACE`` to a registry that holds other versions of the artefact, in order.
+
+    A probe's ``-held`` step loads what the registry holds, and the step
+    named for the probe sends the versions judged.
+    """
+    found: list[tuple[str, bytes]] = []
+    for probe, (held, sent) in LOWER_PROBES.items():
+        if held:
+            found.append((f"lower-version-{probe}-held", _sent(_lower_codelists(probe, held), validate=False)))
+        found.append((f"lower-version-{probe}", _sent(_lower_codelists(probe, sent), validate=False)))
+    reference = attrs.evolve(_probe_dsd("lower", "1.1.0"), id="DSD_LOW_REF")
+    found.append(("lower-version-kind-items", _sent(StructureMessage(data_structures=[reference]))))
+    for kind in LOWER_KINDS:
+        found.append((f"lower-version-kind-{kind}-held", _sent(_lower_kind(kind, "1.1.0"))))
+        found.append((f"lower-version-kind-{kind}", _sent(_lower_kind(kind, "1.0.1"))))
+    return found
+
+
 def record(url: str, auth: tuple[str, str]) -> Path:
     """Record each step against the FMR at `url`; the directory written."""
     fmr = Fmr(url, auth)
@@ -1900,6 +1966,9 @@ def record(url: str, auth: tuple[str, str]) -> Path:
     for name, action, body in append_steps():
         _write(out / f"{name}.xml", body)
         outcomes[name] = outcome(fmr.submit(body, action))
+    for name, body in lower_steps():
+        _write(out / f"{name}.xml", body)
+        outcomes[name] = outcome(fmr.submit(body))
     _write(out / "outcomes.json", json.dumps(outcomes, indent=2, sort_keys=True) + "\n")
     root = fmr.agencies("SDMX", FORMATS["ml30"][0])
     _write(out / "back" / "SDMX-AGENCIES-ml30.xml", root.content)

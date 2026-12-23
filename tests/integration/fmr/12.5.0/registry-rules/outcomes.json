@@ -1615,6 +1615,255 @@
     "refusal": null,
     "status": 200
   },
+  "lower-version-between": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_BETWEEN(1.1.0): Version '1.1.0' is lower then the latest version '1.2.0' for this the major release",
+    "status": 400
+  },
+  "lower-version-between-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_BETWEEN(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_BETWEEN(1.2.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-draft-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_DRAFT_HELD(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-draft-held-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_DRAFT_HELD(1.1.0-draft)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-draft-sent": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_DRAFT_SENT(1.0.1-draft)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-draft-sent-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_DRAFT_SENT(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-earlier-major": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_EARLIER_MAJOR(1.5.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-earlier-major-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_EARLIER_MAJOR(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-higher": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_HIGHER(1.1.1)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-higher-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_HIGHER(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-kind-categoryscheme": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.categoryscheme.CategoryScheme=AG:CAT_LOW(1.0.1): Version '1.0.1' is lower then the latest version '1.1.0' for this the major release",
+    "status": 400
+  },
+  "lower-version-kind-categoryscheme-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.categoryscheme.CategoryScheme=AG:CAT_LOW(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-kind-conceptscheme": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_LOW(1.0.1): Version '1.0.1' is lower then the latest version '1.1.0' for this the major release",
+    "status": 400
+  },
+  "lower-version-kind-conceptscheme-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_LOW(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-kind-dataflow": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF_LOW(1.0.1): Version '1.0.1' is lower then the latest version '1.1.0' for this the major release",
+    "status": 400
+  },
+  "lower-version-kind-dataflow-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.Dataflow=AG:DF_LOW(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-kind-dsd": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_LOW(1.0.1): Version '1.0.1' is lower then the latest version '1.1.0' for this the major release",
+    "status": 400
+  },
+  "lower-version-kind-dsd-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_LOW(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-kind-items": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.datastructure.DataStructure=AG:DSD_LOW_REF(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-kind-valuelist": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.codelist.ValueList=AG:VL_LOW(1.0.1): Version '1.0.1' is lower then the latest version '1.1.0' for this the major release",
+    "status": 400
+  },
+  "lower-version-kind-valuelist-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.ValueList=AG:VL_LOW(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-later-major-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_LATER_MAJOR_HELD(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-later-major-held-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_LATER_MAJOR_HELD(1.0.0)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_LATER_MAJOR_HELD(2.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-legacy-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_LEGACY_HELD(1.0.1)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-legacy-held-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_LEGACY_HELD(1.1)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-legacy-sent": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_LEGACY_SENT(1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-legacy-sent-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_LEGACY_SENT(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-major-0": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_MAJOR_0(0.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-major-0-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_MAJOR_0(0.2.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-message": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_MESSAGE(1.0.1): Version '1.0.1' is lower then the latest version '1.1.0' for this the major release",
+    "status": 400
+  },
+  "lower-version-message-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_MESSAGE(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-patch": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_PATCH(1.0.1): Version '1.0.1' is lower then the latest version '1.1.0' for this the major release",
+    "status": 400
+  },
+  "lower-version-patch-below-patch": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_PATCH_BELOW_PATCH(1.0.3): Version '1.0.3' is lower then the latest version '1.0.5' for this the major release",
+    "status": 400
+  },
+  "lower-version-patch-below-patch-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_PATCH_BELOW_PATCH(1.0.5)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-patch-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_PATCH(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-resent": {
+    "accepted": [],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-resent-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_RESENT(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "lower-version-together": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_TOGETHER(1.0.1)",
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_TOGETHER(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
   "metadata-provision-annotation-1.0.0": {
     "accepted": [
       "urn:sdmx:org.sdmx.infomodel.registry.MetadataProvisionAgreement=AG:MPA_ANNOTATION(1.0.0)"
