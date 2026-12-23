@@ -197,9 +197,11 @@ and, for an FMR target, the FMR rules
   content, and one named by URN alone is not judged against. What
   references a refused version follows it. A draft, a major-0 or a legacy
   `X.Y` version is neither refused nor counted as held. FMR does not judge
-  the versions of one message against each other, and a version
-  `Applied.expected` gives as refused stays refused under
-  `granularity="message"`.
+  the versions of one message against each other: under
+  `granularity="message"` a version `Applied.expected` refuses for its
+  step from another version of the message is judged against the held
+  versions alone, and what references it no longer follows it (GH-697;
+  `Applied` keeps those verdicts beside `expected`).
   `append`, for an FMR target (`Applied.target.registry`), walks the
   artefacts sent one at a time from `held`, whose members are held artefacts
   as the registry serves them, or their URNs. An artefact held with the

@@ -3,6 +3,7 @@
 import json
 import re
 from collections import Counter
+from typing import Literal
 
 import pytest
 
@@ -115,8 +116,8 @@ def test_the_steps_hold_refusals_at_each_step_and_acceptances():
         for refusal in (_OUTCOMES[step]["refusal"] for step in (*_CHAINS, *_PROBES))
     )
     assert len(_CHAINS) == 190
-    assert len(_PROBES) == 12
-    assert named == {"taken": 114, "minor": 17, "major": 71}
+    assert len(_PROBES) == 13
+    assert named == {"taken": 115, "minor": 17, "major": 71}
 
 
 def test_held_content_named_by_urn_alone_is_not_judged_against():
@@ -128,3 +129,54 @@ def test_held_content_named_by_urn_alone_is_not_judged_against():
     found = _fmr_replace.expected(sent, accepted, held=names, only=None)
     assert [expected.verdict for expected in found.values()] == ["accepted"]
     assert _OUTCOMES[step]["refusal"] is not None
+
+
+_MESSAGES = [step for step in _PROBES if step.startswith("held-step-message-")]
+
+
+def _planned(step: str, granularity: Literal["artefact", "message"]) -> dict[str, Expected]:
+    """What a plan that keeps every version expects of *step* sent to a registry holding its ``-held`` step."""
+    loaded = (_CASE / f"{step}-held.xml").exists()
+    before = _read(f"{step}-held").all_artefacts() if loaded else []
+    plan = sl.migration.plan(_read(step), target=sl.migration.Target.fmr("12.5.0"))
+    keep = {q.key: "keep" for q in plan.questions if q.rule == "fmr.version-increment"}
+    applied = plan.apply(keep, partial=True)
+    held = [a for a in before if isinstance(a, sl.MaintainableArtefact)]
+    return applied.expected_for(action="replace", held=held, granularity=granularity)
+
+
+@pytest.mark.parametrize("step", _MESSAGES)
+def test_a_plan_expects_what_fmr_did_with_the_versions_of_one_message(step: str):
+    """FMR judges each version against what it held before the message, and takes or refuses the message whole."""
+    found = _planned(step, "message")
+    refusal = _OUTCOMES[step]["refusal"]
+    refused = [expected for expected in found.values() if expected.verdict == "refused"]
+    if refusal is None:
+        assert refused == []
+        accepted = _OUTCOMES[step]["accepted"]
+        assert isinstance(accepted, list)
+        assert sorted(found) == sorted(str(urn) for urn in accepted)
+    else:
+        assert len(refused) == len(found)
+        (cause,) = [expected for expected in refused if expected.follows is None]
+        assert str(refusal).startswith(f"{cause.urn}: ")
+
+
+def test_the_message_steps_hold_messages_fmr_took_and_refused():
+    refused = [step for step in _MESSAGES if _OUTCOMES[step]["refusal"] is not None]
+    assert (len(_MESSAGES), len(refused)) == (5, 2)
+
+
+@pytest.mark.parametrize(
+    ("step", "refused"),
+    [
+        ("held-step-message-none-held", 1),
+        ("held-step-message-second-adds", 1),
+        ("held-step-message-referrer", 2),
+    ],
+)
+def test_sent_one_at_a_time_the_versions_fmr_took_in_one_message_refuse_each_other(step: str, refused: int):
+    """Discrimination: the plan judges the versions of the message against each other for a POST each."""
+    assert _OUTCOMES[step]["refusal"] is None
+    found = _planned(step, "artefact")
+    assert [expected.verdict for expected in found.values()].count("refused") == refused

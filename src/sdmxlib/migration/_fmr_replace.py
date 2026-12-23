@@ -33,8 +33,9 @@ that references a refused one follows it.
 Sent as one message (``granularity="message"``), FMR judges every artefact
 against what it held before, and one refusal refuses every artefact of the
 message (`_fmr_append.as_one_message`). FMR does not judge the versions of
-one message against each other; a version `Applied.expected` gives as
-refused stays refused here.
+one message against each other, so `Applied.expected_for` starts that load
+from the verdicts without the refusals of a version for its step from
+another version of the message.
 """
 
 from collections.abc import Collection, Mapping

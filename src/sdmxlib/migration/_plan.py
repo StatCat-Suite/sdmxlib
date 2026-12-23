@@ -235,6 +235,10 @@ class Plan:
             expected=_omit.unresolved(migrated, resolved, omitted) if _is_fmr(self.target) else resolved,
             target=self.target,
             resolved=resolved if _is_fmr(self.target) else None,
+            # FMR judges a version's step against the versions it held before the message.
+            unjudged=self._expected(migrated, fates, given, settled, unjudged={"fmr.version-increment"})
+            if _is_fmr(self.target)
+            else None,
         )
 
     def remediate(self, answers: Mapping[str, str] | None = None, *, partial: bool = False) -> Remediation:
@@ -314,11 +318,14 @@ class Plan:
         fates: Mapping[str, Fate],
         answers: Mapping[str, str],
         settled: Collection[str],
+        *,
+        unjudged: Collection[str] = (),
     ) -> dict[str, Expected]:
         """What the target is expected to do with each artefact of *migrated*, by its URN there.
 
         An open question counts as its option with no edits, the artefact sent
         as it is, when it has exactly one. A *settled* question counts as none.
+        A question of a rule in *unjudged* refuses nothing.
         """
         result = {fate.urn: fate.new_urn for fate in fates.values() if fate.new_urn is not None}
         registry = {entry.id for entry in rules(self.target) if entry.source == "registry"}
@@ -332,7 +339,7 @@ class Plan:
                 continue
             option = _option(question, answers.get(question.key, question.answer))
             if option is not None:
-                for verdict in _verdicts(question, option, result):
+                for verdict in _verdicts(question, option, result, refusing=question.rule not in unjudged):
                     verdicts.setdefault(verdict.urn, verdict)
                 if question.urn in result:
                     read_back.setdefault(result[question.urn], []).extend(option.read_back)
@@ -598,9 +605,14 @@ def _root(behind: Mapping[str, Sequence[_Source]], follows: Mapping[str, str], u
     return _by(behind.get(urn, []), Omit, urn)
 
 
-def _verdicts(question: Question, option: Option, result: Mapping[str, str]) -> Iterator[Expected]:
-    """What *option* expects the target to refuse or hold, by URN in the result *result* maps to."""
-    for urn in option.refuses:
+def _verdicts(
+    question: Question, option: Option, result: Mapping[str, str], *, refusing: bool = True
+) -> Iterator[Expected]:
+    """What *option* expects the target to refuse or hold, by URN in the result *result* maps to.
+
+    With *refusing* false it gives no refusal.
+    """
+    for urn in option.refuses if refusing else ():
         if urn in result:
             yield Expected(urn=result[urn], verdict="refused", rule=question.rule, reason=option.consequence)
     if option.held_id is not None and question.urn in result:
