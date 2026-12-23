@@ -2017,7 +2017,25 @@ def lower_steps() -> list[tuple[str, bytes]]:
         if held:
             found.append((f"held-step-{probe}-held", _sent(_step_codelists(probe, held), validate=False)))
         found.append((f"held-step-{probe}", _sent(_step_codelists(probe, sent), validate=False)))
+    found.extend(_referrer_steps())
     return found
+
+
+def _referrer_steps() -> list[tuple[str, bytes]]:
+    """A message whose second version falls short of its step from the first, with a referrer of the second."""
+    probe = "message-referrer"
+    sent = _step_codelists(probe, (("1.1.0", "ABC"), ("1.1.1", "ABCD")))
+    referrer = ConceptScheme(
+        id="CS_STEP_MESSAGE_REFERRER",
+        maintainer=_AGENCY,
+        version="1.0.0",
+        name={"en": "probe"},
+        concepts=[Concept(id="A", name={"en": "A"}, core_representation=Ref.to(sent.codelists[1]))],
+    )
+    return [
+        (f"held-step-{probe}-held", _sent(_step_codelists(probe, (("1.0.0", "AB"),)), validate=False)),
+        (f"held-step-{probe}", _sent(attrs.evolve(sent, concept_schemes=[referrer]), validate=False)),
+    ]
 
 
 def record(url: str, auth: tuple[str, str]) -> Path:

@@ -504,7 +504,11 @@ With `granularity="message"` FMR takes the message whole or refuses it
 whole, under either action. Pass the same argument to `expected_for`: the
 versions of one artefact sent together do not refuse each other, and one
 refusal refuses every artefact of the message, each naming the first
-refused in `follows`. Under `append` the agency schemes still go first, one
+refused in `follows`. Under `replace` that covers the version step: FMR
+judges each version against what it held before the message, so `1.0.0` and
+a `1.0.1` that removes a code go in together, where one POST each refuses
+`1.0.1`
+([GH-697](https://github.com/StatCat-Suite/sdmxlib/issues/697)). Under `append` the agency schemes still go first, one
 POST each
 ([GH-677](https://github.com/StatCat-Suite/sdmxlib/issues/677)):
 

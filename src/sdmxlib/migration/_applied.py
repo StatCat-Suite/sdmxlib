@@ -43,6 +43,8 @@ class Applied:
     target: Target
     #: `expected` before the refusals for a reference to an artefact the plan left out.
     _resolved: Mapping[str, Expected] | None = field(default=None, alias="resolved", repr=False, eq=False)
+    #: `_resolved` before the refusals of a version for its step from another version of `message`.
+    _unjudged: Mapping[str, Expected] | None = field(default=None, alias="unjudged", repr=False, eq=False)
     #: Each artefact of `message`, by its URN as text, for `moved`.
     _held: dict[str, object] = field(init=False, repr=False, eq=False)
 
@@ -176,6 +178,9 @@ class Applied:
         With ``granularity="message"`` FMR takes the message whole or
         refuses it whole, under either action: one refusal refuses every
         artefact, each naming the first refused in `Expected.follows`. Under
+        ``replace`` it judges each version's step against the versions it
+        held before the message, so the versions of one message do not
+        refuse each other for their steps as they do sent one at a time. Under
         ``append`` the agency schemes still go first, one at a time, and the
         versions of one artefact sent together do not refuse each other.
 
@@ -215,7 +220,7 @@ class Applied:
         root = None if self.target.registry is None else FMR_ROOT_AGENCIES.get(self.target.registry)
         whole = granularity == "message" and root is not None
         names = {str(artefact_urn(h) if isinstance(h, MaintainableArtefact) else h) for h in held}
-        start = self._unresolved(names)
+        start = self._unresolved(names, one_message=whole and action == "replace")
         if action == "append" and root is not None:
             content = {str(artefact_urn(found)): found for found in held if isinstance(found, MaintainableArtefact)}
             return _fmr_append.expected(
@@ -239,13 +244,19 @@ class Applied:
             found.update(self._root_kept(found, [h for h in held if isinstance(h, AgencyScheme)]))
         return _fmr_append.as_one_message(found) if whole else found
 
-    def _unresolved(self, held: Collection[str]) -> Mapping[str, Expected]:
-        """`expected`, less the refusals for a reference to an artefact the plan left out that *held* names."""
-        resolved = self._resolved
+    def _unresolved(self, held: Collection[str], *, one_message: bool) -> Mapping[str, Expected]:
+        """`expected`, less the refusals for a reference to an artefact the plan left out that *held* names.
+
+        Sent as *one_message* under ``replace``, it is also less the refusals
+        of a version for its step from another version of `message`, and of
+        what references such a version: FMR judges a step against the
+        versions it held before the message.
+        """
+        base = self._unjudged if one_message else self._resolved
         gone = {fate.urn for fate in self.fates.values() if fate.kind == "omitted"}
-        if resolved is None or not gone & set(held):
+        if base is None or not (one_message or gone & set(held)):
             return self.expected
-        return _omit.unresolved(self.message, resolved, gone - set(held))
+        return _omit.unresolved(self.message, base, gone - set(held))
 
     def _root_kept(self, found: Mapping[str, Expected], held: Collection[AgencyScheme]) -> dict[str, Expected]:
         """Each ``SDMX:AGENCIES`` of *found*, expecting the agencies the *held* one declares to be kept."""
