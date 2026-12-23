@@ -198,7 +198,7 @@ def test_the_plan_foresees_each_change_fmr_refused_at_a_patch_version(probe: str
 def test_the_patch_probes_need_each_step():
     """Discrimination: at 1.0.1 FMR took some probes, and named a minor for some and a major for others."""
     expected = Counter(str(_refusal(f"{probe}-patch-1.0.1")).rsplit(" ", 1)[-1] for probe in _PROBES)
-    assert expected == {"None": 11, "1.1.0": 9, "2.0.0": 20}
+    assert expected == {"None": 15, "1.1.0": 10, "2.0.0": 26}
 
 
 @pytest.mark.parametrize("kind", ["codelist", "conceptscheme", "categoryscheme", "valuelist"])
@@ -227,8 +227,8 @@ def _concept_probes() -> list[str]:
 _CONCEPT_PROBES = _concept_probes()
 
 
-def test_the_concept_probes_are_the_eleven_recorded():
-    assert len(_CONCEPT_PROBES) == 11
+def test_the_concept_probes_are_the_fourteen_recorded():
+    assert len(_CONCEPT_PROBES) == 14
     assert {"string", "codelist-minor", "parent", "name"} <= set(_CONCEPT_PROBES)
 
 
@@ -255,7 +255,7 @@ def test_the_concept_probes_need_each_step():
         for probe in _CONCEPT_PROBES
         for version in ("1.0.1", "1.1.0")
     )
-    assert expected == {"None": 9, "1.1.0": 1, "2.0.0": 12}
+    assert expected == {"None": 11, "1.1.0": 1, "2.0.0": 16}
 
 
 def test_the_structure_probes_discriminate():

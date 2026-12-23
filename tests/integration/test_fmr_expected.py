@@ -147,8 +147,8 @@ def test_the_expected_verdict_is_the_one_fmr_gave(step: str):
 @pytest.mark.parametrize(
     ("prefix", "steps", "refused"),
     [
-        (r".*-patch-1\.0\.1", 40, 29),
-        (r"concept-", 22, 13),
+        (r".*-patch-1\.0\.1", 51, 36),
+        (r"concept-", 28, 17),
         (r"time-period-", 4, 2),
         (r"constraint-code-", 16, 10),
     ],

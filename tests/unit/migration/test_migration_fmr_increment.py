@@ -177,3 +177,124 @@ def test_a_bump_to_a_draft_is_left_at_the_next_minor():
     """FMR judges final versions only, and a legacy version that is not final bumps to a draft."""
     codelists = (_codes("2.0", "AB"), *_clashing("AB")[1:])
     assert _moves(_question(_plan(*codelists), "version.semantic-clash"), "bump") == {"2.0": "2.2.0-draft"}
+
+
+_CONCEPTS = sl.ConceptScheme(
+    id="CS",
+    maintainer="AG",
+    version="1.0.0",
+    name={"en": "cs"},
+    concepts=[sl.Concept(id=c, name={"en": c}) for c in ("D", "M", "N")],
+)
+
+
+def _msd(
+    version: str, *, min_occurs: int = 0, max_occurs: int | None = 1, is_presentational: bool = False
+) -> sl.MetadataStructure:
+    """A metadata structure whose attribute ``N`` takes the bounds and flag given; ``M`` stays as it is."""
+    text = sl.Facet(type="String")
+    return sl.MetadataStructure(
+        id="MSD",
+        maintainer="AG",
+        version=version,
+        name={"en": "m"},
+        attributes=[
+            sl.MetadataAttribute(id="M", concept=_CONCEPTS.ref_to("M"), local_representation=text, max_occurs=1),
+            sl.MetadataAttribute(
+                id="N",
+                concept=_CONCEPTS.ref_to("N"),
+                local_representation=text,
+                min_occurs=min_occurs,
+                max_occurs=max_occurs,
+                is_presentational=is_presentational,
+            ),
+        ],
+    )
+
+
+def _structures(*structures: sl.MetadataStructure | sl.DataStructure) -> Plan:
+    msg = sl.StructureMessage(
+        concept_schemes=[_CONCEPTS],
+        metadata_structures=[s for s in structures if isinstance(s, sl.MetadataStructure)],
+        data_structures=[s for s in structures if isinstance(s, sl.DataStructure)],
+    )
+    return sl.migration.plan(msg, target=_TARGET)
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        (_msd("1.0.0"), _msd("1.1.0", max_occurs=None)),
+        (_msd("1.0.0", max_occurs=None), _msd("1.1.0")),
+        (_msd("1.0.0", max_occurs=3), _msd("1.1.0")),
+        (_msd("1.0.0"), _msd("1.1.0", is_presentational=True)),
+    ],
+    ids=["unbounded", "bounded", "lowered", "presentational"],
+)
+def test_a_metadata_attribute_change_fmr_cannot_follow_moves_to_the_next_major(
+    before: sl.MetadataStructure, after: sl.MetadataStructure
+):
+    question = _question(_structures(before, after))
+    assert question.question == (
+        "AG:MSD 1.1.0 changes attribute N from the final 1.0.0 before it, and FMR refuses a version that changes "
+        "its components incompatibly short of the next major. What should its versions be?"
+    )
+    assert _moves(question, "renumber") == {"1.1.0": "2.0.0"}
+
+
+def test_a_metadata_attribute_whose_maximum_rises_moves_to_the_next_minor():
+    question = _question(_structures(_msd("1.0.0"), _msd("1.0.1", max_occurs=3)))
+    assert question.question == (
+        "AG:MSD 1.0.1 raises the maximum occurrences of attribute N of the final 1.0.0 before it, and FMR refuses "
+        "a version that raises a maximum number of occurrences short of the next minor. What should its versions be?"
+    )
+    assert _moves(question, "renumber") == {"1.0.1": "1.1.0"}
+    assert _structures(_msd("1.0.0"), _msd("1.1.0", max_occurs=3)).questions == ()
+
+
+def test_a_metadata_attribute_minimum_asks_nothing():
+    assert _structures(_msd("1.0.0"), _msd("1.0.1", min_occurs=1)).questions == ()
+
+
+def _dsd(version: str, *, min_occurs: int = 1, max_occurs: int | None = 1) -> sl.DataStructure:
+    return sl.DataStructure(
+        id="DSD",
+        maintainer="AG",
+        version=version,
+        name={"en": "d"},
+        dimensions=[sl.Dimension(id="D", concept=_CONCEPTS.ref_to("D"), local_representation=sl.Facet(type="String"))],
+        attributes=[
+            sl.Attribute(
+                id="N",
+                concept=_CONCEPTS.ref_to("N"),
+                attachment=sl.AttachmentLevel.SERIES,
+                related_dimensions=["D"],
+                local_representation=sl.Facet(type="String"),
+                min_occurs=min_occurs,
+                max_occurs=max_occurs,
+            )
+        ],
+    )
+
+
+@pytest.mark.parametrize(
+    ("changed", "asked"),
+    [
+        (_dsd("1.1.0", max_occurs=3), True),
+        (_dsd("1.1.0", min_occurs=0), True),
+        (_dsd("1.1.0", max_occurs=None), False),
+    ],
+    ids=["repeatable", "optional", "unbounded"],
+)
+def test_a_data_attribute_is_judged_by_whether_it_repeats_and_whether_it_may_be_absent(
+    changed: sl.DataStructure, asked: bool
+):
+    """FMR reads an unbounded maximum as 1, so it compares one with 1 as the same."""
+    plan = _structures(_dsd("1.0.0"), changed)
+    assert [q.rule for q in plan.questions] == (["fmr.version-increment"] if asked else [])
+    if asked:
+        assert _moves(_question(plan), "renumber") == {"1.1.0": "2.0.0"}
+
+
+def test_a_data_attribute_that_repeats_more_asks_nothing():
+    assert _structures(_dsd("1.0.0", max_occurs=3), _dsd("1.0.1", max_occurs=5)).questions == ()
