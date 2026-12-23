@@ -42,6 +42,7 @@ from collections.abc import Collection, Mapping
 
 from sdmxlib.migration import _fmr
 from sdmxlib.migration._fmr_stability import stable
+from sdmxlib.migration._omit import LEFT_OUT
 from sdmxlib.migration._types import Expected, RuleEntry
 from sdmxlib.model._order import submission_order
 from sdmxlib.model.base import MaintainableArtefact
@@ -62,8 +63,9 @@ CATALOGUE: tuple[RuleEntry, ...] = (
             "FMR refuses a stable version lower than the highest stable version it holds of the artefact in "
             "the same major."
         ),
-        produces=(),
+        produces=("question",),
         source="registry",
+        options={"omit": LEFT_OUT, "keep": "sent, and refused by FMR"},
         evidence="bench/fmr/registry_rules.py (lower-version-*)",
     ),
 )

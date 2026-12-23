@@ -499,6 +499,22 @@ judged against the highest stable version held below it. A held version
 named by its URN alone has no content to compare and is not judged against
 ([GH-694](https://github.com/StatCat-Suite/sdmxlib/issues/694)).
 
+Give `plan` the same `held` and it asks about those versions before the load
+([GH-696](https://github.com/StatCat-Suite/sdmxlib/issues/696)):
+
+```python
+plan = sl.migration.plan(msg, target=target, held=held)
+```
+
+`fmr.version-increment` then asks about a version short of its step from a
+held one, and `renumber` moves it to a version the registry does not hold: the
+next minor, or a major above every major held. `version.semantic-clash`'s
+`bump` lands above the held versions too. `fmr.lower-version` asks about a
+version below the latest held in its major, with `omit` or `keep`: moving
+that version alone does not place it, since a version above the latest held
+is judged against it. `held` lists every version the registry holds of the
+artefacts the message carries, at the registry's own version numbers.
+
 Each prediction above is for one artefact per POST, `submit`'s default.
 With `granularity="message"` FMR takes the message whole or refuses it
 whole, under either action. Pass the same argument to `expected_for`: the
