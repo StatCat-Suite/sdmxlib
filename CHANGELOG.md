@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.105.0] - 2026-12-23
+
+### Bug Fixes
+
+- **migration**: Leave out what references an artefact an FMR option omits (GH-699)
+- **migration**: Ask about a referrer an open option would leave on a draft (GH-702)
+- **migration**: Judge occurrences and presentational in FMR's version step (GH-700)
+- **migration**: Expect FMR to take the versions of one message it does not judge against each other (GH-697)
+- **migration**: Ask about a presentational attribute only for a representation FMR refuses (GH-703)
+
+### Features
+
+- **migration**: Let plan take what the registry holds (GH-696)
+
 ## [0.104.1] - 2026-12-23
 
 ### Bug Fixes
