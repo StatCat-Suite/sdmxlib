@@ -462,6 +462,15 @@ registry serves it, or its URN:
 FMR takes a resend whose annotations are only reordered. The prediction
 compares annotations in order, so it expects that resend refused.
 
+A `replace` into a registry that holds versions meets one refusal an
+empty registry does not. FMR refuses a stable version lower than the
+highest stable version it holds of the artefact in the same major: `1.0.1`
+sent to a registry holding `1.1.0`, as a load resumed after a later version
+went in. `applied.expected_for(action="replace", held=held)` expects it
+refused as `fmr.lower-version`, with what references it. A draft, a `0.x`
+or a two-part version is taken, and so is a version of an earlier major
+([GH-692](https://github.com/StatCat-Suite/sdmxlib/issues/692)).
+
 Each prediction above is for one artefact per POST, `submit`'s default.
 With `granularity="message"` FMR takes the message whole or refuses it
 whole, under either action. Pass the same argument to `expected_for`: the

@@ -170,7 +170,13 @@ and, for an FMR target, the FMR rules
   granularity="artefact")` (`_applied.py`, prediction in `_fmr_append.py`,
   GH-673, GH-674, GH-676, GH-677, GH-680, GH-681): an `Expected` for each
   artefact sent, in `submission_order`. `replace` answers as `expected`
-  does. `append`, for an FMR target (`Applied.target.registry`), walks the
+  does for a registry that holds nothing of the message. For an FMR target
+  with `held` given (`_fmr_replace.py`, GH-692), a stable version lower
+  than the highest stable version held of the artefact in the same major,
+  from `held` or accepted earlier in the load, is refused as
+  `fmr.lower-version`, and what references it follows; a draft, a major-0
+  or a legacy `X.Y` version is neither refused nor counted as held.
+  `append`, for an FMR target (`Applied.target.registry`), walks the
   artefacts sent one at a time from `held`, whose members are held artefacts
   as the registry serves them, or their URNs. An artefact held with the
   content sent is `unchanged`: between the artefact as written
@@ -418,6 +424,11 @@ and, for an FMR target, the FMR rules
   `tests/integration/test_fmr_target.py` holding the version each
   `renumber` moves to against the one FMR named at every patch and concept
   probe.
+- `tests/integration/test_fmr_lower_version.py`: `fmr.lower-version`
+  expected exactly where FMR refused a version sent to a registry holding
+  others, over the recorded `lower-version-*` steps; and
+  `tests/unit/migration/test_migration_fmr_replace.py`: `expected_for`'s
+  replace answer with `held`, by artefact and by message.
 - `tests/unit/migration/test_migration_fmr_constraint_code.py`: what `strip`
   takes out, when it is left out, and that it follows a `rewrite`.
 - Run: `just test` and `just check`.

@@ -6,7 +6,7 @@ from typing import Literal
 import attrs
 from attrs import field, frozen
 
-from sdmxlib.migration import _fmr_append
+from sdmxlib.migration import _fmr_append, _fmr_replace
 from sdmxlib.migration._agencies import FMR_ROOT_AGENCIES, ROOT_KEPT, root_agencies_kept
 from sdmxlib.migration._types import Expected, Fate, Target
 from sdmxlib.migration._written import written
@@ -129,8 +129,9 @@ class Applied:
     ) -> dict[str, Expected]:
         """What the target registry is expected to do with each artefact sent under *action*.
 
-        ``replace`` answers as `expected` does. ``append`` adds what FMR
-        12.5.0 does under that action with what it holds:
+        ``replace`` answers as `expected` does for a registry that holds
+        nothing of the message. ``append`` adds what FMR 12.5.0 does under
+        that action with what it holds:
 
         - an artefact the registry holds is unchanged when it is the one
           sent, as `written` gives it, and refused when it has other content
@@ -153,7 +154,12 @@ class Applied:
         its agencies to the scheme the registry holds. `Expected.read_back`
         covers what the held scheme keeps (``fmr.append-agencies-kept``).
 
-        Under ``replace`` FMR keeps the agencies its own ``SDMX:AGENCIES``
+        Under ``replace`` FMR refuses a stable version lower than the
+        highest stable version it holds of the artefact in the same major,
+        from *held* or accepted earlier in the same load
+        (``fmr.lower-version``), and what references it follows.
+
+        Under ``replace`` FMR also keeps the agencies its own ``SDMX:AGENCIES``
         declares, so the scheme sent reads back with them
         (``fmr.root-agencies-kept``): those of the ``SDMX:AGENCIES`` in
         *held*, or with none there the 19 an empty FMR declares.
@@ -217,6 +223,8 @@ class Applied:
             if wanted is None or str(artefact_urn(artefact)) in wanted
         }
         if root is not None:
+            names = {str(artefact_urn(h) if isinstance(h, MaintainableArtefact) else h) for h in held}
+            found = _fmr_replace.expected(self.message, self.expected, held=names, only=wanted, whole=whole)
             found.update(self._root_kept(found, [h for h in held if isinstance(h, AgencyScheme)]))
         return _fmr_append.as_one_message(found) if whole else found
 
