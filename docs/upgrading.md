@@ -19,6 +19,31 @@ Names that left the public API entirely: `Registry`, `FederatedCatalog`,
 
 ---
 
+## `fmr.version-increment` replaces `fmr.next-major`
+
+The FMR rule that renumbers versions is `fmr.version-increment`, and its
+recommended option is `renumber`, where it was `fmr.next-major` and `major`.
+Rename both in a policy and in recorded answers, whose keys start with the
+rule id. `omit-earlier` and `keep` are unchanged.
+
+The rule asks about more. FMR 12.5.0 refuses a final version that adds an
+item or a component, or references a new minor version, short of the next
+minor, and one that changes a concept's parent or core representation short
+of the next major. `renumber` moves each to the step it needs, so a load
+that sent `1.0.3` adding a concept now plans `1.1.0`
+([GH-687](https://github.com/StatCat-Suite/sdmxlib/issues/687)).
+
+On `Target.fmr`, `version.semantic-clash`'s `bump` moves to the next free
+major version when FMR would refuse the next free minor one. A plan that
+recorded `bump` for such an artefact now moves it to another version.
+
+Two FMR questions are new, so a plan that was complete can have open ones:
+`fmr.constraint-code`, with `strip` recommended, and `fmr.time-period-id`.
+
+`Applied.expected` for a `SDMX:AGENCIES` sent to FMR carries
+`fmr.root-agencies-kept` read-back changes
+([GH-688](https://github.com/StatCat-Suite/sdmxlib/issues/688)).
+
 ## `Applied.target` replaces `Applied.registry`, and `Applied.written` gives the artefact sent
 
 `sl.migration.Applied` carries the `Target` the message was migrated for.

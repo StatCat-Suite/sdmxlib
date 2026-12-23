@@ -10,6 +10,7 @@ accepted it as.
 """
 
 import json
+import re
 
 import pytest
 
@@ -36,6 +37,26 @@ def _outcome(step: str) -> dict[str, object]:
     return found
 
 
+def _recorded(pattern: str) -> list[str]:
+    """The recorded steps whose whole name matches *pattern*."""
+    outcomes: dict[str, object] = json.loads((_CASE / "outcomes.json").read_text())
+    return [step for step in outcomes if re.fullmatch(pattern, step)]
+
+
+def _increment_steps() -> dict[str, tuple[str, ...]]:
+    """The item, concept, time dimension id and constraint code steps, with the steps each builds on."""
+    steps: dict[str, tuple[str, ...]] = {}
+    for step in _recorded(r".+-patch-1\.(0\.3|1\.0)-adds"):
+        steps[step] = (f"{step[:-11]}-1.0.0",)
+    for step in _recorded(r"concept-.+-1\.(0\.1|1\.0)"):
+        steps[step] = ("probe-items", f"{step[:-6]}-1.0.0")
+    for step in _recorded(r"time-period-.+"):
+        steps[step] = ("probe-items",)
+    for step in _recorded(r"constraint-code-(?!items).+"):
+        steps[step] = ("constraint-code-items",)
+    return steps
+
+
 def _steps() -> dict[str, tuple[str, ...]]:
     """Each step checked here, with the steps it builds on."""
     steps: dict[str, tuple[str, ...]] = {
@@ -50,9 +71,12 @@ def _steps() -> dict[str, tuple[str, ...]]:
     for probe in [f"dsd-{p}" for p in registry_rules.DSD_CHANGES] + [f"msd-{p}" for p in registry_rules.MSD_CHANGES]:
         steps[f"{probe}-1.1.0"] = ("probe-items", f"{probe}-1.0.0")
         steps[f"{probe}-2.0.0"] = ("probe-items", f"{probe}-1.0.0")
+        steps[f"{probe}-patch-1.0.1"] = ("probe-items", f"{probe}-patch-1.0.0")
     for probe in [f"{kind}-{p}" for kind in registry_rules.FLOW_KINDS for p in registry_rules.FLOW_CHANGES]:
         steps[f"{probe}-1.1.0"] = ("flow-items", f"{probe}-1.0.0")
         steps[f"{probe}-2.0.0"] = ("flow-items", f"{probe}-1.0.0")
+        steps[f"{probe}-patch-1.0.1"] = ("flow-items", f"{probe}-patch-1.0.0")
+    steps.update(_increment_steps())
     for referrer in registry_rules.REFERRERS:
         for referenced in registry_rules.REFERENCED:
             steps[f"reference-{referrer}-to-{referenced}"] = (f"referenced-{referenced}",)
@@ -98,6 +122,12 @@ def _verdicts(step: str) -> dict[str, sl.migration.Expected]:
     return {urn: applied.expected[urn] for urn in sent}
 
 
+def _names(refusal: str, urn: str) -> bool:
+    """Whether FMR's *refusal* is of the artefact at *urn*: by its URN, or as the structure a reference is from."""
+    parsed = sl.SdmxUrn.parse(urn)
+    return urn in refusal or f"'{parsed.agency}:{parsed.id}({parsed.version})' to structure" in refusal
+
+
 @pytest.mark.parametrize("step", sorted(_STEPS))
 def test_the_expected_verdict_is_the_one_fmr_gave(step: str):
     outcome = _outcome(step)
@@ -108,10 +138,27 @@ def test_the_expected_verdict_is_the_one_fmr_gave(step: str):
     for urn, expected in _verdicts(step).items():
         if expected.verdict == "refused":
             assert refusal is not None, urn
-            assert urn in refusal
+            assert _names(refusal, urn)
         else:
-            assert refusal is None or urn not in refusal, urn
+            assert refusal is None or not _names(refusal, urn), urn
             assert (expected.held or urn) in accepted
+
+
+@pytest.mark.parametrize(
+    ("prefix", "steps", "refused"),
+    [
+        (r".*-patch-1\.0\.1", 40, 29),
+        (r"concept-", 22, 13),
+        (r"time-period-", 4, 2),
+        (r"constraint-code-", 16, 10),
+    ],
+    ids=["patch", "concept", "time-period", "constraint-code"],
+)
+def test_each_family_of_steps_holds_refusals_and_acceptances(prefix: str, steps: int, refused: int):
+    """Discrimination: FMR refused some steps of each family and took the rest."""
+    family = [step for step in _STEPS if re.match(prefix, step)]
+    assert len(family) == steps
+    assert sum(_outcome(step)["refusal"] is not None for step in family) == refused
 
 
 def test_the_steps_discriminate():

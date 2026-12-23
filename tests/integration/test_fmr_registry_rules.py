@@ -25,6 +25,7 @@ from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.diff import diff, parse_path
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.metadatastructure import MetadataTarget, TargetObject
+from sdmxlib.model.organisation import AgencyScheme
 from sdmxlib.model.ref import Ref
 from sdmxlib.model.representation import Facet
 from tests.support.fmr_oracle import recordings
@@ -457,6 +458,24 @@ def test_the_root_agency_scheme_reads_back_as_the_append_prediction_covers():
     assert uncovered == ["AgencyScheme.agencies[AG_UNDECLARED] (only left)"]
     assert len(differences) > len(uncovered)
     assert {change.rule for change in predicted.read_back} == {"fmr.append-agencies-kept"}
+
+
+def test_the_root_agency_scheme_reads_back_as_the_replace_prediction_covers():
+    """FMR's ``SDMX:AGENCIES`` differs from the scheme the setup sent only by the agencies it kept."""
+    (served,) = _message("back/SDMX-AGENCIES-ml30.xml").agency_schemes
+    setup = etree.fromstring((_CASE / "setup.xml").read_bytes())
+    ids = [str(agency.get("id")) for agency in setup.iter("{*}Agency")]
+    sent = attrs.evolve(served, agencies=[served.agencies[id_] for id_ in ids])
+    applied = plan(StructureMessage(agency_schemes=[sent]), target=_TARGET).apply()
+    written = applied.written(sent.urn)
+    assert isinstance(written, AgencyScheme)
+    differences = diff(written, served, ids=True)
+    empty = applied.expected[str(sent.urn)]
+    # FMR held the oracle's AG_MD before the setup, which an empty FMR does not declare.
+    assert [path for path in differences if not empty.covers(path)] == ["AgencyScheme.agencies[AG_MD] (only right)"]
+    held = applied.expected_for(action="replace", held=[served])[str(sent.urn)]
+    assert [path for path in differences if not held.covers(path)] == []
+    assert len(differences) == 19
 
 
 # The agency scheme probes, GH-674.

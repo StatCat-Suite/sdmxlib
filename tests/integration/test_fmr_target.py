@@ -9,6 +9,7 @@ a change the plan reports is what FMR served.
 
 import json
 import re
+from collections import Counter
 
 import attrs
 import pytest
@@ -93,9 +94,9 @@ def test_the_plan_asks_about_the_actual_constraint_fmr_refused():
 
 def test_the_plan_foresees_the_major_fmr_expected():
     plan = _plan("codelist-1.0.0.xml", "codelist-1.1.0-removes.xml")
-    (question,) = [q for q in plan.questions if q.rule == "fmr.next-major"]
+    (question,) = [q for q in plan.questions if q.rule == "fmr.version-increment"]
     assert question.urn in str(_refusal("codelist-1.1.0-removes"))
-    (move,) = question.option("major").edits
+    (move,) = question.option("renumber").edits
     assert isinstance(move, sl.migration.Move)
     assert str(_refusal("codelist-1.1.0-removes")).endswith(f"expected version of {move.new.version}")
 
@@ -113,15 +114,15 @@ def test_a_version_at_or_past_the_next_major_asks_nothing_and_fmr_took_it(before
     plan = _plan(before, after)
     first, later = _merged(before, after).codelists
     assert set(first.codes.ids()) - set(later.codes.ids())
-    assert [q for q in plan.questions if q.rule == "fmr.next-major"] == []
-    assert [b for b in plan.blocked if b.rule == "fmr.next-major"] == []
+    assert [q for q in plan.questions if q.rule == "fmr.version-increment"] == []
+    assert [b for b in plan.blocked if b.rule == "fmr.version-increment"] == []
     assert _refusal(after.removesuffix(".xml")) is None
 
 
 def test_a_version_short_of_the_next_major_is_still_asked_when_the_major_is_past_it():
     """Discrimination: 1.1.0 removing codes asks, though 2.0.0 and 4.0.0 are in the message too."""
     plan = _plan("codelist-1.0.0.xml", "codelist-1.1.0-removes.xml", "codelist-4.0.0-removes.xml")
-    assert [q.urn for q in plan.questions if q.rule == "fmr.next-major"] == [
+    assert [q.urn for q in plan.questions if q.rule == "fmr.version-increment"] == [
         "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_V(1.1.0)"
     ]
 
@@ -131,20 +132,22 @@ def test_the_plan_foresees_each_item_scheme_fmr_refused(kind: str):
     """A question for the removal FMR refused short of 2.0.0, none for the one it took at 2.0.0."""
     # The FMR finding is in GH-467.
     refused = _plan(f"{kind}-1.0.0.xml", f"{kind}-1.1.0-removes.xml")
-    question = _next_major(refused)
+    question = _increment(refused)
     assert str(_refusal(f"{kind}-1.1.0-removes")).startswith(f"{question.urn}: ")
-    (move,) = question.option("major").edits
+    (move,) = question.option("renumber").edits
     assert isinstance(move, sl.migration.Move)
     assert str(_refusal(f"{kind}-1.1.0-removes")).endswith(f"expected version of {move.new.version}")
     taken = _plan(f"{kind}-1.0.0.xml", f"{kind}-2.0.0-removes.xml")
-    assert [f for f in (*taken.questions, *taken.blocked) if f.rule == "fmr.next-major"] == []
+    assert [f for f in (*taken.questions, *taken.blocked) if f.rule == "fmr.version-increment"] == []
     assert _refusal(f"{kind}-2.0.0-removes") is None
 
 
 def test_the_planned_item_schemes_are_the_recorded_ones():
-    """`fmr.next-major` judges exactly the classes the recording shows FMR versioning by their items."""
+    """`fmr.version-increment` judges exactly the classes the recording shows FMR versioning by their items."""
     recorded = _merged(*(f"{kind}-1.0.0.xml" for kind in ("codelist", *registry_rules.SCHEMES)))
-    planned = {artefact.sdmx_class for artefact, _ in _fmr._versioned(recorded)}
+    planned = {
+        artefact.sdmx_class for artefact, _ in [*_fmr._item_shaped(recorded), *_fmr._concept_shaped(recorded, {}, ())]
+    }
     assert planned == {"Codelist", "ConceptScheme", "CategoryScheme", "ValueList"}
     assert len(recorded.all_artefacts()) == len(planned)
 
@@ -163,18 +166,96 @@ def test_the_plan_foresees_each_structure_change_fmr_refused(probe: str):
     # The FMR findings are in GH-474, GH-521 and GH-532.
     items = f"{_PROBES[probe]}.xml"
     plan = _plan(items, f"{probe}-1.0.0.xml", f"{probe}-1.1.0.xml")
-    asked = [q for q in plan.questions if q.rule == "fmr.next-major"]
+    asked = [q for q in plan.questions if q.rule == "fmr.version-increment"]
     refusal = _refusal(f"{probe}-1.1.0")
     assert bool(asked) == (refusal is not None)
     if asked:
         (question,) = asked
         assert str(refusal).startswith(f"{question.urn}: ")
-        (move,) = question.option("major").edits
+        (move,) = question.option("renumber").edits
         assert isinstance(move, sl.migration.Move)
         assert str(refusal).endswith(f"expected version of {move.new.version}")
     taken = _plan(items, f"{probe}-1.0.0.xml", f"{probe}-2.0.0.xml")
-    assert [f for f in (*taken.questions, *taken.blocked) if f.rule == "fmr.next-major"] == []
+    assert [f for f in (*taken.questions, *taken.blocked) if f.rule == "fmr.version-increment"] == []
     assert _refusal(f"{probe}-2.0.0") is None
+
+
+@pytest.mark.parametrize("probe", sorted(_PROBES))
+def test_the_plan_foresees_each_change_fmr_refused_at_a_patch_version(probe: str):
+    """A question exactly when FMR refused the change at 1.0.1, moving it to the minor or major FMR named."""
+    plan = _plan(f"{_PROBES[probe]}.xml", f"{probe}-patch-1.0.0.xml", f"{probe}-patch-1.0.1.xml")
+    asked = [q for q in plan.questions if q.rule == "fmr.version-increment"]
+    refusal = _refusal(f"{probe}-patch-1.0.1")
+    assert bool(asked) == (refusal is not None)
+    if asked:
+        (question,) = asked
+        assert str(refusal).startswith(f"{question.urn}: ")
+        (move,) = question.option("renumber").edits
+        assert isinstance(move, sl.migration.Move)
+        assert str(refusal).endswith(f"expected version of {move.new.version}")
+
+
+def test_the_patch_probes_need_each_step():
+    """Discrimination: at 1.0.1 FMR took some probes, and named a minor for some and a major for others."""
+    expected = Counter(str(_refusal(f"{probe}-patch-1.0.1")).rsplit(" ", 1)[-1] for probe in _PROBES)
+    assert expected == {"None": 11, "1.1.0": 9, "2.0.0": 20}
+
+
+@pytest.mark.parametrize("kind", ["codelist", "conceptscheme", "categoryscheme", "valuelist"])
+def test_the_plan_moves_an_item_added_at_a_patch_to_the_minor_fmr_expected(kind: str):
+    """1.0.3 adds an item to 1.0.0: FMR refused it for 1.1.0, where the plan moves it, and took it sent at 1.1.0."""
+    refused = _plan(f"{kind}-patch-1.0.0.xml", f"{kind}-patch-1.0.3-adds.xml")
+    question = _increment(refused)
+    assert "adds C to the final 1.0.0 before it" in question.question
+    assert "short of the next minor" in question.question
+    (move,) = question.option("renumber").edits
+    assert isinstance(move, sl.migration.Move)
+    assert (move.old.version, move.new.version) == ("1.0.3", "1.1.0")
+    assert str(_refusal(f"{kind}-patch-1.0.3-adds")).endswith("expected version of 1.1.0")
+    taken = _plan(f"{kind}-patch-1.0.0.xml", f"{kind}-patch-1.1.0-adds.xml")
+    assert [f for f in (*taken.questions, *taken.blocked) if f.rule == "fmr.version-increment"] == []
+    assert _refusal(f"{kind}-patch-1.1.0-adds") is None
+
+
+def _concept_probes() -> list[str]:
+    """Each concept change the recorder sent, read off the step that holds its first version."""
+    outcomes: dict[str, object] = json.loads((_CASE / "outcomes.json").read_text())
+    found = [re.fullmatch(r"concept-(.+)-1\.0\.0", step) for step in outcomes]
+    return sorted(match[1] for match in found if match is not None)
+
+
+_CONCEPT_PROBES = _concept_probes()
+
+
+def test_the_concept_probes_are_the_eleven_recorded():
+    assert len(_CONCEPT_PROBES) == 11
+    assert {"string", "codelist-minor", "parent", "name"} <= set(_CONCEPT_PROBES)
+
+
+@pytest.mark.parametrize("version", ["1.0.1", "1.1.0"])
+@pytest.mark.parametrize("probe", _CONCEPT_PROBES)
+def test_the_plan_foresees_each_concept_change_fmr_refused(probe: str, version: str):
+    """A question exactly when FMR refused the changed concept at *version*, moving it to the version FMR named."""
+    plan = _plan("probe-items.xml", f"concept-{probe}-1.0.0.xml", f"concept-{probe}-{version}.xml")
+    asked = [q for q in plan.questions if q.rule == "fmr.version-increment"]
+    refusal = _refusal(f"concept-{probe}-{version}")
+    assert bool(asked) == (refusal is not None)
+    if asked:
+        (question,) = asked
+        assert str(refusal).startswith(f"{question.urn}: ")
+        (move,) = question.option("renumber").edits
+        assert isinstance(move, sl.migration.Move)
+        assert str(refusal).endswith(f"expected version of {move.new.version}")
+
+
+def test_the_concept_probes_need_each_step():
+    """Discrimination: FMR took some concept changes, and named a minor for one and a major for others."""
+    expected = Counter(
+        str(_refusal(f"concept-{probe}-{version}")).rsplit(" ", 1)[-1]
+        for probe in _CONCEPT_PROBES
+        for version in ("1.0.1", "1.1.0")
+    )
+    assert expected == {"None": 9, "1.1.0": 1, "2.0.0": 12}
 
 
 def test_the_structure_probes_discriminate():
@@ -188,14 +269,14 @@ def test_keep_names_the_version_fmr_refused():
     """FMR refused 1.1.0 and took 2.0.0, which removes from 1.0.0 at the next major."""
     # The FMR finding is in GH-468.
     plan = _plan("codelist-1.0.0.xml", "codelist-1.1.0-removes.xml", "codelist-2.0.0-removes.xml")
-    assert _next_major(plan).option("keep").consequence == "sent as they are, and FMR refuses 1.1.0"
+    assert _increment(plan).option("keep").consequence == "sent as they are, and FMR refuses 1.1.0"
     assert _refusal("codelist-1.1.0-removes") is not None
     assert _refusal("codelist-2.0.0-removes") is None
 
 
 def test_a_version_that_only_adds_codes_asks_nothing_and_fmr_took_it():
     plan = _plan("codelist-1.0.0.xml", "codelist-1.1.0-adds.xml")
-    assert [q for q in plan.questions if q.rule == "fmr.next-major"] == []
+    assert [q for q in plan.questions if q.rule == "fmr.version-increment"] == []
     assert _refusal("codelist-1.1.0-adds") is None
 
 
@@ -212,7 +293,7 @@ def test_the_major_answer_overrides_the_version_rule_move():
     later = attrs.evolve(first, version="1.1", codes=[sl.Code(id="A", name={"en": "A"})])
     plan = sl.migration.plan(sl.StructureMessage(codelists=[first, later]), target=_TARGET)
     assert [c.after for c in plan.changes if c.rule == "version.semantic"] == ["1.0.0", "1.1.0"]
-    migrated = plan.apply({q.key: "major" for q in plan.questions}).message
+    migrated = plan.apply({q.key: "renumber" for q in plan.questions}).message
     assert sorted(c.version for c in migrated.codelists) == ["1.0.0", "2.0.0"]
 
 
@@ -231,11 +312,11 @@ def test_a_legacy_major_that_removes_codes_asks_nothing():
     """.Stat's CL_OBS_STATUS: 1.0 and 2.0, which removes codes, become 1.0.0 and 2.0.0."""
     # The case is in GH-434.
     plan = sl.migration.plan(sl.StructureMessage(codelists=[_legacy("1.0", "AB"), _legacy("2.0", "A")]), target=_TARGET)
-    assert [f for f in (*plan.questions, *plan.blocked) if f.rule == "fmr.next-major"] == []
+    assert [f for f in (*plan.questions, *plan.blocked) if f.rule == "fmr.version-increment"] == []
 
 
-def _next_major(plan: Plan) -> sl.migration.Question:
-    (question,) = [q for q in plan.questions if q.rule == "fmr.next-major"]
+def _increment(plan: Plan) -> sl.migration.Question:
+    (question,) = [q for q in plan.questions if q.rule == "fmr.version-increment"]
     return question
 
 
@@ -250,9 +331,9 @@ def test_a_major_already_held_moves_up_with_the_run():
         sl.StructureMessage(codelists=[_legacy("1.0", "AB"), _legacy("1.1", "A"), _legacy("2.0", "A")]),
         target=_TARGET,
     )
-    assert [b for b in plan.blocked if b.rule == "fmr.next-major"] == []
-    assert _next_major(plan).urn.endswith("Codelist=AG:CL(1.1)")
-    assert _versions(plan.apply({q.key: "major" for q in plan.questions}).message) == ["1.0.0", "2.0.0", "3.0.0"]
+    assert [b for b in plan.blocked if b.rule == "fmr.version-increment"] == []
+    assert _increment(plan).urn.endswith("Codelist=AG:CL(1.1)")
+    assert _versions(plan.apply({q.key: "renumber" for q in plan.questions}).message) == ["1.0.0", "2.0.0", "3.0.0"]
 
 
 def test_the_versions_after_a_moved_one_keep_their_steps():
@@ -278,14 +359,14 @@ def test_the_versions_after_a_moved_one_keep_their_steps():
     plan = sl.migration.plan(
         sl.StructureMessage(codelists=run, concept_schemes=[concepts], data_structures=[dsd]), target=_TARGET
     )
-    question = _next_major(plan)
+    question = _increment(plan)
     assert [
-        (str(m.old), m.new.version) for m in question.option("major").edits if isinstance(m, sl.migration.Move)
+        (str(m.old), m.new.version) for m in question.option("renumber").edits if isinstance(m, sl.migration.Move)
     ] == [
         ("urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL(1.6)", "2.0.0"),
         ("urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL(1.7)", "2.1.0"),
     ]
-    migrated = plan.apply({q.key: "major" for q in plan.questions}).message
+    migrated = plan.apply({q.key: "renumber" for q in plan.questions}).message
     assert _versions(migrated) == ["1.5.0", "2.0.0", "2.1.0"]
     reference = migrated.data_structures["AG:DSD"].dimensions["D"].representation
     assert isinstance(reference, sl.Ref)
@@ -297,10 +378,10 @@ def test_a_run_with_two_removals_asks_once():
     # The case is in GH-468.
     run = [_legacy("1.0", "ABC"), _legacy("1.1", "AB"), _legacy("1.2", "ABD"), _legacy("1.3", "AD")]
     plan = sl.migration.plan(sl.StructureMessage(codelists=run), target=_TARGET)
-    question = _next_major(plan)
+    question = _increment(plan)
     assert question.urn.endswith("Codelist=AG:CL(1.1)")
-    assert "and 1 later version removes items too" in question.question
-    assert _versions(plan.apply({question.key: "major"}).message) == ["1.0.0", "2.0.0", "2.1.0", "3.0.0"]
+    assert "and 1 later version does too" in question.question
+    assert _versions(plan.apply({question.key: "renumber"}).message) == ["1.0.0", "2.0.0", "2.1.0", "3.0.0"]
     assert _versions(plan.apply({question.key: "omit-earlier"}).message) == ["1.3.0"]
     # FMR judges each against the accepted version before it, here 1.0, and
     # each removes a code of 1.0's.
@@ -311,7 +392,7 @@ def test_keep_names_only_the_versions_fmr_refuses():
     """Discrimination: 1.2 restores 1.1's removal, so FMR takes it against 1.0 once 1.1 is refused."""
     run = [_legacy("1.0", "AB"), _legacy("1.1", "A"), _legacy("1.2", "ABC")]
     plan = sl.migration.plan(sl.StructureMessage(codelists=run), target=_TARGET)
-    assert _next_major(plan).option("keep").consequence == "sent as they are, and FMR refuses 1.1"
+    assert _increment(plan).option("keep").consequence == "sent as they are, and FMR refuses 1.1"
 
 
 def test_a_patch_after_a_moved_version_stays_a_patch():
@@ -321,7 +402,7 @@ def test_a_patch_after_a_moved_version_stays_a_patch():
         attrs.evolve(_legacy("1.1", "A"), version="1.1.1"),
     ]
     plan = sl.migration.plan(sl.StructureMessage(codelists=run), target=_TARGET)
-    assert _versions(plan.apply({q.key: "major" for q in plan.questions}).message) == ["1.0.0", "2.0.0", "2.0.1"]
+    assert _versions(plan.apply({q.key: "renumber" for q in plan.questions}).message) == ["1.0.0", "2.0.0", "2.0.1"]
 
 
 def test_a_concept_scheme_that_removes_concepts_is_asked():
@@ -341,8 +422,8 @@ def test_a_concept_scheme_that_removes_concepts_is_asked():
     plan = sl.migration.plan(
         sl.StructureMessage(concept_schemes=[scheme("1.1", "AB"), scheme("1.2", "A")]), target=_TARGET
     )
-    assert _next_major(plan).urn == "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS(1.2)"
-    migrated = plan.apply({q.key: "major" for q in plan.questions}).message
+    assert _increment(plan).urn == "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS(1.2)"
+    migrated = plan.apply({q.key: "renumber" for q in plan.questions}).message
     assert sorted(s.version for s in migrated.concept_schemes) == ["1.1.0", "2.0.0"]
 
 
@@ -351,7 +432,7 @@ def test_a_renumbered_version_held_as_non_final_is_blocked():
     plan = sl.migration.plan(
         sl.StructureMessage(codelists=[_legacy("1.0", "AB"), _legacy("1.1", "A"), non_final]), target=_TARGET
     )
-    (blocked,) = [b for b in plan.blocked if b.rule == "fmr.next-major"]
+    (blocked,) = [b for b in plan.blocked if b.rule == "fmr.version-increment"]
     assert blocked.urn.endswith("Codelist=AG:CL(1.1)")
     assert "makes 2.0.0, which the message holds as a non-final version" in blocked.reason
 
@@ -1000,11 +1081,15 @@ def test_every_fmr_rule_fires_on_the_recordings():
         "read-back-metadata.xml",
         "external-without-uri.xml",
         "read-back-time-facets.xml",
+        "probe-items.xml",
+        "time-period-attribute.xml",
+        "constraint-code-items.xml",
+        "constraint-code-key.xml",
     )
     fired = {f.rule for f in (*plan.changes, *plan.questions, *plan.blocked) if f.rule.startswith("fmr.")}
     assert fired == {
         "fmr.actual-constraint",
-        "fmr.next-major",
+        "fmr.version-increment",
         "fmr.related-dimensions",
         "fmr.related-measures",
         "fmr.monolingual",
@@ -1012,6 +1097,8 @@ def test_every_fmr_rule_fires_on_the_recordings():
         "fmr.min-occurs",
         "fmr.unbounded-occurs",
         "fmr.constraint-content",
+        "fmr.constraint-code",
+        "fmr.time-period-id",
         "fmr.value-language",
         "fmr.time-range",
         "fmr.key-validity",
@@ -1025,6 +1112,6 @@ def test_every_fmr_rule_fires_on_the_recordings():
         "fmr.id-case",
         "fmr.id-case-clash",
     }
-    assert set(_fmr.QUESTIONS) == {"fmr.actual-constraint", "fmr.next-major", "fmr.id-case"}
+    assert set(_fmr.QUESTIONS) == {"fmr.actual-constraint", "fmr.version-increment", "fmr.id-case"}
     assert set(_fmr.QUESTIONS) <= set(QUESTIONS)
     assert QUESTIONS["fmr.constraint-content"] == ("rewrite", "omit", "keep")

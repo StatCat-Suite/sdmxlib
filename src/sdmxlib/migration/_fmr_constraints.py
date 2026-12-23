@@ -33,13 +33,46 @@ changes these:
   value validity.
 - **fmr.value-language** (change, no edit): FMR drops a component value's
   language, in a region and in a key set.
+
+And it refuses one (the ``constraint-code-*`` steps):
+
+- **fmr.constraint-code** (question, one per constraint): FMR resolves each
+  value of a cube region's key and component, and each value of a key set's
+  key, against the codelist that enumerates the component in the structure
+  the constraint applies to, the component's own or its concept's, and
+  refuses the constraint when the codelist lacks the code ("Could not
+  resolve reference from structure Data Constraint ... to structure Code").
+  It resolves an excluded value, a value with a cascade and a draft
+  constraint's the same way. It takes any value of a component enumerated by
+  a value list or holding text, of a component the structure lacks, and of a
+  key set key's component. ``strip`` (recommended) takes each such value out,
+  which selects the same data, since no data holds a code its codelist
+  lacks: an excluded value set left empty goes, as does a data key naming
+  such a value, and an excluded key set left with no key. It is left out,
+  and the question says why, when an included value set, an included key
+  set or the constraint would be left empty. ``omit`` leaves the constraint
+  out; ``keep`` sends it to be refused. A constraint whose structure or
+  codelist the message does not hold is not judged.
 """
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterable, Iterator, Mapping
+from typing import Self
 
 import attrs
+from attrs import frozen
 
-from sdmxlib.migration._types import Add, Blocked, Change, Omit, Option, Question, RuleEntry, asked, registry_change
+from sdmxlib.migration._types import (
+    Add,
+    Blocked,
+    Change,
+    Omit,
+    Option,
+    Question,
+    RuleEntry,
+    Transform,
+    asked,
+    registry_change,
+)
 from sdmxlib.model.codelist import CascadeSelection, Codelist
 from sdmxlib.model.constraint import ComponentValueSet, DataConstraint, DataKey, KeyValue, RegionValue
 from sdmxlib.model.datastructure import DataStructure
@@ -51,6 +84,9 @@ type Finding = Change | Question | Blocked
 
 #: Where the constraint rules' behaviour was recorded.
 _EVIDENCE = "bench/fmr/registry_rules.py (read-back-constraints, read-back-constraint-details)"
+
+#: The rule for a constraint value FMR cannot resolve.
+CODE = "fmr.constraint-code"
 
 #: The constraint rules, for `rules`.
 CATALOGUE: tuple[RuleEntry, ...] = (
@@ -69,6 +105,22 @@ CATALOGUE: tuple[RuleEntry, ...] = (
             "keep": "sent; FMR changes what it selects",
         },
         evidence=_EVIDENCE,
+    ),
+    RuleEntry(
+        id=CODE,
+        title="Constraint value its codelist lacks",
+        explanation=(
+            "FMR refuses a constraint that names a code the codelist of the constrained dimension or attribute "
+            "does not hold."
+        ),
+        produces=("question",),
+        source="registry",
+        options={
+            "strip": "written without the values the codelist lacks",
+            "omit": "left out of the result",
+            "keep": "sent as it is, and refused by FMR",
+        },
+        evidence="bench/fmr/registry_rules.py (constraint-code-*)",
     ),
     registry_change(
         "fmr.time-range",
@@ -105,6 +157,9 @@ def findings(msg: StructureMessage) -> Iterator[Finding]:
         question = _content(msg, constraint, urn)
         if question is not None:
             yield question
+        unresolved = _unresolved_question(msg, constraint, urn)
+        if unresolved is not None:
+            yield unresolved
 
 
 def _read_back(constraint: DataConstraint, urn: SdmxUrn[object]) -> Iterator[Finding]:
@@ -358,6 +413,153 @@ def _left(
     if not left:
         return f"it excludes every code on {component_id}"
     return left
+
+
+def _unresolved_question(msg: StructureMessage, constraint: DataConstraint, urn: SdmxUrn[object]) -> Question | None:
+    """`fmr.constraint-code` for *constraint*, or None when FMR resolves every value it names."""
+    lacking = _Lacking.of(msg, constraint)
+    found = lacking.found(constraint)
+    if not found:
+        return None
+    listed = "; ".join(f"{component}: {', '.join(sorted(values))}" for component, values in sorted(found.items()))
+    stripped = _stripped(constraint, lacking)
+    options = [
+        Option(id="omit", consequence="left out of the result", edits=(Omit(urn=urn),)),
+        Option(id="keep", consequence="sent as it is, and refused by FMR", edits=(), refuses=(str(urn),)),
+    ]
+    question = (
+        f"{urn.agency}:{urn.id}({urn.version}) names codes the codelist of the component lacks ({listed}), "
+        "and FMR refuses a constraint it cannot resolve a code of."
+    )
+    if isinstance(stripped, DataConstraint):
+        strip = Option(
+            id="strip",
+            consequence="written without those values, which selects the same data",
+            edits=(Transform(urn=urn, name=CODE),),
+        )
+        options.insert(0, strip)
+        question += " Take those values out?"
+    else:
+        question += f" They cannot be taken out, since {stripped}."
+    return Question(
+        key=f"{CODE}@{urn}",
+        rule=CODE,
+        urn=str(urn),
+        question=question,
+        options=tuple(options),
+        recommended="strip" if isinstance(stripped, DataConstraint) else None,
+    )
+
+
+@frozen
+class _Lacking:
+    """The codes each component of a constraint's structures is enumerated by, to find the values they lack.
+
+    Attributes:
+        codes: Each component id to the code ids of each codelist that
+            enumerates it in a structure the constraint applies to. A
+            component enumerated by a value list, holding text, or whose
+            codelist the message does not hold has none, and no value of it
+            is lacking.
+    """
+
+    codes: Mapping[str, tuple[frozenset[str], ...]]
+
+    @classmethod
+    def of(cls, msg: StructureMessage, constraint: DataConstraint) -> Self:
+        """What the structures *constraint* applies to in *msg* enumerate each component by."""
+        held = {str(artefact_urn(codelist)): frozenset(codelist.code_ids()) for codelist in msg.codelists}
+        concepts = {
+            str(scheme.ref_to(concept.id).urn): concept.core_representation
+            for scheme in msg.concept_schemes
+            for concept in scheme.concepts
+        }
+        codes: dict[str, list[frozenset[str]]] = {}
+        for dsd in _structures(msg, constraint):
+            for component in (*dsd.dimensions, *dsd.attributes, *dsd.measures):
+                own = component.local_representation
+                if own is None and isinstance(component.concept, Ref):
+                    own = concepts.get(str(component.concept.urn))
+                known = held.get(str(own.urn)) if isinstance(own, Ref) else None
+                if known is not None:
+                    codes.setdefault(component.id, []).append(known)
+        return cls({component: tuple(known) for component, known in codes.items()})
+
+    def lacks(self, component_id: str, value: str) -> bool:
+        """Whether a codelist enumerating *component_id* lacks *value*."""
+        return any(value not in known for known in self.codes.get(component_id, ()))
+
+    def found(self, constraint: DataConstraint) -> dict[str, set[str]]:
+        """Each component of *constraint* to the values FMR cannot resolve for it."""
+        named: list[tuple[str, str]] = []
+        for region in constraint.regions:
+            named += [(key.dimension_id, value.value) for key in region.keys for value in key.values]
+            named += [(c.component_id, value.value) for c in region.components for value in c.values]
+        for key_set in constraint.data_key_sets:
+            named += [pair for key in key_set.keys for pair in key.values]
+        found: dict[str, set[str]] = {}
+        for component_id, value in named:
+            if self.lacks(component_id, value):
+                found.setdefault(component_id, set()).add(value)
+        return found
+
+
+def _stripped(constraint: DataConstraint, lacking: _Lacking) -> DataConstraint | str:
+    """*constraint* without the values `_Lacking.found` finds, or why they cannot be taken out."""
+    reasons: list[str] = []
+    regions = []
+    for region in constraint.regions:
+        stripped = attrs.evolve(
+            region,
+            keys=_resolved(region.keys, lacking, reasons),
+            components=_resolved(region.components, lacking, reasons),
+        )
+        if stripped.keys or stripped.components:
+            regions.append(stripped)
+    key_sets = []
+    for key_set in constraint.data_key_sets:
+        keys = [key for key in key_set.keys if not any(lacking.lacks(*pair) for pair in key.values)]
+        if keys:
+            key_sets.append(attrs.evolve(key_set, keys=keys))
+        elif key_set.is_included:
+            reasons.append("every key of a key set names one")
+    if not reasons and not regions and not key_sets:
+        reasons.append("nothing would be left of it")
+    if reasons:
+        return reasons[0]
+    return attrs.evolve(constraint, regions=regions, data_key_sets=key_sets)
+
+
+def _resolved[S: (KeyValue, ComponentValueSet)](
+    selections: Iterable[S], lacking: _Lacking, reasons: list[str]
+) -> list[S]:
+    """*selections* without the values *lacking* finds; an included one left empty adds why to *reasons*.
+
+    An excluded value set left empty is dropped: it excluded nothing the
+    data can hold.
+    """
+    left: list[S] = []
+    for selection in selections:
+        component_id = selection.dimension_id if isinstance(selection, KeyValue) else selection.component_id
+        values = [value for value in selection.values if not lacking.lacks(component_id, value.value)]
+        if len(values) == len(selection.values):
+            left.append(selection)
+        elif values:
+            left.append(attrs.evolve(selection, values=values))
+        elif selection.include:
+            reasons.append(f"every value it allows on {component_id} is one")
+    return left
+
+
+def _strip_unresolved(constraint: DataConstraint, msg: StructureMessage) -> DataConstraint:
+    """*constraint* without the values the codelists of *msg* lack, when they can be taken out."""
+    stripped = _stripped(constraint, _Lacking.of(msg, constraint))
+    return stripped if isinstance(stripped, DataConstraint) else constraint
+
+
+#: The transform ``fmr.constraint-code``'s ``strip`` names. It reads the
+#: codelists of the message the constraint is in.
+MESSAGE_TRANSFORMS: dict[str, Callable[[DataConstraint, StructureMessage], DataConstraint]] = {CODE: _strip_unresolved}
 
 
 def _codelist_urn(dsd: DataStructure, component_id: str) -> str | None:
