@@ -2881,6 +2881,42 @@
     "refusal": null,
     "status": 200
   },
+  "msd-presentational-codelist": {
+    "accepted": [],
+    "refusal": "Error while creating structure: urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_PRESENTATIONAL_CODELIST(1.0.0)\nStructure Fails Validation: urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataAttribute=AG:MSD_PRESENTATIONAL_CODELIST(1.0.0).PM\nMetadata Attribute 'PM' is presentational so can not have coded representation",
+    "status": 400
+  },
+  "msd-presentational-integer": {
+    "accepted": [],
+    "refusal": "Error while creating structure: urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_PRESENTATIONAL_INTEGER(1.0.0)\nStructure Fails Validation: urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataAttribute=AG:MSD_PRESENTATIONAL_INTEGER(1.0.0).PM\nMetadata Attribute 'PM' is presentational so can not define a Text Format",
+    "status": 400
+  },
+  "msd-presentational-length": {
+    "accepted": [],
+    "refusal": "Error while creating structure: urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_PRESENTATIONAL_LENGTH(1.0.0)\nStructure Fails Validation: urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataAttribute=AG:MSD_PRESENTATIONAL_LENGTH(1.0.0).PM\nMetadata Attribute 'PM' is presentational so can not define a Text Format",
+    "status": 400
+  },
+  "msd-presentational-multilingual": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_PRESENTATIONAL_MULTILINGUAL(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "msd-presentational-none": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_PRESENTATIONAL_NONE(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "msd-presentational-text": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_PRESENTATIONAL_TEXT(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
   "msd-removes-attribute-1.0.0": {
     "accepted": [
       "urn:sdmx:org.sdmx.infomodel.metadatastructure.MetadataStructure=AG:MSD_REMOVES_ATTRIBUTE(1.0.0)"

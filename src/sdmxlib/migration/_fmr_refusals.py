@@ -71,6 +71,13 @@ def _el(*names: str) -> str:
 
 _L = "local-name()"
 
+#: A local representation FMR refuses on a presentational metadata attribute:
+#: a codelist, or a text format with a type other than String or with a facet.
+_PRESENTED = (
+    f"*[{_L}='Enumeration'] or *[{_L}='TextFormat']"
+    f"[(@textType and @textType!='String') or @*[{_L}!='textType' and {_L}!='isMultiLingual'] or *]"
+)
+
 
 @frozen
 class Refusal:
@@ -107,15 +114,17 @@ REFUSALS: tuple[Refusal, ...] = (
     ),
     Refusal(
         "fmr.presentational-representation",
-        (_el("MetadataAttribute") + f"[@isPresentational='true']/*[{_L}='LocalRepresentation']",),
-        "FMR refuses a presentational metadata attribute with a representation ('presentational so can not "
-        "have coded representation'); the IM expects no value for one",
+        (_el("MetadataAttribute") + f"[@isPresentational='true']/*[{_L}='LocalRepresentation'][{_PRESENTED}]",),
+        "FMR refuses a presentational metadata attribute with a codelist or a text format that says more than "
+        "String ('presentational so can not have coded representation', 'can not define a Text Format'); the IM "
+        "expects no value for one",
         strip=True,
         recommended="strip",
         title="Presentational attribute with a representation",
         explanation=(
-            "FMR refuses a presentational metadata attribute that has a representation, "
-            "which SDMX expects to hold no value."
+            "FMR refuses a presentational metadata attribute that has a codelist, or a text format with a type "
+            "other than String or with a facet, and takes one with a plain String text format, which SDMX expects "
+            "to hold no value."
         ),
     ),
     Refusal(
