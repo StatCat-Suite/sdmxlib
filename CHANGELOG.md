@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.106.0] - 2026-12-24
+
+### Breaking Changes
+
+- **migration**: Count an agency as declared on FMR only when held= says so (GH-710)
+
 ## [0.105.0] - 2026-12-23
 
 ### Bug Fixes
