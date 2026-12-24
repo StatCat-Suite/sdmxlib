@@ -83,6 +83,8 @@ class _Inputs:
     omitted: frozenset[str] = frozenset()
     #: The stable versions the target registry holds.
     registry: _fmr.Held = field(factory=_fmr.Held)
+    #: The top-level agencies an FMR target declares; None for another target.
+    declared: frozenset[str] | None = None
 
 
 #: The rules a plan runs, in order. Each yields findings for one message.
@@ -92,7 +94,7 @@ _RULES: tuple[Callable[[StructureMessage, _Inputs], Iterator[_Finding]], ...] = 
     lambda msg, _given: _hierarchies.findings(msg),
     lambda msg, given: _fmr.findings(msg, given.target, given.registry),
     lambda msg, given: _fmr_refusals.findings(msg, given.target),
-    lambda msg, given: _agencies.findings(msg, given.agency_names, given.omitted, given.target.registry),
+    lambda msg, given: _agencies.findings(msg, given.agency_names, given.omitted, given.declared),
 )
 
 #: The transform each `Transform` edit names, from every rule module that has one.
@@ -369,10 +371,10 @@ class Plan:
         return expected
 
     def _root_agencies_kept(self, migrated: StructureMessage) -> dict[str, list[Change]]:
-        """For an FMR target, what each agency scheme of *migrated* reads back with that an empty FMR declares."""
-        root = _agencies.FMR_ROOT_AGENCIES.get(self.target.registry or "")
-        if root is None:
+        """For an FMR target, what each agency scheme of *migrated* reads back with that the registry declares."""
+        if not _is_fmr(self.target):
             return {}
+        root = _agencies.declared_by_registry(self._held)
         return {
             str(artefact_urn(scheme)): list(_agencies.root_agencies_kept(scheme, root))
             for scheme in migrated.agency_schemes
@@ -501,8 +503,12 @@ def plan(
             needs the held artefact's content, and ``renumber`` and
             ``version.semantic-clash``'s ``bump`` land on versions the
             registry does not hold. ``fmr.lower-version`` asks about a
-            version below the latest held in its major. Other targets do not
-            read it.
+            version below the latest held in its major. The agency rule
+            counts as declared each agency of a held ``SDMX:AGENCIES``, and
+            each agency named by its own URN there; with neither, FMR
+            declares ``SDMX`` alone, and every other top-level agency that
+            maintains an artefact is declared in the ``SDMX:AGENCIES`` sent.
+            Other targets do not read it.
 
     Returns:
         The plan: its changes, questions and blocked items.
@@ -521,14 +527,20 @@ def plan(
     asks = _asks(target)
     entries = {entry.id: entry for entry in rules(target)}
     callers = [finding for rule in target.rules for finding in _checked(rule, msg)]
+    declared = _agencies.declared_by_registry(held) if _is_fmr(target) else None
     if unnamed == "omit":
-        callers.extend(_described(_agencies.unnamed_omissions(msg, names, _omits(callers), target.registry), entries))
+        callers.extend(_described(_agencies.unnamed_omissions(msg, names, _omits(callers), declared), entries))
     elif unnamed != "block":
         error = f"unnamed={unnamed!r}: it takes 'block' or 'omit'"
         raise ValueError(error)
     registry = _fmr.held_versions(held) if _is_fmr(target) else _fmr.Held()
     given = _Inputs(
-        target=target, annotation_refs=types, agency_names=names, omitted=_omits(callers), registry=registry
+        target=target,
+        annotation_refs=types,
+        agency_names=names,
+        omitted=_omits(callers),
+        registry=registry,
+        declared=declared,
     )
     found = _without_omitted(
         [*(finding for rule in _RULES for finding in _described(rule(msg, given), entries)), *callers]

@@ -1725,7 +1725,14 @@ def _maintained(agency: str) -> StructureMessage:
 
 
 def _root_agencies(*ids: str) -> StructureMessage:
-    """``SDMX:AGENCIES`` declaring the agencies *ids*."""
+    """``SDMX:AGENCIES`` declaring the agencies *ids*.
+
+    The scheme recorded back (``back/SDMX-AGENCIES-ml30.xml``) also declares
+    the 18 agencies of the image's demo data
+    (``/opt/fmr/demo-data/Agencies.xml``): the FMR recorded ran with the
+    image's defaults. One started with ``FMR_LOAD_DEMO_DATA=false`` declares
+    ``SDMX`` alone before a load.
+    """
     scheme = AgencyScheme(
         id="AGENCIES",
         maintainer="SDMX",

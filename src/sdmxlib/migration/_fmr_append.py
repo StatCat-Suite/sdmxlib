@@ -15,7 +15,9 @@ walks the artefacts sent in submission order, one POST each:
   is refused.
 - **fmr.append-agency** (refusal): FMR refuses an artefact whose maintainer
   it cannot resolve. An agency scheme of the message declares it and is
-  sent, or the registry declares the agency already.
+  sent, or the registry declares the agency already: a held agency scheme
+  or the agency's own URN says so, and without either the registry declares
+  ``SDMX`` alone.
 - **fmr.append-reference** (refusal): FMR refuses an artefact that
   references one it does not hold ("Could not resolve reference from
   structure ..."), so every reference names an artefact sent or held.
@@ -147,7 +149,6 @@ def expected(
     content: Mapping[str, MaintainableArtefact],
     only: Collection[str] | None,
     target: Target,
-    root: frozenset[str],
     whole: bool = False,
 ) -> dict[str, Expected]:
     """What FMR is expected to do with each artefact of *message* sent under ``append``, in the order sent.
@@ -163,7 +164,6 @@ def expected(
         only: The URNs sent; None for every artefact.
         target: The target the message is written for; each artefact is
             compared with the held one as `written` gives it.
-        root: The agencies the FMR release's own ``SDMX:AGENCIES`` declares.
         whole: Whether the artefacts that are not agency schemes go as one
             message, as ``granularity="message"`` sends them.
     """
@@ -171,7 +171,6 @@ def expected(
         content={urn.upper(): artefact for urn, artefact in content.items()},
         declares=agency_declarations(message),
         sent={str(artefact_urn(a)) for a in message.all_artefacts()} if only is None else set(only),
-        root=root,
         target=target,
     )
     for urn in (*held, *content):
@@ -226,11 +225,10 @@ class _State:
         content: dict[str, MaintainableArtefact],
         declares: Mapping[str, str],
         sent: set[str],
-        root: frozenset[str],
         target: Target,
     ) -> None:
-        #: Every URN held, upper-cased as FMR holds an id.
-        self.known: set[str] = {_agency_urn("SDMX", agency).upper() for agency in root}
+        #: Every URN held, upper-cased as FMR holds an id. FMR declares SDMX before any load.
+        self.known: set[str] = {_agency_urn("SDMX", "SDMX").upper()}
         #: The held artefacts whose content is known, by upper-cased URN.
         self.content = content
         #: The versions held of each artefact.

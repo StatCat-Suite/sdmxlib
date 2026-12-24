@@ -19,6 +19,31 @@ Names that left the public API entirely: `Registry`, `FederatedCatalog`,
 
 ---
 
+## `Target.fmr` counts an agency as declared only when `held=` says so
+
+A plan for `Target.fmr` assumed the registry's `SDMX:AGENCIES` declared 19
+agencies, `ESTAT`, `ECB` and `OECD` among them. Those are the demo data of
+the `sdmxio/fmr-mysql` image, which an FMR started with
+`FMR_LOAD_DEMO_DATA=false` does not hold. The plan and
+`Applied.expected_for` now count `SDMX`, each agency of a `SDMX:AGENCIES`
+given in `held=`, and each agency `held=` names by its own URN
+([GH-710](https://github.com/StatCat-Suite/sdmxlib/issues/710)).
+
+- Pass the registry's scheme to both calls:
+  `plan(msg, target=target, held=[fmr.get(scheme_urn), ...])` and
+  `applied.expected_for(action=..., held=[...])`.
+- A plan made without it asks for a name in `agency_names=` for every
+  top-level agency other than `SDMX` that maintains an artefact, as an
+  `agency.unnamed` block, and declares each in the `SDMX:AGENCIES` it sends.
+  A plan that was complete for an `ESTAT` artefact can now be blocked.
+- `expected_for(action="append")` without the scheme expects
+  `fmr.append-agency` for an artefact of any agency no scheme sent declares,
+  `ESTAT` included.
+- `Applied.expected` for a `SDMX:AGENCIES` sent carries
+  `fmr.root-agencies-kept` changes for the agencies of the plan's held
+  scheme, where it carried the 18 of the demo data.
+- `sdmxlib.migration._agencies.FMR_ROOT_AGENCIES` is gone.
+
 ## `fmr.version-increment` replaces `fmr.next-major`
 
 The FMR rule that renumbers versions is `fmr.version-increment`, and its

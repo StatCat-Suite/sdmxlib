@@ -7,7 +7,7 @@ import attrs
 from attrs import field, frozen
 
 from sdmxlib.migration import _fmr_append, _fmr_replace, _omit
-from sdmxlib.migration._agencies import FMR_ROOT_AGENCIES, ROOT_KEPT, root_agencies_kept
+from sdmxlib.migration._agencies import ROOT_KEPT, root_agencies_kept
 from sdmxlib.migration._types import Expected, Fate, Target
 from sdmxlib.migration._written import written
 from sdmxlib.model._items import resolve_item
@@ -173,7 +173,8 @@ class Applied:
         Under ``replace`` FMR also keeps the agencies its own ``SDMX:AGENCIES``
         declares, so the scheme sent reads back with them
         (``fmr.root-agencies-kept``): those of the ``SDMX:AGENCIES`` in
-        *held*, or with none there the 19 an empty FMR declares.
+        *held*, or with none there those `expected` counts, from the plan's
+        own *held*.
 
         With ``granularity="message"`` FMR takes the message whole or
         refuses it whole, under either action: one refusal refuses every
@@ -198,8 +199,8 @@ class Applied:
                 the registry serves it, or its URN. An agency the registry
                 declares is named by a held agency scheme, or by its own
                 URN, such as
-                ``urn:sdmx:org.sdmx.infomodel.base.Agency=OECD:AGENCIES(1.0).SDD``;
-                the agencies an empty FMR declares need no naming.
+                ``urn:sdmx:org.sdmx.infomodel.base.Agency=OECD:AGENCIES(1.0).SDD``.
+                With neither, the registry declares ``SDMX`` alone.
             only: The artefacts sent, by URN, as `FmrRegistry.submit` takes
                 them; None for every one.
             granularity: ``"artefact"``, one POST each in submission order,
@@ -217,11 +218,11 @@ class Applied:
         if missing:
             msg = f"only= names {len(missing)} artefact(s) the message does not hold: {', '.join(missing[:3])}"
             raise ValueError(msg)
-        root = None if self.target.registry is None else FMR_ROOT_AGENCIES.get(self.target.registry)
-        whole = granularity == "message" and root is not None
+        fmr = self.target.registry is not None and self.target.registry.startswith("fmr-")
+        whole = granularity == "message" and fmr
         names = {str(artefact_urn(h) if isinstance(h, MaintainableArtefact) else h) for h in held}
         start = self._unresolved(names, one_message=whole and action == "replace")
-        if action == "append" and root is not None:
+        if action == "append" and fmr:
             content = {str(artefact_urn(found)): found for found in held if isinstance(found, MaintainableArtefact)}
             return _fmr_append.expected(
                 self.message,
@@ -230,7 +231,6 @@ class Applied:
                 content=content,
                 only=wanted,
                 target=self.target,
-                root=root,
                 whole=whole,
             )
         found = {
@@ -238,7 +238,7 @@ class Applied:
             for artefact in submission_order(self.message)
             if wanted is None or str(artefact_urn(artefact)) in wanted
         }
-        if root is not None:
+        if fmr:
             content = [h for h in held if isinstance(h, MaintainableArtefact)]
             found = _fmr_replace.expected(self.message, start, held=names, content=content, only=wanted, whole=whole)
             found.update(self._root_kept(found, [h for h in held if isinstance(h, AgencyScheme)]))

@@ -17,6 +17,34 @@ from tests.support.repo import find_root
 FMR_VERSIONS: tuple[str, ...] = ("12.4.2", "12.5.0")
 RECORDINGS = find_root() / "tests" / "integration" / "fmr"
 
+#: The agencies the recorded FMRs declared in ``SDMX:AGENCIES`` beside ``SDMX``
+#: before a recorder added any. They are the demo data of the
+#: ``sdmxio/fmr-mysql`` image (``/opt/fmr/demo-data/Agencies.xml``), which it
+#: loads unless started with ``FMR_LOAD_DEMO_DATA=false``. An FMR started
+#: without them declares ``SDMX`` alone.
+DEMO_AGENCIES: frozenset[str] = frozenset(
+    {
+        "IMF",
+        "ESTAT",
+        "UIS",
+        "OECD",
+        "METATECH",
+        "ILO",
+        "IBGE",
+        "NG_NSB",
+        "GW_INE",
+        "BT_NSB",
+        "WB",
+        "IAEG",
+        "BIS",
+        "ONS",
+        "ECB",
+        "EUROSTAT",
+        "MT",
+        "GCCSTAT",
+    }
+)
+
 
 def recordings(fmr: str) -> Path:
     """The recordings made against FMR `fmr`."""

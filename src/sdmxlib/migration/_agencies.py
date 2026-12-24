@@ -26,20 +26,23 @@ A top-level agency such as ``CA1`` or ``UNICEF`` is declared in
 ``SDMX:AGENCIES``. When the message holds that scheme, as every .Stat NSI
 space serves its own, the top-level agency of each maintainer is checked
 against it the same way, named by ``agency_names["UNICEF"]``. When the
-target is FMR 12.5.0, the 19 agencies an empty FMR declares there
-(`FMR_ROOT_AGENCIES`) count as declared too, since FMR adds the agencies sent
-to its own; when the message holds no ``SDMX:AGENCIES``, the ones FMR lacks go
-in a new one under FMR's own name. For any other target and a
-message without the scheme, the registry's own scheme declares the agency, so
-nothing is checked. An artefact a caller's rule leaves out needs no agency.
+target is FMR, the agencies the registry's own ``SDMX:AGENCIES`` declares
+count as declared too, since FMR adds the agencies sent to its own
+(`declared_by_registry`): those of the ``SDMX:AGENCIES`` in
+``plan(..., held=)``, each agency *held* names by its own URN, and ``SDMX``,
+the one agency an FMR declares before anything is loaded. When the message
+holds no ``SDMX:AGENCIES``, the ones FMR lacks go in a new one under FMR's
+own name. For any other target and a message without the scheme, the
+registry's own scheme declares the agency, so nothing is checked. An artefact
+a caller's rule leaves out needs no agency.
 
 - **fmr.root-agencies-kept** (read-back, for an FMR target): FMR 12.5.0
   adds the agencies a ``SDMX:AGENCIES`` sent under ``replace`` declares to
   its own and removes none, so the scheme reads back with each agency the
   registry declared and the message does not (`root_agencies_kept`).
-  `Applied.expected` counts the 19 of an empty FMR, and
-  `Applied.expected_for` those of the scheme it is given as held. FMR
-  replaces any other agency scheme whole.
+  `Applied.expected` counts the agencies `declared_by_registry` gives for
+  the plan's *held*, and `Applied.expected_for` those of the scheme it is
+  given as held. FMR replaces any other agency scheme whole.
 
 `omit_agencies` is a rule a caller adds (`Target(rules=...)`):
 
@@ -53,6 +56,7 @@ from attrs import frozen
 
 from sdmxlib.migration import _omit
 from sdmxlib.migration._types import Add, Blocked, Change, Rule, RuleEntry, registry_change
+from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.istring import InternationalString, to_istring
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.organisation import Agency, AgencyScheme
@@ -72,33 +76,31 @@ _ROOT = "SDMX"
 #: The name an empty FMR gives its ``SDMX:AGENCIES``.
 _FMR_ROOT_NAME = "SDMX Agency Scheme"
 
-#: The agencies an empty FMR declares in ``SDMX:AGENCIES``, per `Target.registry`,
-#: as `tests/integration/cassettes/test_fmr_submit` recorded them before adding any.
-FMR_ROOT_AGENCIES: Mapping[str, frozenset[str]] = {
-    "fmr-12.5.0": frozenset(
-        {
-            "SDMX",
-            "IMF",
-            "ESTAT",
-            "UIS",
-            "OECD",
-            "METATECH",
-            "ILO",
-            "IBGE",
-            "NG_NSB",
-            "GW_INE",
-            "BT_NSB",
-            "WB",
-            "IAEG",
-            "BIS",
-            "ONS",
-            "ECB",
-            "EUROSTAT",
-            "MT",
-            "GCCSTAT",
-        }
-    ),
-}
+
+def declared_by_registry(held: Iterable[MaintainableArtefact | SdmxUrn[object] | str]) -> frozenset[str]:
+    """The top-level agencies an FMR that holds *held* declares in its ``SDMX:AGENCIES``.
+
+    Args:
+        held: What the registry holds, as `plan` takes it: each artefact as
+            the registry serves it, or its URN.
+
+    Returns:
+        ``SDMX``, each agency a ``SDMX:AGENCIES`` of *held* declares, and each
+        agency *held* names by its own URN in that scheme. A ``SDMX:AGENCIES``
+        named by URN alone declares nothing known.
+    """
+    # An FMR declares SDMX alone before a load. The sdmxio image loads 18 more
+    # agencies as demo data unless FMR_LOAD_DEMO_DATA=false.
+    declared = {_ROOT}
+    for found in held:
+        if isinstance(found, AgencyScheme):
+            if (found.agency_id, found.id) == (_ROOT, _SCHEME_ID):
+                declared.update(found.agencies.ids())
+        elif not isinstance(found, MaintainableArtefact):
+            urn = SdmxUrn.parse(str(found))
+            if (urn.artefact_class, urn.agency, urn.id) == ("Agency", _ROOT, _SCHEME_ID) and urn.item_id is not None:
+                declared.add(urn.item_id)
+    return frozenset(declared)
 
 
 #: The read-back rule for the agencies FMR keeps in its ``SDMX:AGENCIES``.
@@ -152,7 +154,7 @@ def findings(
     msg: StructureMessage,
     agency_names: Mapping[str, InternationalString],
     omitted: frozenset[str] = frozenset(),
-    registry: str | None = None,
+    declared: frozenset[str] | None = None,
 ) -> Iterator[Finding]:
     """A finding per agency scheme the message's maintainers need and it does not hold whole.
 
@@ -161,21 +163,21 @@ def findings(
         agency_names: A name for each agency, and each new scheme, to declare.
         omitted: The URNs of the artefacts a caller's rule leaves out, whose
             maintainers need nothing declared.
-        registry: The target registry (`Target.registry`), whose own
-            ``SDMX:AGENCIES`` declares top-level agencies beside the
-            message's.
+        declared: The top-level agencies the target registry's own
+            ``SDMX:AGENCIES`` declares beside the message's, for an FMR
+            target (`declared_by_registry`); None for a target whose scheme
+            is not known.
     """
     held = {scheme.agency_id: scheme for scheme in msg.agency_schemes if scheme.id == _SCHEME_ID}
-    declared_by_registry = FMR_ROOT_AGENCIES.get(registry or "", frozenset())
-    if declared_by_registry and _ROOT not in held:
+    if declared is not None and _ROOT not in held:
         # The registry holds the scheme, so a new one keeps its name.
         agency_names = {f"{_ROOT}:{_SCHEME_ID}": to_istring({"en": _FMR_ROOT_NAME}), **agency_names}
     note = (
-        f"; {registry} declares {len(declared_by_registry)} of its own and adds the agencies sent to them"
-        if declared_by_registry
-        else ""
+        ""
+        if declared is None
+        else f"; FMR's own SDMX:AGENCIES declares {len(declared)}, and FMR adds the agencies sent to them"
     )
-    for parent, maintainers in _needed(msg, held, omitted, declared_by_registry).items():
+    for parent, maintainers in _needed(msg, held, omitted, declared).items():
         context = _Scheme(msg, parent, held.get(parent), agency_names, omitted)
         yield from context.findings(maintainers, note if parent == _ROOT else "")
 
@@ -184,16 +186,17 @@ def _needed(
     msg: StructureMessage,
     held: Mapping[str, AgencyScheme],
     omitted: frozenset[str],
-    declared_by_registry: frozenset[str],
+    declared: frozenset[str] | None,
 ) -> dict[str, list[str]]:
     """Each agency's parent, to the agencies the message's maintainers need it to declare and it does not."""
-    root_known = _ROOT in held or bool(declared_by_registry)
+    root_known = _ROOT in held or declared is not None
+    by_registry: frozenset[str] = frozenset() if declared is None else declared
     maintainers = {artefact.agency_id for artefact in msg.all_artefacts() if str(artefact_urn(artefact)) not in omitted}
     needed: dict[str, list[str]] = {}
     for maintainer in sorted(_with_ancestors(maintainers, top_level=root_known)):
         parent, dot, child = maintainer.rpartition(".")
         if not dot:
-            if maintainer == _ROOT or not root_known or maintainer in declared_by_registry:
+            if maintainer == _ROOT or not root_known or maintainer in by_registry:
                 continue
             parent = _ROOT
         scheme = held.get(parent)
@@ -316,7 +319,7 @@ def unnamed_omissions(
     msg: StructureMessage,
     agency_names: Mapping[str, InternationalString],
     omitted: frozenset[str] = frozenset(),
-    registry: str | None = None,
+    declared: frozenset[str] | None = None,
 ) -> Iterator[Change]:
     """An ``agency.unnamed`` `Change` leaving out each artefact an ``agency.unnamed`` block would hold back.
 
@@ -325,7 +328,7 @@ def unnamed_omissions(
     hold. The arguments are `findings`'s.
     """
     why: dict[str, str] = {}
-    for finding in findings(msg, agency_names, omitted, registry):
+    for finding in findings(msg, agency_names, omitted, declared):
         if isinstance(finding, Blocked) and finding.rule == UNNAMED_RULE:
             missing = SdmxUrn.parse(finding.urn)
             named = f"{missing.agency}:{missing.id}" if missing.item_id is None else missing.item_id
