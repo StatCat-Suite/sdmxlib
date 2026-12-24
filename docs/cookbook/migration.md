@@ -177,10 +177,16 @@ Two kinds of input come as arguments rather than answers:
   parent's scheme if the message lacks it. When the message holds
   `SDMX:AGENCIES`, as a .Stat NSI space does, it also names each top-level
   agency that scheme lacks, as `{"UNICEF": {...}}`. On `Target.fmr`, every
-  top-level agency an empty FMR does not declare needs a name, as
+  top-level agency the registry does not declare needs a name, as
   `{"STC": {...}}`, whether the message holds `SDMX:AGENCIES` or not; FMR
-  adds the agencies sent to its own. The IM requires every name, and the
-  plan invents none.
+  adds the agencies sent to its own. The plan reads what the registry
+  declares from `held=`: pass the registry's `SDMX:AGENCIES`, as
+  `plan(msg, target=target, held=[fmr.get(scheme_urn)])`. Without it the
+  plan counts `SDMX` alone, which is all a new FMR declares. The
+  `sdmxio/fmr-mysql` image loads 18 more agencies, `ESTAT` and `ECB` among
+  them, as demo data unless it starts with `FMR_LOAD_DEMO_DATA=false`
+  ([GH-710](https://github.com/StatCat-Suite/sdmxlib/issues/710)). The IM
+  requires every name, and the plan invents none.
 
 An agency with no name is an `agency.unnamed` block at that agency, such as
 `Agency=CA1:AGENCIES(1.0).QOL`, and a new scheme with no name is one at the
@@ -377,7 +383,8 @@ normalises on load is its spelling: the plan reports those as
 `fmr.frequency-format-mapping`, `fmr.fixed-value-map-values`,
 `fmr.fixed-value-map-annotation` and `fmr.attribute-list-annotations`. `SDMX:AGENCIES` conflicts on the agencies FMR holds
 of its own, which it keeps beside the ones sent. `Applied.expected` covers
-those of an empty FMR as `fmr.root-agencies-kept`, and
+those of the `SDMX:AGENCIES` the plan was given in `held=` as
+`fmr.root-agencies-kept`, or `SDMX` alone without one, and
 `applied.expected_for(action="replace", held=[scheme])` those of the
 `SDMX:AGENCIES` the registry held before the load
 ([GH-688](https://github.com/StatCat-Suite/sdmxlib/issues/688)).
@@ -467,9 +474,10 @@ registry serves it, or its URN:
 - An artefact whose maintainer no agency scheme sent declares is refused as
   `fmr.append-agency` when the registry does not declare the agency. A held
   agency scheme in `held` names the agencies the registry declares. Without
-  the scheme, an agency beyond the ones an empty FMR ships with goes in
-  `held` under its own URN, such as
-  `urn:sdmx:org.sdmx.infomodel.base.Agency=OECD:AGENCIES(1.0).SDD`.
+  the scheme, an agency goes in `held` under its own URN, such as
+  `urn:sdmx:org.sdmx.infomodel.base.Agency=OECD:AGENCIES(1.0).SDD`. With
+  neither, the registry declares `SDMX` alone, so pass its `SDMX:AGENCIES`
+  ([GH-710](https://github.com/StatCat-Suite/sdmxlib/issues/710)).
 - An artefact that references one neither sent nor held is refused as
   `fmr.append-reference`
   ([GH-681](https://github.com/StatCat-Suite/sdmxlib/issues/681)).

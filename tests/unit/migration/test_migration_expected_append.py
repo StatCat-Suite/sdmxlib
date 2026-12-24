@@ -14,13 +14,13 @@ pytestmark = pytest.mark.unit
 _FMR = Target.fmr("12.5.0")
 
 
-def _codelist(version: str, id_: str = "CL", agency: str = "ESTAT") -> sl.Codelist:
+def _codelist(version: str, id_: str = "CL", agency: str = "SDMX") -> sl.Codelist:
     return sl.Codelist(
         id=id_, maintainer=agency, version=version, name={"en": "c"}, codes=[sl.Code(id="A", name={"en": "a"})]
     )
 
 
-def _urn(version: str, id_: str = "CL", agency: str = "ESTAT") -> str:
+def _urn(version: str, id_: str = "CL", agency: str = "SDMX") -> str:
     return f"urn:sdmx:org.sdmx.infomodel.codelist.Codelist={agency}:{id_}({version})"
 
 
@@ -43,9 +43,9 @@ def test_the_second_stable_version_sent_is_refused_under_append():
     applied = _applied(_codelist("1.0.0"), _codelist("1.1.0"), _codelist("2.0.0"))
     found = applied.expected_for(action="append")
     assert _verdicts(found) == {
-        "ESTAT:CL(1.0.0)": "accepted",
-        "ESTAT:CL(1.1.0)": "refused",
-        "ESTAT:CL(2.0.0)": "refused",
+        "SDMX:CL(1.0.0)": "accepted",
+        "SDMX:CL(1.1.0)": "refused",
+        "SDMX:CL(2.0.0)": "refused",
     }
     assert found[_urn("2.0.0")] == Expected(
         urn=_urn("2.0.0"),
@@ -61,7 +61,7 @@ def test_the_second_stable_version_sent_is_refused_under_append():
 def test_a_held_version_that_is_not_stable_refuses_nothing(held: str):
     applied = _applied(_codelist("1.1.0"))
     found = applied.expected_for(action="append", held=[_urn(held)])
-    assert _verdicts(found) == {"ESTAT:CL(1.1.0)": "accepted"}
+    assert _verdicts(found) == {"SDMX:CL(1.1.0)": "accepted"}
 
 
 @pytest.mark.parametrize("sent", ["1.1.0", "0.5.0", "1.1.0-draft", "3.0.0"])
@@ -75,10 +75,10 @@ def test_a_held_stable_version_refuses_every_other_version(sent: str):
 def test_drafts_load_beside_each_other_and_the_first_stable_version_after_them():
     applied = _applied(_codelist("1.0.0-draft"), _codelist("1.1.0-draft"), _codelist("1.2.0"), _codelist("1.3.0"))
     assert _verdicts(applied.expected_for(action="append")) == {
-        "ESTAT:CL(1.0.0-draft)": "accepted",
-        "ESTAT:CL(1.1.0-draft)": "accepted",
-        "ESTAT:CL(1.2.0)": "accepted",
-        "ESTAT:CL(1.3.0)": "refused",
+        "SDMX:CL(1.0.0-draft)": "accepted",
+        "SDMX:CL(1.1.0-draft)": "accepted",
+        "SDMX:CL(1.2.0)": "accepted",
+        "SDMX:CL(1.3.0)": "refused",
     }
 
 
@@ -99,7 +99,7 @@ def test_a_held_id_is_matched_as_fmr_upper_cases_it():
 def test_only_limits_what_is_sent_and_so_what_is_held_later():
     applied = _applied(_codelist("1.0.0"), _codelist("1.1.0"))
     found = applied.expected_for(action="append", only=[_urn("1.1.0")])
-    assert _verdicts(found) == {"ESTAT:CL(1.1.0)": "accepted"}
+    assert _verdicts(found) == {"SDMX:CL(1.1.0)": "accepted"}
 
 
 def test_only_naming_an_artefact_the_message_lacks_is_an_error():
@@ -112,7 +112,7 @@ def test_a_referrer_of_a_version_append_refuses_follows_it():
     codelist = _codelist("1.1.0")
     scheme = sl.ConceptScheme(
         id="CS",
-        maintainer="ESTAT",
+        maintainer="SDMX",
         version="1.0.0",
         name={"en": "cs"},
         concepts=[sl.Concept(id="C", name={"en": "c"}, core_representation=sl.Ref.to(codelist))],
@@ -137,6 +137,8 @@ def _agencies(maintainer: str, *ids: str) -> AgencyScheme:
 
 
 _ROOT = "urn:sdmx:org.sdmx.infomodel.base.AgencyScheme=SDMX:AGENCIES(1.0)"
+#: ESTAT as the registry's SDMX:AGENCIES declares it, for `held`.
+_ESTAT = "urn:sdmx:org.sdmx.infomodel.base.Agency=SDMX:AGENCIES(1.0).ESTAT"
 
 
 def test_an_agency_scheme_sent_is_accepted_though_the_registry_holds_it():
@@ -149,24 +151,42 @@ def test_an_agency_whose_scheme_is_not_sent_is_refused_unless_the_registry_decla
     applied = _applied(_agencies("SDMX", "ABS", "ESTAT"), _codelist("1.0.0", agency="ABS"), _codelist("1.0.0"))
     sent = [_urn("1.0.0", agency="ABS"), _urn("1.0.0")]
     found = applied.expected_for(action="append", held=[_ROOT], only=sent)
-    # ESTAT is one of the agencies an empty FMR declares; ABS is not.
-    assert _verdicts(found) == {"ABS:CL(1.0.0)": "refused", "ESTAT:CL(1.0.0)": "accepted"}
+    # SDMX is the agency an FMR declares before a load; ABS is not.
+    assert _verdicts(found) == {"ABS:CL(1.0.0)": "refused", "SDMX:CL(1.0.0)": "accepted"}
     assert found[sent[0]].rule == "fmr.append-agency"
     declared = "urn:sdmx:org.sdmx.infomodel.base.Agency=SDMX:AGENCIES(1.0).ABS"
     again = applied.expected_for(action="append", held=[_ROOT, declared], only=sent)
-    assert _verdicts(again) == {"ABS:CL(1.0.0)": "accepted", "ESTAT:CL(1.0.0)": "accepted"}
+    assert _verdicts(again) == {"ABS:CL(1.0.0)": "accepted", "SDMX:CL(1.0.0)": "accepted"}
 
 
 def test_a_sub_agency_needs_its_parents_scheme_sent_or_the_agency_declared():
     applied = _applied(_agencies("ESTAT", "SUB"), _codelist("1.0.0", agency="ESTAT.SUB"))
     codelist = _urn("1.0.0", agency="ESTAT.SUB")
-    assert _verdicts(applied.expected_for(action="append")) == {
+    assert _verdicts(applied.expected_for(action="append", held=[_ESTAT])) == {
         "ESTAT:AGENCIES(1.0)": "accepted",
         "ESTAT.SUB:CL(1.0.0)": "accepted",
     }
-    assert applied.expected_for(action="append", only=[codelist])[codelist].rule == "fmr.append-agency"
+    alone = applied.expected_for(action="append", held=[_ESTAT], only=[codelist])
+    assert alone[codelist].rule == "fmr.append-agency"
     declared = "urn:sdmx:org.sdmx.infomodel.base.Agency=ESTAT:AGENCIES(1.0).SUB"
     assert applied.expected_for(action="append", held=[declared], only=[codelist])[codelist].verdict == "accepted"
+
+
+def test_an_agency_the_held_root_scheme_lacks_is_refused_and_refuses_its_message():
+    """A registry started without demo data declares SDMX and what a load added, and not ESTAT."""
+    # Regression: GH-710 holds the load FMR 12.5.0 refused whole.
+    estat, sdmx = _codelist("1.0.0", agency="ESTAT"), _codelist("1.0.0")
+    applied = _applied(estat, sdmx)
+    held = [_agencies("SDMX", "SDMX", "STC")]
+    one_each = applied.expected_for(action="append", held=held)
+    assert _verdicts(one_each) == {"ESTAT:CL(1.0.0)": "refused", "SDMX:CL(1.0.0)": "accepted"}
+    assert one_each[str(estat.urn)].rule == "fmr.append-agency"
+    whole = applied.expected_for(action="append", held=held, granularity="message")
+    assert _verdicts(whole) == {"ESTAT:CL(1.0.0)": "refused", "SDMX:CL(1.0.0)": "refused"}
+    assert whole[str(sdmx.urn)].follows == str(estat.urn)
+    # Discrimination: a held scheme that declares ESTAT takes both.
+    declaring = applied.expected_for(action="append", held=[_agencies("SDMX", "SDMX", "ESTAT")], granularity="message")
+    assert set(_verdicts(declaring).values()) == {"accepted"}
 
 
 def test_a_target_with_no_fmr_registry_answers_append_as_replace():
@@ -211,7 +231,7 @@ def test_an_identical_resend_is_unchanged_below_the_highest_stable_version_held(
     """FMR compares the artefact it holds at that URN before it looks at the other versions."""
     applied = _applied(_codelist("1.0.0"))
     found = applied.expected_for(action="append", held=[_codelist("1.0.0"), _urn("2.0.0")])
-    assert _verdicts(found) == {"ESTAT:CL(1.0.0)": "unchanged"}
+    assert _verdicts(found) == {"SDMX:CL(1.0.0)": "unchanged"}
 
 
 def test_a_difference_the_registry_is_expected_to_make_is_not_other_content():
@@ -229,7 +249,7 @@ def test_a_difference_the_registry_is_expected_to_make_is_not_other_content():
 def _referrer(codelist: sl.Codelist, version: str = "1.0.0") -> sl.ConceptScheme:
     return sl.ConceptScheme(
         id="CS",
-        maintainer="ESTAT",
+        maintainer="SDMX",
         version=version,
         name={"en": "cs"},
         concepts=[sl.Concept(id="C", name={"en": "c"}, core_representation=sl.Ref.to(codelist))],
@@ -256,7 +276,7 @@ def test_a_reference_resolves_to_an_artefact_sent_or_held(version: str):
     applied = _applied(codelist, scheme)
     assert set(_verdicts(applied.expected_for(action="append")).values()) == {"accepted"}
     alone = applied.expected_for(action="append", held=[_urn(version)], only=[scheme.urn])
-    assert _verdicts(alone) == {f"ESTAT:CS({version})": "accepted"}
+    assert _verdicts(alone) == {f"SDMX:CS({version})": "accepted"}
 
 
 def test_a_reference_resolves_to_a_held_artefact_under_the_id_fmr_upper_cases():
@@ -271,7 +291,7 @@ def test_under_replace_a_reference_outside_the_message_is_assumed_to_resolve():
     codelist = _codelist("1.0.0")
     scheme = _referrer(codelist)
     applied = _applied(codelist, scheme)
-    assert _verdicts(applied.expected_for(action="replace", only=[scheme.urn])) == {"ESTAT:CS(1.0.0)": "accepted"}
+    assert _verdicts(applied.expected_for(action="replace", only=[scheme.urn])) == {"SDMX:CS(1.0.0)": "accepted"}
 
 
 def test_an_agency_no_scheme_declares_is_refused_unless_the_registry_declares_it():
@@ -306,7 +326,7 @@ def test_a_held_agency_scheme_reads_back_with_what_the_registry_held():
         agencies=[Agency(id="S1", name={"en": "held S1"}), Agency(id="S0", name={"en": "S0"})],
     )
     applied = _applied(sent)
-    found = applied.expected_for(action="append", held=[held])[str(sent.urn)]
+    found = applied.expected_for(action="append", held=[held, _ESTAT])[str(sent.urn)]
     assert found.verdict == "accepted"
     assert _kept(found) == ["name", "agencies[S0]", "agencies[S1].name"]
     served = held.add([sent.agencies["S2"]])
@@ -317,7 +337,7 @@ def test_a_held_agency_scheme_reads_back_with_what_the_registry_held():
 
 def test_a_held_agency_scheme_named_by_urns_reads_back_with_its_own_fields_and_held_agencies_covered():
     sent = _agencies("ESTAT", "S1", "S2")
-    held = [str(sent.urn), "urn:sdmx:org.sdmx.infomodel.base.Agency=ESTAT:AGENCIES(1.0).S1"]
+    held = [str(sent.urn), "urn:sdmx:org.sdmx.infomodel.base.Agency=ESTAT:AGENCIES(1.0).S1", _ESTAT]
     found = _applied(sent).expected_for(action="append", held=held)[str(sent.urn)]
     assert found.verdict == "accepted"
     assert found.covers("AgencyScheme.name (languages)")
@@ -325,24 +345,31 @@ def test_a_held_agency_scheme_named_by_urns_reads_back_with_its_own_fields_and_h
     assert not found.covers("AgencyScheme.agencies[S2].name (text)")
 
 
-def test_the_root_agency_scheme_reads_back_with_the_agencies_an_empty_fmr_declares():
+def test_the_root_agency_scheme_reads_back_with_the_agencies_the_registry_declares():
     sent = _agencies("SDMX", "ABS", "ECB")
-    found = _applied(sent).expected_for(action="append")[_ROOT]
+    declared = [f"urn:sdmx:org.sdmx.infomodel.base.Agency=SDMX:AGENCIES(1.0).{agency}" for agency in ("IAEG", "ECB")]
+    found = _applied(sent).expected_for(action="append", held=declared)[_ROOT]
     assert found.verdict == "accepted"
     assert found.covers("AgencyScheme.agencies[IAEG] (only right)")
     assert found.covers("AgencyScheme.agencies[ECB].contacts (length)")
     assert not found.covers("AgencyScheme.agencies[ABS].name (text)")
+    # With nothing held, the registry declares SDMX alone.
+    bare = _applied(sent).expected_for(action="append")[_ROOT]
+    assert bare.covers("AgencyScheme.agencies[SDMX] (only right)")
+    assert not bare.covers("AgencyScheme.agencies[IAEG] (only right)")
 
 
 def test_an_agency_scheme_whose_agencies_the_registry_declares_is_unchanged():
     sent = _agencies("SDMX", "ECB", "BIS")
-    found = _applied(sent).expected_for(action="append")[_ROOT]
+    held = [_agencies("SDMX", "SDMX", "ECB", "BIS", "IAEG")]
+    found = _applied(sent).expected_for(action="append", held=held)[_ROOT]
     assert (found.verdict, found.reason) == ("unchanged", "FMR declares every agency it sends")
+    assert _applied(sent).expected_for(action="append")[_ROOT].verdict == "accepted"
 
 
 def test_an_agency_scheme_the_registry_lacks_is_appended_as_it_is():
     sent = _agencies("ESTAT", "S1")
-    assert _applied(sent).expected_for(action="append")[str(sent.urn)] == Expected(
+    assert _applied(sent).expected_for(action="append", held=[_ESTAT])[str(sent.urn)] == Expected(
         urn=str(sent.urn), verdict="accepted"
     )
 
@@ -360,9 +387,9 @@ def test_one_refusal_refuses_every_artefact_of_a_message():
     held = [_urn("1.0.0"), _codelist("1.0.0", id_="CL_SAME")]
     found = applied.expected_for(action="append", held=held, granularity="message")
     assert _verdicts(found) == {
-        "ESTAT:CL(1.1.0)": "refused",
-        "ESTAT:CL_NEW(1.0.0)": "refused",
-        "ESTAT:CL_SAME(1.0.0)": "refused",
+        "SDMX:CL(1.1.0)": "refused",
+        "SDMX:CL_NEW(1.0.0)": "refused",
+        "SDMX:CL_SAME(1.0.0)": "refused",
     }
     assert found[_urn("1.1.0")].rule == "fmr.append-held"
     assert found[_urn("1.0.0", id_="CL_NEW")] == Expected(
@@ -373,16 +400,16 @@ def test_one_refusal_refuses_every_artefact_of_a_message():
     )
     # Sent one at a time, each has its own verdict.
     assert _verdicts(applied.expected_for(action="append", held=held)) == {
-        "ESTAT:CL(1.1.0)": "refused",
-        "ESTAT:CL_NEW(1.0.0)": "accepted",
-        "ESTAT:CL_SAME(1.0.0)": "unchanged",
+        "SDMX:CL(1.1.0)": "refused",
+        "SDMX:CL_NEW(1.0.0)": "accepted",
+        "SDMX:CL_SAME(1.0.0)": "unchanged",
     }
 
 
 def test_a_message_with_no_refusal_keeps_each_verdict():
     applied = _applied(_codelist("1.0.0", id_="CL_NEW"), _codelist("1.0.0", id_="CL_SAME"))
     found = applied.expected_for(action="append", held=[_codelist("1.0.0", id_="CL_SAME")], granularity="message")
-    assert _verdicts(found) == {"ESTAT:CL_NEW(1.0.0)": "accepted", "ESTAT:CL_SAME(1.0.0)": "unchanged"}
+    assert _verdicts(found) == {"SDMX:CL_NEW(1.0.0)": "accepted", "SDMX:CL_SAME(1.0.0)": "unchanged"}
 
 
 def test_an_agency_scheme_goes_ahead_of_a_message_and_keeps_its_own_verdict():
@@ -392,7 +419,7 @@ def test_an_agency_scheme_goes_ahead_of_a_message_and_keeps_its_own_verdict():
     assert _verdicts(found) == {
         "SDMX:AGENCIES(1.0)": "accepted",
         "ABS:CL(1.0.0)": "refused",
-        "ESTAT:CL(1.1.0)": "refused",
+        "SDMX:CL(1.1.0)": "refused",
     }
     assert found[_urn("1.0.0", agency="ABS")].follows == _urn("1.1.0")
 
@@ -402,7 +429,7 @@ def test_under_replace_one_refusal_refuses_every_artefact_of_a_message():
     applied = plan(sl.StructureMessage.containing(_codelist("1.0.0"), *_concepts(), msd), target=_FMR).apply(
         {f"fmr.repeated-concept@{msd.urn}": "keep"}
     )
-    assert _verdicts(applied.expected_for(action="replace"))["ESTAT:CL(1.0.0)"] == "accepted"
+    assert _verdicts(applied.expected_for(action="replace"))["SDMX:CL(1.0.0)"] == "accepted"
     found = applied.expected_for(action="replace", granularity="message")
     assert set(_verdicts(found).values()) == {"refused"}
     assert found[_urn("1.0.0")].follows == str(msd.urn)
@@ -418,7 +445,7 @@ def _concepts() -> list[sl.ConceptScheme]:
     return [
         sl.ConceptScheme(
             id=id_,
-            maintainer="ESTAT",
+            maintainer="SDMX",
             version="1.0.0",
             name={"en": "cs"},
             concepts=[sl.Concept(id="C", name={"en": "c"})],
@@ -437,7 +464,7 @@ def _repeating_msd() -> MetadataStructure:
     one, two = _concepts()
     return MetadataStructure(
         id="MSD",
-        maintainer="ESTAT",
+        maintainer="SDMX",
         version="1.0.0",
         name={"en": "msd"},
         attributes=[_attribute("A1", one), _attribute("A2", two)],

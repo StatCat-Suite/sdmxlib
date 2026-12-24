@@ -220,16 +220,23 @@ def _kept(expected: Expected) -> list[str]:
     return [change.path for change in expected.read_back if change.rule == "fmr.root-agencies-kept"]
 
 
-def test_the_root_agency_scheme_expects_the_agencies_an_empty_fmr_keeps():
-    """FMR adds the agencies sent to its own 19, so the 18 the scheme lacks read back with it."""
+def test_the_root_agency_scheme_expects_the_agencies_the_plans_held_scheme_declares():
+    """FMR adds the agencies sent to its own, so those the scheme sent lacks read back with it."""
     scheme = _agencies("SDMX", "SDMX", "AG")
-    expected = plan(sl.StructureMessage(agency_schemes=[scheme]), target=_FMR).apply().expected[str(scheme.urn)]
-    kept = _kept(expected)
-    assert len(kept) == 18
-    assert "agencies[IAEG]" in kept
-    assert "agencies[SDMX]" not in kept
+    msg = sl.StructureMessage(agency_schemes=[scheme])
+    held = _agencies("SDMX", "SDMX", "IAEG", "ECB")
+    expected = plan(msg, target=_FMR, held=[held]).apply().expected[str(scheme.urn)]
+    assert _kept(expected) == ["agencies[ECB]", "agencies[IAEG]"]
     assert expected.covers("AgencyScheme.agencies[IAEG] (only right)")
     assert not expected.covers("AgencyScheme.agencies[XX] (only right)")
+
+
+def test_with_nothing_held_fmr_keeps_sdmx_alone():
+    """A new FMR declares SDMX in SDMX:AGENCIES and nothing else."""
+    # The 18 other agencies of the sdmxio image are its demo data.
+    sent = _agencies("SDMX", "AG")
+    expected = plan(sl.StructureMessage(agency_schemes=[sent]), target=_FMR).apply().expected[str(sent.urn)]
+    assert _kept(expected) == ["agencies[SDMX]"]
 
 
 def test_only_fmr_and_only_its_root_scheme_keep_agencies():
@@ -241,14 +248,14 @@ def test_only_fmr_and_only_its_root_scheme_keep_agencies():
 
 
 def test_expected_for_replace_counts_the_agencies_of_the_held_root_scheme():
-    """A registry that declares more than an empty FMR keeps those too, once its scheme is given as held."""
+    """`expected_for` counts the agencies of the scheme it is given as held, whatever the plan was given."""
     scheme = _agencies("SDMX", "SDMX", "AG")
     applied = plan(sl.StructureMessage(agency_schemes=[scheme]), target=_FMR).apply()
     held = _agencies("SDMX", "SDMX", "AG", "IAEG", "XX")
     found = applied.expected_for(action="replace", held=[held])[str(scheme.urn)]
     assert _kept(found) == ["agencies[IAEG]", "agencies[XX]"]
     assert found.covers("AgencyScheme.agencies[XX] (only right)")
-    assert len(_kept(applied.expected_for(action="replace")[str(scheme.urn)])) == 18
+    assert _kept(applied.expected_for(action="replace")[str(scheme.urn)]) == []
 
 
 def test_an_append_of_the_root_scheme_states_only_what_an_append_keeps():

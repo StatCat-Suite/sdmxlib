@@ -222,8 +222,8 @@ and, for an FMR target, the FMR rules
   by URN alone, and every version of an artefact held at a stable version,
   from `held` or accepted earlier in the walk; `fmr.append-agency` refuses
   an artefact whose maintainer no agency scheme sent declares when neither
-  `held` (an agency scheme's content, or an Agency URN) nor the registry's
-  own `SDMX:AGENCIES` (`FMR_ROOT_AGENCIES`) declares the agency;
+  `held` (an agency scheme's content, or an Agency URN) declares the
+  agency, and the agency is not `SDMX`, which FMR declares before any load;
   `fmr.append-reference` refuses an artefact that references one neither
   sent nor held; a referrer of a refused artefact, or an artefact of an
   agency a refused scheme declares, follows it. An agency scheme sent is
@@ -321,12 +321,15 @@ and, for an FMR target, the FMR rules
   holding what it and its sub-agencies maintain, and one at a new scheme
   with no name; the scheme still declares the named agencies. With
   `unnamed="omit"`, `agency.unnamed` changes leave that out instead. On
-  `Target.fmr`, the 19 agencies an empty FMR 12.5.0 declares
-  (`FMR_ROOT_AGENCIES`) count as declared, and with no `SDMX:AGENCIES` in the
-  message the others go in a new one under FMR's name, which FMR adds to its
-  own. `root_agencies_kept` gives the read-back changes for that:
-  `Applied.expected` holds an `fmr.root-agencies-kept` change for each
-  agency an empty FMR declares that a `SDMX:AGENCIES` sent lacks, and
+  `Target.fmr`, the agencies the registry's own `SDMX:AGENCIES` declares
+  count as declared (`declared_by_registry`): those of the `SDMX:AGENCIES`
+  in `plan(..., held=)`, each agency `held` names by its own URN, and
+  `SDMX`, which is all an FMR declares before a load (GH-710: the 18 others
+  the `sdmxio/fmr-mysql` image serves are its demo data). With no
+  `SDMX:AGENCIES` in the message the others go in a new one under FMR's
+  name, which FMR adds to its own. `root_agencies_kept` gives the read-back
+  changes for that: `Applied.expected` holds an `fmr.root-agencies-kept`
+  change for each agency so declared that a `SDMX:AGENCIES` sent lacks, and
   `expected_for(action="replace", held=...)` for each agency of the held
   `SDMX:AGENCIES` instead (GH-688). A maintainer whose artefacts a caller's rule leaves out needs nothing.
 - `conflicts(migrated, held)` (`_conflicts.py`): each final artefact the

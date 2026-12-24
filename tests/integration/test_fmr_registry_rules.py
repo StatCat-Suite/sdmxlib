@@ -19,7 +19,6 @@ from lxml import etree
 from sdmxlib.api.submit import results_of
 from sdmxlib.formats import parse
 from sdmxlib.migration import Target, _fmr_append, plan
-from sdmxlib.migration._agencies import FMR_ROOT_AGENCIES
 from sdmxlib.migration._fmr_refusals import _repeated_concepts
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.diff import diff, parse_path
@@ -28,7 +27,7 @@ from sdmxlib.model.metadatastructure import MetadataTarget, TargetObject
 from sdmxlib.model.organisation import AgencyScheme
 from sdmxlib.model.ref import Ref
 from sdmxlib.model.representation import Facet
-from tests.support.fmr_oracle import recordings
+from tests.support.fmr_oracle import DEMO_AGENCIES, recordings
 
 pytestmark = pytest.mark.integration
 
@@ -347,6 +346,10 @@ def _declared(agency: str, parent: str = "SDMX") -> str:
     return f"urn:sdmx:org.sdmx.infomodel.base.Agency={parent}:AGENCIES(1.0).{agency}"
 
 
+#: The image's demo agencies, which the recorded FMR declared before the recorder ran.
+_DEMO = [_declared(agency) for agency in sorted(DEMO_AGENCIES)]
+
+
 def test_the_append_prediction_agrees_with_fmr_at_every_recorded_step():
     """Each step judged against the artefacts FMR had accepted before it, with their content."""
     held: dict[str, MaintainableArtefact] = {}
@@ -365,11 +368,10 @@ def test_the_append_prediction_agrees_with_fmr_at_every_recorded_step():
             predicted = _fmr_append.expected(
                 message,
                 {},
-                held=[_declared("AG")],
+                held=[_declared("AG"), *_DEMO],
                 content=held,
                 only=None,
                 target=_TARGET,
-                root=FMR_ROOT_AGENCIES["fmr-12.5.0"],
                 whole=len(sent) > 1,
             )
             refused = dict.fromkeys(sent, "refused")
@@ -450,11 +452,10 @@ def test_the_root_agency_scheme_reads_back_as_the_append_prediction_covers():
     predicted = _fmr_append.expected(
         StructureMessage(agency_schemes=[sent]),
         {},
-        held=[_declared("AG"), _declared("AG_MD")],
+        held=[_declared("AG"), _declared("AG_MD"), *_DEMO],
         content={},
         only=None,
         target=_TARGET,
-        root=FMR_ROOT_AGENCIES["fmr-12.5.0"],
     )[str(sent.urn)]
     differences = diff(sent, served, ids=True)
     uncovered = [path for path in differences if not predicted.covers(path)]
@@ -472,13 +473,16 @@ def test_the_root_agency_scheme_reads_back_as_the_replace_prediction_covers():
     setup = etree.fromstring((_CASE / "setup.xml").read_bytes())
     ids = [str(agency.get("id")) for agency in setup.iter("{*}Agency")]
     sent = attrs.evolve(served, agencies=[served.agencies[id_] for id_ in ids])
-    applied = plan(StructureMessage(agency_schemes=[sent]), target=_TARGET).apply()
+    applied = plan(StructureMessage(agency_schemes=[sent]), target=_TARGET, held=_DEMO).apply()
     written = applied.written(sent.urn)
     assert isinstance(written, AgencyScheme)
     differences = diff(written, served, ids=True)
-    empty = applied.expected[str(sent.urn)]
-    # FMR held the oracle's AG_MD before the setup, which an empty FMR does not declare.
-    assert [path for path in differences if not empty.covers(path)] == ["AgencyScheme.agencies[AG_MD] (only right)"]
+    demo = applied.expected[str(sent.urn)]
+    # FMR held the oracle's AG_MD before the setup, beside the demo agencies the plan was given.
+    assert [path for path in differences if not demo.covers(path)] == ["AgencyScheme.agencies[AG_MD] (only right)"]
+    # A plan given nothing held expects SDMX alone, which the setup sent, so it covers no agency kept.
+    bare = plan(StructureMessage(agency_schemes=[sent]), target=_TARGET).apply().expected[str(sent.urn)]
+    assert len([path for path in differences if not bare.covers(path)]) == 19
     held = applied.expected_for(action="replace", held=[served])[str(sent.urn)]
     assert [path for path in differences if not held.covers(path)] == []
     assert len(differences) == 19
@@ -502,8 +506,8 @@ def test_replace_adds_the_agencies_sent_to_the_root_scheme_and_keeps_its_own():
     root = _message("back/SDMX-AGENCIES-ml30.xml").agency_schemes
     served = {agency.id for scheme in root for agency in scheme.agencies}
     assert sent == {"AG", "SDMX"}
-    assert served >= sent | FMR_ROOT_AGENCIES["fmr-12.5.0"]
-    assert len(FMR_ROOT_AGENCIES["fmr-12.5.0"] - sent) == 18
+    assert served >= sent | DEMO_AGENCIES
+    assert len(DEMO_AGENCIES - sent) == 18
 
 
 def test_replace_of_a_sub_agency_scheme_drops_the_agencies_not_sent():

@@ -163,7 +163,7 @@ _FMR = Target.fmr("12.5.0")
 
 
 def test_on_fmr_a_top_level_agency_it_does_not_declare_is_blocked_without_a_name():
-    """design-dev serves no SDMX:AGENCIES, and an empty FMR refuses `STC`'s artefacts."""
+    """design-dev serves no SDMX:AGENCIES, and an FMR that declares SDMX alone refuses `STC`'s artefacts."""
     # Regression: GH-464.
     plan = sl.migration.plan(sl.StructureMessage(codelists=[_codelist("STC")]), target=_FMR)
     blocked = _unnamed(plan)
@@ -177,7 +177,7 @@ def test_on_fmr_a_named_top_level_agency_is_sent_in_a_scheme_under_fmrs_name():
     )
     (change,) = [c for c in plan.changes if c.rule == "agency.scheme"]
     assert (change.before, change.after) == (None, "STC")
-    assert "fmr-12.5.0 declares 19 of its own" in change.reason
+    assert "FMR's own SDMX:AGENCIES declares 1, and FMR adds the agencies sent to them" in change.reason
     migrated = plan.apply().message
     (scheme,) = migrated.agency_schemes
     assert (scheme.agency_id, scheme.id, scheme.name["en"].text) == ("SDMX", "AGENCIES", "SDMX Agency Scheme")
@@ -185,8 +185,31 @@ def test_on_fmr_a_named_top_level_agency_is_sent_in_a_scheme_under_fmrs_name():
     assert sl.to_xml(migrated, version="3.0")
 
 
-def test_on_fmr_an_agency_it_declares_asks_nothing():
-    assert _rules(sl.migration.plan(sl.StructureMessage(codelists=[_codelist("ECB")]), target=_FMR)) == set()
+def test_on_fmr_an_agency_the_held_root_scheme_declares_asks_nothing():
+    msg = sl.StructureMessage(codelists=[_codelist("ECB")])
+    assert _rules(sl.migration.plan(msg, target=_FMR, held=[_root("SDMX", "ECB")])) == set()
+    declared = "urn:sdmx:org.sdmx.infomodel.base.Agency=SDMX:AGENCIES(1.0).ECB"
+    assert _rules(sl.migration.plan(msg, target=_FMR, held=[declared])) == set()
+    # A scheme named by URN alone declares nothing known, and another agency's scheme no top-level agency.
+    for held in (str(_root().urn), _scheme("ECB", "ECB")):
+        assert set(_unnamed(sl.migration.plan(msg, target=_FMR, held=[held]))) == {"SDMX:AGENCIES(1.0).ECB"}
+
+
+def test_on_fmr_with_nothing_held_only_sdmx_is_declared():
+    """A new FMR 12.5.0 declares SDMX alone; the sdmxio image's demo data adds ESTAT and 17 more."""
+    msg = sl.StructureMessage(codelists=[_codelist("ESTAT"), attrs.evolve(_codelist("SDMX"), id="CL2")])
+    assert set(_unnamed(sl.migration.plan(msg, target=_FMR))) == {"SDMX:AGENCIES(1.0).ESTAT"}
+    named = sl.migration.plan(msg, target=_FMR, agency_names={"ESTAT": {"en": "Eurostat"}})
+    (scheme,) = named.apply().message.agency_schemes
+    assert scheme.agencies.ids() == ["ESTAT"]
+
+
+def test_on_fmr_the_scheme_sent_declares_what_the_held_root_scheme_lacks():
+    msg = sl.StructureMessage(codelists=[_codelist("ESTAT"), attrs.evolve(_codelist("STC"), id="CL2")])
+    names = {"ESTAT": {"en": "Eurostat"}, "STC": {"en": "Statistics"}}
+    plan = sl.migration.plan(msg, target=_FMR, agency_names=names, held=[_root("SDMX", "STC")])
+    (scheme,) = plan.apply().message.agency_schemes
+    assert scheme.agencies.ids() == ["ESTAT"]
 
 
 def test_on_fmr_a_sub_agency_needs_its_top_level_agency_declared_too():
@@ -201,7 +224,7 @@ def test_on_fmr_a_held_root_scheme_is_extended_only_with_what_fmr_lacks():
     msg = sl.StructureMessage(
         codelists=[_codelist("ECB"), attrs.evolve(_codelist("STC"), id="CL2")], agency_schemes=[_root("UNICEF")]
     )
-    plan = sl.migration.plan(msg, target=_FMR, agency_names={"STC": {"en": "Statistics"}})
+    plan = sl.migration.plan(msg, target=_FMR, agency_names={"STC": {"en": "Statistics"}}, held=[_root("SDMX", "ECB")])
     (change,) = [c for c in plan.changes if c.rule == "agency.scheme"]
     assert (change.before, change.after) == ("UNICEF", "UNICEF, STC")
     assert not [b for b in plan.blocked if b.rule == "agency.unnamed"]
