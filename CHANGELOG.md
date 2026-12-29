@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.108.0] - 2026-12-29
+
+### Bug Fixes
+
+- **migration**: Read a held version with the message's content as the message's own (GH-719)
+
+### Features
+
+- **api**: Send a later stable version of an artefact an append load adds under replace (GH-720)
+
 ## [0.107.0] - 2026-12-29
 
 ### Breaking Changes
