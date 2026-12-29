@@ -1974,6 +1974,85 @@
     "refusal": null,
     "status": 200
   },
+  "held-version-changed-append": {
+    "accepted": [],
+    "refusal": "Can not process submission with action APPEND as it is attempting to REPLACE the structure 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_HELD_STABLE(1.0.0)'.  Change action to REPLACE for submission to succeed.",
+    "status": 400
+  },
+  "held-version-changed-replace": {
+    "accepted": [],
+    "refusal": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_HELD_STABLE(1.0.0): Semantically versioned structure can not be modified",
+    "status": 400
+  },
+  "held-version-draft-append": {
+    "accepted": [],
+    "refusal": "Can not process submission with action APPEND as it is attempting to REPLACE the structure 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_HELD_STABLE(1.1.0)'.  Change action to REPLACE for submission to succeed.",
+    "status": 400
+  },
+  "held-version-draft-replace": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_HELD_STABLE(1.2.0-draft)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-version-held-draft-changed-append": {
+    "accepted": [],
+    "refusal": "Can not process submission with action APPEND as it is attempting to REPLACE the structure 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_HELD_DRAFT(1.0.0-draft)'.  Change action to REPLACE for submission to succeed.",
+    "status": 400
+  },
+  "held-version-held-draft-changed-replace": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_HELD_DRAFT(1.0.0-draft)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-version-held-draft-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_HELD_DRAFT(1.0.0-draft)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-version-higher-append": {
+    "accepted": [],
+    "refusal": "Can not process submission with action APPEND as it is attempting to REPLACE the structure 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_HELD_STABLE(1.0.0)'.  Change action to REPLACE for submission to succeed.",
+    "status": 400
+  },
+  "held-version-higher-replace": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_HELD_STABLE(1.1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-version-lower-append": {
+    "accepted": [],
+    "refusal": "Can not process submission with action APPEND as it is attempting to REPLACE the structure 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_HELD_STABLE(1.1.0)'.  Change action to REPLACE for submission to succeed.",
+    "status": 400
+  },
+  "held-version-lower-replace": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_HELD_STABLE(0.9.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-version-referrer-append": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_HELD_REFERRER(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-version-stable-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_HELD_STABLE(1.0.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
   "lower-version-between": {
     "accepted": [],
     "refusal": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_LOW_BETWEEN(1.1.0): Version '1.1.0' is lower then the latest version '1.2.0' for this the major release",

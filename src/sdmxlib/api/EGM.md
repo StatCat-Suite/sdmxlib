@@ -56,7 +56,7 @@ through `RestRegistry.query` (structures) and `RestRegistry.obs`
   `(user, pass)` tuple, passed to httpx2. Without `api=` it reads the version
   from the endpoint's path: `"3.0"` under FMR's ``/sdmx/v2`` (which reads a
   migration back as 3.0, GH-442), `"2.1"` for any other. It forwards only `HttpxTransportOptions`. `FmrRegistry.submit(msg, *, target,
-  action, granularity, only)` loads structures (GH-400): it checks the whole message
+  action, granularity, only, replace)` loads structures (GH-400): it checks the whole message
   with `check_serialisable` for the `sl.migration.Target`, then posts each
   artefact alone in `model._order.submission_order` (or the message whole),
   or only the artefacts `only` names, in the same order (GH-625), to the
@@ -66,7 +66,11 @@ through `RestRegistry.query` (structures) and `RestRegistry.obs`
   each agency scheme sent goes first and alone (GH-674): one the registry
   lacks is appended, and one it holds is read from the registry, past the
   session cache, and sent under `REPLACE` as `submit.merged` makes it, or
-  not at all (`unchanged`) when the registry declares every agency.
+  not at all (`unchanged`) when the registry declares every agency. An
+  append sends each artefact `replace` names under `REPLACE`, in its place
+  in the order (GH-714), and refuses `replace` with another action, with
+  `granularity="message"` or for a URN the message does not hold
+  (`tests/unit/api/test_fmr_submit_replace.py`).
   Invariant: an append drops no agency the registry declares
   (`tests/unit/api/test_fmr_submit_append.py`). A submit, accepted or
   refused, drops everything the registry read (GH-679,

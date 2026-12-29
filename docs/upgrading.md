@@ -19,6 +19,22 @@ Names that left the public API entirely: `Registry`, `FederatedCatalog`,
 
 ---
 
+## `plan(held=)` asks `fmr.held-version` on `Target.fmr`
+
+A plan for `Target.fmr` given `held=` now asks `fmr.held-version` about each
+artefact whose URN the registry does not hold while it holds another version
+of the artefact at a stable version. The question takes `replace` or `omit`
+and recommends neither, so `Plan.apply` raises on such a plan until each is
+answered ([GH-714](https://github.com/StatCat-Suite/sdmxlib/issues/714)).
+
+- To keep every such version in the result, as before, set
+  `policy={"fmr.held-version": "replace"}` in `plan`.
+- A load under `action="replace"` needs nothing more. A load under
+  `action="append"` passes `applied.replaces` to `FmrRegistry.submit` and
+  `Applied.expected_for` as `replace=`, which sends those versions under
+  `replace`; without it FMR refuses each as `fmr.append-held`.
+- A plan made without `held=` asks nothing new.
+
 ## `Target.fmr` counts an agency as declared only when `held=` says so
 
 A plan for `Target.fmr` assumed the registry's `SDMX:AGENCIES` declared 19

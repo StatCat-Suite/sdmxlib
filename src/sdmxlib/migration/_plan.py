@@ -12,6 +12,7 @@ from sdmxlib.migration import (
     _fmr_append,
     _fmr_constraints,
     _fmr_details,
+    _fmr_held,
     _fmr_metadata,
     _fmr_refusals,
     _fmr_replace,
@@ -177,7 +178,7 @@ class Plan:
         stand are judged again on the answers given (`settled`): the
         ``fmr.version-increment`` questions of dataflows, metadataflows, provision
         agreements and metadata provision agreements, then ``fmr.unstable-reference`` and
-        ``fmr.legacy-reference``. One whose reference those answers move,
+        ``fmr.legacy-reference``, then ``fmr.held-version``. One whose reference those answers move,
         such as a row answer of ``final`` to the ``version.external`` question
         of what it references, or of ``keep`` to the ``fmr.version-increment``
         question of a dataflow's structure, is settled: it needs no answer,
@@ -239,6 +240,7 @@ class Plan:
         return Applied(
             message=migrated,
             fates=fates,
+            replaces=self._replaces(fates, given, settled),
             expected=_omit.unresolved(migrated, resolved, omitted) if _is_fmr(self.target) else resolved,
             target=self.target,
             resolved=resolved if _is_fmr(self.target) else None,
@@ -370,6 +372,19 @@ class Plan:
             expected[urn] = attrs.evolve(verdict, read_back=changes)
         return expected
 
+    def _replaces(
+        self, fates: Mapping[str, Fate], answers: Mapping[str, str], settled: Collection[str]
+    ) -> tuple[str, ...]:
+        """The URN in the result of each artefact whose ``fmr.held-version`` question is answered ``replace``."""
+        chosen = (
+            fates[question.urn].new_urn
+            for question in self.questions
+            if question.rule == _fmr_held.RULE
+            and question.key not in settled
+            and answers.get(question.key, question.answer) == "replace"
+        )
+        return tuple(urn for urn in chosen if urn is not None)
+
     def _root_agencies_kept(self, migrated: StructureMessage) -> dict[str, list[Change]]:
         """For an FMR target, what each agency scheme of *migrated* reads back with that the registry declares."""
         if not _is_fmr(self.target):
@@ -388,7 +403,8 @@ class Plan:
         structure's major, of a provision agreement on its dataflow's, of a
         metadata provision agreement on its metadataflow's, and
         ``fmr.unstable-reference`` and ``fmr.legacy-reference`` on every
-        version. Each is judged again here, in that order, on the versions and
+        version, and ``fmr.held-version`` on its artefact's. Each is judged
+        again here, in that order, on the versions and
         omissions the changes and the other answers make. One that would no
         longer be asked is settled: `apply` takes no answer for it, and it
         makes no edit, so the questions judged after it are judged without
@@ -503,7 +519,10 @@ def plan(
             needs the held artefact's content, and ``renumber`` and
             ``version.semantic-clash``'s ``bump`` land on versions the
             registry does not hold. ``fmr.lower-version`` asks about a
-            version below the latest held in its major. The agency rule
+            version below the latest held in its major, and
+            ``fmr.held-version`` about every other version the registry does
+            not hold of an artefact it holds at a stable version, which an
+            append load sends under ``replace``. The agency rule
             counts as declared each agency of a held ``SDMX:AGENCIES``, and
             each agency named by its own URN there; with neither, FMR
             declares ``SDMX`` alone, and every other top-level agency that
@@ -577,6 +596,10 @@ def plan(
                 for found in _described(judge(msg, versions, omitted, movers), entries):
                     stable.setdefault(found.key, found)
         questions.extend(_answered(stable.values(), policy or {}, asks))
+        # Judged last, on the version every answer before it leaves each artefact at.
+        versions, omitted = _projection(changes, questions)
+        new = _described(_fmr_held.findings(msg, versions, omitted, registry, _movers(questions)), entries)
+        questions.extend(_answered(new, policy or {}, asks))
     return Plan(
         target=target,
         changes=changes,
@@ -738,13 +761,15 @@ def _destabilised(
         yield _versions_and_omitted(None, [*base, *taken])
 
 
-type _Stage = Literal["flow", "agreement", "stability"]
+type _Stage = Literal["flow", "agreement", "stability", "held"]
 
 
 def _stage(question: Question) -> _Stage | None:
     """Where `Plan.settled` judges *question* again, or None for a question judged on the message alone."""
     if question.rule in _fmr_stability.RULES:
         return "stability"
+    if question.rule == _fmr_held.RULE:
+        return "held"
     if question.rule == "fmr.version-increment":
         match SdmxUrn.parse(question.urn).artefact_class:
             case "Dataflow" | "Metadataflow":
@@ -783,6 +808,7 @@ _STAGES: tuple[tuple[_Stage, _Standing], ...] = (
     ("flow", _asked(_fmr.flow_findings)),
     ("agreement", _asked(_fmr.agreement_findings)),
     ("stability", _stability),
+    ("held", _asked(_fmr_held.findings)),
 )
 
 
@@ -930,6 +956,7 @@ _FMR_CATALOGUE: tuple[RuleEntry, ...] = (
     *_fmr_details.CATALOGUE,
     *_fmr_refusals.CATALOGUE,
     *_fmr_stability.CATALOGUE,
+    *_fmr_held.CATALOGUE,
     *_fmr_append.CATALOGUE,
     *_fmr_replace.CATALOGUE,
     *_agencies.FMR_CATALOGUE,

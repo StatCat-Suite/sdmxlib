@@ -28,8 +28,11 @@ and, for an FMR target, the FMR rules
   `omit-earlier`; `fmr.lower-version` (question, `omit` or `keep`) asks
   about a version below the latest held in its major, which is then not
   judged for its step; `fmr_bumps` moves a `bump` off a version the
-  registry holds or one not above the latest of its major. `Plan.settled`
-  and `Plan.remediate` judge with the same held versions.
+  registry holds or one not above the latest of its major;
+  `fmr.held-version` (question, `replace` or `omit`, none recommended) asks
+  about a version the registry does not hold of an artefact it holds at a
+  stable version (GH-714). `Plan.settled` and `Plan.remediate` judge with
+  the same held versions.
 - `Plan` (`_plan.py`): `target`, `changes`, `questions` (policy answers set
   on `Question.answer`), `blocked`, and `open`, the questions no policy
   answered. `Plan.apply(answers=None, *, partial=False)` returns an
@@ -48,6 +51,9 @@ and, for an FMR target, the FMR rules
   has, found by planning it again with the inputs `plan` was given.
 - `Applied` (`_applied.py`) and `Fate` (`_types.py`): `Applied.message` is the migrated
   message and `Applied.target` the `Target` it was migrated for.
+  `Applied.replaces` lists the URN in the result of each artefact whose
+  `fmr.held-version` question was answered `replace`, for `submit`'s and
+  `expected_for`'s `replace=`.
   `Applied.written(urn)` gives the artefact of the message as the target's
   format carries it (`_written.py`, GH-684): written alone as
   `FmrRegistry.submit` sends it (`serialized`) and read again, None when the
@@ -193,7 +199,7 @@ and, for an FMR target, the FMR rules
   `fmr.bare-text-format`, `fmr.min-occurs` and `fmr.unbounded-occurs` (changes, no edit: what FMR serves back changed,
   checked path for path against the recording).
 - `Applied.expected_for(*, action, held=(), only=None,
-  granularity="artefact")` (`_applied.py`, prediction in `_fmr_append.py`,
+  granularity="artefact", replace=())` (`_applied.py`, prediction in `_fmr_append.py`,
   GH-673, GH-674, GH-676, GH-677, GH-680, GH-681): an `Expected` for each
   artefact sent, in `submission_order`. `replace` answers as `expected`
   does for a registry that holds nothing of the message. For an FMR target
@@ -235,6 +241,15 @@ and, for an FMR target, the FMR rules
   refuses every artefact, each following the first refused
   (`as_one_message`); under `append` the agency schemes are judged first and
   apart, and the rest against what the registry held before the message.
+  An artefact `replace` names is sent under `replace` in the append load
+  (GH-714): it is not refused as `fmr.append-held`, and is judged against
+  the stable versions held when it arrives as `_fmr_replace` judges one
+  (`fmr.lower-version`, `fmr.version-increment`), and for its maintainer
+  and references as the rest of the load is. One the registry holds is
+  judged no further, as `action="replace"` judges none against the content
+  held. `replace` is refused with an action other than `append`, with
+  `granularity="message"`, and for a URN the message does not hold
+  (`check_replace`, which `FmrRegistry.submit` calls too).
   The three refusal rules are catalogued with no finding kind: they predict
   and the plan never raises them. Limit: a resend whose annotations are
   only reordered is predicted refused, and FMR takes it as unchanged.
@@ -255,6 +270,18 @@ and, for an FMR target, the FMR rules
   asked is settled, needs no answer, makes no edit and expects no refusal
   (GH-520). Each lists in `depends_on` the questions whose answers can
   settle it (GH-523).
+- The FMR held-version rule (`_fmr_held.py`), for an FMR target given
+  `held`: `fmr.held-version` (question), one per artefact whose URN the
+  registry does not hold while it holds another version of the artefact,
+  matched by class, agency and upper-cased id, at a stable version. `plan`
+  runs it after every other rule, on the versions they leave: a draft, a
+  major-0 and a legacy version sent are asked about, and a stable version
+  below the latest held in its major is `fmr.lower-version`'s. `replace`
+  makes no edit and `omit` leaves the artefact out with its referrers.
+  `Plan.settled` judges it again last, so an answer that moves the artefact
+  onto a held version, or leaves it out, settles it; it lists in
+  `depends_on` the questions that can. `Plan.remediate` defers a `replace`
+  answer, which changes nothing in the source.
 - The FMR constraint rules (`_fmr_constraints.py`), for an FMR target:
   `fmr.constraint-content` (question, one per constraint: FMR inverts an
   exclusion, drops a key set value's cascade and keeps one value of a key
@@ -485,6 +512,13 @@ and, for an FMR target, the FMR rules
   others, over the recorded `lower-version-*` steps; and
   `tests/unit/migration/test_migration_fmr_replace.py`: `expected_for`'s
   replace answer with `held`, by artefact and by message.
+- `tests/unit/migration/test_migration_fmr_held_version.py`: when
+  `fmr.held-version` asks, what each answer does, `Applied.replaces` and the
+  append prediction with `replace=`; `tests/unit/api/test_fmr_submit_replace.py`:
+  the action each POST carries; and `tests/integration/test_fmr_held_version.py`:
+  the question asked exactly where FMR refused a version under `APPEND` and
+  took it under `REPLACE`, over the recorded `held-version-*` steps, with
+  what FMR then served.
 - `tests/unit/migration/test_migration_fmr_constraint_code.py`: what `strip`
   takes out, when it is left out, and that it follows a `rewrite`.
 - Run: `just test` and `just check`.

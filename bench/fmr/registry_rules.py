@@ -58,6 +58,10 @@ migration's FMR rules rest on what FMR did rather than on a note:
 - under ``REPLACE``, a version that adds or removes a code sent to a
   registry holding a draft, a major-0, a legacy or several stable versions
   of the codelist, and two such versions in one message;
+- a version the registry does not hold of a codelist it holds at a stable
+  version, higher, lower and a draft, sent under ``APPEND`` and under
+  ``REPLACE``, a new referrer of one appended after it, and the held
+  version and a held draft sent again with other content under each;
 - an agency scheme the registry holds, sent under ``APPEND`` and under
   ``REPLACE``, with a codelist for an agency each leaves declared or not, and
   ``SDMX:AGENCIES`` as FMR serves it once the setup has replaced it.
@@ -1846,7 +1850,7 @@ def _presentational_steps() -> list[tuple[str, str, bytes]]:
 
 
 def append_steps() -> list[tuple[str, str, bytes]]:
-    """Each step of the append and agency scheme probes: its name, its ``ACTION`` and its document, in order.
+    """Each step of the append, agency scheme and held-version probes: its name, its ``ACTION`` and its document.
 
     Sent after `steps`, and left out of the setup, which would declare every
     agency these documents name.
@@ -1961,6 +1965,7 @@ def append_steps() -> list[tuple[str, str, bytes]]:
         ("agencies-sub-replace-both", replace, _sent(_agencies("S1", "S2"))),
         ("agencies-sub-declared-codelist", append, _sent(_maintained(_SUB_AGENCY))),
         ("agencies-sub-replace-drops-maintainer", replace, _sent(_agencies("S2"))),
+        *held_version_steps(),
     ]
 
 
@@ -2081,6 +2086,51 @@ def _referrer_steps() -> list[tuple[str, bytes]]:
     ]
 
 
+#: The codelists the held-version steps load, whose every version is read back after them.
+HELD_VERSION_CODELISTS = ("CL_HELD_STABLE", "CL_HELD_DRAFT")
+
+
+def held_version_steps() -> list[tuple[str, str, bytes]]:
+    """Each step of the held-version probes: its name, its ``ACTION`` and its document, in order.
+
+    A registry holding ``1.0.0`` of a codelist is sent versions it does not
+    hold under each action, then a new concept scheme that references the
+    one added, then ``1.0.0`` with other content. A registry holding a draft
+    is sent it with other content under each action.
+    """
+    append, replace = "APPEND", "REPLACE"
+
+    def stable(version: str, codes: str) -> StructureMessage:
+        return _codelist(version, codes, "CL_HELD_STABLE")
+
+    def draft(codes: str) -> bytes:
+        return _sent(_codelist("1.0.0-draft", codes, "CL_HELD_DRAFT"))
+
+    added = stable("1.1.0", "ABC")
+    referrer = ConceptScheme(
+        id="CS_HELD_REFERRER",
+        maintainer=_AGENCY,
+        version="1.0.0",
+        name={"en": "referrer"},
+        concepts=[Concept(id="C", name={"en": "C"}, core_representation=Ref.to(added.codelists[0]))],
+    )
+    return [
+        ("held-version-stable-held", replace, _sent(stable("1.0.0", "AB"))),
+        ("held-version-higher-append", append, _sent(added)),
+        ("held-version-higher-replace", replace, _sent(added)),
+        ("held-version-lower-append", append, _sent(stable("0.9.0", "A"))),
+        ("held-version-lower-replace", replace, _sent(stable("0.9.0", "A"))),
+        ("held-version-draft-append", append, _sent(stable("1.2.0-draft", "ABCD"))),
+        ("held-version-draft-replace", replace, _sent(stable("1.2.0-draft", "ABCD"))),
+        ("held-version-referrer-append", append, _sent(StructureMessage(concept_schemes=[referrer]))),
+        ("held-version-changed-append", append, _sent(stable("1.0.0", "ABC"))),
+        ("held-version-changed-replace", replace, _sent(stable("1.0.0", "ABC"))),
+        ("held-version-held-draft-held", replace, draft("AB")),
+        ("held-version-held-draft-changed-append", append, draft("ABC")),
+        ("held-version-held-draft-changed-replace", replace, draft("ABCD")),
+    ]
+
+
 def record(url: str, auth: tuple[str, str]) -> Path:
     """Record each step against the FMR at `url`; the directory written."""
     fmr = Fmr(url, auth)
@@ -2104,6 +2154,9 @@ def record(url: str, auth: tuple[str, str]) -> Path:
     for name, body in lower_steps():
         _write(out / f"{name}.xml", body)
         outcomes[name] = outcome(fmr.submit(body))
+    for codelist in HELD_VERSION_CODELISTS:
+        held = fmr.versions("codelist", _AGENCY, codelist, FORMATS["ml30"][0])
+        _write(out / "back" / f"{codelist}-ml30.xml", held.content)
     _write(out / "outcomes.json", json.dumps(outcomes, indent=2, sort_keys=True) + "\n")
     root = fmr.agencies("SDMX", FORMATS["ml30"][0])
     _write(out / "back" / "SDMX-AGENCIES-ml30.xml", root.content)

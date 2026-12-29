@@ -432,10 +432,13 @@ class Held:
             by class, agency and id.
         versions: Each artefact's held stable versions, those named by URN
             alone too.
+        every: Every version held of each artefact, stable or not, by
+            class, agency and upper-cased id, as FMR holds an id.
     """
 
     finals: Mapping[_Identity, tuple[_Final, ...]] = field(factory=dict)
     versions: Mapping[_Identity, frozenset[str]] = field(factory=dict)
+    every: Mapping[_Identity, frozenset[str]] = field(factory=dict)
 
 
 def held_versions(held: Iterable[MaintainableArtefact | SdmxUrn[object] | str]) -> Held:
@@ -447,13 +450,18 @@ def held_versions(held: Iterable[MaintainableArtefact | SdmxUrn[object] | str]) 
         urn = _urn(final.artefact)
         finals.setdefault((urn.artefact_class, urn.agency, urn.id), []).append(final)
     versions: dict[_Identity, set[str]] = {}
+    every: dict[_Identity, set[str]] = {}
     for found in listed:
         urn = _urn(found) if isinstance(found, MaintainableArtefact) else SdmxUrn.parse(str(found))
-        if urn.item_id is None and stable(urn.version):
+        if urn.item_id is not None:
+            continue
+        every.setdefault((urn.artefact_class, urn.agency, urn.id.upper()), set()).add(urn.version)
+        if stable(urn.version):
             versions.setdefault((urn.artefact_class, urn.agency, urn.id), set()).add(urn.version)
     return Held(
         {identity: tuple(found) for identity, found in finals.items()},
         {identity: frozenset(found) for identity, found in versions.items()},
+        {identity: frozenset(found) for identity, found in every.items()},
     )
 
 
