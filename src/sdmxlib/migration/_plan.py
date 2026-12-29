@@ -520,8 +520,12 @@ def plan(
             needs the held artefact's content, and ``renumber`` and
             ``version.semantic-clash``'s ``bump`` land on versions the
             registry does not hold. ``fmr.lower-version`` asks about a
-            version below the latest held in its major, and
-            ``fmr.held-version`` about every other version the registry does
+            version below the latest held in its major. A held version
+            with the content FMR judges a step by is the message's own
+            from an earlier load: neither rule asks about it, and a move
+            lands on it. A URN alone carries no content, so a version
+            named by one is never read that way.
+            ``fmr.held-version`` asks about every other version the registry does
             not hold of an artefact it holds at a stable version, which an
             append load sends under ``replace``. The agency rule
             counts as declared each agency of a held ``SDMX:AGENCIES``, and

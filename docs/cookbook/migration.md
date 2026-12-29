@@ -523,6 +523,18 @@ that version alone does not place it, since a version above the latest held
 is judged against it. `held` lists every version the registry holds of the
 artefacts the message carries, at the registry's own version numbers.
 
+A registry that already holds an earlier migration of the same message
+holds the versions the plan would send
+([GH-719](https://github.com/StatCat-Suite/sdmxlib/issues/719)). The plan
+reads a held version as the message's own when it has the items,
+components and references FMR judges a version's step by. Neither rule asks
+about such a version sent at the number the registry holds it at, and
+`renumber` and `bump` move a version to the held version an earlier answer
+gave its content. Planned again, the message asks the questions it asked
+the first time, with the same moves, so the first plan's answers still
+apply. This needs the held artefact itself: a version named by its URN
+alone is read as another party's.
+
 `fmr.held-version` asks about each version the registry does not hold of an
 artefact it holds at a stable version: next month's release of a codelist,
 or a second source's version of one. An append refuses it. Under `replace`
