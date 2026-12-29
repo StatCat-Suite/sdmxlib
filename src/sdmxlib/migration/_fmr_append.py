@@ -11,8 +11,10 @@ walks the artefacts sent in submission order, one POST each:
   an artefact it holds at a stable version: higher or lower, a draft or a
   legacy ``X.Y``, whatever its content. A draft, a major-0 or a legacy
   version held refuses nothing. An artefact accepted earlier in the load is
-  held when the next one arrives, so of two stable versions sent the second
-  is refused.
+  held when the next one arrives, so FMR refuses a later version of it
+  under ``APPEND``. `FmrRegistry.submit` sends a later stable version under
+  ``REPLACE`` for that reason (`_State.added`), and a later version that is
+  not stable is refused.
 - **fmr.append-agency** (refusal): FMR refuses an artefact whose maintainer
   it cannot resolve. An agency scheme of the message declares it and is
   sent, or the registry declares the agency already: a held agency scheme
@@ -41,10 +43,11 @@ An agency scheme sent is expected accepted, or unchanged when the registry
 declares every agency it sends. An artefact that references a refused one,
 or whose agency a refused scheme declares, follows it.
 
-An artefact the load sends under ``replace`` (`Applied.expected_for`'s
-``replace``, the ``fmr.held-version`` answers) is not refused as
+An artefact the load sends under ``replace`` is not refused as
 ``fmr.append-held``: FMR adds a version it does not hold beside the ones it
-holds. It is judged as `_fmr_replace` judges a version, against the stable
+holds. Those are the artefacts of `Applied.expected_for`'s ``replace``, the
+``fmr.held-version`` answers, and each stable version of an artefact an
+append of the same load added at a stable version. Each is judged as `_fmr_replace` judges a version, against the stable
 versions held when it arrives (``fmr.lower-version``,
 ``fmr.version-increment``), and for its maintainer and its references as
 every artefact here is. One the registry holds already is compared with the
@@ -206,7 +209,7 @@ def expected(
         elif verdict.verdict == "refused":
             state.refused[urn] = SdmxUrn.parse(urn)
         else:
-            state.accept(urn, SdmxUrn.parse(verdict.held or urn))
+            state.accept(urn, SdmxUrn.parse(verdict.held or urn), added=verdict.verdict == "accepted")
         found[urn] = verdict
     return {**found, **as_one_message(together)}
 
@@ -259,6 +262,8 @@ class _State:
         self.sending = [SdmxUrn.parse(urn) for urn in sent]
         #: The URNs sent under ``replace``.
         self.replace = replace
+        #: Each artefact an append of this load added at a stable version, which the registry held none of.
+        self.added: set[_Family] = set()
         #: The highest stable version held in each major of each artefact, as ``replace`` judges a version.
         self.latest: dict[tuple[str, str, str, str], str] = {}
         #: The stable versions held of each artefact whose content is known, and each sent one's, by URN.
@@ -282,14 +287,17 @@ class _State:
 
     def read_steps(self, message: StructureMessage) -> None:
         """Read what judges a version sent under ``replace`` for its step: its content, and that of each one held."""
-        if not self.replace:
-            return
         self.shapes = _fmr.stable_shapes(message)
         for urn, final in _fmr.stable_shapes(StructureMessage.containing(*self.content.values())).items():
             self.below.setdefault(_family(SdmxUrn.parse(urn)), []).append(final)
 
-    def accept(self, urn: str, name: SdmxUrn[object]) -> None:
-        """Count the artefact sent as *urn* as held under *name*, with its content when it is a stable version."""
+    def accept(self, urn: str, name: SdmxUrn[object], *, added: bool = False) -> None:
+        """Count the artefact sent as *urn* as held under *name*, with its content when it is a stable version.
+
+        With *added*, FMR took it as new under ``append``.
+        """
+        if added and urn not in self.replace and stable(name.version):
+            self.added.add(_family(name))
         self.hold(name)
         shape = self.shapes.get(urn)
         if shape is not None:
@@ -310,7 +318,7 @@ class _State:
         if isinstance(artefact, AgencyScheme):
             return self._scheme(artefact, first)
         name = SdmxUrn.parse(first.held or urn)
-        if urn in self.replace:
+        if urn in self.replace or (stable(name.version) and _family(name) in self.added):
             replaced = self._replaced(artefact, first, name)
             if replaced.verdict in {"refused", "unchanged"}:
                 return replaced

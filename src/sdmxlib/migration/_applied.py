@@ -165,9 +165,12 @@ class Applied:
           sent, as `written` gives it, and refused when it has other content
           or *held* names it by URN alone, so there is nothing to compare
           (``fmr.append-held``);
-        - any version of an artefact the registry holds at a stable version,
-          from *held* or accepted earlier in the same load, is refused, so
-          of two stable versions sent one at a time the second is refused
+        - any version of an artefact *held* has at a stable version is
+          refused (``fmr.append-held``);
+        - of the versions of an artefact the load itself adds, sent one at
+          a time, each stable one after the first stable one is accepted:
+          `FmrRegistry.submit` sends it under ``replace``, and it is judged
+          as *replace* below says. One that is not stable is refused
           (``fmr.append-held``);
         - an artefact whose maintainer no agency scheme sent declares is
           refused when the registry does not declare the agency

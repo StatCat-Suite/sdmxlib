@@ -442,10 +442,8 @@ declare its agency
 Under `append` FMR 12.5.0 refuses an artefact it holds with other content,
 and every version of an artefact it holds at a stable version, such as
 `1.0.0`: a later one, an earlier one or a draft. A draft, a `0.x` or a
-two-part version held refuses nothing. Sent one at a time, the first stable
-version of an artefact lands and each later version is refused, so a
-migration with several stable versions of one artefact loads them under
-`replace`. Such a refusal names the artefact FMR holds in `replaces`
+two-part version held refuses nothing. Such a refusal names the artefact
+FMR holds in `replaces`
 ([GH-673](https://github.com/StatCat-Suite/sdmxlib/issues/673)):
 
 ```python
@@ -453,6 +451,17 @@ for result in report.refused:
     if result.replaces is not None:
         print(result.urn, "would replace", result.replaces)
 ```
+
+Sent one at a time, FMR holds the first stable version of an artefact when
+the next arrives, and would refuse it under `APPEND`. So `submit` sends a
+stable version under `REPLACE` when an append of the same load added the
+artefact at a stable version: FMR adds it and changes nothing it held
+before the load, and the load takes what one message takes
+([GH-720](https://github.com/StatCat-Suite/sdmxlib/issues/720)). A later
+version that is not stable still goes under `APPEND` and is refused, since
+`REPLACE` overwrites a draft the registry holds; one message takes it. An
+artefact the registry held before the load is another matter: each new
+version of it is refused unless `replace=` names it (below).
 
 `applied.expected_for(action="append", held=..., only=...)` predicts the
 load from what the registry holds. `held` takes each held artefact as the
