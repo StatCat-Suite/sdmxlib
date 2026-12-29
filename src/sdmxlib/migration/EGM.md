@@ -241,7 +241,12 @@ and, for an FMR target, the FMR rules
   order.
   `fmr.append-held` refuses an artefact held with other content, one held
   by URN alone, and every version of an artefact held at a stable version,
-  from `held` or accepted earlier in the walk; `fmr.append-agency` refuses
+  from `held` or accepted earlier in the walk. A stable version of an
+  artefact an append of the walk added at a stable version is the
+  exception (GH-720): `FmrRegistry.submit` sends it under `REPLACE`, so it
+  is judged as a `replace` artefact is, and the walk accepts what one
+  message does (`tests/unit/migration/test_migration_expected_append.py`);
+  `fmr.append-agency` refuses
   an artefact whose maintainer no agency scheme sent declares when neither
   `held` (an agency scheme's content, or an Agency URN) declares the
   agency, and the agency is not `SDMX`, which FMR declares before any load;

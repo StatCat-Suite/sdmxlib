@@ -39,22 +39,46 @@ def test_replace_answers_as_expected_does_in_the_order_sent():
     assert found == {urn: applied.expected[urn] for urn in found}
 
 
-def test_the_second_stable_version_sent_is_refused_under_append():
+def test_a_later_stable_version_of_an_artefact_the_load_adds_is_accepted():
+    """`FmrRegistry.submit` sends it under replace, which adds a version beside the one the load added."""
     applied = _applied(_codelist("1.0.0"), _codelist("1.1.0"), _codelist("2.0.0"))
     found = applied.expected_for(action="append")
     assert _verdicts(found) == {
         "SDMX:CL(1.0.0)": "accepted",
-        "SDMX:CL(1.1.0)": "refused",
-        "SDMX:CL(2.0.0)": "refused",
+        "SDMX:CL(1.1.0)": "accepted",
+        "SDMX:CL(2.0.0)": "accepted",
     }
-    assert found[_urn("2.0.0")] == Expected(
-        urn=_urn("2.0.0"),
+
+
+def test_a_later_version_of_an_artefact_the_registry_held_is_refused():
+    """Discrimination: only an artefact the load itself adds has its later versions sent under replace."""
+    applied = _applied(_codelist("1.1.0"), _codelist("1.2.0"))
+    found = applied.expected_for(action="append", held=[_urn("1.0.0")])
+    assert _verdicts(found) == {"SDMX:CL(1.1.0)": "refused", "SDMX:CL(1.2.0)": "refused"}
+    assert found[_urn("1.2.0")] == Expected(
+        urn=_urn("1.2.0"),
         verdict="refused",
         rule="fmr.append-held",
         reason="FMR holds it at the stable version 1.0.0, and under append refuses every other version",
     )
-    # The same message loads whole under replace, so the two actions can disagree.
-    assert set(_verdicts(applied.expected_for(action="replace")).values()) == {"accepted"}
+    # An unchanged resend adds nothing either: the registry held the artefact before the load.
+    resent = _applied(_codelist("1.0.0"), _codelist("1.1.0"))
+    again = resent.expected_for(action="append", held=[_codelist("1.0.0")])
+    assert _verdicts(again) == {"SDMX:CL(1.0.0)": "unchanged", "SDMX:CL(1.1.0)": "refused"}
+
+
+def test_a_version_named_in_replace_does_not_carry_the_later_ones_with_it():
+    applied = _applied(_codelist("1.1.0"), _codelist("1.2.0"))
+    found = applied.expected_for(action="append", held=[_urn("1.0.0")], replace=[_urn("1.1.0")])
+    assert _verdicts(found) == {"SDMX:CL(1.1.0)": "accepted", "SDMX:CL(1.2.0)": "refused"}
+
+
+def test_a_later_draft_of_an_artefact_the_load_adds_is_refused():
+    # Replace overwrites a draft the registry holds, so `FmrRegistry.submit` sends a draft under append.
+    applied = _applied(_codelist("1.0.0"), _codelist("1.1.0-draft"))
+    found = applied.expected_for(action="append")
+    assert _verdicts(found) == {"SDMX:CL(1.0.0)": "accepted", "SDMX:CL(1.1.0-draft)": "refused"}
+    assert found[_urn("1.1.0-draft")].rule == "fmr.append-held"
 
 
 @pytest.mark.parametrize("held", ["1.0.0-draft", "0.5.0", "1.0"])
@@ -78,7 +102,7 @@ def test_drafts_load_beside_each_other_and_the_first_stable_version_after_them()
         "SDMX:CL(1.0.0-draft)": "accepted",
         "SDMX:CL(1.1.0-draft)": "accepted",
         "SDMX:CL(1.2.0)": "accepted",
-        "SDMX:CL(1.3.0)": "refused",
+        "SDMX:CL(1.3.0)": "accepted",
     }
 
 
@@ -378,8 +402,11 @@ def test_versions_sent_in_one_message_do_not_refuse_each_other():
     applied = _applied(_codelist("1.0.0"), _codelist("1.1.0"), _codelist("2.0.0"))
     found = applied.expected_for(action="append", granularity="message")
     assert set(_verdicts(found).values()) == {"accepted"}
-    # One POST each, the first stable version held refuses the rest.
-    assert list(_verdicts(applied.expected_for(action="append")).values()) == ["accepted", "refused", "refused"]
+    # Discrimination: one POST each, a later draft is refused, and in one message it is not.
+    drafted = _applied(_codelist("1.0.0"), _codelist("1.1.0-draft"))
+    assert list(_verdicts(drafted.expected_for(action="append")).values()) == ["accepted", "refused"]
+    together = drafted.expected_for(action="append", granularity="message")
+    assert list(_verdicts(together).values()) == ["accepted", "accepted"]
 
 
 def test_one_refusal_refuses_every_artefact_of_a_message():

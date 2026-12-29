@@ -70,7 +70,14 @@ through `RestRegistry.query` (structures) and `RestRegistry.obs`
   append sends each artefact `replace` names under `REPLACE`, in its place
   in the order (GH-714), and refuses `replace` with another action, with
   `granularity="message"` or for a URN the message does not hold
-  (`tests/unit/api/test_fmr_submit_replace.py`).
+  (`tests/unit/api/test_fmr_submit_replace.py`). One at a time, an append
+  also sends under `REPLACE` each stable version of an artefact an `APPEND`
+  of the same load added at a stable version (GH-720), since FMR refuses
+  every other version of an artefact it holds under `APPEND`; a version
+  that is not stable, and any version of an artefact the load did not add,
+  goes under `APPEND` (`tests/unit/api/test_fmr_submit_later_version.py`).
+  Invariant: a `REPLACE` this sends unasked names a stable version, which
+  FMR adds, leaves unchanged or refuses, and never overwrites.
   Invariant: an append drops no agency the registry declares
   (`tests/unit/api/test_fmr_submit_append.py`). A submit, accepted or
   refused, drops everything the registry read (GH-679,

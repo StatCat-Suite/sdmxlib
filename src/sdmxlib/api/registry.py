@@ -40,6 +40,7 @@ from sdmxlib.local._scan import resolve_flow, scan_csv_into, scan_frame_into
 from sdmxlib.local.data_store import DuckDBDataStore, column_types
 from sdmxlib.local.registry import LocalRegistry
 from sdmxlib.migration._applied import check_replace
+from sdmxlib.migration._fmr_stability import stable
 from sdmxlib.migration._written import serialized
 from sdmxlib.model._binding import binding
 from sdmxlib.model._drift import validate_binding
@@ -1659,6 +1660,14 @@ class FmrRegistry(RestRegistry):
                 agency scheme under ``APPEND``, so the scheme is read and
                 sent under ``REPLACE`` with the registry's own agencies.
             granularity: ``"artefact"``, one POST each, or ``"message"``.
+                One at a time, FMR holds an artefact an append added when
+                its next version arrives, and refuses that version under
+                ``APPEND``. So a stable version of an artefact an append of
+                this load added at a stable version goes under ``REPLACE``,
+                which adds it and changes nothing the registry held: the
+                load takes what one message takes. A later version that is
+                not stable is sent under ``APPEND`` and refused, since
+                ``REPLACE`` overwrites a draft the registry holds.
             only: The artefacts to send, by URN; None sends every one. The
                 whole message is still checked as writable, so an artefact
                 sent can reference one held back, and those sent go in the
@@ -1740,7 +1749,8 @@ class FmrRegistry(RestRegistry):
 
         With *whole*, one document is *msg* itself unless an agency scheme
         went ahead of it. An artefact of *replace* goes under ``replace``
-        whatever *action* is.
+        whatever *action* is, and so does a stable version of an artefact an
+        append of this load added at a stable version.
         """
         results: list[SubmissionResult] = []
         if action == "append":
@@ -1755,10 +1765,20 @@ class FmrRegistry(RestRegistry):
             response = self._client.post_structures(url, body, action=action)
             results.extend(results_of(response, [str(artefact_urn(a)) for a in kept]))
             return results
+        # Each artefact an append of this load added at a stable version, by class, agency and upper-cased id.
+        added: set[tuple[str, str, str]] = set()
         for artefact in submission_order(msg):
-            urn = str(artefact_urn(artefact))
-            if urn not in gone:
-                results.extend(self._post(artefact, url, target, "replace" if urn in replace else action))
+            name = artefact_urn(artefact)
+            urn = str(name)
+            if urn in gone:
+                continue
+            family = (name.artefact_class, name.agency, name.id.upper())
+            # FMR holds the artefact by now, and refuses every other version of it under APPEND.
+            later = action == "append" and stable(name.version) and family in added
+            sent = self._post(artefact, url, target, "replace" if later or urn in replace else action)
+            if action == "append" and urn not in replace and stable(name.version):
+                added.update(family for result in sent if result.status == "accepted")
+            results.extend(sent)
         return results
 
     def _post(
