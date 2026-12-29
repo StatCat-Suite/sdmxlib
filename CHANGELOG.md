@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.107.0] - 2026-12-29
+
+### Breaking Changes
+
+- **migration**: Ask about a new version of a held artefact and send it under replace in an append (GH-714)
+
+### Features
+
+- **migration**: Predict what a replace does to an artefact the registry holds (GH-716)
+
+### Miscellaneous
+
+- **deps**: Bump the actions group across 1 directory with 2 updates
+
 ## [0.106.0] - 2026-12-24
 
 ### Breaking Changes
