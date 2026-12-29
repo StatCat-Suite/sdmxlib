@@ -5,7 +5,7 @@ import json
 import pytest
 
 import sdmxlib as sl
-from sdmxlib.migration import Expected, Target, plan
+from sdmxlib.migration import Expected, Target, _fmr_replace, plan
 from tests.support.fmr_oracle import recordings
 
 pytestmark = pytest.mark.integration
@@ -113,10 +113,60 @@ def test_a_held_draft_sent_with_other_content_is_overwritten_under_replace_and_n
     assert plan(changed, target=_TARGET, held=held).questions == ()
 
 
+#: Each artefact sent under ``REPLACE`` to a registry holding it: the step that sent it, and the step whose
+#: document the registry held then.
+_RESENT = {
+    "held-version-changed-replace": "held-version-stable-held",
+    "held-version-resent-replace": "held-version-stable-held",
+    "held-version-held-draft-changed-replace": "held-version-held-draft-held",
+    "held-version-held-draft-resent-replace": "held-version-held-draft-changed-replace",
+    "held-version-held-zero-changed-replace": "held-version-held-zero-held",
+    "held-version-held-legacy-changed-replace": "held-version-held-legacy-held",
+}
+
+
+def _replaced(step: str) -> tuple[Expected, dict[str, object]]:
+    """The prediction for the artefact *step* sent, against the one the registry held, and FMR's outcome."""
+    sent, held = _read(step), list(_read(_RESENT[step]).codelists)
+    (urn,) = (str(sl.artefact_urn(artefact)) for artefact in sent.all_artefacts())
+    accepted = {urn: Expected(urn=urn, verdict="accepted")}
+    found = _fmr_replace.expected(sent, accepted, held=[urn], content=held, only=None, target=_TARGET)
+    return found[urn], _outcomes()[step]
+
+
+@pytest.mark.parametrize("version", ["draft", "zero", "legacy"])
+def test_a_held_version_that_is_not_stable_is_expected_overwritten_as_fmr_overwrote_it(version: str):
+    expected, outcome = _replaced(f"held-version-held-{version}-changed-replace")
+    assert (expected.verdict, expected.rule) == ("accepted", "fmr.held-overwrite")
+    assert str(expected.reason).startswith("FMR holds it with other content, at Codelist.codes[")
+    assert outcome["accepted"] == [expected.urn]
+
+
+def test_fmr_served_what_it_wrote_over_each_version_that_is_not_stable():
+    assert _codes("back/CL_HELD_ZERO-ml30") == {"0.5.0": "ABC"}
+    assert _codes("back/CL_HELD_LEGACY-ml30") == {"1.0": "ABC"}
+    # Discrimination: each was loaded with other codes.
+    assert _codes("held-version-held-zero-held") == {"0.5.0": "AB"}
+    assert _codes("held-version-held-legacy-held") == {"1.0": "AB"}
+
+
+def test_a_held_stable_version_sent_with_other_content_is_expected_refused_as_fmr_refused_it():
+    expected, outcome = _replaced("held-version-changed-replace")
+    assert (expected.verdict, expected.rule) == ("refused", "fmr.held-modified")
+    assert outcome["refusal"] == f"{expected.urn}: Semantically versioned structure can not be modified"
+
+
+@pytest.mark.parametrize("step", ["held-version-resent-replace", "held-version-held-draft-resent-replace"])
+def test_a_held_version_sent_as_held_is_expected_unchanged_as_fmr_answered_with_no_result(step: str):
+    expected, outcome = _replaced(step)
+    assert (expected.verdict, expected.rule) == ("unchanged", None)
+    assert (outcome["status"], outcome["accepted"], outcome["refusal"]) == (200, [], None)
+
+
 def test_the_steps_hold_refusals_and_acceptances():
-    """Discrimination: FMR refused six of the 13 steps, every append of a codelist and the changed 1.0.0."""
+    """Discrimination: FMR refused six of the 19 steps, every append of a codelist and the changed 1.0.0."""
     outcomes = {name: found for name, found in _outcomes().items() if name.startswith("held-version-")}
-    assert len(outcomes) == 13
+    assert len(outcomes) == 19
     refused = sorted(name for name, found in outcomes.items() if found["refusal"] is not None)
     assert refused == [
         "held-version-changed-append",

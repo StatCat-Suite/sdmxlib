@@ -16,6 +16,7 @@ from sdmxlib.migration import (
     _fmr_metadata,
     _fmr_refusals,
     _fmr_replace,
+    _fmr_resend,
     _fmr_stability,
     _fmr_time,
     _hierarchies,
@@ -959,6 +960,7 @@ _FMR_CATALOGUE: tuple[RuleEntry, ...] = (
     *_fmr_held.CATALOGUE,
     *_fmr_append.CATALOGUE,
     *_fmr_replace.CATALOGUE,
+    *_fmr_resend.CATALOGUE,
     *_agencies.FMR_CATALOGUE,
 )
 

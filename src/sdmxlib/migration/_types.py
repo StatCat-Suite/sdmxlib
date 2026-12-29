@@ -279,8 +279,11 @@ class Expected:
             another URN; or ``"unchanged"``, held already as it is sent, as
             `SubmissionResult.status` says it.
         rule: For one refused or held, the rule that predicts it; None for
-            one refused because it follows another.
-        reason: For one refused, held or unchanged, why.
+            one refused because it follows another. For one accepted over a
+            version the target holds with other content,
+            ``fmr.held-overwrite``.
+        reason: For one refused, held or unchanged, why; for one accepted
+            over a held version, where the two differ.
         held: For one held, or one unchanged that the target holds under
             another URN, that URN.
         follows: For one refused because it references an artefact the

@@ -2015,6 +2015,39 @@
     "refusal": null,
     "status": 200
   },
+  "held-version-held-draft-resent-replace": {
+    "accepted": [],
+    "refusal": null,
+    "status": 200
+  },
+  "held-version-held-legacy-changed-replace": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_HELD_LEGACY(1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-version-held-legacy-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_HELD_LEGACY(1.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-version-held-zero-changed-replace": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_HELD_ZERO(0.5.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-version-held-zero-held": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_HELD_ZERO(0.5.0)"
+    ],
+    "refusal": null,
+    "status": 200
+  },
   "held-version-higher-append": {
     "accepted": [],
     "refusal": "Can not process submission with action APPEND as it is attempting to REPLACE the structure 'urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_HELD_STABLE(1.0.0)'.  Change action to REPLACE for submission to succeed.",
@@ -2043,6 +2076,11 @@
     "accepted": [
       "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_HELD_REFERRER(1.0.0)"
     ],
+    "refusal": null,
+    "status": 200
+  },
+  "held-version-resent-replace": {
+    "accepted": [],
     "refusal": null,
     "status": 200
   },

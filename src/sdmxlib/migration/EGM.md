@@ -211,7 +211,16 @@ and, for an FMR target, the FMR rules
   `fmr.version-increment` (GH-694); that takes the held artefact with its
   content, and one named by URN alone is not judged against. What
   references a refused version follows it. A draft, a major-0 or a legacy
-  `X.Y` version is neither refused nor counted as held. FMR does not judge
+  `X.Y` version is neither refused nor counted as held. An artefact `held`
+  gives with its content at the URN sent is compared with the one sent as
+  `Applied.written` gives it (`_fmr_resend.py`, GH-716), less the
+  differences `Expected.read_back` predicts and counting the order of
+  items: `unchanged` when it is the one sent; refused as
+  `fmr.held-modified` when a stable version differs; and `accepted` with
+  the rule `fmr.held-overwrite`, the reason naming the first path that
+  differs, when a draft, a major-0 or a legacy version differs, which FMR
+  writes over. An agency scheme and an artefact held by URN alone are not
+  compared. Both rules are catalogued with no finding kind. FMR does not judge
   the versions of one message against each other: under
   `granularity="message"` a version `Applied.expected` refuses for its
   step from another version of the message is judged against the held
@@ -245,9 +254,8 @@ and, for an FMR target, the FMR rules
   (GH-714): it is not refused as `fmr.append-held`, and is judged against
   the stable versions held when it arrives as `_fmr_replace` judges one
   (`fmr.lower-version`, `fmr.version-increment`), and for its maintainer
-  and references as the rest of the load is. One the registry holds is
-  judged no further, as `action="replace"` judges none against the content
-  held. `replace` is refused with an action other than `append`, with
+  and references as the rest of the load is, and against the content held
+  at its URN as `action="replace"` judges one (`_fmr_resend`). `replace` is refused with an action other than `append`, with
   `granularity="message"`, and for a URN the message does not hold
   (`check_replace`, which `FmrRegistry.submit` calls too).
   The three refusal rules are catalogued with no finding kind: they predict
@@ -519,6 +527,11 @@ and, for an FMR target, the FMR rules
   the question asked exactly where FMR refused a version under `APPEND` and
   took it under `REPLACE`, over the recorded `held-version-*` steps, with
   what FMR then served.
+- `tests/unit/migration/test_migration_fmr_resend.py`: each verdict on an
+  artefact the registry holds, under `replace` and in an append's
+  `replace=`; `tests/integration/test_fmr_held_version.py` holds each to
+  FMR's recorded answer for a stable, a draft, a major-0 and a legacy
+  version sent with other content, and for two sent as held.
 - `tests/unit/migration/test_migration_fmr_constraint_code.py`: what `strip`
   takes out, when it is left out, and that it follows a `rewrite`.
 - Run: `just test` and `just check`.
