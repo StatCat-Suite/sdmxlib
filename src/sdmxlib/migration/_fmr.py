@@ -74,6 +74,13 @@ will do before anything is sent:
   with what references it, or kept and refused) and leaves the run. The
   bump moves off a version the registry holds, or one that is not above
   the latest held of its major.
+
+  A held version with the shape of a version sent is the message's own,
+  from an earlier load of it (`_placed`). At the number sent it is asked
+  about by neither rule. Above it, it is where an earlier ``renumber``
+  put the version sent: ``renumber`` lands on it again, and ``bump`` stays
+  on one. A held version of another shape is landed above. The registry is
+  read by the id FMR holds, which is upper-cased.
 - **fmr.related-dimensions** (change, no edit): FMR serves an attribute's
   related dimensions in the DSD's order.
 - **fmr.related-measures** (change, no edit): FMR serves an observation
@@ -448,7 +455,7 @@ def held_versions(held: Iterable[MaintainableArtefact | SdmxUrn[object] | str]) 
     finals: dict[_Identity, list[_Final]] = {}
     for final in stable_shapes(StructureMessage.containing(*content)).values():
         urn = _urn(final.artefact)
-        finals.setdefault((urn.artefact_class, urn.agency, urn.id), []).append(final)
+        finals.setdefault((urn.artefact_class, urn.agency, urn.id.upper()), []).append(final)
     versions: dict[_Identity, set[str]] = {}
     every: dict[_Identity, set[str]] = {}
     for found in listed:
@@ -457,7 +464,7 @@ def held_versions(held: Iterable[MaintainableArtefact | SdmxUrn[object] | str]) 
             continue
         every.setdefault((urn.artefact_class, urn.agency, urn.id.upper()), set()).add(urn.version)
         if stable(urn.version):
-            versions.setdefault((urn.artefact_class, urn.agency, urn.id), set()).add(urn.version)
+            versions.setdefault((urn.artefact_class, urn.agency, urn.id.upper()), set()).add(urn.version)
     return Held(
         {identity: tuple(found) for identity, found in finals.items()},
         {identity: frozenset(found) for identity, found in versions.items()},
@@ -466,6 +473,12 @@ def held_versions(held: Iterable[MaintainableArtefact | SdmxUrn[object] | str]) 
 
 
 type _Identity = tuple[str, str, str]
+
+
+def _as_held(identity: _Identity) -> _Identity:
+    """*identity* as FMR holds it: the id upper-cased."""
+    kind, agency, id_ = identity
+    return kind, agency, id_.upper()
 
 
 def _runs(shaped: Iterable[tuple[MaintainableArtefact, _Shape]], registry: Held) -> dict[_Identity, _Run]:
@@ -498,8 +511,8 @@ def _runs(shaped: Iterable[tuple[MaintainableArtefact, _Shape]], registry: Held)
             tuple(run),
             frozenset(held.get(identity, ())),
             clashing,
-            tuple(final for final in registry.finals.get(identity, ()) if final.version not in sent),
-            registry.versions.get(identity, frozenset()),
+            tuple(final for final in registry.finals.get(_as_held(identity), ()) if final.version not in sent),
+            registry.versions.get(_as_held(identity), frozenset()),
         )
     return runs
 
@@ -511,21 +524,100 @@ def _judged(shaped: Iterable[tuple[MaintainableArtefact, _Shape]], registry: Hel
     about as `fmr.lower-version`. The others are judged in one run with the
     held versions, as `fmr.version-increment`.
     """
-    for run in _runs(shaped, registry).values():
+    for identity, run in _runs(shaped, registry).items():
+        known = {held.version: held for held in registry.finals.get(_as_held(identity), ())}
         above: list[_Final] = []
+        resent: set[str] = set()
         for final in run.finals:
             latest = _latest_held(final.version, run.occupied)
-            if latest is not None and version_key(final.version) < version_key(latest):
+            if _same(final, known.get(final.version)):
+                resent.add(final.version)
+                above.append(final)
+            elif latest is not None and version_key(final.version) < version_key(latest):
                 yield _lower_question(final, latest)
             else:
                 above.append(final)
-        merged = sorted([*run.registry, *above], key=lambda final: version_key(final.version))
         if not above:
             continue
-        fixed = frozenset(final.version for final in run.registry)
-        finding = _increment_run(merged, run.held, fixed=fixed, occupied=run.occupied)
+        placed = _placed(run, above, known, frozenset(resent))
+        finding = _increment_run(placed, run.held)
         if finding is not None:
             yield finding
+
+
+def _same(final: _Final, held: _Final | None) -> bool:
+    """Whether the registry holds *final*'s version with its shape: *held* is what it holds at that version."""
+    return held is not None and held.shape == final.shape
+
+
+@frozen
+class _Placed:
+    """One artefact's run for `_increment_run`, among what the registry holds.
+
+    Attributes:
+        run: The versions the message sends and the registry's other
+            versions, in version order.
+        fixed: The versions of `run` that stay as they are: the registry's,
+            and each one sent that the registry holds with the same shape.
+        occupied: The stable versions the registry holds that a renumbered
+            version lands above.
+        pins: Each version sent, to the held version of its shape that a
+            renumbering moves it to.
+    """
+
+    run: list[_Final]
+    fixed: frozenset[str]
+    occupied: frozenset[str]
+    pins: Mapping[str, str] = field(factory=dict)
+
+    def landed(self) -> dict[str, _Final]:
+        """Each version a renumbering moves a version of `run` to, with the version moved."""
+        moved = zip(self.run, _renumbered(self.run, self.fixed, self.occupied, self.pins), strict=True)
+        return {new: final for final, new in moved if new != final.version}
+
+
+def _placed(run: _Run, above: list[_Final], held: Mapping[str, _Final], resent: frozenset[str]) -> _Placed:
+    """The run of *above*, the versions sent, among the versions the registry holds of the artefact.
+
+    A held version above a version sent, with its shape, is that version as
+    an earlier load of the message renumbered it. A renumbering that moves
+    the version sent lands on it (`_Placed.pins`), and it is left out of the
+    run. Every other held version stays in the run and is landed above.
+
+    Args:
+        run: The artefact's versions.
+        above: The versions sent that FMR judges by their step.
+        held: The versions the registry holds with their content, by version.
+        resent: The versions of *above* the registry holds with the same
+            shape, which stay as they are.
+    """
+
+    def with_pins(pins: Mapping[str, str]) -> _Placed:
+        own = frozenset(pins.values())
+        others = [final for final in run.registry if final.version not in own]
+        merged = sorted([*others, *above], key=lambda final: version_key(final.version))
+        fixed = frozenset(final.version for final in others) | resent
+        return _Placed(merged, fixed, frozenset(run.occupied) - own, pins)
+
+    pins: dict[str, str] = {}
+    for final in above:
+        floor = max([final.version, *pins.values()], key=version_key)
+        later = [
+            version
+            for version, other in held.items()
+            if version not in resent and other.shape == final.shape and version_key(version) > version_key(floor)
+        ]
+        if final.version not in resent and later:
+            pins[final.version] = min(later, key=version_key)
+    # A pin holds only where the renumbering moves its version. Without the others the run changes, so
+    # it is placed once more with the pins that held, and with none when those do not all hold either.
+    for _ in range(2):
+        landed = with_pins(pins).landed()
+        kept = {sent: to for sent, to in pins.items() if to in landed and landed[to].version == sent}
+        if kept == pins:
+            return with_pins(pins)
+        pins = kept
+    return with_pins({})
 
 
 def _latest_held(version: str, occupied: Collection[str]) -> str | None:
@@ -905,7 +997,8 @@ def _referenced(value: object, versions: Mapping[str, str], parts: int) -> str:
     owner = str(urn.owner())
     item = f".{urn.item_id}" if urn.item_id else ""
     version = ".".join(versions.get(owner, urn.version).split("-", 1)[0].split(".")[:parts])
-    return f"{urn.artefact_class}={urn.agency}:{urn.id}({version}){item}"
+    # FMR holds a maintainable id upper-cased, so a reference sent matches the one it serves.
+    return f"{urn.artefact_class}={urn.agency}:{urn.id.upper()}({version}){item}"
 
 
 def _dsd_shape(dsd: DataStructure, versions: Mapping[str, str], parts: int) -> dict[str, str]:
@@ -984,7 +1077,12 @@ def _parts(version: str) -> tuple[int, int, int]:
     return major, minor, patch
 
 
-def _renumbered(run: list[_Final], fixed: Collection[str] = (), occupied: Collection[str] = ()) -> list[str]:
+def _renumbered(
+    run: list[_Final],
+    fixed: Collection[str] = (),
+    occupied: Collection[str] = (),
+    pins: Mapping[str, str] | None = None,
+) -> list[str]:
     """Each version of *run* once every version short of its step moves to it.
 
     A moved version takes the next major, or the next minor, after the one
@@ -993,31 +1091,33 @@ def _renumbered(run: list[_Final], fixed: Collection[str] = (), occupied: Collec
     ``2.0.0``, ``2.1.0``. Versions before the first such change keep their
     numbers, and so does each of the *fixed* versions, which the registry
     holds. A version moved to a major lands above every major of the
-    *occupied* versions.
+    *occupied* versions, and one moved to a minor above the latest of them
+    in its major. A moved version with a pin in *pins* takes the pin: the
+    held version an earlier load gave its content.
     """
     versions = [run[0].version]
-    ceiling = max((int(_major(version)) for version in occupied), default=0)
     for before, after in pairwise(run):
-        if after.version in fixed:
-            versions.append(after.version)
-            continue
-        previous = _parts(versions[-1])
-        step = _step(before, after)
-        if step is not None and step.tier == "major":
-            versions.append(f"{max(previous[0], ceiling) + 1}.0.0")
-            continue
-        if step is not None:
-            # Above the latest version the registry holds in the major: a lower one is not in the run.
-            versions.append(_minor_after(versions[-1]))
-            continue
-        old, new = _parts(before.version), _parts(after.version)
-        if new[0] != old[0]:
-            versions.append(f"{previous[0] + new[0] - old[0]}.{new[1]}.{new[2]}")
-        elif new[1] != old[1]:
-            versions.append(f"{previous[0]}.{previous[1] + new[1] - old[1]}.{new[2]}")
-        else:
-            versions.append(f"{previous[0]}.{previous[1]}.{previous[2] + new[2] - old[2]}")
+        moved = after.version if after.version in fixed else _renumbered_after(versions[-1], before, after, occupied)
+        versions.append(moved if moved == after.version else (pins or {}).get(after.version, moved))
     return versions
+
+
+def _renumbered_after(last: str, before: _Final, after: _Final, occupied: Collection[str]) -> str:
+    """The version *after* takes once *before* is numbered *last*."""
+    previous = _parts(last)
+    step = _step(before, after)
+    if step is not None and step.tier == "major":
+        ceiling = max((int(_major(version)) for version in occupied), default=0)
+        return f"{max(previous[0], ceiling) + 1}.0.0"
+    if step is not None:
+        latest = _latest_held(last, occupied)
+        return _minor_after(last if latest is None else max(last, latest, key=version_key))
+    old, new = _parts(before.version), _parts(after.version)
+    if new[0] != old[0]:
+        return f"{previous[0] + new[0] - old[0]}.{new[1]}.{new[2]}"
+    if new[1] != old[1]:
+        return f"{previous[0]}.{previous[1] + new[1] - old[1]}.{new[2]}"
+    return f"{previous[0]}.{previous[1]}.{previous[2] + new[2] - old[2]}"
 
 
 def _refused_as_sent(run: list[_Final], fixed: Collection[str] = ()) -> list[_Final]:
@@ -1041,17 +1141,14 @@ def _shown(values: list[str]) -> str:
     return ", ".join(values[:3]) + (f" and {len(values) - 3} more" if len(values) > 3 else "")
 
 
-def _increment_run(
-    run: list[_Final], held: Collection[str], *, fixed: Collection[str] = (), occupied: Collection[str] = ()
-) -> Finding | None:
-    """The `fmr.version-increment` finding for *run*, one artefact's final versions in order, or None.
+def _increment_run(placed: _Placed, held: Collection[str]) -> Finding | None:
+    """The `fmr.version-increment` finding for *placed*, one artefact's final versions in order, or None.
 
     Args:
-        run: The final versions, the message's and those the registry holds.
+        placed: The final versions, the message's and those the registry holds.
         held: The versions the message holds as non-final.
-        fixed: The versions of *run* the registry holds, which stay as they are.
-        occupied: Every stable version the registry holds of the artefact.
     """
+    run, fixed = placed.run, placed.fixed
     short = [
         (before, after, step)
         for before, after in pairwise(run)
@@ -1063,7 +1160,7 @@ def _increment_run(
     urn = _urn(first.artefact)
     name = f"{urn.agency}:{urn.id}"
     did = _did(first.artefact, step, first_before.artefact.version)
-    renumbered = _renumbered(run, fixed, occupied)
+    renumbered = _renumbered(run, fixed, placed.occupied, placed.pins)
     moved = [(final, new) for final, new in zip(run, renumbered, strict=True) if new != final.version]
     clashes = sorted(new for _, new in moved if new in held)
     if clashes:
@@ -1189,6 +1286,9 @@ def _fmr_bump(question: Question, runs: Mapping[_Identity, _Run], taken: dict[_I
     sent = {final.version for final in run.finals}
     after = _step(placed, following) if following is not None and following.version in sent else None
     latest = _latest_held(placed.version, run.occupied)
+    if _same(placed, next((held for held in run.registry if held.version == placed.version), None)):
+        # The registry holds the bumped version with this shape: an earlier load of the message put it there.
+        return question
     if latest is not None and version_key(placed.version) <= version_key(latest):
         why = f"FMR holds {latest}, and refuses a stable version of that major that is not above it"
     elif own is not None:

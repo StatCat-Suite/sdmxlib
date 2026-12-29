@@ -28,7 +28,13 @@ and, for an FMR target, the FMR rules
   `omit-earlier`; `fmr.lower-version` (question, `omit` or `keep`) asks
   about a version below the latest held in its major, which is then not
   judged for its step; `fmr_bumps` moves a `bump` off a version the
-  registry holds or one not above the latest of its major;
+  registry holds or one not above the latest of its major. A held version
+  with the shape of a version sent (`_fmr._Shape`, what FMR judges a step
+  by) is the message's own from an earlier load (GH-719): at the number
+  sent neither rule asks about it, and `renumber` and `bump` land on the
+  held version an earlier answer moved that content to, so a message
+  planned again against a registry that holds its own migration asks the
+  same questions with the same moves;
   `fmr.held-version` (question, `replace` or `omit`, none recommended) asks
   about a version the registry does not hold of an artefact it holds at a
   stable version (GH-714). `Plan.settled` and `Plan.remediate` judge with
@@ -514,7 +520,9 @@ and, for an FMR target, the FMR rules
   alone, with `renumber` at the version FMR named, and `fmr.lower-version`
   exactly where FMR refused a `lower-version-*` probe;
   `tests/unit/migration/test_migration_plan_held.py` holds the renumbering
-  and `bump` above held versions.
+  and `bump` above held versions, and `test_migration_plan_held_own.py` a
+  plan made again against a registry that holds the message's own
+  migration.
 - `tests/integration/test_fmr_lower_version.py`: `fmr.lower-version`
   expected exactly where FMR refused a version sent to a registry holding
   others, over the recorded `lower-version-*` steps; and
