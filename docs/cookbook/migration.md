@@ -470,7 +470,7 @@ registry serves it, or its URN:
   is one `held` names by URN alone, since there is nothing to compare
   ([GH-676](https://github.com/StatCat-Suite/sdmxlib/issues/676)).
 - Another version of an artefact held at a stable version is refused as
-  `fmr.append-held`.
+  `fmr.append-held`, unless the load sends it under `replace` (below).
 - An artefact whose maintainer no agency scheme sent declares is refused as
   `fmr.append-agency` when the registry does not declare the agency. A held
   agency scheme in `held` names the agencies the registry declares. Without
@@ -522,6 +522,32 @@ version below the latest held in its major, with `omit` or `keep`: moving
 that version alone does not place it, since a version above the latest held
 is judged against it. `held` lists every version the registry holds of the
 artefacts the message carries, at the registry's own version numbers.
+
+`fmr.held-version` asks about each version the registry does not hold of an
+artefact it holds at a stable version: next month's release of a codelist,
+or a second source's version of one. An append refuses it. Under `replace`
+FMR adds it beside the versions it holds, each of which keeps its content,
+as does every artefact that references one of them. The question takes
+`replace` or `omit`, and the plan recommends neither, since adding a version
+to a registry is its owner's decision; the policy
+`{"fmr.held-version": "replace"}` answers every one. `applied.replaces`
+lists the artefacts answered `replace`. Pass it to `submit` and `expected_for` as
+`replace=`, and each goes under `replace` in its place in the load's order,
+so a new artefact appended after it can reference it
+([GH-714](https://github.com/StatCat-Suite/sdmxlib/issues/714)):
+
+```python
+expected = applied.expected_for(action="append", held=held, replace=applied.replaces)
+report = fmr.submit(applied.message, target=target, action="append", replace=applied.replaces)
+```
+
+A version sent this way is judged as a `replace` judges it: one below the
+latest held in its major is `fmr.lower-version`'s question instead, and one
+short of its step from a held version is `fmr.version-increment`'s. A
+version the registry holds is not asked about. Keep it out of `replace=`:
+under `replace` FMR overwrites a draft it holds, and refuses a stable
+version sent with other content. `replace=` takes `action="append"` and one
+artefact per POST.
 
 Each prediction above is for one artefact per POST, `submit`'s default.
 With `granularity="message"` FMR takes the message whole or refuses it

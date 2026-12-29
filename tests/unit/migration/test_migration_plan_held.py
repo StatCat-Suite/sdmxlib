@@ -26,7 +26,14 @@ def _urn(version: str) -> str:
 
 
 def _plan(*sent: sl.Codelist, held: list[sl.Codelist | str], target: Target = _FMR) -> Plan:
-    return sl.migration.plan(sl.StructureMessage(codelists=list(sent)), target=target, held=held)
+    """The plan of *sent*, each new version of a held artefact answered as sent under replace."""
+    msg = sl.StructureMessage(codelists=list(sent))
+    return sl.migration.plan(msg, target=target, held=held, policy={"fmr.held-version": "replace"})
+
+
+def _version_rules(plan: Plan) -> list[str]:
+    """The rule of each question the version rules ask, which leaves out ``fmr.held-version``'s."""
+    return [question.rule for question in plan.questions if question.rule != "fmr.held-version"]
 
 
 def _question(plan: Plan, rule: str) -> Question:
@@ -53,13 +60,13 @@ def test_a_version_that_adds_to_a_held_one_is_asked_about_and_moves_to_the_next_
 
 def test_a_held_version_named_by_its_urn_alone_is_not_judged_against():
     """Discrimination: the step is read off the held content, which a URN does not carry."""
-    assert _plan(_codes("1.0.1", "ABC"), held=[_urn("1.0.0")]).questions == ()
-    assert _plan(_codes("1.0.1", "ABC"), held=[]).questions == ()
+    assert _version_rules(_plan(_codes("1.0.1", "ABC"), held=[_urn("1.0.0")])) == []
+    assert _version_rules(_plan(_codes("1.0.1", "ABC"), held=[])) == []
 
 
 def test_a_held_version_the_message_sends_again_is_the_messages():
     plan = _plan(_codes("1.0.0", "AB"), _codes("1.1.0", "ABC"), held=[_codes("1.0.0", "ABCD")])
-    assert plan.questions == ()
+    assert _version_rules(plan) == []
 
 
 def test_renumber_moves_a_major_step_above_every_major_the_registry_holds():
@@ -91,7 +98,7 @@ def test_a_version_below_the_latest_held_in_its_major_is_asked_about():
 
 @pytest.mark.parametrize("held", ["2.0.0", "1.0.0-draft", "0.9.0", "1.0"], ids=["major", "draft", "zero", "legacy"])
 def test_a_version_of_another_major_or_one_fmr_does_not_judge_refuses_nothing_as_lower(held: str):
-    assert _plan(_codes("1.0.1", "AB"), held=[_urn(held)]).questions == ()
+    assert _version_rules(_plan(_codes("1.0.1", "AB"), held=[_urn(held)])) == []
 
 
 def test_a_lower_version_is_not_judged_for_its_step_too():

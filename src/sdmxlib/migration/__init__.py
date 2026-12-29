@@ -22,9 +22,10 @@ makes and, for a rule that asks, what each option does. Their code is in
 `migration._versions` (versions),
 `migration._structure` (what the target format cannot carry),
 `migration._hierarchies` (the associations a 2.1 hierarchy needs) and
-`migration._fmr`, `migration._fmr_refusals` and `migration._fmr_stability`
-(what FMR does beyond the XSD, the 3.0 constructs it refuses, and the
-references from a final artefact it refuses, for `Target.fmr("12.5.0")`). A caller adds
+`migration._fmr`, `migration._fmr_refusals`, `migration._fmr_stability` and
+`migration._fmr_held` (what FMR does beyond the XSD, the 3.0 constructs it
+refuses, the references from a final artefact it refuses, and the new
+versions of what it holds, for `Target.fmr("12.5.0")`). A caller adds
 rules of their own with `Target(rules=...)`, such as `omit` and
 `omit_agencies`; `referrers` finds what leaving an artefact out takes with it.
 """

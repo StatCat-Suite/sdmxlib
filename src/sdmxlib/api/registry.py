@@ -39,6 +39,7 @@ from sdmxlib.formats.structure_format import StructureFormat
 from sdmxlib.local._scan import resolve_flow, scan_csv_into, scan_frame_into
 from sdmxlib.local.data_store import DuckDBDataStore, column_types
 from sdmxlib.local.registry import LocalRegistry
+from sdmxlib.migration._applied import check_replace
 from sdmxlib.migration._written import serialized
 from sdmxlib.model._binding import binding
 from sdmxlib.model._drift import validate_binding
@@ -1627,6 +1628,7 @@ class FmrRegistry(RestRegistry):
         action: Literal["replace", "append", "delete"] = "replace",
         granularity: Literal["artefact", "message"] = "artefact",
         only: Collection[SdmxUrn[object] | str] | None = None,
+        replace: Collection[SdmxUrn[object] | str] = (),
     ) -> SubmissionReport:
         """Load *msg*'s structures into the registry, with its verdict on each.
 
@@ -1662,6 +1664,15 @@ class FmrRegistry(RestRegistry):
                 sent can reference one held back, and those sent go in the
                 whole message's `submission_order`. Use it to add a
                 message's new artefacts to a registry that holds the rest.
+            replace: The artefacts an append sends under ``REPLACE``, by
+                URN, each in its place in `submission_order`. FMR refuses
+                every version of an artefact it holds at a stable version
+                under ``APPEND``, and under ``REPLACE`` adds a version it
+                does not hold beside them, changing none. A migration lists
+                the versions chosen for that in `Applied.replaces`. FMR
+                overwrites a draft it holds when one is sent this way. An
+                agency scheme is added to as an append adds to it, whether
+                or not it is named here.
 
         Returns:
             A verdict per artefact sent. A refusal that only follows another
@@ -1673,7 +1684,9 @@ class FmrRegistry(RestRegistry):
         Raises:
             ValidationError: If the message cannot be written for *target*.
             ValueError: If no submission URL is known (`submit_url=`), or
-                *only* names an artefact the message does not hold.
+                *only* or *replace* names an artefact the message does not
+                hold, or *replace* is given with an *action* other than
+                ``"append"`` or with ``granularity="message"``.
 
         Example:
             with sl.FmrRegistry(url, auth=("root", "password")) as fmr:
@@ -1685,14 +1698,24 @@ class FmrRegistry(RestRegistry):
         check_serialisable(msg, version=chosen.version, allow=chosen.allow)
         held = [str(artefact_urn(a)) for a in msg.all_artefacts()]
         wanted = set(held) if only is None else {str(urn) for urn in only}
-        missing = sorted(wanted - set(held))
-        if missing:
-            err = f"only= names {len(missing)} artefact(s) the message does not hold: {', '.join(missing[:3])}"
-            raise ValueError(err)
+        replaced = frozenset(str(urn) for urn in replace)
+        for name, named in (("only", wanted), ("replace", replaced)):
+            missing = sorted(named - set(held))
+            if missing:
+                err = f"{name}= names {len(missing)} artefact(s) the message does not hold: {', '.join(missing[:3])}"
+                raise ValueError(err)
+        check_replace(replaced, action=action, granularity=granularity)
         gone = {drop.urn for drop in dropped(msg, chosen.version)} | (set(held) - wanted)
         try:
             results = self._send(
-                msg, url, chosen, action=action, granularity=granularity, gone=gone, whole=only is None
+                msg,
+                url,
+                chosen,
+                action=action,
+                granularity=granularity,
+                gone=gone,
+                whole=only is None,
+                replace=replaced,
             )
         finally:
             # FMR holds other content now, for the artefacts sent and for an
@@ -1711,11 +1734,13 @@ class FmrRegistry(RestRegistry):
         granularity: Literal["artefact", "message"],
         gone: set[str],
         whole: bool,
+        replace: frozenset[str] = frozenset(),
     ) -> list[SubmissionResult]:
         """Post each artefact of *msg* not in *gone*, for the registry's verdict on each.
 
         With *whole*, one document is *msg* itself unless an agency scheme
-        went ahead of it.
+        went ahead of it. An artefact of *replace* goes under ``replace``
+        whatever *action* is.
         """
         results: list[SubmissionResult] = []
         if action == "append":
@@ -1731,8 +1756,9 @@ class FmrRegistry(RestRegistry):
             results.extend(results_of(response, [str(artefact_urn(a)) for a in kept]))
             return results
         for artefact in submission_order(msg):
-            if str(artefact_urn(artefact)) not in gone:
-                results.extend(self._post(artefact, url, target, action))
+            urn = str(artefact_urn(artefact))
+            if urn not in gone:
+                results.extend(self._post(artefact, url, target, "replace" if urn in replace else action))
         return results
 
     def _post(

@@ -41,6 +41,14 @@ An agency scheme sent is expected accepted, or unchanged when the registry
 declares every agency it sends. An artefact that references a refused one,
 or whose agency a refused scheme declares, follows it.
 
+An artefact the load sends under ``replace`` (`Applied.expected_for`'s
+``replace``, the ``fmr.held-version`` answers) is not refused as
+``fmr.append-held``: FMR adds a version it does not hold beside the ones it
+holds. It is judged as `_fmr_replace` judges a version, against the stable
+versions held when it arrives (``fmr.lower-version``,
+``fmr.version-increment``), and for its maintainer and its references as
+every artefact here is.
+
 Sent as one message (``granularity="message"``), the agency schemes still go
 first, one POST each, and FMR judges the rest together against what it held
 before: versions sent together do not refuse each other, and one refusal
@@ -55,6 +63,7 @@ from typing import TypeIs
 
 import attrs
 
+from sdmxlib.migration import _fmr, _fmr_replace
 from sdmxlib.migration._agencies import ROOT_KEPT
 from sdmxlib.migration._fmr_stability import stable
 from sdmxlib.migration._types import Change, Expected, RuleEntry, Target, registry_change
@@ -150,6 +159,7 @@ def expected(
     only: Collection[str] | None,
     target: Target,
     whole: bool = False,
+    replace: Collection[str] = (),
 ) -> dict[str, Expected]:
     """What FMR is expected to do with each artefact of *message* sent under ``append``, in the order sent.
 
@@ -166,13 +176,16 @@ def expected(
             compared with the held one as `written` gives it.
         whole: Whether the artefacts that are not agency schemes go as one
             message, as ``granularity="message"`` sends them.
+        replace: The URNs sent under ``replace``, one POST each.
     """
     state = _State(
         content={urn.upper(): artefact for urn, artefact in content.items()},
         declares=agency_declarations(message),
         sent={str(artefact_urn(a)) for a in message.all_artefacts()} if only is None else set(only),
         target=target,
+        replace=frozenset(replace),
     )
+    state.read_steps(message)
     for urn in (*held, *content):
         state.hold(SdmxUrn.parse(urn))
     for scheme in content.values():
@@ -193,7 +206,7 @@ def expected(
         elif verdict.verdict == "refused":
             state.refused[urn] = SdmxUrn.parse(urn)
         else:
-            state.hold(SdmxUrn.parse(verdict.held or urn))
+            state.accept(urn, SdmxUrn.parse(verdict.held or urn))
         found[urn] = verdict
     return {**found, **as_one_message(together)}
 
@@ -226,6 +239,7 @@ class _State:
         declares: Mapping[str, str],
         sent: set[str],
         target: Target,
+        replace: frozenset[str] = frozenset(),
     ) -> None:
         #: Every URN held, upper-cased as FMR holds an id. FMR declares SDMX before any load.
         self.known: set[str] = {_agency_urn("SDMX", "SDMX").upper()}
@@ -243,6 +257,13 @@ class _State:
         self.target = target
         #: What each artefact sent names in a reference to it.
         self.sending = [SdmxUrn.parse(urn) for urn in sent]
+        #: The URNs sent under ``replace``.
+        self.replace = replace
+        #: The highest stable version held in each major of each artefact, as ``replace`` judges a version.
+        self.latest: dict[tuple[str, str, str, str], str] = {}
+        #: The stable versions held of each artefact whose content is known, and each sent one's, by URN.
+        self.below: dict[_Family, list[_fmr._Final]] = {}
+        self.shapes: dict[str, _fmr._Final] = {}
         self.hold(AgencyScheme.urn_for(agency="SDMX", id="AGENCIES", version="1.0"))
 
     def hold(self, urn: SdmxUrn[object]) -> None:
@@ -250,6 +271,7 @@ class _State:
         self.known.add(str(urn).upper())
         if urn.item_id is not None:
             return
+        _fmr_replace.hold(self.latest, urn)
         family = _family(urn)
         self.versions.setdefault(family, set()).add(urn.version)
         if not stable(urn.version):
@@ -257,6 +279,21 @@ class _State:
         highest = self.stable.get(family)
         if highest is None or version_key(highest) < version_key(urn.version):
             self.stable[family] = urn.version
+
+    def read_steps(self, message: StructureMessage) -> None:
+        """Read what judges a version sent under ``replace`` for its step: its content, and that of each one held."""
+        if not self.replace:
+            return
+        self.shapes = _fmr.stable_shapes(message)
+        for urn, final in _fmr.stable_shapes(StructureMessage.containing(*self.content.values())).items():
+            self.below.setdefault(_family(SdmxUrn.parse(urn)), []).append(final)
+
+    def accept(self, urn: str, name: SdmxUrn[object]) -> None:
+        """Count the artefact sent as *urn* as held under *name*, with its content when it is a stable version."""
+        self.hold(name)
+        shape = self.shapes.get(urn)
+        if shape is not None:
+            self.below.setdefault(_family(name), []).append(shape)
 
     def judge(self, artefact: MaintainableArtefact, first: Expected) -> Expected:
         """*first*, or what ``append`` makes of it: a refusal, or unchanged."""
@@ -273,10 +310,15 @@ class _State:
         if isinstance(artefact, AgencyScheme):
             return self._scheme(artefact, first)
         name = SdmxUrn.parse(first.held or urn)
-        if str(name).upper() in self.known:
+        if urn in self.replace:
+            refusal = _fmr_replace.lower(first, name, self.latest) or _fmr_replace.short(
+                first, self.shapes.get(urn), self.below.get(_family(name), ())
+            )
+            if refusal is not None:
+                return refusal
+        elif str(name).upper() in self.known:
             return self._resent(artefact, first, self.content.get(str(name).upper()))
-        highest = self.stable.get(_family(name))
-        if highest is not None:
+        elif (highest := self.stable.get(_family(name))) is not None:
             reason = f"FMR holds it at the stable version {highest}, and under append refuses every other version"
             return Expected(urn=urn, verdict="refused", rule=HELD, reason=reason)
         dangling = next((ref for ref in references if not self._resolves(ref, name)), None)

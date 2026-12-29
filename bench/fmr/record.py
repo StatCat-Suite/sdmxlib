@@ -85,6 +85,10 @@ class Fmr:
         """The agency scheme one agency maintains, in one format."""
         return self._client.get(f"/sdmx/v2/structure/agencyscheme/{agency}/AGENCIES/*", headers={"Accept": accept})
 
+    def versions(self, kind: str, agency: str, id_: str, accept: str) -> httpx2.Response:
+        """Every version held of one artefact, in one format."""
+        return self._client.get(f"/sdmx/v2/structure/{kind}/{agency}/{id_}/*", headers={"Accept": accept})
+
     def wipe(self, agencies: list[str]) -> None:
         """Delete what the agencies maintain, until nothing is left (deletes can depend on each other)."""
         for _ in range(5):

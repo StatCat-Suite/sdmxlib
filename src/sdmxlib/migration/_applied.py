@@ -19,6 +19,23 @@ from sdmxlib.model.ref import artefact_urn
 from sdmxlib.model.urn import SdmxUrn
 
 
+def check_replace(replace: Collection[str], *, action: str, granularity: str) -> None:
+    """Refuse *replace* for a load that cannot send some artefacts under another action.
+
+    Raises:
+        ValueError: If *replace* names an artefact and *action* is not
+            ``"append"``, or *granularity* is ``"message"``.
+    """
+    if not replace:
+        return
+    if action != "append":
+        msg = f"replace= names the artefacts an append load sends under replace; action={action!r} takes none"
+        raise ValueError(msg)
+    if granularity == "message":
+        msg = 'replace= sends each artefact under its own action, so it takes granularity="artefact"'
+        raise ValueError(msg)
+
+
 @frozen
 class Applied:
     """The result of `Plan.apply`: the migrated message, and the fate of every artefact.
@@ -35,12 +52,18 @@ class Applied:
         target: The target the message was migrated for. Its format is the
             one `written` writes, and its `Target.registry` is the registry
             the expectations are for.
+        replaces: The URN in `message` of each artefact whose
+            ``fmr.held-version`` question was answered ``replace``: a new
+            version of an artefact the registry holds, which an append load
+            sends under ``replace``. `FmrRegistry.submit` and `expected_for`
+            take it as ``replace=``.
     """
 
     message: StructureMessage
     fates: Mapping[str, Fate] = field(converter=dict)
     expected: Mapping[str, Expected] = field(converter=dict)
     target: Target
+    replaces: tuple[str, ...] = field(default=(), converter=tuple)
     #: `expected` before the refusals for a reference to an artefact the plan left out.
     _resolved: Mapping[str, Expected] | None = field(default=None, alias="resolved", repr=False, eq=False)
     #: `_resolved` before the refusals of a version for its step from another version of `message`.
@@ -130,6 +153,7 @@ class Applied:
         held: Collection[SdmxUrn[object] | str | MaintainableArtefact] = (),
         only: Collection[SdmxUrn[object] | str] | None = None,
         granularity: Literal["artefact", "message"] = "artefact",
+        replace: Collection[SdmxUrn[object] | str] = (),
     ) -> dict[str, Expected]:
         """What the target registry is expected to do with each artefact sent under *action*.
 
@@ -157,6 +181,13 @@ class Applied:
         registry declares every agency it sends: `FmrRegistry.submit` adds
         its agencies to the scheme the registry holds. `Expected.read_back`
         covers what the held scheme keeps (``fmr.append-agencies-kept``).
+
+        An artefact *replace* names goes under ``replace`` in the same load,
+        in its place in the order sent, so ``fmr.append-held`` does not
+        refuse it: FMR adds a version it does not hold beside the versions
+        it holds. It is judged as ``replace`` judges a version against what
+        the registry holds when it arrives, below, and for its maintainer
+        and its references as every artefact of the load is.
 
         Under ``replace`` FMR refuses a stable version lower than the
         highest stable version it holds of the artefact in the same major,
@@ -205,19 +236,27 @@ class Applied:
                 them; None for every one.
             granularity: ``"artefact"``, one POST each in submission order,
                 or ``"message"``, as `FmrRegistry.submit` takes it.
+            replace: The artefacts an append load sends under ``replace``,
+                by URN, as `FmrRegistry.submit` takes them: `replaces`, the
+                ones the plan's ``fmr.held-version`` answers chose.
 
         Returns:
             An `Expected` for each artefact sent, by its URN in `message`, in
             the order sent.
 
         Raises:
-            ValueError: If *only* names an artefact `message` does not hold.
+            ValueError: If *only* or *replace* names an artefact `message`
+                does not hold, or *replace* is given with an *action* other
+                than ``"append"`` or with ``granularity="message"``.
         """
         wanted = None if only is None else {str(urn) for urn in only}
-        missing = sorted((wanted or set()) - set(self.expected))
-        if missing:
-            msg = f"only= names {len(missing)} artefact(s) the message does not hold: {', '.join(missing[:3])}"
-            raise ValueError(msg)
+        replaced = {str(urn) for urn in replace}
+        for name, named in (("only", wanted or set()), ("replace", replaced)):
+            missing = sorted(named - set(self.expected))
+            if missing:
+                msg = f"{name}= names {len(missing)} artefact(s) the message does not hold: {', '.join(missing[:3])}"
+                raise ValueError(msg)
+        check_replace(replaced, action=action, granularity=granularity)
         fmr = self.target.registry is not None and self.target.registry.startswith("fmr-")
         whole = granularity == "message" and fmr
         names = {str(artefact_urn(h) if isinstance(h, MaintainableArtefact) else h) for h in held}
@@ -232,6 +271,7 @@ class Applied:
                 only=wanted,
                 target=self.target,
                 whole=whole,
+                replace=replaced,
             )
         found = {
             str(artefact_urn(artefact)): start[str(artefact_urn(artefact))]

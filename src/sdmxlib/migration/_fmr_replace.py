@@ -102,7 +102,7 @@ def expected(
     """
     latest: dict[_Line, str] = {}
     for urn in held:
-        _hold(latest, SdmxUrn.parse(urn))
+        hold(latest, SdmxUrn.parse(urn))
     sending = _fmr.stable_shapes(message)
     below: dict[_Family, list[_fmr._Final]] = {}
     for urn, final in _fmr.stable_shapes(StructureMessage.containing(*content)).items():
@@ -120,14 +120,14 @@ def expected(
             sent = sending.get(urn)
             verdict = (
                 _following(urn, outbound_refs(artefact), refused)
-                or _lower(first, name, latest)
-                or _short(first, sent, below.get(_family(name), ()))
+                or lower(first, name, latest)
+                or short(first, sent, below.get(_family(name), ()))
                 or first
             )
             if verdict.verdict == "refused":
                 refused[urn] = SdmxUrn.parse(urn)
             elif not whole:
-                _hold(latest, name)
+                hold(latest, name)
                 if sent is not None:
                     below.setdefault(_family(name), []).append(sent)
         found[urn] = verdict
@@ -138,7 +138,7 @@ def _family(urn: SdmxUrn[object]) -> _Family:
     return (urn.artefact_class, urn.agency, urn.id.upper())
 
 
-def _short(first: Expected, sent: _fmr._Final | None, held: Collection[_fmr._Final]) -> Expected | None:
+def short(first: Expected, sent: _fmr._Final | None, held: Collection[_fmr._Final]) -> Expected | None:
     """The refusal of the version *sent* for its step from the highest of the *held* versions below it."""
     if sent is None:
         return None
@@ -156,7 +156,7 @@ def _line(urn: SdmxUrn[object]) -> _Line | None:
     return (urn.artefact_class, urn.agency, urn.id.upper(), urn.version.split(".", 1)[0])
 
 
-def _hold(latest: dict[_Line, str], urn: SdmxUrn[object]) -> None:
+def hold(latest: dict[_Line, str], urn: SdmxUrn[object]) -> None:
     """Count *urn* as held, and as the highest stable version of its major when it is."""
     line = _line(urn)
     if line is None:
@@ -166,7 +166,7 @@ def _hold(latest: dict[_Line, str], urn: SdmxUrn[object]) -> None:
         latest[line] = urn.version
 
 
-def _lower(first: Expected, name: SdmxUrn[object], latest: Mapping[_Line, str]) -> Expected | None:
+def lower(first: Expected, name: SdmxUrn[object], latest: Mapping[_Line, str]) -> Expected | None:
     """The refusal of the artefact FMR holds as *name*, if FMR holds a higher stable version in its major."""
     line = _line(name)
     highest = None if line is None else latest.get(line)
