@@ -47,7 +47,10 @@ An artefact the load sends under ``replace`` (`Applied.expected_for`'s
 holds. It is judged as `_fmr_replace` judges a version, against the stable
 versions held when it arrives (``fmr.lower-version``,
 ``fmr.version-increment``), and for its maintainer and its references as
-every artefact here is.
+every artefact here is. One the registry holds already is compared with the
+held one as `_fmr_resend` compares it: unchanged, refused at a stable
+version (``fmr.held-modified``), or written over a draft
+(``fmr.held-overwrite``).
 
 Sent as one message (``granularity="message"``), the agency schemes still go
 first, one POST each, and FMR judges the rest together against what it held
@@ -59,19 +62,16 @@ refuses every artefact of the message (`as_one_message`).
 # fmr.append-agency; `bench/fmr/registry_rules.py` records both.
 
 from collections.abc import Collection, Mapping
-from typing import TypeIs
 
 import attrs
 
-from sdmxlib.migration import _fmr, _fmr_replace
+from sdmxlib.migration import _fmr, _fmr_replace, _fmr_resend
 from sdmxlib.migration._agencies import ROOT_KEPT
 from sdmxlib.migration._fmr_stability import stable
 from sdmxlib.migration._types import Change, Expected, RuleEntry, Target, registry_change
-from sdmxlib.migration._walk import fields
 from sdmxlib.migration._written import written
 from sdmxlib.model._order import agency_declarations, submission_order
 from sdmxlib.model.base import MaintainableArtefact
-from sdmxlib.model.collections import ItemList, SupportsId
 from sdmxlib.model.diff import diff, parse_path
 from sdmxlib.model.message import StructureMessage
 from sdmxlib.model.organisation import AgencyScheme
@@ -311,11 +311,10 @@ class _State:
             return self._scheme(artefact, first)
         name = SdmxUrn.parse(first.held or urn)
         if urn in self.replace:
-            refusal = _fmr_replace.lower(first, name, self.latest) or _fmr_replace.short(
-                first, self.shapes.get(urn), self.below.get(_family(name), ())
-            )
-            if refusal is not None:
-                return refusal
+            replaced = self._replaced(artefact, first, name)
+            if replaced.verdict in {"refused", "unchanged"}:
+                return replaced
+            first = replaced
         elif str(name).upper() in self.known:
             return self._resent(artefact, first, self.content.get(str(name).upper()))
         elif (highest := self.stable.get(_family(name))) is not None:
@@ -326,6 +325,15 @@ class _State:
             reason = f"it references {dangling}, which the load does not send and the registry does not hold"
             return Expected(urn=urn, verdict="refused", rule=REFERENCE, reason=reason)
         return first
+
+    def _replaced(self, artefact: MaintainableArtefact, first: Expected, name: SdmxUrn[object]) -> Expected:
+        """*first*, or what ``replace`` makes of the artefact FMR holds as *name*, sent under it in this load."""
+        return (
+            _fmr_replace.lower(first, name, self.latest)
+            or _fmr_replace.short(first, self.shapes.get(first.urn), self.below.get(_family(name), ()))
+            or _fmr_resend.resent(artefact, first, self.content.get(str(name).upper()), self.target)
+            or first
+        )
 
     def _resent(self, artefact: MaintainableArtefact, first: Expected, held: MaintainableArtefact | None) -> Expected:
         """The verdict on an artefact the registry holds: unchanged when *held* is the artefact sent."""
@@ -339,8 +347,7 @@ class _State:
         sent = written(artefact, self.target)
         if sent is None:
             return first
-        unpredicted = (path for path in diff(sent, held, ids=True) if not _predicted(path, first))
-        differs = next(unpredicted, None) or _reordered(sent, held)
+        differs = _fmr_resend.differs(sent, held, first)
         if differs is not None:
             reason = f"FMR holds it with other content, at {differs}, and under append refuses that"
             return Expected(urn=first.urn, verdict="refused", rule=HELD, reason=reason)
@@ -410,41 +417,6 @@ class _State:
             "and the registry does not declare it"
         )
         return Expected(urn=urn, verdict="refused", rule=AGENCY, reason=reason)
-
-
-def _predicted(path: str, first: Expected) -> bool:
-    """Whether *first* predicts the difference at *path* between an artefact sent and the registry's copy."""
-    _, where, _ = parse_path(path)
-    # FMR holds a maintainable id upper-cased, which `Expected.held` names.
-    return (where == "id" and first.held is not None) or first.covers(path)
-
-
-def _reordered(sent: MaintainableArtefact, held: MaintainableArtefact) -> str | None:
-    """The first item list *held* has in another order than *sent*, as a path; None when every order agrees.
-
-    `sl.diff` compares an item list by id, and FMR counts the order of a
-    codelist's codes as content.
-    """
-    theirs = _item_order(held)
-    for where, ids in _item_order(sent).items():
-        other = theirs.get(where)
-        if other is not None and ids != other and sorted(ids) == sorted(other):
-            return f"{type(sent).__name__}.{where} (order)"
-    return None
-
-
-def _item_order(artefact: MaintainableArtefact) -> dict[str, list[str]]:
-    """The ids of each item list of *artefact*, at any depth, in order, by its path."""
-    return {
-        f"{path}.{name}".removeprefix("."): value.ids()
-        for path, name, value in fields(artefact, "")
-        if _is_item_list(value)
-    }
-
-
-def _is_item_list(value: object) -> TypeIs[ItemList[SupportsId]]:
-    """`isinstance(value, ItemList)`, with the item type a class check cannot state."""
-    return isinstance(value, ItemList)
 
 
 def _agency_urn(parent: str, agency: str) -> str:

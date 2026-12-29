@@ -51,7 +51,7 @@ def _expected(step: str) -> dict[str, Expected]:
         urn: Expected(urn=urn, verdict="accepted") for urn in (str(sl.artefact_urn(a)) for a in sent.all_artefacts())
     }
     # Each step is one POST, so several versions in it go as one message.
-    return _fmr_replace.expected(sent, accepted, held=_held(step), only=None, whole=True)
+    return _fmr_replace.expected(sent, accepted, held=_held(step), only=None, target=Target.fmr("12.5.0"), whole=True)
 
 
 @pytest.mark.parametrize("step", _PROBES)

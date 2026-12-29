@@ -8,10 +8,12 @@ from typing import Literal
 import pytest
 
 import sdmxlib as sl
-from sdmxlib.migration import Expected, _fmr_replace
+from sdmxlib.migration import Expected, Target, _fmr_replace
 from tests.support.fmr_oracle import recordings
 
 pytestmark = pytest.mark.integration
+
+_TARGET = Target.fmr("12.5.0")
 
 _CASE = recordings("12.5.0") / "registry-rules"
 
@@ -68,7 +70,7 @@ def _judged(step: str, held: list[sl.MaintainableArtefact]) -> list[Expected]:
     sent = _read(step)
     accepted = {urn: Expected(urn=urn, verdict="accepted") for urn in _urns(sent)}
     names = [str(sl.artefact_urn(artefact)) for artefact in held]
-    found = _fmr_replace.expected(sent, accepted, held=names, content=held, only=None, whole=True)
+    found = _fmr_replace.expected(sent, accepted, held=names, content=held, only=None, target=_TARGET, whole=True)
     return [expected for expected in found.values() if expected.verdict == "refused"]
 
 
@@ -126,7 +128,7 @@ def test_held_content_named_by_urn_alone_is_not_judged_against():
     sent = _read(step)
     accepted = {urn: Expected(urn=urn, verdict="accepted") for urn in _urns(sent)}
     names = _urns(_read(f"{step}-held"))
-    found = _fmr_replace.expected(sent, accepted, held=names, only=None)
+    found = _fmr_replace.expected(sent, accepted, held=names, only=None, target=_TARGET)
     assert [expected.verdict for expected in found.values()] == ["accepted"]
     assert _OUTCOMES[step]["refusal"] is not None
 

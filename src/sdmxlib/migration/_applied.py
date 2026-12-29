@@ -197,6 +197,15 @@ class Applied:
         (``fmr.version-increment``), which takes that artefact in *held*
         with its content. What references a refused version follows it.
 
+        An artefact *held* gives with its content at the URN sent is
+        compared with the one sent, as `written` gives it. Held as sent, it
+        is unchanged. A stable version held with other content is refused
+        (``fmr.held-modified``). A draft, a ``0.x`` or a two-part version
+        held with other content is expected accepted, with the rule
+        ``fmr.held-overwrite`` and a reason naming the first field that
+        differs: FMR writes the one sent over the one it holds. An agency
+        scheme is not compared.
+
         `expected` refuses an artefact that references one the plan left
         out. Under either action it is not refused for that when *held*
         names the artefact left out.
@@ -280,7 +289,9 @@ class Applied:
         }
         if fmr:
             content = [h for h in held if isinstance(h, MaintainableArtefact)]
-            found = _fmr_replace.expected(self.message, start, held=names, content=content, only=wanted, whole=whole)
+            found = _fmr_replace.expected(
+                self.message, start, held=names, content=content, only=wanted, target=self.target, whole=whole
+            )
             found.update(self._root_kept(found, [h for h in held if isinstance(h, AgencyScheme)]))
         return _fmr_append.as_one_message(found) if whole else found
 

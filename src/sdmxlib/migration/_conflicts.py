@@ -50,7 +50,9 @@ def conflicts(migrated: StructureMessage, held: StructureMessage) -> tuple[Confl
 
     Returns:
         One `Conflict` per such artefact, in *migrated*'s order. A draft is
-        not one: a draft may be replaced.
+        not one: a draft may be replaced, and
+        `Applied.expected_for(action="replace", held=...)` names each one a
+        load would write over (``fmr.held-overwrite``).
     """
     holdings = {str(artefact_urn(artefact)): artefact for artefact in held.all_artefacts()}
     found: list[Conflict] = []

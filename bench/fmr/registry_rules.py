@@ -2087,7 +2087,7 @@ def _referrer_steps() -> list[tuple[str, bytes]]:
 
 
 #: The codelists the held-version steps load, whose every version is read back after them.
-HELD_VERSION_CODELISTS = ("CL_HELD_STABLE", "CL_HELD_DRAFT")
+HELD_VERSION_CODELISTS = ("CL_HELD_STABLE", "CL_HELD_DRAFT", "CL_HELD_ZERO", "CL_HELD_LEGACY")
 
 
 def held_version_steps() -> list[tuple[str, str, bytes]]:
@@ -2095,8 +2095,10 @@ def held_version_steps() -> list[tuple[str, str, bytes]]:
 
     A registry holding ``1.0.0`` of a codelist is sent versions it does not
     hold under each action, then a new concept scheme that references the
-    one added, then ``1.0.0`` with other content. A registry holding a draft
-    is sent it with other content under each action.
+    one added, then ``1.0.0`` with other content, and as held. A registry
+    holding a draft is sent it with other content under each action, and
+    then as held. One holding a major-0 and one holding a legacy version are
+    sent each with other content under ``REPLACE``.
     """
     append, replace = "APPEND", "REPLACE"
 
@@ -2128,6 +2130,12 @@ def held_version_steps() -> list[tuple[str, str, bytes]]:
         ("held-version-held-draft-held", replace, draft("AB")),
         ("held-version-held-draft-changed-append", append, draft("ABC")),
         ("held-version-held-draft-changed-replace", replace, draft("ABCD")),
+        ("held-version-resent-replace", replace, _sent(stable("1.0.0", "AB"))),
+        ("held-version-held-draft-resent-replace", replace, draft("ABCD")),
+        ("held-version-held-zero-held", replace, _sent(_codelist("0.5.0", "AB", "CL_HELD_ZERO"))),
+        ("held-version-held-zero-changed-replace", replace, _sent(_codelist("0.5.0", "ABC", "CL_HELD_ZERO"))),
+        ("held-version-held-legacy-held", replace, _sent(_codelist("1.0", "AB", "CL_HELD_LEGACY"))),
+        ("held-version-held-legacy-changed-replace", replace, _sent(_codelist("1.0", "ABC", "CL_HELD_LEGACY"))),
     ]
 
 

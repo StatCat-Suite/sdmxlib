@@ -25,6 +25,12 @@ more, against the stable versions it holds of the artefact:
   held artefact's content, so one named by its URN alone is not judged
   against.
 
+A version FMR holds already, given with its content, is compared with the
+one sent (`_fmr_resend`): held as sent it is ``unchanged``; a stable version
+held with other content is refused (**fmr.held-modified**); and a draft, a
+major-0 or a legacy version held with other content is written over
+(**fmr.held-overwrite**, accepted).
+
 An artefact accepted earlier in the load is held when the next one arrives.
 `submission_order` sends the versions of one artefact in ascending order, so
 the versions of one load do not refuse each other as lower. An artefact
@@ -40,10 +46,10 @@ another version of the message.
 
 from collections.abc import Collection, Mapping
 
-from sdmxlib.migration import _fmr
+from sdmxlib.migration import _fmr, _fmr_resend
 from sdmxlib.migration._fmr_stability import stable
 from sdmxlib.migration._omit import LEFT_OUT
-from sdmxlib.migration._types import Expected, RuleEntry
+from sdmxlib.migration._types import Expected, RuleEntry, Target
 from sdmxlib.model._order import submission_order
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.message import StructureMessage
@@ -85,6 +91,7 @@ def expected(
     held: Collection[str],
     content: Collection[MaintainableArtefact] = (),
     only: Collection[str] | None,
+    target: Target,
     whole: bool = False,
 ) -> dict[str, Expected]:
     """What FMR is expected to do with each artefact of *message* sent under ``replace``, in the order sent.
@@ -97,6 +104,8 @@ def expected(
         content: The held artefacts whose content is known, as the registry
             serves them.
         only: The URNs sent; None for every artefact.
+        target: The target the message is written for; an artefact held
+            is compared with the one sent as `written` gives it.
         whole: Whether the artefacts go as one message, as
             ``granularity="message"`` sends them.
     """
@@ -107,6 +116,7 @@ def expected(
     below: dict[_Family, list[_fmr._Final]] = {}
     for urn, final in _fmr.stable_shapes(StructureMessage.containing(*content)).items():
         below.setdefault(_family(SdmxUrn.parse(urn)), []).append(final)
+    holding = {str(artefact_urn(found)).upper(): found for found in content}
     refused: dict[str, SdmxUrn[object]] = {}
     found: dict[str, Expected] = {}
     for artefact in submission_order(message):
@@ -122,6 +132,7 @@ def expected(
                 _following(urn, outbound_refs(artefact), refused)
                 or lower(first, name, latest)
                 or short(first, sent, below.get(_family(name), ()))
+                or _fmr_resend.resent(artefact, first, holding.get(str(name).upper()), target)
                 or first
             )
             if verdict.verdict == "refused":

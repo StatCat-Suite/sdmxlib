@@ -544,10 +544,34 @@ report = fmr.submit(applied.message, target=target, action="append", replace=app
 A version sent this way is judged as a `replace` judges it: one below the
 latest held in its major is `fmr.lower-version`'s question instead, and one
 short of its step from a held version is `fmr.version-increment`'s. A
-version the registry holds is not asked about. Keep it out of `replace=`:
-under `replace` FMR overwrites a draft it holds, and refuses a stable
-version sent with other content. `replace=` takes `action="append"` and one
-artefact per POST.
+version the registry holds is not asked about. `replace=` takes
+`action="append"` and one artefact per POST.
+
+Under `replace`, FMR compares an artefact it holds with the one sent. Give
+`held` the artefacts as the registry serves them, and `expected_for`
+compares each with the one `applied.written(urn)` gives, for
+`action="replace"` and for each artefact in `replace=`
+([GH-716](https://github.com/StatCat-Suite/sdmxlib/issues/716)):
+
+- Held as it is sent, it is `unchanged`.
+- A stable version held with other content is refused as
+  `fmr.held-modified`: FMR does not modify one.
+- A draft, a `0.x` or a two-part version held with other content is
+  `accepted` with the rule `fmr.held-overwrite`: FMR writes the one sent
+  over the one it holds, and reports success. The reason names the first
+  field that differs.
+
+So list what a load would write over before sending it:
+
+```python
+expected = applied.expected_for(action="replace", held=held)
+for urn, found in expected.items():
+    if found.rule == "fmr.held-overwrite":
+        print(urn, found.reason)
+```
+
+A held artefact named by its URN alone has no content to compare, and an
+agency scheme is not compared.
 
 Each prediction above is for one artefact per POST, `submit`'s default.
 With `granularity="message"` FMR takes the message whole or refuses it
