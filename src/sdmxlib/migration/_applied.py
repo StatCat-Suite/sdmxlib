@@ -43,7 +43,9 @@ class Applied:
     Attributes:
         message: The migrated message.
         fates: A `Fate` for each artefact of the source message, in its
-            order, then for each one sdmxlib added, by `Fate.urn`.
+            order, then for each one sdmxlib added, then for each one it
+            would have added had what it references not been left out, by
+            `Fate.urn`.
         expected: What the target registry is expected to do with each
             artefact of `message`, by its URN there, when the whole message
             is loaded under ``replace``, one artefact at a time.
@@ -68,6 +70,8 @@ class Applied:
     _resolved: Mapping[str, Expected] | None = field(default=None, alias="resolved", repr=False, eq=False)
     #: `_resolved` before the refusals of a version for its step from another version of `message`.
     _unjudged: Mapping[str, Expected] | None = field(default=None, alias="unjudged", repr=False, eq=False)
+    #: The URN, as text, of each artefact sdmxlib would have added and left out, which the source did not hold.
+    _unmade: frozenset[str] = field(default=frozenset(), alias="unmade", converter=frozenset, repr=False, eq=False)
     #: Each artefact of `message`, by its URN as text, for `moved`.
     _held: dict[str, object] = field(init=False, repr=False, eq=False)
 
@@ -105,7 +109,7 @@ class Applied:
         parsed = SdmxUrn.parse(urn)
         owner = parsed.owner()
         fate = self.fates.get(str(owner))
-        if fate is None or fate.kind == "added":
+        if fate is None or fate.kind == "added" or fate.urn in self._unmade:
             msg = f"{urn}: the source message did not hold {owner}"
             raise ValueError(msg)
         if fate.new_urn is None:

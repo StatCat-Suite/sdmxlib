@@ -242,7 +242,8 @@ artefact that references it, directly or through another, as `omit` and
 `omit_agencies` do: FMR refuses a reference to an artefact it does not hold.
 A dataflow of a data structure left out goes with it, and so does a
 categorisation of that dataflow; each one's fate gives the reference as its
-reason. The `omit` of `format.loss` and of the `version.` rules leaves
+reason. A `HierarchyAssociation` sdmxlib would add for that data structure
+is not added, and its fate is `omitted` with the same reason. The `omit` of `format.loss` and of the `version.` rules leaves
 references naming the artefact, for a target that holds it already. On an FMR
 target `expected` gives each such referrer as refused, naming the artefact in
 `follows`, and `expected_for(held=...)` lifts that when the registry holds it
@@ -283,7 +284,8 @@ schemes with no version. An open question refuses to apply unless
 `applied.fates` says what happened to each artefact, by URN. A source
 artefact is `migrated`, with its URN in the result after every move, or
 `omitted`, with the rule and the reason. An artefact sdmxlib added, such as
-an agency scheme, is `added`. Each fate lists the changes and the answered
+an agency scheme, is `added`; one it left out with an artefact it references
+is `omitted`. Each fate lists the changes and the answered
 questions behind it.
 
 `applied.moves` maps each source URN that changed to its new one. A data

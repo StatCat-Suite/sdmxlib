@@ -74,7 +74,11 @@ and, for an FMR target, the FMR rules
   an artefact that follows another out, by `Omit.referrers`, has that
   finding's rule and the reference as its reason)
   or `added`, and lists the change keys (`rule@urn`) and answered questions
-  behind it: those about the artefact and those with an edit of it.
+  behind it: those about the artefact and those with an edit of it. An
+  artefact sdmxlib would have added that references one left out with its
+  referrers, such as the `HierarchyAssociation` of a data structure left
+  out, is not added (GH-724): its fate comes last and is `omitted`, with
+  the rule and reference a source artefact that follows another out has.
   `Applied.moves` maps each migrated source URN that changed to its new one.
   `Applied.moved(urn)` resolves any source URN, an artefact's or an item's,
   through its owner's fate: the item id under the owner's new URN, None when
@@ -97,9 +101,10 @@ and, for an FMR target, the FMR rules
   (`attributes[VAR].children[VAR_NOTES]`, GH-684), so each change FMR made to the recorded loads is covered
   and each prediction covers one
   (`tests/integration/test_fmr_target.py`).
-  Invariant: the source URNs are exactly the `migrated` and `omitted` fates,
-  and the result's URNs exactly the `new_urn`s of the `migrated` and `added`
-  ones (`tests/unit/migration/test_migration_fates.py`).
+  Invariant: the `migrated` and `omitted` fates are exactly the source URNs
+  and the added artefacts left out, and the result's URNs exactly the
+  `new_urn`s of the `migrated` and `added` ones
+  (`tests/unit/migration/test_migration_fates.py`).
 - `Target(version, allow=frozenset(), registry=None, rules=(),
   stated_defaults=frozenset())` (`_types.py`): `version` is `"3.0"`, `"3.1"`
   or `"json"`; `allow` holds the `Deviation`s the result may carry;
@@ -140,8 +145,10 @@ and, for an FMR target, the FMR rules
   `Change` or `Option` does when applied. `Omit.by` names the same artefact
   at another version, which references to the left-out one name instead.
   `Omit.referrers` leaves out each artefact that references the left-out
-  one, directly or through another (`_omit.referrers`); every `fmr.` option
-  that leaves an artefact out sets it, and `plan` still asks about those
+  one, directly or through another (`_omit.referrers`), an artefact an
+  `Add` would put in the result included; every `fmr.` option
+  that leaves an artefact out sets it, as `omit`'s and `omit_agencies`'
+  changes do, and `plan` still asks about those
   referrers, whose questions `Plan.settled` settles when the answers leave
   them out. On an FMR target `Applied.expected` refuses each artefact that
   references one left out without it (`_omit.unresolved`), and
@@ -394,7 +401,8 @@ and, for an FMR target, the FMR rules
   planned twice asks the same keys, and an answer recorded once applies again.
 - `apply` makes its edits in one order: omit, add, set fields, run transforms, then move
   identities with `sl.rewrite`. An `Add` of an artefact an `Omit` leaves out
-  is not made. Equal `Add`s of one URN make one artefact, as when two DSDs
+  is not made, and neither is an `Add` of an artefact the source lacks that
+  references one left out with its referrers (`_plan._unmade`). Equal `Add`s of one URN make one artefact, as when two DSDs
   remodelled over one concept scheme each add its codelist; two that differ
   are refused, naming both findings. Moves of one artefact compose part by part, so
   `fmr.id-case`'s rename and the version rule's `1.0.0` make one move;
@@ -475,8 +483,10 @@ and, for an FMR target, the FMR rules
   (`tests/integration/fmr/12.5.0/registry-rules/`).
 - `tests/unit/migration/test_migration_rules.py`, `test_migration_hierarchies.py` and
   `test_migration_measure_dimension.py`: caller rules and `omit_agencies`,
-  the hierarchy associations, and both MeasureDimension remodels written
-  and XSD-valid.
+  the hierarchy associations, an association left out with the data
+  structure or hierarchy it references and kept when the data structure is
+  left out without its referrers, and both MeasureDimension remodels
+  written and XSD-valid.
 - `tests/unit/migration/test_migration_expected.py` and
   `tests/integration/test_fmr_expected.py`: each verdict, `follows`,
   `held` and `read_back`, and the verdicts held against FMR 12.5.0's recorded

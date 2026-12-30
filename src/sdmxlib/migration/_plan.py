@@ -205,7 +205,9 @@ class Plan:
         sourced = [(source.key, edit) for source in sources for edit in source.edits]
         edits = [edit for _, edit in sourced]
         omitted, follows = _left_out(self._msg, edits)
-        adds = _distinct_adds(sourced, omitted)
+        distinct = _distinct_adds(sourced, omitted)
+        unmade = _unmade(self._msg, distinct, edits, follows)
+        adds = [add for add in distinct if str(add.urn) not in unmade]
         kept = _with_added(_without(self._msg, omitted), [add.artefact for add in adds])
         fields: dict[str, dict[str, object]] = {}
         for edit in edits:
@@ -217,7 +219,7 @@ class Plan:
                 transforms.setdefault(str(edit.urn), []).append(edit.name)
         updated = _with_transforms(_with_fields(kept, fields), transforms)
         moves = _composed([edit for edit in edits if isinstance(edit, Move) and str(edit.old) not in omitted])
-        for add in (edit for edit in edits if isinstance(edit, Add)):
+        for add in (edit for edit in edits if isinstance(edit, Add) and str(edit.urn) not in unmade):
             source = add.versioned_as
             if source is not None and source in moves and add.urn not in moves:
                 moves[add.urn] = attrs.evolve(add.urn, version=moves[source].version)
@@ -236,7 +238,7 @@ class Plan:
                     wording,
                 )
         check_serialisable(migrated, version=self.target.version, allow=self.target.allow)
-        fates = _fates(self._msg, sources, omitted, adds, moves, follows)
+        fates = _fates(self._msg, sources, omitted, adds, moves, follows, unmade)
         resolved = self._expected(migrated, fates, given, settled)
         return Applied(
             message=migrated,
@@ -245,6 +247,7 @@ class Plan:
             expected=_omit.unresolved(migrated, resolved, omitted) if _is_fmr(self.target) else resolved,
             target=self.target,
             resolved=resolved if _is_fmr(self.target) else None,
+            unmade=unmade,
             # FMR judges a version's step against the versions it held before the message.
             unjudged=self._expected(migrated, fates, given, settled, unjudged={"fmr.version-increment"})
             if _is_fmr(self.target)
@@ -626,13 +629,15 @@ def _fates(
     adds: Sequence[Add],
     moves: Mapping[SdmxUrn[object], SdmxUrn[object]],
     follows: Mapping[str, str],
+    unmade: Mapping[str, str],
 ) -> dict[str, Fate]:
-    """A `Fate` for each artefact of *msg*, then for each of *adds* it did not hold.
+    """A `Fate` for each artefact of *msg*, then for each of *adds* it did not hold, then for each of *unmade*.
 
     The findings behind an artefact are those about it (`Change.urn`,
     `Question.urn`) and those with an edit of it. An artefact of *follows*,
     left out for the artefact it references there, has the finding that left
-    that one out behind it too, and gives the reference as its reason.
+    that one out behind it too, and gives the reference as its reason. So
+    does an added artefact of *unmade*, which is omitted.
     """
     behind: dict[str, list[_Source]] = {}
     for source in sources:
@@ -657,6 +662,12 @@ def _fates(
         if text not in fates:
             found = behind.get(text, [])
             fates[text] = _fate(text, "added", str(moves.get(add.urn, add.urn)), found, _by(found, Add, text))
+    through = {**follows, **unmade}
+    for text, referenced in unmade.items():
+        found = behind.get(text, [])
+        root = _root(behind, through, text)
+        by = attrs.evolve(root, reason=f"it references {referenced}, which is left out") if root is not None else None
+        fates[text] = _fate(text, "omitted", None, [*found, *([root] if root is not None else [])], by)
     return fates
 
 
@@ -862,6 +873,25 @@ def _left_out(msg: StructureMessage, edits: Iterable[Edit]) -> tuple[frozenset[s
     listed = list(edits)
     follows = _following(msg, listed)
     return frozenset(str(edit.urn) for edit in listed if isinstance(edit, Omit)) | frozenset(follows), follows
+
+
+def _unmade(
+    msg: StructureMessage, adds: Sequence[Add], edits: Iterable[Edit], follows: Mapping[str, str]
+) -> dict[str, str]:
+    """Each of *adds* that references an artefact left out with its referrers, to the URN it references.
+
+    An added artefact *msg* does not hold, such as a `HierarchyAssociation`,
+    is a referrer no rule could ask about, so it goes with what it
+    references: an artefact an `Omit` with `Omit.referrers` names, one of
+    *follows*, or another added artefact that goes. An `Add` that replaces an
+    artefact of *msg* is made or left out as that artefact is.
+    """
+    held = {str(artefact_urn(artefact)) for artefact in msg.all_artefacts()}
+    new = [add.artefact for add in adds if str(add.urn) not in held]
+    gone = [str(edit.urn) for edit in edits if isinstance(edit, Omit) and edit.referrers]
+    if not new or not gone:
+        return {}
+    return _omit.referrers(_with_added(StructureMessage(), new), dict.fromkeys([*gone, *follows]))
 
 
 def _redirect(moves: dict[SdmxUrn[object], SdmxUrn[object]], edits: Iterable[Edit]) -> None:

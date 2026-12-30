@@ -4,7 +4,7 @@ import attrs
 import pytest
 
 import sdmxlib as sl
-from sdmxlib.migration import Plan, Target
+from sdmxlib.migration import Change, Fate, Omit, Plan, Rule, RuleEntry, Target, omit
 from tests.support import repo
 from tests.support.roundtrip import structure_schema
 from tests.support.xsd import assert_valid_sdmx_ml
@@ -125,3 +125,101 @@ def test_the_association_of_a_draft_dsd_is_a_draft():
     (association,) = plan.apply().message.hierarchy_associations
     (dsd,) = plan.apply().message.data_structures
     assert (association.version, dsd.version) == ("1.0.0-draft", "1.0.0-draft")
+
+
+_ASSOCIATION = "urn:sdmx:org.sdmx.infomodel.codelist.HierarchyAssociation=TEST:HCL_GEO@{}@REF_AREA(1.0)"
+
+
+def _omitting_with_referrers(urn: str) -> Rule:
+    """A caller's rule leaving *urn* out by one `Omit` that takes its referrers, as the ``fmr.`` options do."""
+    entry = RuleEntry(id="test.omitted", title="t", explanation="e", produces=("change",), source="caller")
+    change = Change(
+        rule="test.omitted",
+        urn=urn,
+        path="",
+        before=None,
+        after=None,
+        reason="held back",
+        edits=(Omit(urn=sl.SdmxUrn.parse(urn), referrers=True),),
+    )
+    return Rule(find=lambda _msg: iter([change]), catalogue=[entry])
+
+
+def test_an_association_added_for_a_dsd_left_out_is_left_out_with_it():
+    msg = _with(_dsd("DSD", "REF_AREA"), _dsd("KEPT", "REF_AREA"))
+    (dsd, _kept) = msg.data_structures
+    (hierarchy,) = msg.hierarchies
+    target = Target(version="3.0", rules=[omit(str(dsd.urn), reason="held back")])
+    applied = sl.migration.plan(msg, target=target, policy={**_POLICY, "hierarchy.association": "each"}).apply()
+    # The association of the DSD that stays is still made.
+    assert [str(a.urn).rsplit("=", 1)[1] for a in applied.message.hierarchy_associations] == [
+        "TEST:HCL_GEO@KEPT@REF_AREA(1.0.0)"
+    ]
+    question = f"hierarchy.association@{hierarchy.urn}"
+    assert applied.fates[_ASSOCIATION.format("DSD")] == Fate(
+        urn=_ASSOCIATION.format("DSD"),
+        kind="omitted",
+        new_urn=None,
+        rule="artefact.omitted",
+        reason=f"it references {dsd.urn}, which is left out",
+        changes=(f"artefact.omitted@{dsd.urn}",),
+        answers={question: "each"},
+    )
+    assert applied.fates[_ASSOCIATION.format("KEPT")].kind == "added"
+    assert set(applied.expected) == {str(a.urn) for a in applied.message.all_artefacts()}
+
+
+def test_an_association_follows_a_dsd_that_follows_its_codelist_out():
+    other = sl.Codelist(
+        id="CL_OTHER", maintainer="TEST", version="1.0", name={"en": "o"}, codes=[sl.Code(id="A", name={"en": "a"})]
+    )
+    dsd = _dsd("DSD", "REF_AREA")
+    counterpart = sl.Dimension(
+        id="COUNTERPART", concept=_concepts().ref_to("COUNTERPART"), local_representation=sl.Ref.to(other)
+    )
+    dsd = attrs.evolve(dsd, dimensions=[*dsd.dimensions, counterpart])
+    msg = _with(dsd)
+    msg = attrs.evolve(msg, header=msg.header, codelists=[*msg.codelists, other])
+    target = Target(version="3.0", rules=[_omitting_with_referrers(str(other.urn))])
+    applied = sl.migration.plan(msg, target=target, policy=_POLICY).apply()
+    assert list(applied.message.hierarchy_associations) == []
+    assert list(applied.message.data_structures) == []
+    # The hierarchy stays: only what references the codelist left out goes.
+    assert len(applied.message.hierarchies) == 1
+    fate = applied.fates[_ASSOCIATION.format("DSD")]
+    assert (fate.kind, fate.new_urn, fate.rule) == ("omitted", None, "test.omitted")
+    assert fate.reason == f"it references {dsd.urn}, which is left out"
+
+
+def test_an_association_follows_its_hierarchy_out():
+    msg = _with(_dsd("DSD", "REF_AREA"))
+    (hierarchy,) = msg.hierarchies
+    (codelist,) = msg.codelists
+    # Leaving the codelist out takes the hierarchy and the DSD; the association references both.
+    target = Target(version="3.0", rules=[_omitting_with_referrers(str(codelist.urn))])
+    applied = sl.migration.plan(msg, target=target, policy=_POLICY).apply()
+    assert list(applied.message.hierarchy_associations) == []
+    fate = applied.fates[_ASSOCIATION.format("DSD")]
+    assert (fate.kind, fate.rule) == ("omitted", "test.omitted")
+    assert fate.reason == f"it references {hierarchy.urn}, which is left out"
+
+
+def test_an_association_stays_when_its_dsd_is_left_out_without_its_referrers():
+    """Discrimination: ``version.non-final``'s ``omit`` leaves references naming the DSD, for a target that holds it."""
+    msg = _with(_dsd("DSD", "REF_AREA"))
+    (dsd,) = msg.data_structures
+    applied = sl.migration.plan(msg, target=_TARGET, policy=_POLICY).apply({f"version.non-final@{dsd.urn}": "omit"})
+    assert list(applied.message.data_structures) == []
+    assert [str(a.urn) for a in applied.message.hierarchy_associations] == [_ASSOCIATION.format("DSD")]
+    assert applied.fates[_ASSOCIATION.format("DSD")].kind == "added"
+
+
+def test_moved_refuses_an_association_left_out_as_one_the_source_did_not_hold():
+    msg = _with(_dsd("DSD", "REF_AREA"))
+    (dsd,) = msg.data_structures
+    target = Target(version="3.0", rules=[omit(str(dsd.urn), reason="held back")])
+    applied = sl.migration.plan(msg, target=target, policy=_POLICY).apply()
+    assert applied.fates[_ASSOCIATION.format("DSD")].kind == "omitted"
+    with pytest.raises(ValueError, match="the source message did not hold"):
+        applied.moved(_ASSOCIATION.format("DSD"))
+    assert applied.moved(str(dsd.urn)) is None
