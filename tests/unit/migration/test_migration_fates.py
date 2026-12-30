@@ -1,9 +1,11 @@
 """`Plan.apply` reports what it did with each artefact, and the old to new URN map."""
 
+import attrs
 import pytest
 
 import sdmxlib as sl
 from sdmxlib.migration import Applied, Fate, Target, omit, plan
+from tests.support import repo
 
 pytestmark = pytest.mark.unit
 
@@ -133,20 +135,48 @@ def _applied() -> list[tuple[sl.StructureMessage, Applied]]:
         dataflows=msg.dataflows,
     )
     leave_out = Target(version="3.0", rules=[omit(str(codelist.urn), reason="held back")])
+    bound = _bound()
+    no_dsd = Target(version="3.0", rules=[omit(str(bound.data_structures[0].urn), reason="held back")])
     return [
         (msg, plan(msg, target=_3_0).apply(partial=True)),
         (msg, plan(msg, target=_3_0, policy=final).apply()),
         (msg, plan(msg, target=leave_out, policy=final).apply()),
         (with_sub, plan(with_sub, target=leave_out, policy=final, agency_names=names).apply()),
+        (bound, plan(bound, target=no_dsd, policy=final).apply()),
     ]
 
 
-@pytest.mark.parametrize("index", range(4))
+#: The association `_bound`'s hierarchy would get, which goes with the DSD the last scenario leaves out.
+_UNMADE = "urn:sdmx:org.sdmx.infomodel.codelist.HierarchyAssociation=TEST:HCL_GEO@DSD@REF_AREA(1.0)"
+
+#: For each scenario of `_applied`, the artefacts sdmxlib would have added and left out.
+_LEFT_OUT_ADDS: tuple[set[str], ...] = (set(), set(), set(), set(), {_UNMADE})
+
+
+def _bound() -> sl.StructureMessage:
+    """with_hierarchy.xml's HCL and codelist, with a DSD whose one dimension that codelist enumerates."""
+    msg = sl.read(repo.ROOT / "tests" / "fixtures" / "sdmx_ml21" / "with_hierarchy.xml")
+    assert isinstance(msg, sl.StructureMessage)
+    concepts = sl.ConceptScheme(
+        id="CS",
+        maintainer="TEST",
+        version="1.0",
+        name={"en": "cs"},
+        concepts=[sl.Concept(id="REF_AREA", name={"en": "a"})],
+    )
+    dimension = sl.Dimension(
+        id="REF_AREA", concept=concepts.ref_to("REF_AREA"), local_representation=sl.Ref.to(msg.codelists[0])
+    )
+    dsd = sl.DataStructure(id="DSD", maintainer="TEST", version="1.0", name={"en": "d"}, dimensions=[dimension])
+    return attrs.evolve(msg, header=msg.header, concept_schemes=[concepts], data_structures=[dsd])
+
+
+@pytest.mark.parametrize("index", range(5))
 def test_the_fates_account_for_every_source_artefact_and_every_artefact_in_the_result(index: int):
     msg, applied = _applied()[index]
     source = {str(a.urn) for a in msg.all_artefacts()}
     kept = {f.new_urn for f in applied.fates.values() if f.kind != "omitted"}
-    assert {f.urn for f in applied.fates.values() if f.kind != "added"} == source
+    assert {f.urn for f in applied.fates.values() if f.kind != "added"} == source | _LEFT_OUT_ADDS[index]
     assert {str(a.urn) for a in applied.message.all_artefacts()} == kept
 
 
@@ -156,7 +186,7 @@ def test_the_scenarios_reach_every_kind_of_fate():
     assert kinds == {"migrated", "omitted", "added"}
 
 
-@pytest.mark.parametrize("index", range(4))
+@pytest.mark.parametrize("index", range(5))
 def test_the_expectations_are_exactly_the_artefacts_in_the_result(index: int):
     _msg, applied = _applied()[index]
     assert set(applied.expected) == {str(a.urn) for a in applied.message.all_artefacts()}

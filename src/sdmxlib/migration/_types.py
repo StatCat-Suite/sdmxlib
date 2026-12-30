@@ -56,6 +56,7 @@ class Omit:
             naming `urn`.
         referrers: Leave out each artefact that references `urn` too,
             directly or through another, so the result never names `urn`.
+            An artefact an `Add` would put in the result is one of them.
     """
 
     urn: SdmxUrn[object]
@@ -244,7 +245,9 @@ class Fate:
             sdmxlib added, as added, as text.
         kind: ``"migrated"`` (in the result, perhaps under a new URN),
             ``"omitted"`` (left out) or ``"added"`` (in the result, and not in
-            the source).
+            the source). An artefact sdmxlib would have added is ``"omitted"``
+            when it references an artefact left out with its referrers, such
+            as the `HierarchyAssociation` of a data structure left out.
         new_urn: Its URN in the result, every move composed; the same as
             *urn* when it did not move. None when omitted.
         rule: For one omitted or added, the rule that left it out or added

@@ -144,5 +144,12 @@ def omitted(msg: StructureMessage, why: Mapping[str, str], rule: str) -> Iterato
         else:
             continue
         yield Change(
-            rule=rule, urn=urn, path="", before=None, after=None, reason=because, edits=(Omit(urn=SdmxUrn.parse(urn)),)
+            rule=rule,
+            urn=urn,
+            path="",
+            before=None,
+            after=None,
+            reason=because,
+            # Each referrer in *msg* has its own change. `referrers` takes the ones `Plan.apply` adds.
+            edits=(Omit(urn=SdmxUrn.parse(urn), referrers=True),),
         )
