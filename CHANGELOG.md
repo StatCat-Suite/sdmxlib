@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.108.1] - 2026-12-30
+
+### Bug Fixes
+
+- **migration**: Leave out an added HierarchyAssociation with the artefact it references (GH-724)
+
 ## [0.108.0] - 2026-12-29
 
 ### Bug Fixes
