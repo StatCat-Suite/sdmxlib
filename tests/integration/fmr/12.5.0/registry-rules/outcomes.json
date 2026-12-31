@@ -506,6 +506,100 @@
     "refusal": null,
     "status": 200
   },
+  "combined-apart-1": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_COMB_APART_X(1.0.0)"
+    ],
+    "action": "REPLACE",
+    "refusal": null,
+    "status": 200
+  },
+  "combined-apart-2": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_COMB_APART_Y(1.7.0)"
+    ],
+    "action": "REPLACE",
+    "refusal": null,
+    "status": 200
+  },
+  "combined-apart-3": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_COMB_APART_X(1.1.0)"
+    ],
+    "action": "REPLACE",
+    "refusal": null,
+    "status": 200
+  },
+  "combined-apart-4": {
+    "accepted": [],
+    "action": "REPLACE",
+    "refusal": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_COMB_APART_Y(1.6.0): Version '1.6.0' is lower then the latest version '1.7.0' for this the major release",
+    "status": 400
+  },
+  "combined-append-1": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_COMB_APPEND_X(1.0.0)"
+    ],
+    "action": "APPEND",
+    "refusal": null,
+    "status": 200
+  },
+  "combined-append-2": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_COMB_APPEND_X(1.1.0)"
+    ],
+    "action": "REPLACE",
+    "refusal": null,
+    "status": 200
+  },
+  "combined-append-3": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_COMB_APPEND_Y(1.6.0)"
+    ],
+    "action": "APPEND",
+    "refusal": null,
+    "status": 200
+  },
+  "combined-append-4": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_COMB_APPEND_Y(1.7.0)"
+    ],
+    "action": "REPLACE",
+    "refusal": null,
+    "status": 200
+  },
+  "combined-replace-1": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_COMB_REPLACE_X(1.0.0)"
+    ],
+    "action": "REPLACE",
+    "refusal": null,
+    "status": 200
+  },
+  "combined-replace-2": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_COMB_REPLACE_X(1.1.0)"
+    ],
+    "action": "REPLACE",
+    "refusal": null,
+    "status": 200
+  },
+  "combined-replace-3": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_COMB_REPLACE_Y(1.6.0)"
+    ],
+    "action": "REPLACE",
+    "refusal": null,
+    "status": 200
+  },
+  "combined-replace-4": {
+    "accepted": [
+      "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=AG:CL_COMB_REPLACE_Y(1.7.0)"
+    ],
+    "action": "REPLACE",
+    "refusal": null,
+    "status": 200
+  },
   "concept-codelist-1.0.0": {
     "accepted": [
       "urn:sdmx:org.sdmx.infomodel.conceptscheme.ConceptScheme=AG:CS_CODELIST(1.0.0)"

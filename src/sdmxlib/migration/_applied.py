@@ -265,68 +265,19 @@ class Applied:
                 does not hold, or *replace* is given with an *action* other
                 than ``"append"`` or with ``granularity="message"``.
         """
-        wanted = None if only is None else {str(urn) for urn in only}
-        replaced = {str(urn) for urn in replace}
-        for name, named in (("only", wanted or set()), ("replace", replaced)):
-            missing = sorted(named - set(self.expected))
-            if missing:
-                msg = f"{name}= names {len(missing)} artefact(s) the message does not hold: {', '.join(missing[:3])}"
-                raise ValueError(msg)
-        check_replace(replaced, action=action, granularity=granularity)
-        fmr = self.target.registry is not None and self.target.registry.startswith("fmr-")
-        whole = granularity == "message" and fmr
-        names = {str(artefact_urn(h) if isinstance(h, MaintainableArtefact) else h) for h in held}
-        start = self._unresolved(names, one_message=whole and action == "replace")
-        if action == "append" and fmr:
-            content = {str(artefact_urn(found)): found for found in held if isinstance(found, MaintainableArtefact)}
-            return _fmr_append.expected(
-                self.message,
-                start,
-                held={str(found) for found in held if not isinstance(found, MaintainableArtefact)},
-                content=content,
-                only=wanted,
-                target=self.target,
-                whole=whole,
-                replace=replaced,
-            )
-        found = {
-            str(artefact_urn(artefact)): start[str(artefact_urn(artefact))]
-            for artefact in submission_order(self.message)
-            if wanted is None or str(artefact_urn(artefact)) in wanted
-        }
-        if fmr:
-            content = [h for h in held if isinstance(h, MaintainableArtefact)]
-            found = _fmr_replace.expected(
-                self.message, start, held=names, content=content, only=wanted, target=self.target, whole=whole
-            )
-            found.update(self._root_kept(found, [h for h in held if isinstance(h, AgencyScheme)]))
-        return _fmr_append.as_one_message(found) if whole else found
-
-    def _unresolved(self, held: Collection[str], *, one_message: bool) -> Mapping[str, Expected]:
-        """`expected`, less the refusals for a reference to an artefact the plan left out that *held* names.
-
-        Sent as *one_message* under ``replace``, it is also less the refusals
-        of a version for its step from another version of `message`, and of
-        what references such a version: FMR judges a step against the
-        versions it held before the message.
-        """
-        base = self._unjudged if one_message else self._resolved
-        gone = {fate.urn for fate in self.fates.values() if fate.kind == "omitted"}
-        if base is None or not (one_message or gone & set(held)):
-            return self.expected
-        return _omit.unresolved(self.message, base, gone - set(held))
-
-    def _root_kept(self, found: Mapping[str, Expected], held: Collection[AgencyScheme]) -> dict[str, Expected]:
-        """Each ``SDMX:AGENCIES`` of *found*, expecting the agencies the *held* one declares to be kept."""
-        by_urn = {str(artefact_urn(scheme)): scheme for scheme in held}
-        changed: dict[str, Expected] = {}
-        for urn, expected in found.items():
-            sent, registry = self._held.get(urn), by_urn.get(urn)
-            if isinstance(sent, AgencyScheme) and registry is not None and expected.verdict != "refused":
-                others = [change for change in expected.read_back if change.rule != ROOT_KEPT]
-                kept = root_agencies_kept(sent, registry.agencies.ids())
-                changed[urn] = attrs.evolve(expected, read_back=(*others, *kept))
-        return changed
+        return expected_for(
+            self.message,
+            self.expected,
+            resolved=self._resolved,
+            unjudged=self._unjudged,
+            gone={fate.urn for fate in self.fates.values() if fate.kind == "omitted"},
+            target=self.target,
+            action=action,
+            held=held,
+            only=only,
+            granularity=granularity,
+            replace=replace,
+        )
 
     @property
     def moves(self) -> dict[str, str]:
@@ -341,3 +292,105 @@ class Applied:
             for fate in self.fates.values()
             if fate.kind == "migrated" and fate.new_urn is not None and fate.new_urn != fate.urn
         }
+
+
+def expected_for(
+    message: StructureMessage,
+    expected: Mapping[str, Expected],
+    *,
+    resolved: Mapping[str, Expected] | None,
+    unjudged: Mapping[str, Expected] | None,
+    gone: Collection[str],
+    target: Target,
+    action: Literal["replace", "append"],
+    held: Collection[SdmxUrn[object] | str | MaintainableArtefact] = (),
+    only: Collection[SdmxUrn[object] | str] | None = None,
+    granularity: Literal["artefact", "message"] = "artefact",
+    replace: Collection[SdmxUrn[object] | str] = (),
+) -> dict[str, Expected]:
+    """What *target*'s registry is expected to do with each artefact of *message* sent under *action*.
+
+    `Applied.expected_for` and `Combined.expected_for` both answer through
+    this, and `Applied.expected_for` states the rules.
+
+    Args:
+        message: The message sent.
+        expected: What the registry does with each artefact of *message* in
+            a registry that holds none of them, by URN.
+        resolved: *expected* before the refusals for a reference to an
+            artefact of *gone*; None for a target with no such refusals.
+        unjudged: *resolved* before the refusals of a version for its step
+            from another version of *message*; None as *resolved* is.
+        gone: The URNs, as text, of the artefacts left out of *message*.
+        target: The target *message* was migrated for.
+        action: As `Applied.expected_for` takes it.
+        held: As `Applied.expected_for` takes it.
+        only: As `Applied.expected_for` takes it.
+        granularity: As `Applied.expected_for` takes it.
+        replace: As `Applied.expected_for` takes it.
+
+    Raises:
+        ValueError: As `Applied.expected_for` raises it.
+    """
+    wanted = None if only is None else {str(urn) for urn in only}
+    replaced = {str(urn) for urn in replace}
+    for name, named in (("only", wanted or set()), ("replace", replaced)):
+        missing = sorted(named - set(expected))
+        if missing:
+            msg = f"{name}= names {len(missing)} artefact(s) the message does not hold: {', '.join(missing[:3])}"
+            raise ValueError(msg)
+    check_replace(replaced, action=action, granularity=granularity)
+    fmr = target.registry is not None and target.registry.startswith("fmr-")
+    whole = granularity == "message" and fmr
+    names = {str(artefact_urn(h) if isinstance(h, MaintainableArtefact) else h) for h in held}
+    # Sent as one message under replace, FMR judges a step against the versions it held before the message.
+    one_message = whole and action == "replace"
+    base = unjudged if one_message else resolved
+    start = expected
+    if base is not None and (one_message or set(gone) & names):
+        start = _omit.unresolved(message, base, set(gone) - names)
+    if action == "append" and fmr:
+        content = {str(artefact_urn(found)): found for found in held if isinstance(found, MaintainableArtefact)}
+        return _fmr_append.expected(
+            message,
+            start,
+            held={str(found) for found in held if not isinstance(found, MaintainableArtefact)},
+            content=content,
+            only=wanted,
+            target=target,
+            whole=whole,
+            replace=replaced,
+        )
+    found = {
+        str(artefact_urn(artefact)): start[str(artefact_urn(artefact))]
+        for artefact in submission_order(message)
+        if wanted is None or str(artefact_urn(artefact)) in wanted
+    }
+    if fmr:
+        found = _fmr_replace.expected(
+            message,
+            start,
+            held=names,
+            content=[h for h in held if isinstance(h, MaintainableArtefact)],
+            only=wanted,
+            target=target,
+            whole=whole,
+        )
+        found.update(_root_kept(message, found, [h for h in held if isinstance(h, AgencyScheme)]))
+    return _fmr_append.as_one_message(found) if whole else found
+
+
+def _root_kept(
+    message: StructureMessage, found: Mapping[str, Expected], held: Collection[AgencyScheme]
+) -> dict[str, Expected]:
+    """Each ``SDMX:AGENCIES`` of *found*, expecting the agencies the *held* one declares to be kept."""
+    by_urn = {str(artefact_urn(scheme)): scheme for scheme in held}
+    changed: dict[str, Expected] = {}
+    for sent in message.agency_schemes:
+        urn = str(artefact_urn(sent))
+        expected, registry = found.get(urn), by_urn.get(urn)
+        if expected is not None and registry is not None and expected.verdict != "refused":
+            others = [change for change in expected.read_back if change.rule != ROOT_KEPT]
+            kept = root_agencies_kept(sent, registry.agencies.ids())
+            changed[urn] = attrs.evolve(expected, read_back=(*others, *kept))
+    return changed

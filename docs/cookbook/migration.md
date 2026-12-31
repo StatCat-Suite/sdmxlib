@@ -651,3 +651,57 @@ With `ids=True` each path names the item it is on, as
 `DataStructure.attributes[DGUID].local_representation (type)`. `Expected.covers`
 says whether one of the plan's read-back changes predicts it, so
 `unexpected` holds each change FMR made that no rule predicts.
+
+## 7. Load several sources as one
+
+Two sources that share artefacts at different versions can fail to load
+into one FMR in either order. FMR refuses a stable version lower than the
+highest it holds in the same major, under `append` and under `replace`.
+With source A holding codelist `X` at `1.0.0` and `Y` at `1.7.0`, and source
+B holding `X` at `1.1.0` and `Y` at `1.6.0`, A has to go first for `X` and B
+first for `Y`
+([GH-727](https://github.com/StatCat-Suite/sdmxlib/issues/727)).
+
+One load sends the versions of an artefact in ascending order, so plan and
+apply each source on its own, with its own answers, and combine the results.
+Here the second source is one codelist:
+
+```python
+second = sl.StructureMessage(
+    codelists=[sl.Codelist(id="CL_SECOND", maintainer="SDMX", version="1.0.0", name={"en": "Second"})]
+)
+applied_second = sl.migration.plan(second, target=applied.target).apply()
+together = sl.migration.combine(applied, applied_second)
+print(together.origins[str(second.codelists[0].urn)])   # (1,)
+with sl.FmrRegistry(fmr_url, auth=("user", "password")) as fmr:
+    expected = together.expected_for(action="append", held=held, replace=together.replaces)
+    report = fmr.submit(together.message, target=together.target, action="append", replace=together.replaces)
+```
+
+`together.message` holds each artefact once. `together.expected` and
+`expected_for` answer as an `Applied`'s do, over the whole load: a reference
+resolves to an artefact of any source, and a version is judged against the
+versions of every source accepted before it. `together.sources` holds each
+`Applied`, with its own `fates` and `moves`, and `together.origins[urn]`
+gives the indexes of the sources an artefact came from, for a report per
+source.
+
+`combine` raises `ValueError` when the sources cannot be one load, and
+names every artefact concerned:
+
+- Two sources hold one URN with other content, as `Applied.written` gives
+  it. The message lists the first paths of `sl.diff`. FMR counts the order
+  of items as content, and so does `combine`.
+- Two sources' agency schemes declare one agency differently, or differ in
+  the scheme's own fields. Schemes that agree are joined: the combined
+  scheme declares the agencies of each source.
+- For an FMR target, two sources hold URNs that differ only in case, which
+  FMR holds as one artefact.
+- The sources were migrated for different targets.
+
+An artefact one source left out and another holds is sent from the other.
+
+Each plan's `renumber` sees the versions of its own source. A version short
+of its step from another source's version is expected refused as
+`fmr.version-increment` in `together.expected`, and its owner answers for it
+in that source's plan.
