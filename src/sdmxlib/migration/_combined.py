@@ -16,6 +16,15 @@ whose versions no one source holds all of is judged version by version
 against the versions of every source, as `_fmr_replace` judges a version
 against the ones a registry holds (``fmr.version-increment``). An artefact
 one source holds every version of keeps that source's verdicts.
+
+An agency scheme several sources hold is joined into one that declares the
+agencies of each. A source that holds no declaration of an agency it needs
+gets one from the agency rule, named from ``agency_names`` and nothing more
+(`Applied._declared`). That declaration states nothing the source holds, so
+it gives way to the declaration of a source that holds the agency, and a
+scheme the rule added whole gives way to a scheme a source holds. Two
+declarations of one kind that differ are a conflict: two sources' own, or
+two names given in ``agency_names``.
 """
 
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
@@ -34,7 +43,7 @@ from sdmxlib.model._order import submission_order
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.diff import diff
 from sdmxlib.model.message import StructureMessage
-from sdmxlib.model.organisation import AgencyScheme
+from sdmxlib.model.organisation import Agency, AgencyScheme
 from sdmxlib.model.ref import artefact_urn
 from sdmxlib.model.urn import SdmxUrn
 
@@ -167,8 +176,11 @@ def combine(*applied: Applied) -> Combined:
 
     An artefact several sources hold under one URN is sent once when each
     holds the same content, as `Applied.written` gives it. An agency scheme
-    several sources hold declares the agencies of each. An artefact one
-    source left out and another holds is sent from the other.
+    several sources hold declares the agencies of each. An agency `plan`
+    declared for a source from ``agency_names``, since the source held no
+    declaration of it, is taken from a source that holds one; so are the
+    fields of a scheme `plan` added whole. An artefact one source left out
+    and another holds is sent from the other.
 
     Example:
         together = sl.migration.combine(plan_a.apply(answers_a), plan_b.apply(answers_b))
@@ -184,8 +196,10 @@ def combine(*applied: Applied) -> Combined:
 
     Raises:
         ValueError: If no `Applied` is given; if two have different targets;
-            if two sources hold one URN with different content, or one
-            agency of an agency scheme, or the scheme's own fields; or if,
+            if two sources hold one URN with different content; if two
+            hold one agency of an agency scheme, or the scheme's own
+            fields, differently, or ``agency_names`` gave two of them
+            different names for one agency; or if,
             for an FMR target, two sources hold URNs that differ only in
             case, which FMR holds as one. The message names every such URN
             and where the sources differ.
@@ -233,6 +247,7 @@ def _union(
         ValueError: If the sources differ on an artefact, naming each.
     """
     kept: dict[str, MaintainableArtefact] = {}
+    schemes: dict[str, _Declaring] = {}
     holders: dict[str, list[int]] = {}
     clashes: dict[str, str] = {}
     for index, source in enumerate(applied):
@@ -240,11 +255,15 @@ def _union(
             urn = str(artefact_urn(artefact))
             holders.setdefault(urn, []).append(index)
             first = kept.get(urn)
-            if first is None:
+            if isinstance(artefact, AgencyScheme):
+                declaring = _Declaring.of(artefact, source)
+                joined, where = (declaring, None) if urn not in schemes else schemes[urn].joined(declaring)
+                schemes[urn], kept[urn] = joined, joined.scheme
+                if first is None:
+                    continue
+            elif first is None:
                 kept[urn] = artefact
                 continue
-            if isinstance(first, AgencyScheme) and isinstance(artefact, AgencyScheme):
-                kept[urn], where = _joined(first, artefact)
             else:
                 where = _differs(first, artefact, target)
             if where is not None:
@@ -275,17 +294,66 @@ def _differs(first: MaintainableArtefact, other: MaintainableArtefact, target: T
     return reordered(one, two)
 
 
-def _joined(first: AgencyScheme, other: AgencyScheme) -> tuple[AgencyScheme, str | None]:
-    """*first* with each agency of *other* it lacks, and where the two differ on what both hold.
+@frozen
+class _Declaring:
+    """An agency scheme as one source, or several joined, declare it.
 
-    `FmrRegistry.submit` adds a scheme's agencies to the one the registry
-    holds, so two sources' schemes are one scheme declaring both sets. An
-    agency both declare, and the scheme's own fields, have to agree.
+    Attributes:
+        scheme: The scheme.
+        made_up: The ids of its agencies the agency rule declared from
+            ``agency_names``, which no source so far holds.
+        added: Whether the agency rule added the scheme whole, for every
+            source so far.
     """
-    union = first.add([agency for agency in other.agencies if agency.id not in first.agencies])
-    back = other.add([agency for agency in first.agencies if agency.id not in other.agencies])
-    paths = list(diff(union, back, ids=True))
-    return union, ", ".join(paths[:3]) or None
+
+    scheme: AgencyScheme
+    made_up: frozenset[str]
+    added: bool
+
+    @classmethod
+    def of(cls, scheme: AgencyScheme, source: Applied) -> _Declaring:
+        """*scheme* as *source*'s message holds it."""
+        urn = str(artefact_urn(scheme))
+        fate = source.fates.get(urn)
+        return cls(scheme, source._declared.get(urn, frozenset()), fate is not None and fate.kind == "added")
+
+    def joined(self, other: _Declaring) -> tuple[_Declaring, str | None]:
+        """This scheme with each agency of *other* it lacks, and where the two differ on what both state.
+
+        `FmrRegistry.submit` adds a scheme's agencies to the one the
+        registry holds, so two sources' schemes are one scheme declaring
+        both sets. An agency one holds and the other made up is the one
+        held, and so are the scheme's own fields. An agency both hold, or
+        both made up, has to be the same in each, and so do the fields of
+        two schemes both held, or both added.
+        """
+        # A scheme a source holds states its own fields, and one the rule added does not.
+        base, rest = (other, self) if self.added and not other.added else (self, other)
+        ids = list(dict.fromkeys([*base.scheme.agencies.ids(), *rest.scheme.agencies.ids()]))
+        chosen = [base._preferred(rest, agency) for agency in ids]
+        # The same scheme as the other source would state it, wherever both state a thing.
+        counter = [rest._preferred(base, agency) for agency in ids]
+        fields = base.scheme if base.added != rest.added else rest.scheme
+        union = attrs.evolve(base.scheme, agencies=chosen)
+        paths = list(diff(union, attrs.evolve(fields, agencies=counter), ids=True))
+        mine, theirs = set(self.scheme.agencies.ids()), set(other.scheme.agencies.ids())
+        made_up = frozenset(
+            agency
+            for agency in ids
+            if (agency not in mine or agency in self.made_up) and (agency not in theirs or agency in other.made_up)
+        )
+        return _Declaring(union, made_up, self.added and other.added), ", ".join(paths[:3]) or None
+
+    def _preferred(self, other: _Declaring, agency: str) -> Agency:
+        """The declaration of *agency* this scheme stands by: its own, unless it made it up and *other* holds one."""
+        own, theirs = self.scheme.agencies.get(agency), other.scheme.agencies.get(agency)
+        gives_way = agency in self.made_up and agency not in other.made_up
+        if theirs is not None and (own is None or gives_way):
+            return theirs
+        if own is None:
+            msg = f"neither scheme declares {agency}"
+            raise KeyError(msg)
+        return own
 
 
 def _case_clashes(holders: Mapping[str, Sequence[int]]) -> dict[str, str]:
