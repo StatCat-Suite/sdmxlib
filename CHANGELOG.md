@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.109.0] - 2026-12-31
+
+### Features
+
+- **migration**: Combine several sources' Applied into one load (GH-727)
+
 ## [0.108.1] - 2026-12-30
 
 ### Bug Fixes
