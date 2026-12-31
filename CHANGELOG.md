@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.109.1] - 2026-12-31
+
+### Bug Fixes
+
+- **migration**: Take an agency a source holds over one declared from agency_names in combine (GH-730)
+
 ## [0.109.0] - 2026-12-31
 
 ### Features
