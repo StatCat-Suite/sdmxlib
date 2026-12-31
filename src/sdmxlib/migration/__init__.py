@@ -28,6 +28,9 @@ refuses, the references from a final artefact it refuses, and the new
 versions of what it holds, for `Target.fmr("12.5.0")`). A caller adds
 rules of their own with `Target(rules=...)`, such as `omit` and
 `omit_agencies`; `referrers` finds what leaving an artefact out takes with it.
+
+`combine` makes one load of several sources' `Applied`, so the versions of an
+artefact the sources share load in ascending order (`migration._combined`).
 """
 
 from sdmxlib.migration._agencies import omit_agencies
@@ -35,6 +38,7 @@ from sdmxlib.migration._conflicts import Conflict, conflicts
 from sdmxlib.migration._omit import omit, referrers
 from sdmxlib.migration._plan import Plan, plan, rules
 from sdmxlib.migration._applied import Applied
+from sdmxlib.migration._combined import Combined, combine
 from sdmxlib.migration._types import (
     Add,
     Blocked,
@@ -63,6 +67,7 @@ __all__ = [
     "Applied",
     "Blocked",
     "Change",
+    "Combined",
     "Conflict",
     "Edit",
     "Expected",
@@ -82,6 +87,7 @@ __all__ = [
     "Target",
     "Transform",
     "Verdict",
+    "combine",
     "conflicts",
     "omit",
     "omit_agencies",

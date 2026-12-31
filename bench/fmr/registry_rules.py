@@ -64,7 +64,10 @@ migration's FMR rules rest on what FMR did rather than on a note:
   version and a held draft sent again with other content under each;
 - an agency scheme the registry holds, sent under ``APPEND`` and under
   ``REPLACE``, with a codelist for an agency each leaves declared or not, and
-  ``SDMX:AGENCIES`` as FMR serves it once the setup has replaced it.
+  ``SDMX:AGENCIES`` as FMR serves it once the setup has replaced it;
+- two sources that each hold a version below one of the other's, loaded one
+  after the other, and as one load in submission order under ``REPLACE``
+  and under ``APPEND``.
 
 Writes ``<version>/registry-rules/`` beside the oracle's recordings: each
 document sent, FMR's outcome for it, and what FMR then serves.
@@ -86,6 +89,8 @@ from bench.fmr import documents
 from bench.fmr.record import FORMATS, RECORDINGS, Fmr, outcome
 from sdmxlib.formats import to_xml
 from sdmxlib.migration import Target, plan
+from sdmxlib.migration._fmr_stability import stable
+from sdmxlib.model._order import submission_order
 from sdmxlib.model.annotations import Annotation, Annotations, AnnotationURL
 from sdmxlib.model.base import MaintainableArtefact
 from sdmxlib.model.category import Category, CategoryScheme
@@ -2139,6 +2144,50 @@ def held_version_steps() -> list[tuple[str, str, bytes]]:
     ]
 
 
+#: The loads of the two sources of `combined_sources`: one after the other, and as one load under each action.
+COMBINED_PROBES = ("apart", "replace", "append")
+
+
+def combined_sources(probe: str) -> tuple[StructureMessage, StructureMessage]:
+    """Two sources that share two codelists, each holding a version below one of the other's.
+
+    The first holds ``X`` at 1.0.0 and ``Y`` at 1.7.0, and the second ``X``
+    at 1.1.0 and ``Y`` at 1.6.0. Each later version adds a code, the step a
+    minor version takes.
+    """
+    x, y = f"CL_COMB_{probe.upper()}_X", f"CL_COMB_{probe.upper()}_Y"
+    first = [*_codelist("1.0.0", "AB", x).codelists, *_codelist("1.7.0", "ABC", y).codelists]
+    second = [*_codelist("1.1.0", "ABC", x).codelists, *_codelist("1.6.0", "AB", y).codelists]
+    return StructureMessage(codelists=first), StructureMessage(codelists=second)
+
+
+def combined_steps() -> list[tuple[str, str, bytes]]:
+    """Each step of the combined-load probes: its name, its ``ACTION`` and its document, in order.
+
+    Every step is one artefact, as `FmrRegistry.submit` sends a load.
+    ``apart`` sends the first source and then the second, each in its own
+    submission order, under ``REPLACE``. ``replace`` and ``append`` send the
+    two sources' artefacts as one load in its submission order; under
+    ``append`` a stable version after the first one of its codelist goes
+    under ``REPLACE``, as `FmrRegistry.submit` sends it.
+    """
+    append, replace = "APPEND", "REPLACE"
+    found: list[tuple[str, str, bytes]] = []
+    for probe in COMBINED_PROBES:
+        first, second = combined_sources(probe)
+        if probe == "apart":
+            ordered = [*submission_order(first), *submission_order(second)]
+        else:
+            ordered = submission_order(StructureMessage(codelists=[*first.codelists, *second.codelists]))
+        added: set[str] = set()
+        for number, artefact in enumerate(ordered, start=1):
+            later = probe == "append" and stable(artefact.version) and artefact.id in added
+            added.add(artefact.id)
+            body = _sent(StructureMessage.containing(artefact))
+            found.append((f"combined-{probe}-{number}", replace if later or probe != "append" else append, body))
+    return found
+
+
 def record(url: str, auth: tuple[str, str]) -> Path:
     """Record each step against the FMR at `url`; the directory written."""
     fmr = Fmr(url, auth)
@@ -2162,6 +2211,10 @@ def record(url: str, auth: tuple[str, str]) -> Path:
     for name, body in lower_steps():
         _write(out / f"{name}.xml", body)
         outcomes[name] = outcome(fmr.submit(body))
+    for name, action, body in combined_steps():
+        _write(out / f"{name}.xml", body)
+        # The action is recorded: a combined append load sends some versions under REPLACE.
+        outcomes[name] = {**outcome(fmr.submit(body, action)), "action": action}
     for codelist in HELD_VERSION_CODELISTS:
         held = fmr.versions("codelist", _AGENCY, codelist, FORMATS["ml30"][0])
         _write(out / "back" / f"{codelist}-ml30.xml", held.content)

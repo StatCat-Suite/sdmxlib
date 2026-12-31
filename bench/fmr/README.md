@@ -82,12 +82,17 @@ It writes `<version>/registry-rules/`: each document sent, `outcomes.json`
   `SDMX:AGENCIES` keeps its own agencies beside the ones sent, and any other
   agency scheme is replaced whole, short of dropping an agency that
   maintains an artefact;
+- two sources that each hold a version below one of the other's lose a
+  version loaded one after the other ("Version '1.6.0' is lower then the
+  latest version '1.7.0' for this the major release"), and load whole as one
+  load in submission order, under `REPLACE` and under `APPEND`;
 - an attribute's related dimensions come back in the DSD's order;
 - a metadata attribute's `isMultiLingual="false"` TextFormat is dropped,
   which 3.0 reads as multilingual, and its occurrences come back as 1 to
   unbounded.
 
-`tests/integration/test_fmr_registry_rules.py` replays it.
+`tests/integration/test_fmr_registry_rules.py` replays it, and
+`tests/integration/test_fmr_combined.py` the combined loads.
 
 ## The two ledgers
 

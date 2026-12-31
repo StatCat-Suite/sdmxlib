@@ -105,6 +105,29 @@ and, for an FMR target, the FMR rules
   and the added artefacts left out, and the result's URNs exactly the
   `new_urn`s of the `migrated` and `added` ones
   (`tests/unit/migration/test_migration_fates.py`).
+- `combine(*applied)` and `Combined` (`_combined.py`, GH-727): the migrated
+  messages of several sources as one load, for sources that hold one
+  artefact at different versions, which FMR refuses in either order one
+  after the other (`fmr.lower-version`). `Combined.message` holds each URN
+  once, in the order of the sources; `sources` the `Applied` given, each
+  with its own fates; `origins` the indexes of the sources that hold each
+  URN; `replaces` every source's; `expected`, `expected_for` and `written`
+  answer as `Applied`'s do, through the one `_applied.expected_for`. Two
+  sources' artefacts under one URN are one when `written` gives both the
+  same, by `sl.diff` and the order of items; an agency scheme of several
+  sources declares the agencies of each. `combine` raises `ValueError`
+  naming every URN the sources differ on and where: other content, an
+  agency two schemes declare differently, URNs that differ only in case for
+  an FMR target, and for targets that differ. An artefact one source left
+  out and another holds is sent. A refusal any source expects of a shared
+  artefact stands, and its read-back changes are those of every source. An
+  artefact whose versions no one source holds all of is judged for
+  `fmr.version-increment` version by version in submission order, each
+  against the highest accepted below it (`_fmr_replace.short`); one a
+  single source holds every version of keeps that source's verdicts. A
+  referrer follows a refused artefact of any source. Limit: each plan's
+  `renumber` sees its own source, so a step short across sources is a
+  refusal in `Combined.expected`.
 - `Target(version, allow=frozenset(), registry=None, rules=(),
   stated_defaults=frozenset())` (`_types.py`): `version` is `"3.0"`, `"3.1"`
   or `"json"`; `allow` holds the `Deviation`s the result may carry;
@@ -555,6 +578,14 @@ and, for an FMR target, the FMR rules
   `replace=`; `tests/integration/test_fmr_held_version.py` holds each to
   FMR's recorded answer for a stable, a draft, a major-0 and a legacy
   version sent with other content, and for two sent as held.
+- `tests/unit/migration/test_migration_combine.py`: two sources that load
+  in neither order accepted as one load, one source combined expecting what
+  the source expects, a step judged across sources, each refusal of
+  `combine`, and the agency scheme of two sources; and
+  `tests/integration/test_fmr_combined.py`: the combined load expected as
+  FMR 12.5.0 took it under each action, and the second source refused where
+  FMR refused it loaded after the first, over the recorded `combined-*`
+  steps.
 - `tests/unit/migration/test_migration_fmr_constraint_code.py`: what `strip`
   takes out, when it is left out, and that it follows a `rewrite`.
 - Run: `just test` and `just check`.

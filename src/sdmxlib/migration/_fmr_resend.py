@@ -108,7 +108,7 @@ def differs(sent: MaintainableArtefact, held: MaintainableArtefact, first: Expec
             changes are the registry's spelling, not a difference.
     """
     unpredicted = (path for path in diff(sent, held, ids=True) if not _predicted(path, first))
-    return next(unpredicted, None) or _reordered(sent, held)
+    return next(unpredicted, None) or reordered(sent, held)
 
 
 def _predicted(path: str, first: Expected) -> bool:
@@ -118,7 +118,7 @@ def _predicted(path: str, first: Expected) -> bool:
     return (where == "id" and first.held is not None) or first.covers(path)
 
 
-def _reordered(sent: MaintainableArtefact, held: MaintainableArtefact) -> str | None:
+def reordered(sent: MaintainableArtefact, held: MaintainableArtefact) -> str | None:
     """The first item list *held* has in another order than *sent*, as a path; None when every order agrees.
 
     `sl.diff` compares an item list by id, and FMR counts the order of a
