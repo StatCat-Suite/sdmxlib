@@ -692,9 +692,14 @@ names every artefact concerned:
 - Two sources hold one URN with other content, as `Applied.written` gives
   it. The message lists the first paths of `sl.diff`. FMR counts the order
   of items as content, and so does `combine`.
-- Two sources' agency schemes declare one agency differently, or differ in
-  the scheme's own fields. Schemes that agree are joined: the combined
-  scheme declares the agencies of each source.
+- Two sources hold agency schemes that declare one agency differently, or
+  differ in the scheme's own fields. Schemes that agree are joined: the
+  combined scheme declares the agencies of each source. An agency the plan
+  declared for a source from `agency_names`, because the source held no
+  declaration of it, is taken from a source that holds one, and so are the
+  fields of a scheme the plan added whole
+  ([GH-730](https://github.com/StatCat-Suite/sdmxlib/issues/730)). Two
+  names given in `agency_names` for one agency are a conflict.
 - For an FMR target, two sources hold URNs that differ only in case, which
   FMR holds as one artefact.
 - The sources were migrated for different targets.

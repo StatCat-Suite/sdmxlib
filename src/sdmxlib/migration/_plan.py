@@ -53,6 +53,7 @@ from sdmxlib.model.constraint import DataConstraint
 from sdmxlib.model.diff import diff
 from sdmxlib.model.istring import InternationalString, to_istring
 from sdmxlib.model.message import StructureMessage
+from sdmxlib.model.organisation import AgencyScheme
 from sdmxlib.model.ref import SupportsUrn, artefact_urn
 from sdmxlib.model.rewrite import rewrite
 from sdmxlib.model.urn import SdmxUrn
@@ -248,6 +249,7 @@ class Plan:
             target=self.target,
             resolved=resolved if _is_fmr(self.target) else None,
             unmade=unmade,
+            declared=self._declared(adds, fates),
             # FMR judges a version's step against the versions it held before the message.
             unjudged=self._expected(migrated, fates, given, settled, unjudged={"fmr.version-increment"})
             if _is_fmr(self.target)
@@ -388,6 +390,24 @@ class Plan:
             and answers.get(question.key, question.answer) == "replace"
         )
         return tuple(urn for urn in chosen if urn is not None)
+
+    def _declared(self, adds: Sequence[Add], fates: Mapping[str, Fate]) -> dict[str, frozenset[str]]:
+        """For each agency scheme of *adds*, by its URN in the result, the agencies the source did not declare.
+
+        The agency rule adds a scheme, or the source's own with more
+        agencies, each new agency named from ``agency_names``.
+        """
+        source = {str(artefact_urn(scheme)): scheme for scheme in self._msg.agency_schemes}
+        found: dict[str, frozenset[str]] = {}
+        for add in adds:
+            scheme, urn = add.artefact, str(add.urn)
+            fate = fates.get(urn)
+            if not isinstance(scheme, AgencyScheme) or fate is None or fate.new_urn is None:
+                continue
+            existing = source.get(urn)
+            held: list[str] = [] if existing is None else existing.agencies.ids()
+            found[fate.new_urn] = frozenset(scheme.agencies.ids()) - frozenset(held)
+        return found
 
     def _root_agencies_kept(self, migrated: StructureMessage) -> dict[str, list[Change]]:
         """For an FMR target, what each agency scheme of *migrated* reads back with that the registry declares."""

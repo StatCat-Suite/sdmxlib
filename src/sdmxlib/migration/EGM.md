@@ -115,7 +115,12 @@ and, for an FMR target, the FMR rules
   answer as `Applied`'s do, through the one `_applied.expected_for`. Two
   sources' artefacts under one URN are one when `written` gives both the
   same, by `sl.diff` and the order of items; an agency scheme of several
-  sources declares the agencies of each. `combine` raises `ValueError`
+  sources declares the agencies of each. An agency the agency rule declared
+  for a source from `agency_names` (`Applied._declared`, which `Plan.apply`
+  records per scheme) is taken from a source that holds a declaration of
+  it, and a scheme the rule added whole takes its own fields from a scheme
+  a source holds (GH-730); two sources' own declarations that differ are a
+  conflict, and so are two names from `agency_names`. `combine` raises `ValueError`
   naming every URN the sources differ on and where: other content, an
   agency two schemes declare differently, URNs that differ only in case for
   an FMR target, and for targets that differ. An artefact one source left
@@ -581,7 +586,9 @@ and, for an FMR target, the FMR rules
 - `tests/unit/migration/test_migration_combine.py`: two sources that load
   in neither order accepted as one load, one source combined expecting what
   the source expects, a step judged across sources, each refusal of
-  `combine`, and the agency scheme of two sources; and
+  `combine`, the agency scheme of two sources, and an agency declared from
+  `agency_names` giving way to one a source holds, in either order and
+  through a third source; and
   `tests/integration/test_fmr_combined.py`: the combined load expected as
   FMR 12.5.0 took it under each action, and the second source refused where
   FMR refused it loaded after the first, over the recorded `combined-*`

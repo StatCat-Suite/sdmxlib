@@ -72,6 +72,11 @@ class Applied:
     _unjudged: Mapping[str, Expected] | None = field(default=None, alias="unjudged", repr=False, eq=False)
     #: The URN, as text, of each artefact sdmxlib would have added and left out, which the source did not hold.
     _unmade: frozenset[str] = field(default=frozenset(), alias="unmade", converter=frozenset, repr=False, eq=False)
+    #: For each agency scheme of `message` sdmxlib added or extended, by URN, the ids of the agencies it
+    #: declared from ``agency_names``, which the source did not hold.
+    _declared: Mapping[str, frozenset[str]] = field(
+        factory=dict, alias="declared", converter=dict, repr=False, eq=False
+    )
     #: Each artefact of `message`, by its URN as text, for `moved`.
     _held: dict[str, object] = field(init=False, repr=False, eq=False)
 

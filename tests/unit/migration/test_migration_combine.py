@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator, Mapping
 
+import attrs
 import pytest
 
 import sdmxlib as sl
@@ -302,3 +303,87 @@ def test_written_gives_an_artefact_of_the_message_and_refuses_another_urn():
     assert str(found.urn) == _urn("1.6.0", "Y")
     with pytest.raises(ValueError, match="holds no such artefact"):
         together.written(_urn("9.0.0"))
+
+
+def _eurostat(description: str | None = "The statistical office", name: str = "Eurostat") -> AgencyScheme:
+    """A ``SDMX:AGENCIES`` a source holds, declaring ``ESTAT``."""
+    agency = Agency(id="ESTAT", name={"en": name})
+    if description is not None:
+        agency = attrs.evolve(agency, description={"en": description})
+    return AgencyScheme(id="AGENCIES", maintainer="SDMX", name={"en": "SDMX Agency Scheme"}, agencies=[agency])
+
+
+def _needing(id_: str, *held: AgencyScheme, name: str = "ESTAT from agency_names") -> Applied:
+    """A source with a codelist ``ESTAT`` maintains, whose plan names the agency where no scheme held declares it."""
+    msg = sl.StructureMessage.containing(*held, _codes("1.0.0", id_=id_, agency="ESTAT"))
+    return plan(msg, target=_FMR, agency_names={"ESTAT": {"en": name}}).apply()
+
+
+def _estat(together: Combined) -> Agency:
+    (scheme,) = together.message.agency_schemes
+    return scheme.agencies["ESTAT"]
+
+
+def test_an_agency_declared_from_agency_names_gives_way_to_one_a_source_holds():
+    holder = _applied(_eurostat(), _codes("1.0.0", agency="ESTAT"))
+    needing = _needing("Y")
+    assert needing.fates[_ROOT].kind == "added"
+    (made_up,) = needing.message.agency_schemes
+    assert made_up.agencies["ESTAT"].name["en"].text == "ESTAT from agency_names"
+    for sources in ((holder, needing), (needing, holder)):
+        together = combine(*sources)
+        assert _estat(together) == _eurostat().agencies["ESTAT"]
+        assert len(together.origins[_ROOT]) == 2
+
+
+def test_an_agency_added_to_a_scheme_the_source_holds_gives_way_too():
+    """The source's own scheme lacks the agency, so its fate is `migrated` and only the record tells it apart."""
+    own = AgencyScheme(
+        id="AGENCIES",
+        maintainer="SDMX",
+        name={"en": "SDMX Agency Scheme"},
+        agencies=[Agency(id="ABS", name={"en": "ABS"})],
+    )
+    extended = _needing("Y", own)
+    assert extended.fates[_ROOT].kind == "migrated"
+    holder = _applied(_eurostat(), _codes("1.0.0", agency="ESTAT"))
+    for sources in ((holder, extended), (extended, holder)):
+        together = combine(*sources)
+        (scheme,) = together.message.agency_schemes
+        assert sorted(scheme.agencies.ids()) == ["ABS", "ESTAT"]
+        assert _estat(together) == _eurostat().agencies["ESTAT"]
+
+
+def test_a_scheme_added_whole_gives_way_to_the_fields_of_one_a_source_holds():
+    held = attrs.evolve(_eurostat(), name={"en": "Our agencies"})
+    holder = _applied(held, _codes("1.0.0", agency="ESTAT"))
+    for sources in ((holder, _needing("Y")), (_needing("Y"), holder)):
+        (scheme,) = combine(*sources).message.agency_schemes
+        assert scheme.name["en"].text == "Our agencies"
+
+
+def test_an_agency_two_sources_hold_differently_is_still_refused():
+    """Discrimination: the agency gives way only where sdmxlib declared it."""
+    first = _applied(_eurostat(), _codes("1.0.0", agency="ESTAT"))
+    second = _applied(_eurostat(description=None), _codes("1.0.0", id_="Y", agency="ESTAT"))
+    with pytest.raises(ValueError, match=r"differ at AgencyScheme\.agencies\[ESTAT\]\.description"):
+        combine(first, second)
+
+
+def test_two_names_given_in_agency_names_for_one_agency_are_refused():
+    with pytest.raises(ValueError, match=r"differ at AgencyScheme\.agencies\[ESTAT\]\.name"):
+        combine(_needing("X", name="Eurostat"), _needing("Y", name="ESTAT"))
+
+
+def test_one_name_given_in_agency_names_by_two_sources_is_one_agency():
+    together = combine(_needing("X"), _needing("Y"))
+    assert _estat(together).name["en"].text == "ESTAT from agency_names"
+
+
+def test_an_agency_gives_way_through_a_third_source_and_two_held_ones_still_differ():
+    holder = _applied(_eurostat(), _codes("1.0.0", agency="ESTAT"))
+    together = combine(_needing("Y"), _needing("Z"), holder)
+    assert _estat(together) == _eurostat().agencies["ESTAT"]
+    other = _applied(_eurostat(description="Another text"), _codes("1.0.0", id_="W", agency="ESTAT"))
+    with pytest.raises(ValueError, match=r"sources 0 and 2 differ at AgencyScheme\.agencies\[ESTAT\]\.description"):
+        combine(holder, _needing("Y"), other)
